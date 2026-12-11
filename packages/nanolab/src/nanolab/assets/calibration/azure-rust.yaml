@@ -1,0 +1,21 @@
+# nanolab calibrate azure azure-rust.yaml --environment ENV --run-dir RUN --nanofaas-root ROOT
+workloads:
+  - one-shot-arithmetic
+  - one-shot-sort
+  - one-shot-memory
+  - one-shot-matrix
+  - one-shot-mixed
+concurrency: [1, 4]
+quotas: [0.5, 1.0]
+train_loads: [0.2, 0.6, 0.9]
+test_loads: [0.4, 0.75]
+train_repetitions: 2
+test_repetitions: 1
+duration_s: 20
+minimum_arrivals: 60
+warmup_requests: 10
+memory_mib: 256
+slo_ms: 1000
+lifecycle_repetitions: 1
+idle_timeout_s: 150
+seed: 20261116

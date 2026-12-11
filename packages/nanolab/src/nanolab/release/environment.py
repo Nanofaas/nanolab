@@ -126,6 +126,7 @@ def validate_release_environment(
     )
     _validate_image_urn(azure.image_urn)
     _validate_image_urn(azure.arm_image_urn)
+    _validate_image_urn(azure.image_for_role("loadgen"))
     _validate_operator_source(azure.operator_source_cidr)
 
     requested_plain, _ = normalize_version(requested_version)
@@ -197,7 +198,7 @@ def verify_release_vm_facts(
         "location": azure.location,
         "vm_size": expected_size,
         "disk_size_gb": int(target.disk.removesuffix("G")),
-        "image_urn": azure.arm_image_urn if role == "arm-builder" else azure.image_urn,
+        "image_urn": azure.image_for_role(role),
     }
     mismatches = tuple(
         name for name, value in expected.items() if getattr(facts, name, None) != value

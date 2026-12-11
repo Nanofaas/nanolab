@@ -78,9 +78,7 @@ def vm_request_for_role(
             azure_vm_size=vm_size,
             azure_resource_group=azure.resource_group,
             azure_location=azure.location,
-            azure_image_urn=(
-                azure.arm_image_urn if role == "arm-builder" else azure.image_urn
-            ),
+            azure_image_urn=azure.image_for_role(role),
             azure_ssh_key_path=azure.ssh_key_path,
             azure_priority=azure.priority,
             azure_eviction_policy=azure.eviction_policy,

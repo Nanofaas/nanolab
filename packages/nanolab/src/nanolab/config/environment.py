@@ -72,6 +72,7 @@ class AzureEnvironment(BaseModel):
     max_bid_price: float | None = Field(default=None, strict=True, allow_inf_nan=False)
     vm_size: str = "Standard_D4s_v5"
     loadgen_vm_size: str = "Standard_B1s"
+    loadgen_image_urn: str | None = None
     # Native ARM64 builder (Ampere): used by the release arm64 phases.
     arm_vm_size: str = "Standard_D8ps_v5"
     arm_image_urn: str | None = None
@@ -80,6 +81,14 @@ class AzureEnvironment(BaseModel):
     work_dir: str | None = None
     # Architecture of `vm_size`, for one-shot placement's per-architecture images.
     architecture: Literal["arm64", "amd64"] = "amd64"
+
+    def image_for_role(self, role: ExecutionRole) -> str | None:
+        """Select the OS image for this VM, preserving the shared x86 default."""
+        if role == "arm-builder":
+            return self.arm_image_urn
+        if role == "loadgen" and self.loadgen_image_urn is not None:
+            return self.loadgen_image_urn
+        return self.image_urn
 
 
 class ProxmoxEnvironment(BaseModel):

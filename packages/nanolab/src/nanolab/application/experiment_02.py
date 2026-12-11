@@ -324,7 +324,10 @@ def require_experiment_02_environment(
     azure = environment.azure
     if azure is None or not azure.operator_source_cidr:
         raise ValueError("faasd requires an Azure operator source CIDR")
-    if not azure.image_urn or azure.image_urn.endswith(":latest"):
+    if any(
+        not urn or urn.endswith(":latest")
+        for urn in (azure.image_urn, azure.image_for_role("loadgen"))
+    ):
         raise ValueError("faasd requires a pinned Azure image version")
 
 

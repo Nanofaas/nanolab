@@ -7,6 +7,7 @@ import sys
 import typer
 from rich.traceback import install as install_rich_tracebacks
 
+from nanolab.cli.calibration import install_calibration_commands
 from nanolab.cli.comparison import register as install_comparison_commands
 from nanolab.cli.product import install_product_commands
 from nanolab.cli.release import install_release_commands
@@ -30,6 +31,7 @@ def tui() -> None:
     _launch_tui()
 
 
+install_calibration_commands(app)
 install_product_commands(app)
 install_release_commands(app)
 install_comparison_commands(app)

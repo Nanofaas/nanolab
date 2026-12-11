@@ -266,3 +266,15 @@ contract](packages/nanolab/README.md#recipe-runtime-comparison),
 
 Packaged function body/status/callback and watchdog qualification is documented
 in [artifact contracts](docs/artifact-contracts.md).
+
+## Resource and lifecycle calibration
+
+`nanolab calibrate run CONFIG --run-dir DIR --nanofaas-root ROOT` measures
+managed warm-container CPU, memory, concurrency and congestion, then observes
+cold activation and automatic scale-to-zero. `nanolab calibrate analyze DIR`
+recomputes training fits and independent validation errors from saved evidence.
+See the [calibration protocol and limitations](docs/concurrency-calibration.md).
+
+The dedicated [Azure Rust calibration workflow](docs/azure-rust-calibration.md) uses
+two Azure Spot VMs provisioned by the existing OpenTofu provider, the five Rust
+one-shot workloads, managed concurrency, and independent validation errors.
