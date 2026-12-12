@@ -1,10 +1,11 @@
 """Compose the observation using the existing Sonata ownership graph."""
 
 import json
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
-from sonata_engine import Steps, Workflow
+from sonata_engine import Steps, Task, TaskInputs, TaskOutcome, Workflow
 
 from nanolab.config import EnvironmentConfig, ScenarioConfig
 from nanolab.one_shot.models import CampaignManifest
@@ -46,6 +47,21 @@ from nanolab.workbench.loadgen import loadgen_resource
 from nanolab.workbench.platform import OPERATOR
 
 
+class HoldTask(Task[None]):
+    """Keep every acquired resource up while the supervisor checks them."""
+
+    title = "Hold the topology under supervision"
+
+    def __init__(self, seconds: float) -> None:
+        """Hold for `seconds`."""
+        self.seconds = seconds
+
+    def run(self, inputs: TaskInputs) -> TaskOutcome[None]:
+        """Sleep; a failed check interrupts the sleep and fails the run."""
+        time.sleep(self.seconds)
+        return TaskOutcome()
+
+
 def build_one_shot_observation_plan(
     config: ScenarioConfig,
     environment: EnvironmentConfig,
@@ -53,8 +69,13 @@ def build_one_shot_observation_plan(
     freeze_dir: Path,
     run_dir: Path,
     supervision: CampaignSupervision,
+    smoke_hold_seconds: float | None = None,
 ) -> Workflow:
-    """Build without acquisition; Sonata owns all runtime resources and release."""
+    """Build without acquisition; Sonata owns all runtime resources and release.
+
+    With `smoke_hold_seconds` the same frozen topology stops after preflight,
+    held that long under supervision: no load, no schedule.
+    """
     frozen = json.loads((freeze_dir / "freeze.json").read_text())
     protocol = json.loads((freeze_dir / "operator-protocol.json").read_text())
     settings = config.one_shot
@@ -108,6 +129,22 @@ def build_one_shot_observation_plan(
         settings=settings,
     )
     clock = supervision.resource(clock, "clock", check_background_worker)
+    preflight = CollectTopologyTask(
+        topology.resources,
+        **topology_preflight_inputs(topology, settings),
+        purpose=settings.purpose,
+        strict_memory=True,
+        require_no_swap=False,
+        protocol_version=2,
+        output=run_dir / "preflight.json",
+    )
+    if smoke_hold_seconds is not None:
+        hold = (HoldTask(smoke_hold_seconds),) if smoke_hold_seconds else ()
+        workflow.add(
+            Steps(title="Multi-site preflight", steps=(preflight, *hold)),
+            requires=(*topology.requires, clock),
+        )
+        return workflow
     trace = TraceArtifact.model_validate_json((freeze_dir / "trace.json").read_text())
     run = SimpleNamespace(
         topology=topology,
@@ -127,15 +164,6 @@ def build_one_shot_observation_plan(
             margin_seconds=0,
             qualified=False,
         ),
-    )
-    preflight = CollectTopologyTask(
-        topology.resources,
-        **topology_preflight_inputs(topology, settings),
-        purpose=settings.purpose,
-        strict_memory=True,
-        require_no_swap=False,
-        protocol_version=2,
-        output=run_dir / "preflight.json",
     )
     requires = (*topology.requires, clock)
     workflow.add(

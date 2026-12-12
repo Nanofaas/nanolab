@@ -981,7 +981,9 @@ Start from `multipass-opentofu.yaml.example` in the bundled environments and
 adapt its site, SSH key and placement to your scenario. The operator needs
 OpenTofu and SSH access to the site. Its VM public key must exist alongside the
 configured private key (`key.pub`). A local fleet uses the SDK's SSH public-key
-discovery. `opentofu.storagePath` selects the filesystem used for disk admission;
+discovery. Disk admission measures the filesystem holding Multipass's default
+storage (the snap data directory on Linux, `multipassd` under `/var/root` on
+macOS), not the home directory. `opentofu.storagePath` overrides it;
 set it when Multipass storage is relocated.
 
 The bundled module pins `Nanofaas/terraform-provider-multipass` 0.1.0 and ships

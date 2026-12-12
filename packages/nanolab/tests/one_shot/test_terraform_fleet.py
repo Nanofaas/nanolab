@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -217,3 +218,44 @@ def test_remote_fleet_uses_matching_dotted_ssh_public_key(tmp_path, monkeypatch)
     )
     assert values["ssh_public_key"] == public.read_text()
     assert site.vm_ssh_key == str(key)
+
+
+@pytest.mark.parametrize(
+    ("platform", "storage"),
+    [
+        ("linux", "/var/snap/multipass/common/data/multipassd"),
+        ("darwin", "/var/root/Library/Application Support/multipassd"),
+    ],
+)
+def test_local_capacity_is_measured_where_multipass_stores_disks(
+    monkeypatch, platform, storage
+):
+    """Home can be a separate mount; admission reads Multipass's own storage."""
+    measured = []
+
+    def usage(path):
+        measured.append(Path(path))
+        return SimpleNamespace(free=2**50)
+
+    monkeypatch.setattr(terraform.sys, "platform", platform)
+    monkeypatch.setattr(terraform.shutil, "disk_usage", usage)
+    terraform.check_disk_capacity({"vm": SimpleNamespace(disk="10G")}, None, None)
+    [path] = measured
+    assert Path(storage).is_relative_to(path) and path.exists()
+
+
+def test_a_relocated_storage_path_is_measured_as_configured(monkeypatch, tmp_path):
+    with pytest.raises(FileNotFoundError):
+        terraform.check_disk_capacity(
+            {"vm": SimpleNamespace(disk="10G")}, None, str(tmp_path / "typo")
+        )
+    measured = []
+    monkeypatch.setattr(
+        terraform.shutil,
+        "disk_usage",
+        lambda path: measured.append(Path(path)) or SimpleNamespace(free=2**50),
+    )
+    terraform.check_disk_capacity(
+        {"vm": SimpleNamespace(disk="10G")}, None, str(tmp_path)
+    )
+    assert measured == [tmp_path]

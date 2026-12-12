@@ -7,6 +7,7 @@ import json
 import os
 import re
 import shutil
+import sys
 from importlib.resources import files
 from ipaddress import IPv4Address
 from pathlib import Path
@@ -78,12 +79,29 @@ def collection_complete(run_dir: Path, node) -> bool:
         return False
 
 
+# Where Multipass keeps instance disks by default; `storagePath` relocates it.
+MULTIPASS_STORAGE = {
+    "darwin": "/var/root/Library/Application Support/multipassd",
+    "linux": "/var/snap/multipass/common/data/multipassd",
+}
+
+
+def _filesystem_of(path: Path) -> Path:
+    """Return the nearest ancestor the operator can stat, on the same filesystem."""
+    # os.path.exists: macOS keeps multipassd under root-only /var/root.
+    while not os.path.exists(path) and path != path.parent:  # noqa: PTH110
+        path = path.parent
+    return path
+
+
 def check_disk_capacity(requests, site, storage_path: str | None) -> None:
     """Reserve requested guest disks and 5 GiB headroom on the storage filesystem."""
     required = sum(int(r.disk.removesuffix("G")) for r in requests.values()) * 1024**3
     if site is None:
         free = shutil.disk_usage(
-            Path(storage_path).expanduser() if storage_path else Path.home()
+            Path(storage_path).expanduser()
+            if storage_path
+            else _filesystem_of(Path(MULTIPASS_STORAGE[sys.platform]))
         ).free
     else:
         path = storage_path or "/var/snap/multipass/common/data/multipassd"

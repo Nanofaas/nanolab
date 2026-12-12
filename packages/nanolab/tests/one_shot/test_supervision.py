@@ -184,17 +184,37 @@ def test_dependency_is_not_inferred_by_supervision(tmp_path):
 
 
 def test_archive_failure_retains_raw_and_returns_failure(tmp_path):
-    archive = tmp_path / "already-existing"
-    archive.mkdir()
+    archive = tmp_path / "claimed-during-the-run"
     output = tmp_path / "raw"
     output.mkdir()
     supervisor = json_supervision(output, archive=archive, cadence=0.01)
+
+    def action():
+        (output / "partial.txt").write_text("retained")
+        archive.mkdir()  # the final claim stays exclusive
+
     with pytest.raises(FileExistsError):
-        supervisor.run(lambda: (output / "partial.txt").write_text("retained"))
+        supervisor.run(action)
     result = json.loads((output / "result.json").read_text())
     assert result["exitCode"] == 1
     assert result["archiveVerified"] is False
     assert (output / "partial.txt").read_text() == "retained"
+
+
+@pytest.mark.parametrize(
+    ("archive", "refusal"),
+    [
+        ("runs/raw", ValueError),
+        ("runs/raw/archive", ValueError),
+        ("runs", ValueError),
+        ("taken", FileExistsError),
+    ],
+)
+def test_archive_destination_is_refused_before_launch(tmp_path, archive, refusal):
+    (tmp_path / "taken").mkdir()
+    with pytest.raises(refusal, match="archive"):
+        CampaignSupervision(tmp_path / "runs/raw", archive=tmp_path / archive)
+    assert not (tmp_path / "runs").exists()
 
 
 def test_background_thread_exit_without_reported_error_is_fault():

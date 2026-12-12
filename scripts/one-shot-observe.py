@@ -62,18 +62,25 @@ def parse_args(argv=None):
         help="sync-queue admission estimate and queue wait limit (nanoFaaS: 2)",
     )
     launch = commands.add_parser("run")
-    launch.add_argument("freeze", type=Path)
-    launch.add_argument("output", type=Path)
+    smoke = commands.add_parser(
+        "smoke", help="acquire the frozen topology, run preflight, release"
+    )
+    for command in (launch, smoke):
+        command.add_argument("freeze", type=Path)
+        command.add_argument("output", type=Path)
+        command.add_argument(
+            "--display", choices=("console", "tui", "json", "none"), default="console"
+        )
     launch.add_argument("--archive", type=Path)
-    launch.add_argument(
-        "--display", choices=("console", "tui", "json", "none"), default="console"
+    smoke.add_argument(
+        "--hold", type=float, default=0, help="seconds under supervision"
     )
     return parser.parse_args(argv)
 
 
 if __name__ == "__main__":
     _bootstrap_args = parse_args()
-    if _bootstrap_args.command == "run":
+    if _bootstrap_args.command in ("run", "smoke"):
         sys.path.insert(0, str(_bootstrap_args.freeze / "package"))
 
 import yaml
@@ -710,16 +717,17 @@ def site_inventory(environment):
     return value
 
 
-def run_observation(args):
-    """Rely on Sonata compensation; preserve raw and never retry a failed run."""
-    frozen = json.loads((args.freeze / "freeze.json").read_text())
-    verify_files(args.freeze, frozen)
+def verify_launch(freeze):
+    """Reject a drifted freeze, entrypoint, host or package before any VM."""
+    frozen = json.loads((freeze / "freeze.json").read_text())
+    verify_files(freeze, frozen)
     entrypoint_sha = frozen.get("files", {}).get("source-used.py")
     if entrypoint_sha is not None and sha(Path(__file__)) != entrypoint_sha:
         raise ValueError("observation entrypoint drift")
-    protocol = json.loads((args.freeze / "operator-protocol.json").read_text())
-    validate_operator_protocol(protocol)
-    arrival_document = read_frozen_arrival_profile(args.freeze, frozen)
+    validate_operator_protocol(
+        json.loads((freeze / "operator-protocol.json").read_text())
+    )
+    arrival_document = read_frozen_arrival_profile(freeze, frozen)
     if (
         Path("/proc/sys/kernel/random/boot_id").read_text().strip()
         != frozen["hostBootId"]
@@ -730,18 +738,62 @@ def run_observation(args):
         metadata.version(n) != v for n, v in frozen["dependencies"].items()
     ):
         raise ValueError("operator dependency drift")
+    return arrival_document
+
+
+def frozen_environment(freeze):
+    """The frozen environment; a freeze without one ran on local Multipass."""
+    path = freeze / "environment.yaml"
+    return EnvironmentConfig.model_validate(
+        yaml.safe_load(path.read_text())
+        if path.exists()
+        else {"provider": "multipass", "roles": {"stack": {"name": "one-shot"}}}
+    )
+
+
+def run_smoke(args):
+    """Acquire the frozen topology, run its preflight, hold, and release."""
+    verify_launch(args.freeze)
+    environment = frozen_environment(args.freeze)
+    args.output.mkdir(parents=True, exist_ok=False)
+    supervision = CampaignSupervision(
+        args.output,
+        presentation_factory=lambda fail: select_presentation(
+            args.display, on_failure=fail
+        ),
+    )
+    workflow = build_one_shot_observation_plan(
+        ScenarioConfig.model_validate(
+            yaml.safe_load((args.freeze / "scenario.yaml").read_text())
+        ),
+        environment,
+        freeze_dir=args.freeze,
+        run_dir=args.output,
+        supervision=supervision,
+        smoke_hold_seconds=args.hold,
+    )
+    args.supervised = True
+    supervision.run(workflow.run)  # raises the run's primary failure
+    print(json.dumps({"smoke": "passed", "output": str(args.output)}))
+
+
+def run_observation(args):
+    """Rely on Sonata compensation; preserve raw and never retry a failed run."""
+    arrival_document = verify_launch(args.freeze)
     # A swapping operator wakes the epoch loop late and loses every later epoch.
     quiet = operator_memory.sample()
     operator_memory.require_quiet(quiet)
+    supervision = CampaignSupervision(
+        args.output,
+        archive=args.archive,
+        presentation_factory=lambda fail: select_presentation(
+            getattr(args, "display", "console"), on_failure=fail
+        ),
+    )
     args.output.mkdir(parents=True, exist_ok=False)
     save(args.output / "operator-memory-preflight.json", quiet)
 
-    frozen_environment = args.freeze / "environment.yaml"
-    environment = EnvironmentConfig.model_validate(
-        yaml.safe_load(frozen_environment.read_text())
-        if frozen_environment.exists()
-        else {"provider": "multipass", "roles": {"stack": {"name": "one-shot"}}}
-    )
+    environment = frozen_environment(args.freeze)
 
     def inventory(name):
         if not environment.multisite:
@@ -756,14 +808,6 @@ def run_observation(args):
             value = site_inventory(environment)
         save(args.output / name, value)
         return value
-
-    supervision = CampaignSupervision(
-        args.output,
-        archive=args.archive,
-        presentation_factory=lambda fail: select_presentation(
-            getattr(args, "display", "console"), on_failure=fail
-        ),
-    )
 
     def execute():
         primary = None
@@ -838,7 +882,7 @@ def main(args=None):
     else:
         args.supervised = False
         try:
-            run_observation(args)
+            (run_smoke if args.command == "smoke" else run_observation)(args)
         except BaseException as error:
             if not args.supervised:
                 show_launch_failure(args.display, error)

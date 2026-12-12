@@ -10,22 +10,26 @@ oneShot:
     logs:
       enabled: true
       endpoint: http://10.83.80.1:3100/loki/api/v1/push
-      image: fluent/fluent-bit:5.1.3
       cpu: 0.10
       memoryMiB: 64
       bufferMiB: 256
       environment: local
       campaignId: my-campaign
-      backendOwned: false
+      backendOwned: true
+      backendBind: 10.83.80.1
       exportLimit: 5000
 ```
 
-The endpoint must be reachable from every VM. An existing backend is never
-created, stopped or deleted. For an owned backend on the operator host, set
-`backendOwned: true` and `backendBind` to that host's private VM-facing IPv4 address.
-Loki/Grafana use NanoFaaS's `deploy/observability/compose.yaml`, persistent named
-volumes, fixed images, CPU 1.5 and RAM 768 MiB in total; reserve those resources
-outside the VMs. Collector RAM is included in the node's memory accounting.
+One-shot workflows run their own Loki on the operator host through the shared
+Workbench platform: `backendOwned: true` is required, and an external endpoint
+is refused when the plan is built. Set `backendBind` to the operator host's
+private VM-facing IPv4 address; the endpoint must be reachable from every VM.
+Loki uses NanoFaaS's `deploy/observability/loki.yaml` and stores into the run's
+`logging/backend-data`. The Workbench pins the collector image by digest, so
+`image` cannot be changed. The logging-overhead pilot below is not migrated
+yet: it still owns Loki/Grafana through NanoFaaS's
+`deploy/observability/compose.yaml` (fixed images, CPU 1.5 and RAM 768 MiB in
+total, reserved outside the VMs). Collector RAM is included in the node's memory accounting.
 Collector CPU is a per-container limit and may share the VM's CPU with function
 replicas; enabling logging does not require lowering function CPU quotas.
 Backend disk reserve includes 72-hour retention and must be monitored separately.
@@ -61,9 +65,8 @@ archive promise.
 
 Preflight records actual collector image IDs, staged configuration hashes and
 container CPU/RAM limits. Enabled logging requires these facts in the profile
-fingerprint. Changing format, endpoint, image/config/budget invalidates profile
-compatibility; campaign/run IDs do not. External backend upgrades require explicit
-requalification, as NanoLab does not own their version or resource limits.
+fingerprint. Changing format, endpoint, config or budget invalidates profile
+compatibility; campaign/run IDs do not.
 
 Before calibration, run the paired interference gate. The reproducible
 `scripts/one-shot-logging-overhead.py` pilot owns six heterogeneous Multipass VMs,
@@ -102,18 +105,17 @@ precheck. Service checks use the configured collection timeout; sampler liveness
 uses Docker inventory independently of cgroup counter availability.
 
 Collector release stops its writer and verifies the transferred buffering state.
-After all collectors release, owned Loki is stopped and `/loki` is copied with a
-SHA-256 inventory before Compose volumes are removed. A limited or failed query
+After all collectors release, owned Loki is stopped and its store,
+`logging/backend-data`, stays in the run with a SHA-256 inventory
+(`backend-data-sha256.json`). A limited or failed query
 is labelled partial; the stopped raw store preserves delivered chunks beyond the
 query limit, including streams sharing timestamps. Failed raw export or evidence
-writes produce a nonzero operational result. If the raw copy fails, Loki services
-stop and owned volumes remain with `backend-recovery.json`. If collector state
+writes produce a nonzero operational result. If collector state
 cannot be exported, its volume remains and its owned VM is stopped and retained;
 `logging/<node>/recovery.json` and the final cleanup notes identify the storage.
 All other owned resources clean up normally. Recovery is manual, without retry
 or replay. A disk failure can prevent writing a receipt; it does not authorize
-deletion of the sole raw copy. External Loki
-is never stopped or deleted by NanoLab. Final archive copying runs after all
+deletion of the sole raw copy. Final archive copying runs after all
 writers join, with no concurrent archive mutation.
 
 Final collection uses Workbench's `collect_mode: final`: stop the owned collector,
