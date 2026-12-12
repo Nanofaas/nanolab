@@ -1543,3 +1543,15 @@ def test_cli_plan_rows_come_from_the_compiled_sonata_workflow() -> None:
         ("001.build-nanofaas-cli", "Build nanofaas-cli"),
         ("002.list-functions", "List functions"),
     ]
+
+
+def test_every_workflow_menu_action_has_a_scenario() -> None:
+    """A choice without a scenario silently returned to the menu."""
+    missing = [
+        (section, choice.value)
+        for section, menu in tui_app._SECTION_MENUS.items()
+        if section != "tools"
+        for choice in menu
+        if (section, choice.value) not in tui_app._SCENARIO_FILES
+    ]
+    assert missing == []

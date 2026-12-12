@@ -99,11 +99,6 @@ LOADTEST_MENU = [
         "Run the single-version P24 profile with an explicit memory policy.",
     ),
     Choice(
-        "Memory soak native",
-        "soak-native",
-        "Run the native P24 profile with verified diagnostic capabilities.",
-    ),
-    Choice(
         "Offload load test",
         "offload",
         "Run mixed-policy k6 traffic against edge and cloud control planes.",
