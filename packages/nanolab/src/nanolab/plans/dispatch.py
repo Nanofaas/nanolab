@@ -44,6 +44,12 @@ def scenario_observers(scenario_path: Path) -> tuple[WorkflowObserver, ...]:
     return (observer,) if observer is not None else ()
 
 
+# ponytail: the workflows already moved onto a staged checkout; the rest
+# (#87 §1.4) follow one group per change, each with what it starts outside
+# the executor (offload's control planes) pointed at the stage.
+_STAGED_WORKFLOWS = frozenset({"validate", "cli"})
+
+
 def build_scenario_workflow(  # NOSONAR (S3776): one branch per workflow
     scenario: ScenarioConfig,
     environment: EnvironmentConfig,
@@ -112,14 +118,19 @@ def build_scenario_workflow(  # NOSONAR (S3776): one branch per workflow
                 )
                 / "source"
             )
-    if remote_project_root is None:
-        bindings, fetcher = build_role_bindings(environment)
-    else:
-        bindings, fetcher = build_role_bindings(
-            environment,
-            repo_root=paths.nanofaas_root,
-            remote_project_root=remote_project_root,
-        )
+    # The host builds in a copy of the checkout staged under the run, never
+    # in the checkout itself; VMs build in the copy synced to them.
+    stage = (
+        (run_dir or paths.runs_dir) / "staged-source"
+        if scenario.workflow in _STAGED_WORKFLOWS
+        else None
+    )
+    bindings, fetcher = build_role_bindings(
+        environment,
+        repo_root=paths.nanofaas_root,
+        remote_project_root=remote_project_root,
+        stage=stage,
+    )
     if scenario.workflow == "contract":
         from nanolab.plans.contract import build_contract_plan
 
@@ -225,6 +236,7 @@ def build_scenario_workflow(  # NOSONAR (S3776): one branch per workflow
             repo_root=paths.nanofaas_root,
             environment=environment,
             run_dir=run_dir,
+            build_root=stage,
         )
     # The comparison is a load test in every respect the platform cares about, so
     # it shares the workflow name and the provisioning that goes with it, and only

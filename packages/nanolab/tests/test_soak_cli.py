@@ -172,7 +172,9 @@ def test_soak_routes_before_comparison_and_plan_has_no_side_effects(
     )
     monkeypatch.setitem(sys.modules, "nanolab.plans.soak", module)
     monkeypatch.setattr(
-        dispatch, "build_role_bindings", lambda environment: ("bindings", "fetcher")
+        dispatch,
+        "build_role_bindings",
+        lambda environment, **_kwargs: ("bindings", "fetcher"),
     )
     monkeypatch.setattr(
         dispatch,
@@ -286,7 +288,9 @@ def test_heap_analysis_routes_before_comparison_and_plan_has_no_side_effects(
     module.unique_heap_analysis_run_dir = lambda runs_dir: runs_dir / "heap-analysis-x"  # pyright: ignore[reportAttributeAccessIssue]
     monkeypatch.setitem(sys.modules, "nanolab.plans.heap_analysis", module)
     monkeypatch.setattr(
-        dispatch, "build_role_bindings", lambda environment: ("bindings", "fetcher")
+        dispatch,
+        "build_role_bindings",
+        lambda environment, **_kwargs: ("bindings", "fetcher"),
     )
     monkeypatch.setattr(
         dispatch,
@@ -319,7 +323,9 @@ def test_heap_analysis_rejects_non_local_environment(monkeypatch):
     from nanolab.plans import dispatch
 
     monkeypatch.setattr(
-        dispatch, "build_role_bindings", lambda environment: ("bindings", "fetcher")
+        dispatch,
+        "build_role_bindings",
+        lambda environment, **_kwargs: ("bindings", "fetcher"),
     )
     scenario, environment = (
         SimpleNamespace(workflow="heap-analysis"),

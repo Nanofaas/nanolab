@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 
 from multipass_vm_sdk import MultipassClient
 from sonata_tasks.execution.bindings import RoleBindings
+from sonata_tasks.execution.ports import CommandTaskExecutor
 from sonata_tasks.shell import ShellBackend, SubprocessShell
 from sonata_tasks.tasks.executors import (
     HostCommandRunner,
@@ -39,6 +40,7 @@ from nanolab.tasks.vm.models import VmRequest, vm_remote_home
 from nanolab.tasks.vm.orchestrator import VmOrchestrator
 from nanolab.tasks.vm.runners import VmFileFetcher
 from nanolab.workspace.paths import default_tool_paths
+from nanolab.workspace.staging import StagedCheckoutExecutor
 
 StackHostResolver = Callable[[RoleTarget], str]
 
@@ -471,7 +473,7 @@ def _provider_for_stack(
 def _provider_bindings(
     environment: EnvironmentConfig,
     provider: object,
-    host: HostCommandTaskExecutor,
+    host: CommandTaskExecutor,
     local_root: Path,
     remote_project_root: str | None = None,
 ) -> tuple[RoleBindings, VmRequest]:
@@ -539,7 +541,7 @@ def _provider_bindings(
 def _ssh_bindings(
     environment: EnvironmentConfig,
     command_runner: HostCommandRunner,
-    host: HostCommandTaskExecutor,
+    host: CommandTaskExecutor,
     local_root: Path,
     remote_project_root: str | None = None,
 ) -> tuple[RoleBindings, RoleTarget]:
@@ -588,6 +590,7 @@ def build_role_bindings(
     vm_provider: VmCommandProvider | None = None,
     repo_root: Path | None = None,
     remote_project_root: str | None = None,
+    stage: Path | None = None,
 ) -> tuple[RoleBindings, _RemoteFetcher | VmFileFetcher | None]:
     """Bind every execution role to a task executor, for one environment.
 
@@ -595,9 +598,16 @@ def build_role_bindings(
     roles run on this host. A local environment binds all roles to one host
     executor; Multipass, Azure and Proxmox go through the VM provider; any
     other provider binds over SSH and fetches through the same connection.
+
+    With `stage`, what the host would run in the NanoFaaS checkout runs in a
+    copy staged there instead, so the checkout is only read.
     """
     command_runner = runner or SubprocessShell()
-    host = HostCommandTaskExecutor(command_runner)
+    host: CommandTaskExecutor = HostCommandTaskExecutor(command_runner)
+    if stage is not None:
+        host = StagedCheckoutExecutor(
+            host, repo_root or default_tool_paths().nanofaas_root, stage
+        )
     if environment.provider == "local":
         local_roles = ("host", "stack", "loadgen", "cloud", "arm-builder")
         return RoleBindings(dict.fromkeys(local_roles, host)), None
