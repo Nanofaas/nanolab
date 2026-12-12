@@ -456,6 +456,12 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
                 request=vm_request,
                 run_dir=selected_run_dir / "recipe",
                 tag=recipe_tag,
+                evidence=(
+                    (
+                        "k8s-queue-burst.json",
+                        selected_run_dir / "k8s-queue-burst.json",
+                    ),
+                ),
             )
             distribution = remote_recipe_distribution_resource(
                 run=remote,

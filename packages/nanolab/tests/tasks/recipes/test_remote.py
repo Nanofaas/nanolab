@@ -1,23 +1,28 @@
 from __future__ import annotations
 
+import json
+import shutil
 import subprocess
 import tarfile
 from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
-from typing import cast
+from typing import cast, override
 
 import pytest
-from sonata_engine import TaskInputs
+from sonata_engine import Resource, Task, TaskInputs, TaskOutcome, Workflow
 from sonata_tasks.vm.ports import VmCommandProvider
 
 from nanolab.tasks.recipes.remote import (
     RemoteRecipeRun,
     bundle_recipe_source,
     remote_recipe_distribution_resource,
+    remote_recipe_root,
+    remote_recipe_run_resource,
 )
 from nanolab.tasks.resource_tasks import acquire_now, resource_of
 from nanolab.tasks.vm.models import VmRequest
 from nanolab.workspace.recipe import RecipeRun, prepare_recipe_run
+from tests.tasks.recipes.test_workflow import _report, _write_recipe
 
 
 def test_remote_bundle_retains_source_but_removes_git_remote_and_hooks(
@@ -133,3 +138,174 @@ def test_failed_vm_gradle_fetches_log_and_rejects_stale_report(tmp_path: Path) -
         acquire_now(distribution, inputs)
     assert str(remote.root / "gradle.log") in provider.fetched
     assert (local.output_dir.parent / "gradle.log").read_text() == "remote log"
+
+
+class _LocalVm:
+    """A VM whose filesystem is a local directory: its commands really run."""
+
+    def __init__(self, failing: str | None = None) -> None:
+        self.failing = failing
+
+    def exec_argv(self, _request, argv, *, remote_dir=None, **_kwargs):
+        done = subprocess.run(argv, cwd=remote_dir, capture_output=True, text=True)
+        failed = argv[0] == self.failing
+        return SimpleNamespace(
+            return_code=1 if failed else done.returncode,
+            stdout=done.stdout,
+            stderr="interrupted" if failed else done.stderr,
+        )
+
+    def transfer_to(self, _request, *, source, destination):
+        shutil.copyfile(source, destination)
+        return SimpleNamespace(return_code=0)
+
+    def transfer_from(self, _request, *, source, destination):
+        if not Path(source).is_file():
+            return SimpleNamespace(return_code=1, stderr="No such file")
+        shutil.copyfile(source, destination)
+        return SimpleNamespace(return_code=0)
+
+
+def _staged(
+    tmp_path: Path, vm: _LocalVm, evidence: tuple[tuple[str, Path], ...] = ()
+) -> tuple[Resource[RemoteRecipeRun], PurePosixPath, Resource[RecipeRun]]:
+    source = tmp_path / "source"
+    source.mkdir()
+    for argv in (
+        ("init", "-q"),
+        ("config", "user.email", "test@example.com"),
+        ("config", "user.name", "Test"),
+    ):
+        subprocess.run(("git", *argv), cwd=source, check=True)
+    (source / "tracked").write_text("one")
+    subprocess.run(("git", "add", "."), cwd=source, check=True)
+    subprocess.run(("git", "commit", "-qm", "initial"), cwd=source, check=True)
+    recipe = tmp_path / "recipe.yaml"
+    recipe.write_text("schemaVersion: 2\n")
+    local = prepare_recipe_run(source, recipe, tmp_path / "run/recipe", "recipe-abc1")
+    run = resource_of("local", lambda _inputs: local, lambda _inputs, _value: None)
+    request = VmRequest(lifecycle="multipass", name="test", home=str(tmp_path / "vm"))
+    (tmp_path / "vm").mkdir()
+    stage = remote_recipe_run_resource(
+        run=run,
+        provider=cast(VmCommandProvider, vm),
+        request=request,
+        run_dir=tmp_path / "run/recipe",
+        tag="recipe-abc1",
+        evidence=evidence,
+    )
+    return stage, remote_recipe_root(request, "recipe-abc1"), run
+
+
+def test_a_retry_replaces_what_an_earlier_stage_left(tmp_path: Path) -> None:
+    """Reproduced: extraction over an earlier stage kept its extra files."""
+    stage, root, run = _staged(tmp_path, _LocalVm())
+    Path(root, "source").mkdir(parents=True)
+    Path(root, "source/stray").write_text("from an earlier stage")
+
+    _ = acquire_now(
+        stage,
+        TaskInputs._for_resources({run: acquire_now(run, TaskInputs.empty())}, {run}),
+    )
+
+    assert Path(root, "source/tracked").read_text() == "one"
+    assert not Path(root, "source/stray").exists()
+
+
+def test_an_interrupted_extraction_publishes_no_stage(tmp_path: Path) -> None:
+    stage, root, run = _staged(tmp_path, _LocalVm(failing="tar"))
+
+    with pytest.raises(RuntimeError, match="interrupted"):
+        acquire_now(
+            stage,
+            TaskInputs._for_resources(
+                {run: acquire_now(run, TaskInputs.empty())}, {run}
+            ),
+        )
+
+    assert not Path(root, "source").exists()
+
+
+@pytest.mark.parametrize(
+    ("failure", "keep", "evidence"),
+    [
+        (None, False, True),
+        ("test failed", False, True),
+        ("test failed before k6", False, False),
+        ("test failed", True, True),
+    ],
+)
+def test_the_stage_owns_its_evidence_and_its_cleanup(
+    tmp_path: Path, failure: str | None, keep: bool, evidence: bool
+) -> None:
+    """Evidence is fetched on failure too, and the stage survives only `--keep`."""
+    local = tmp_path / "k8s-queue-burst.json"
+    stage, root, _run = _staged(
+        tmp_path, _LocalVm(), evidence=(("k8s-queue-burst.json", local),)
+    )
+
+    class Validate(Task[None]):
+        title = "Validate"
+
+        @override
+        def run(self, inputs: TaskInputs) -> TaskOutcome[None]:
+            remote = inputs.resource(stage)
+            if evidence:
+                Path(remote.root, "k8s-queue-burst.json").write_text("{}")
+            if failure:
+                raise RuntimeError(failure)
+            return TaskOutcome(value=None)
+
+    workflow = Workflow("validate")
+    workflow.keep = keep
+    workflow.add(Validate(), requires=(stage,))
+    if failure:
+        with pytest.raises(RuntimeError, match=failure) as raised:
+            workflow.run()
+        assert "Cleanup errors" not in str(raised.value)
+    else:
+        workflow.run()
+
+    assert local.is_file() is evidence
+    assert Path(root).exists() is keep
+
+
+def test_a_vm_report_must_name_the_source_its_run_staged(tmp_path: Path) -> None:
+    recipe = tmp_path / "recipe.yaml"
+    _write_recipe(recipe)
+    local = RecipeRun(
+        tmp_path / "source", recipe, tmp_path / "distribution", "recipe-123abc"
+    )
+    local.output_dir.mkdir()
+    # The report names revision 123; this run staged 456.
+    (tmp_path / "recipe-inputs.json").write_text(
+        json.dumps({"revision": "456", "patchSha256": "edits"})
+    )
+    report = _report(recipe, local.tag, "published")
+    remote = RemoteRecipeRun(local, PurePosixPath("/home/ubuntu/nanolab-recipe-123abc"))
+    resource = resource_of(
+        "remote run", lambda _inputs: remote, lambda _inputs, _value: None
+    )
+
+    class Provider:
+        def exec_argv(self, _request, _argv, **_kwargs):
+            return SimpleNamespace(return_code=0, stdout="", stderr="")
+
+        def transfer_from(self, _request, *, source, destination):
+            destination.write_text(
+                json.dumps(report) if source.endswith(".json") else "log"
+            )
+            return SimpleNamespace(return_code=0)
+
+    distribution = remote_recipe_distribution_resource(
+        run=resource,
+        provider=cast(VmCommandProvider, Provider()),
+        request=VmRequest(lifecycle="multipass", name="test"),
+        functions=(),
+        required_modules=frozenset(),
+    )
+
+    with pytest.raises(ValueError, match="source differs"):
+        acquire_now(
+            distribution, TaskInputs._for_resources({resource: remote}, {resource})
+        )
