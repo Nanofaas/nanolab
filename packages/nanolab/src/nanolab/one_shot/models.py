@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import math
 from collections import Counter
 from typing import Annotated, Any, Literal, Self, cast
@@ -147,6 +148,37 @@ class CampaignManifest(BaseModel):
     repetition: int = Field(default=0, ge=0)
     anchor: str = ""
     parameters: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+# The clock a v2 run was scheduled on: new for every mode and repetition, so
+# never part of what the modes of one comparison must share.
+EXECUTION_ANCHORS = frozenset(
+    {
+        "sessionId",
+        "anchorMonotonicSeconds",
+        "capturedMonotonicSeconds",
+        "capturedAtUtc",
+        "hostBootId",
+    }
+)
+
+
+def invariant_identity(manifest: CampaignManifest) -> dict[str, Any]:
+    """Return what every mode and repetition of one comparison must share."""
+    document = copy.deepcopy(
+        manifest.model_dump(exclude={"run_id", "anchor", "mode", "repetition"})
+    )
+    document["modes"] = sorted(document["modes"])
+    parameters = document["parameters"]
+    parameters.pop("nodeEndpoints", None)
+    schedule = parameters.get("logicalSchedule")
+    if isinstance(schedule, dict):
+        parameters["logicalSchedule"] = {
+            key: value
+            for key, value in schedule.items()
+            if key not in EXECUTION_ANCHORS
+        }
+    return document
 
 
 class CampaignBlock(BaseModel):

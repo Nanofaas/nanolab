@@ -81,7 +81,7 @@ def test_missing_duplicate_and_failed_run_raw_are_preserved(tmp_path):
 
 def test_failed_run_report_reads_vm_raw_without_completion_evidence(tmp_path):
     from nanolab.one_shot.report import render_report
-    from tests.one_shot.test_report import manifest
+    from tests.one_shot.test_report import manifest, with_trace
 
     value = manifest().model_copy(
         update={
@@ -117,7 +117,7 @@ def test_failed_run_report_reads_vm_raw_without_completion_evidence(tmp_path):
         ],
     }
     (directory / "edge-0.jsonl").write_text(json.dumps(row) + "\n")
-    output = render_report(value, None, tmp_path / "report.html")
+    output = render_report(with_trace(value, tmp_path), None, tmp_path / "report.html")
     assert "Whole VM CPU: edge-0" in output.read_text()
     assert "Whole VM memory and swap: edge-0" in output.read_text()
     assert "Container CPU: edge-0" in output.read_text()
