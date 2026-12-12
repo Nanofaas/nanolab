@@ -98,6 +98,10 @@ def test_recipe_task_runs_one_gradle_target(
     recipe = tmp_path / "recipe.yaml"
     _write_recipe(recipe)
     run = RecipeRun(tmp_path / "source", recipe, tmp_path / "output", "run-1")
+    # The receipt prepare_recipe_run writes; the report must name its source.
+    (tmp_path / "recipe-inputs.json").write_text(
+        json.dumps({"revision": "123", "patchSha256": "edits"})
+    )
     executor = _Executor(
         run.output_dir / "distribution.json", _report(recipe, run.tag, status)
     )
@@ -411,3 +415,43 @@ def test_jvm_metadata_matches_effective_execution_mode(tmp_path, args, optimizat
         report.write_text(json.dumps(data))
         with pytest.raises(ValueError, match="metadata differs"):
             read_distribution(report, recipe=recipe, tag="test", published=False)
+
+
+@pytest.mark.parametrize(
+    ("source", "accepted"),
+    [
+        ({"revision": "123", "dirty": True}, True),
+        ({"revision": "456", "dirty": True}, False),
+        ({"revision": "123", "dirty": False}, False),
+        (None, False),
+    ],
+)
+def test_a_report_is_bound_to_the_source_its_run_staged(
+    tmp_path: Path, source: dict[str, Any] | None, accepted: bool
+) -> None:
+    """A report from other sources must not pass for this run's build."""
+    recipe = tmp_path / "recipe.yaml"
+    _write_recipe(recipe)
+    data = _report(recipe, "run-1", "built")
+    data["source"] = source
+    report = tmp_path / "distribution.json"
+    report.write_text(json.dumps(data))
+    expected = {"revision": "123", "dirty": True}
+
+    if accepted:
+        read_distribution(
+            report,
+            recipe=recipe,
+            tag="run-1",
+            published=False,
+            expected_source=expected,
+        )
+    else:
+        with pytest.raises(ValueError, match="source differs"):
+            read_distribution(
+                report,
+                recipe=recipe,
+                tag="run-1",
+                published=False,
+                expected_source=expected,
+            )

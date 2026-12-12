@@ -187,3 +187,71 @@ def test_prepare_recipe_run_refuses_a_run_directory_in_the_checkout(
         prepare_recipe_run(source, recipe, source / "runs/recipe", "run-1")
 
     assert not (source / "runs").exists()
+
+
+def _committed(tmp_path: Path) -> tuple[Path, Path]:
+    source = tmp_path / "source"
+    source.mkdir()
+    _git(source, "init", "-q")
+    _git(source, "config", "user.email", "test@example.com")
+    _git(source, "config", "user.name", "Test")
+    (source / "tracked").write_text("one")
+    _git(source, "add", ".")
+    _git(source, "commit", "-qm", "initial")
+    recipe = tmp_path / "recipe.yaml"
+    recipe.write_text("schemaVersion: 2\n")
+    return source, recipe
+
+
+def test_a_staged_tree_moved_past_its_receipt_is_not_reused(tmp_path: Path) -> None:
+    """Reproduced: an extra commit in the stage kept every tracked file equal."""
+    source, recipe = _committed(tmp_path)
+    run = prepare_recipe_run(source, recipe, tmp_path / "run", "run-1")
+    (run.source_dir / "extra").write_text("not in the source")
+    _git(run.source_dir, "add", "extra")
+    _git(
+        run.source_dir,
+        "-c",
+        "user.email=t@example.com",
+        "-c",
+        "user.name=T",
+        "commit",
+        "-qm",
+        "extra",
+    )
+
+    with pytest.raises(ValueError, match="differs from its receipt"):
+        prepare_recipe_run(source, recipe, tmp_path / "run", "run-1")
+
+
+def test_an_untracked_input_in_the_stage_is_not_reused(tmp_path: Path) -> None:
+    source, recipe = _committed(tmp_path)
+    run = prepare_recipe_run(source, recipe, tmp_path / "run", "run-1")
+    (run.source_dir / "extra").write_text("not in the source")
+
+    with pytest.raises(ValueError, match="differs from its receipt"):
+        prepare_recipe_run(source, recipe, tmp_path / "run", "run-1")
+
+
+def test_a_killed_preparation_does_not_block_its_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reproduced: a kill before the receipt left a run directory no retry took."""
+    import nanolab.workspace.recipe as recipe_module
+
+    source, recipe = _committed(tmp_path)
+    clone = recipe_module.clone_with_edits
+
+    def killed(*args: object) -> None:
+        clone(*args)  # type: ignore[arg-type]
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(recipe_module, "clone_with_edits", killed)
+    # A kill runs no cleanup at all.
+    monkeypatch.setattr(recipe_module.shutil, "rmtree", lambda *_a, **_k: None)
+    with pytest.raises(KeyboardInterrupt):
+        prepare_recipe_run(source, recipe, tmp_path / "run", "run-1")
+    monkeypatch.undo()
+
+    run = prepare_recipe_run(source, recipe, tmp_path / "run", "run-1")
+    assert (run.source_dir / "tracked").read_text() == "one"

@@ -21,7 +21,7 @@ from sonata_tasks.execution.ports import CommandTaskExecutor
 from nanolab.workspace.recipe import (
     clone_with_edits,
     tracked_state,
-    verify_staged_inputs,
+    verify_stage,
 )
 
 
@@ -50,7 +50,7 @@ def stage_checkout(source: Path, destination: Path) -> Path:
             )
         if json.loads(record.read_text()) == identity:
             try:
-                verify_staged_inputs(source, destination)
+                verify_stage(source, destination, revision)
             except ValueError:
                 pass
             else:
