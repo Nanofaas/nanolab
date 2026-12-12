@@ -344,6 +344,9 @@ class _ArmWorkflowProvider:
         self.recipe_groups: tuple[ReleaseRecipeGroup, ...] = ()
         self.remote_root = ""
 
+    def vm_exists(self, request) -> bool:
+        return False
+
     def connection_host(self, _request) -> str:
         return "10.0.0.10"
 
@@ -498,7 +501,7 @@ def _arm_failure_workflow(
         ),
     )
 
-    def infrastructure(_environment, _root, _provider, *, requires=()):
+    def infrastructure(_environment, _root, _provider, *, requires=(), ledger=None):
         def vm(title: str, name: str) -> Resource[VmInfo]:
             return resource_of(
                 title,

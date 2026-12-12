@@ -25,6 +25,11 @@ from sonata_tasks.http import HttpStatusCheckTask as SharedHttpStatusCheckTask
 from sonata_tasks.tasks.models import CommandTaskSpec, TaskResult
 
 from nanolab.core.execution import ExecutionRole
+from nanolab.tasks.function import (
+    Ownership,
+    RegistrationRefusedError,
+    require_same_registration,
+)
 from nanolab.tasks.invocation import verify_invocation
 from nanolab.tasks.manifest import FunctionManifest
 
@@ -34,6 +39,23 @@ from nanolab.tasks.manifest import FunctionManifest
 # endpoint that works in one is usually wrong in the other.
 
 _JSON_CONTENT_TYPE_HEADER = "Content-Type: application/json"
+_RETRY = (
+    "--retry",
+    "10",
+    "--retry-delay",
+    "1",
+    "--retry-max-time",
+    "30",
+    # Without this, `--retry` ignores a refused connection and the whole retry
+    # budget is never spent: curl treats ECONNREFUSED as a hard failure. A
+    # control plane that is rolling — which it is on every cell of a
+    # build-comparison matrix — refuses for the second or two between the pod
+    # becoming Ready and kube-proxy programming the NodePort. Measured:
+    # registration failed with exit 7 after 0.5s while holding a 30s budget,
+    # having retried nothing. `compose.py` already carries the flag for the
+    # same reason.
+    "--retry-connrefused",
+)
 _CONTENT_TYPE_HEADER_NAME = "content-type"
 
 
@@ -123,40 +145,16 @@ def _verify_registration_endpoint(
         )
 
 
-def _registration_matches_manifest(
-    manifest: FunctionManifest, response: object
-) -> bool:
-    """Whether an existing registration is the same function this call would create.
-
-    Only the fields the manifest itself controls: enough to tell "this is the
-    function we were about to register, already there" from "something else is
-    using this name," without demanding the deployment-derived fields
-    (`deploymentBackend`, `endpointUrl`) that `_verify_registration_response`
-    checks on a fresh registration - those can legitimately differ after a
-    reconcile.
-    """
-    if not isinstance(response, dict):
-        return False
-    return (
-        response.get("name") == manifest.name
-        and response.get("image") == manifest.image
-        and response.get("requestedExecutionMode") == manifest.execution_mode
-    )
-
-
 class HttpFunctionRegisterTask(CommandTask):
-    """POST a function manifest to the control plane.
+    """POST a function manifest to the control plane, recording whose it is.
 
-    A 409 is not automatically a failure: the control plane restores its
-    persisted catalog on every restart, reconciling each managed function
-    against its real backend before serving traffic again
-    (`FunctionCatalogRestorer`). A workflow that registers, runs a load test,
-    and releases has no way to know the control plane restarted in between -
-    only that the function it is about to register already exists. If a GET
-    shows that existing registration is this same function (same name, image,
-    execution mode), the 409 means the earlier registration already succeeded
-    durably and survived the restart; that is success, not conflict. A 409 for
-    a genuinely different function under this name still fails, same as before.
+    `run` is the bare POST. `register` is what `function_resource` uses: it reads
+    the name first, because a POST alone cannot say whose function a 409 or a
+    failed request leaves behind. Absent, it POSTs and the function is
+    `created`. Already there with this manifest — the control plane restores its
+    persisted catalog on every restart (`FunctionCatalogRestorer`) — it is
+    `borrowed` and not POSTed. Under another manifest, or unreadable, nothing is
+    registered and `RegistrationRefusedError` says so.
     """
 
     def __init__(
@@ -189,22 +187,7 @@ class HttpFunctionRegisterTask(CommandTask):
                     "curl",
                     "-sS",
                     "--fail-with-body",
-                    "--retry",
-                    "10",
-                    "--retry-delay",
-                    "1",
-                    "--retry-max-time",
-                    "30",
-                    # Without this, `--retry` ignores a refused connection and the
-                    # whole retry budget is never spent: curl treats ECONNREFUSED
-                    # as a hard failure. A control plane that is rolling — which
-                    # it is on every cell of a build-comparison matrix — refuses
-                    # for the second or two between the pod becoming Ready and
-                    # kube-proxy programming the NodePort. Measured: registration
-                    # failed with exit 7 after 0.5s while holding a 30s budget,
-                    # having retried nothing. `compose.py` already carries the
-                    # flag for the same reason.
-                    "--retry-connrefused",
+                    *_RETRY,
                     "-H",
                     _JSON_CONTENT_TYPE_HEADER,
                     "--data",
@@ -214,9 +197,9 @@ class HttpFunctionRegisterTask(CommandTask):
             ),
             executor=executor,
             role=role,
-            options=CommandOptions(cwd=cwd, expected_exit_codes=frozenset({0, 22})),
+            options=CommandOptions(cwd=cwd),
             semantic_key=_semantic_key(
-                "nanolab.http-function.register:v2",
+                "nanolab.http-function.register:v3",
                 endpoint=_endpoint_identity(endpoint),
                 manifest=manifest.body(),
                 expected_backend=expected_backend,
@@ -227,51 +210,87 @@ class HttpFunctionRegisterTask(CommandTask):
             else None,
         )
 
-    def run(self, inputs: TaskInputs) -> TaskOutcome[TaskResult]:
-        """Return the registration result, treating a matching 409 as success."""
+    def register(self, inputs: TaskInputs) -> Ownership:
+        """Register the manifest unless this name is already taken."""
+        existing = self._existing(inputs)
+        if existing is not None:
+            self._require_same(existing)
+            return "borrowed"
         result = self.executor.run(self._spec(inputs))
         if result.return_code == 0:
             if self.verify is not None:
                 self.verify(result)
-            return TaskOutcome(value=result)
+            return "created"
         if result.return_code == 22:
-            base = (
-                inputs.resource(self._endpoint)
-                if not isinstance(self._endpoint, str)
-                else self._endpoint
-            )
-            existing = self.executor.run(
-                CommandTaskSpec(
-                    task_id="",
-                    summary=f"Check existing registration for {self._manifest.name}",
-                    argv=("curl", "-fsS", f"{base}/v1/functions/{self._manifest.name}"),
-                    role=self.role,
-                    options=replace(
-                        self.options,
-                        expected_exit_codes=frozenset({0}),
-                    ),
-                )
-            )
-            if existing.status == "passed":
-                try:
-                    response = json.loads(existing.stdout)
-                except json.JSONDecodeError:
-                    response = None
-                if _registration_matches_manifest(self._manifest, response):
-                    return TaskOutcome(value=result)
+            # The name was free a moment ago, so a 409 is either another
+            # registration that raced in or this POST: curl retries on 503,
+            # and a first attempt that landed makes the retry conflict.
+            try:
+                after = self._existing(inputs)
+            except RegistrationRefusedError as error:
+                raise RuntimeError(f"{self.title}: {error}") from error
+            if after is not None:
+                self._require_same(after)
+                # ponytail: an identical registration racing in from another
+                # run is indistinguishable from our own retry; it counts as ours.
+                return "created"
         detail = "\n".join(
             part for part in (result.stderr.strip(), result.stdout.strip()) if part
         )
         detail = detail or "no output"
         raise RuntimeError(f"{self.title} failed (exit {result.return_code}): {detail}")
 
+    def _require_same(self, response: object) -> None:
+        require_same_registration(self.title, self._manifest, response)
+
+    def _existing(self, inputs: TaskInputs) -> object | None:
+        """Read the registration under this name; None only for a 404."""
+        name = self._manifest.name
+        base = (
+            self._endpoint
+            if isinstance(self._endpoint, str)
+            else inputs.resource(self._endpoint)
+        )
+        result = self.executor.run(
+            CommandTaskSpec(
+                task_id="",
+                summary=f"Look up {name}",
+                argv=(
+                    "curl",
+                    "-sS",
+                    *_RETRY,
+                    "-w",
+                    "\\n%{http_code}",
+                    f"{base}/v1/functions/{name}",
+                ),
+                role=self.role,
+                options=replace(self.options, expected_exit_codes=frozenset({0})),
+            )
+        )
+        body, _, status = result.stdout.rpartition("\n")
+        if result.return_code != 0 or status not in {"200", "404"}:
+            raise RegistrationRefusedError(
+                f"{self.title}: could not read {name} "
+                f"(exit {result.return_code}, HTTP {status or 'none'}): "
+                f"{result.stderr.strip() or 'no output'}"
+            )
+        if status == "404":
+            return None
+        try:
+            return json.loads(body)
+        except json.JSONDecodeError as error:
+            raise RegistrationRefusedError(
+                f"{self.title}: invalid registration for {name}"
+            ) from error
+
 
 class HttpFunctionDeleteTask(CommandTask):
-    """DELETE a function from the control plane.
+    """DELETE a function from the control plane, accepting only 204 or 404.
 
-    Tolerates curl's "could not connect" (7) and "HTTP error" (22) so cleanup
-    stays idempotent: the function may already be gone, or the control plane may
-    have been torn down first.
+    404 keeps cleanup idempotent: the function is already gone. Anything else —
+    403, 500, a control plane that cannot be reached — is a cleanup that did
+    not happen, and it fails the run instead of passing as curl's exit 22 used
+    to, which covers every HTTP error and not only 404.
     """
 
     def __init__(
@@ -284,13 +303,23 @@ class HttpFunctionDeleteTask(CommandTask):
         cwd: Path | None = None,
     ) -> None:
         """Build the DELETE that removes `name` from the control plane."""
+
+        def verify(result: TaskResult) -> None:
+            status = result.stdout.strip()
+            if status not in {"204", "404"}:
+                raise RuntimeError(f"Delete {name} returned HTTP {status or 'none'}")
+
         super().__init__(
             title=f"Delete {name}",
             argv=_argv(
                 endpoint,
                 lambda base: (
                     "curl",
-                    "-fsS",
+                    "-sS",
+                    "-o",
+                    "/dev/null",
+                    "-w",
+                    "%{http_code}",
                     "-X",
                     "DELETE",
                     f"{base}/v1/functions/{name}",
@@ -298,12 +327,13 @@ class HttpFunctionDeleteTask(CommandTask):
             ),
             executor=executor,
             role=role,
-            options=CommandOptions(cwd=cwd, expected_exit_codes=frozenset({0, 7, 22})),
+            options=CommandOptions(cwd=cwd),
             semantic_key=_semantic_key(
-                "nanolab.http-function.delete:v2",
+                "nanolab.http-function.delete:v3",
                 endpoint=_endpoint_identity(endpoint),
                 name=name,
             ),
+            verify=verify,
         )
 
 

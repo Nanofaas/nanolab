@@ -9,6 +9,7 @@ from sonata_tasks.tasks.models import CommandTaskSpec, TaskResult
 
 import nanolab.tasks.http_function as http_function
 from nanolab.tasks.cli_function import CliFunctionApplyTask, CliFunctionDeleteTask
+from nanolab.tasks.function import RegistrationRefusedError
 from nanolab.tasks.http_function import (
     HttpExecutionSuccessTask,
     HttpFunctionDeleteTask,
@@ -409,8 +410,9 @@ def _with_upstream(value: object) -> TaskInputs:
     return replace(TaskInputs.empty(), _upstream=value)
 
 
-def test_http_delete_tolerates_an_unreachable_or_absent_target() -> None:
-    executor = RecordingExecutor()
+@pytest.mark.parametrize("status", ["204", "404"])
+def test_http_delete_accepts_removed_or_already_absent(status: str) -> None:
+    executor = RespondingExecutor(stdout=status)
 
     task = HttpFunctionDeleteTask(
         "word-stats", endpoint="http://cp:8080", executor=executor, role="host"
@@ -418,9 +420,98 @@ def test_http_delete_tolerates_an_unreachable_or_absent_target() -> None:
     _ = task.run(TaskInputs.empty())
 
     assert executor.seen[0].argv[-1] == "http://cp:8080/v1/functions/word-stats"
-    # 7 is "could not connect", 22 is "HTTP error": the control plane may already
-    # be gone when cleanup runs.
-    assert executor.seen[0].options.expected_exit_codes == frozenset({0, 7, 22})
+    assert executor.seen[0].options.expected_exit_codes == frozenset({0})
+
+
+@pytest.mark.parametrize("status", ["403", "500", "000"])
+def test_http_delete_fails_on_any_other_status(status: str) -> None:
+    """Curl's exit 22 used to pass, and it covers 403 and 500 as well as 404."""
+    task = HttpFunctionDeleteTask(
+        "word-stats",
+        endpoint="http://cp:8080",
+        executor=RespondingExecutor(stdout=status),
+        role="host",
+    )
+
+    with pytest.raises(RuntimeError, match=status):
+        _ = task.run(TaskInputs.empty())
+
+
+@dataclass
+class CliExecutor(RecordingExecutor):
+    """Answers `fn list` and `fn get` from a registry; every other command passes."""
+
+    registered: dict[str, str] = field(default_factory=dict)
+    list_fails: bool = False
+
+    def run(self, task: CommandTaskSpec, *, dry_run: bool = False) -> TaskResult:
+        self.seen.append(task)
+        verb = task.argv[len(CLI_ARGV) + 1] if task.argv[0] == CLI_ARGV[0] else ""
+        if verb == "list" and self.list_fails:
+            return TaskResult(task_id="", status="failed", return_code=1)
+        if verb == "list":
+            rows = "".join(
+                f"{name}\t{json.loads(body)['image']}\n"
+                for name, body in self.registered.items()
+            )
+            return TaskResult(task_id="", status="passed", return_code=0, stdout=rows)
+        if verb == "get":
+            return TaskResult(
+                task_id="",
+                status="passed",
+                return_code=0,
+                stdout=self.registered[task.argv[-1]],
+            )
+        return TaskResult(task_id="", status="passed", return_code=0)
+
+    def applied(self) -> bool:
+        return any(spec.argv[:2] == ("bash", "-lc") for spec in self.seen)
+
+
+def _registration(image: str) -> str:
+    return json.dumps(
+        {"name": "word-stats", "image": image, "requestedExecutionMode": "DEPLOYMENT"}
+    )
+
+
+def _apply(executor: CliExecutor) -> CliFunctionApplyTask:
+    return CliFunctionApplyTask(
+        MANIFEST, cli_argv=CLI_ARGV, executor=executor, role="stack"
+    )
+
+
+def test_cli_register_applies_an_absent_function() -> None:
+    executor = CliExecutor()
+
+    assert _apply(executor).register(TaskInputs.empty()) == "created"
+    assert executor.seen[0].argv == (*CLI_ARGV, "fn", "list")
+    assert executor.applied()
+
+
+def test_cli_register_borrows_a_matching_function_without_applying() -> None:
+    executor = CliExecutor(registered={"word-stats": _registration(MANIFEST.image)})
+
+    assert _apply(executor).register(TaskInputs.empty()) == "borrowed"
+    assert not executor.applied()
+
+
+def test_cli_register_never_replaces_another_manifest() -> None:
+    """`fn apply` is create-or-replace: applying would overwrite it silently."""
+    executor = CliExecutor(registered={"word-stats": _registration("reg/other:v1")})
+
+    with pytest.raises(RegistrationRefusedError, match="different"):
+        _apply(executor).register(TaskInputs.empty())
+
+    assert not executor.applied()
+
+
+def test_cli_register_refuses_when_the_lookup_fails() -> None:
+    executor = CliExecutor(list_fails=True)
+
+    with pytest.raises(RegistrationRefusedError):
+        _apply(executor).register(TaskInputs.empty())
+
+    assert not executor.applied()
 
 
 def test_a_remote_role_still_gets_a_plain_argv() -> None:
@@ -478,101 +569,3 @@ def test_http_register_retries_a_refused_connection() -> None:
     assert "--retry-connrefused" in argv, (
         "a retry budget that skips refused connections does not survive a rollout"
     )
-
-
-@dataclass
-class ConflictThenExecutor(RecordingExecutor):
-    """A test double that answers curl's HTTP 22 once, then succeeds.
-
-    First call fails as curl's "HTTP error" (22); every call after that
-    succeeds with the given body — the shape of register-then-GET-to-check.
-    """
-
-    follow_up_stdout: str = ""
-
-    def run(self, task: CommandTaskSpec, *, dry_run: bool = False) -> TaskResult:
-        self.seen.append(task)
-        if len(self.seen) == 1:
-            return TaskResult(task_id="", status="failed", return_code=22)
-        return TaskResult(
-            task_id="", status="passed", return_code=0, stdout=self.follow_up_stdout
-        )
-
-
-def test_http_register_tolerates_a_409_for_the_same_function_already_restored() -> None:
-    """Tolerate a 409 for the same function already restored.
-
-    The control plane reconciles its persisted catalog on every restart
-    (FunctionCatalogRestorer) before serving traffic again, so a function that
-    survived a mid-workflow restart is still legitimately registered. A
-    workflow re-registering it after such a restart should see success, not
-    the conflict a stale assumption of a clean registry would produce.
-    """
-    executor = ConflictThenExecutor(
-        follow_up_stdout=json.dumps(
-            {
-                "name": "word-stats",
-                "image": "reg/word-stats:e2e",
-                "requestedExecutionMode": "DEPLOYMENT",
-            }
-        )
-    )
-
-    _ = HttpFunctionRegisterTask(
-        MANIFEST, endpoint="http://cp:8080", executor=executor, role="host"
-    ).run(TaskInputs.empty())
-
-    assert len(executor.seen) == 2
-    assert executor.seen[1].argv[-1] == "http://cp:8080/v1/functions/word-stats"
-
-
-def test_http_register_still_fails_a_409_for_a_conflicting_function() -> None:
-    """Still fail a 409 when the name holds a different function.
-
-    A 409 on a name that already holds a *different* function (a different
-    image, say) is a real conflict, not a restart artifact - it must still
-    fail.
-    """
-    executor = ConflictThenExecutor(
-        follow_up_stdout=json.dumps(
-            {
-                "name": "word-stats",
-                "image": "reg/some-other-image:latest",
-                "requestedExecutionMode": "DEPLOYMENT",
-            }
-        )
-    )
-
-    task = HttpFunctionRegisterTask(
-        MANIFEST, endpoint="http://cp:8080", executor=executor, role="host"
-    )
-
-    with pytest.raises(RuntimeError, match="Register word-stats failed"):
-        _ = task.run(TaskInputs.empty())
-
-
-def test_http_register_fails_when_the_existing_function_check_itself_fails() -> None:
-    """Surface the register failure when the existence check also errors.
-
-    If the function is genuinely gone (the GET also errors), the original
-    register failure is what should surface - not a second, more confusing one
-    about the GET.
-    """
-
-    @dataclass
-    class AlwaysConflictExecutor(RecordingExecutor):
-        def run(self, task: CommandTaskSpec, *, dry_run: bool = False) -> TaskResult:
-            self.seen.append(task)
-            return TaskResult(
-                task_id="", status="failed", return_code=22, stderr="boom"
-            )
-
-    executor = AlwaysConflictExecutor()
-    task = HttpFunctionRegisterTask(
-        MANIFEST, endpoint="http://cp:8080", executor=executor, role="host"
-    )
-
-    with pytest.raises(
-        RuntimeError, match="Register word-stats failed \\(exit 22\\): boom"
-    ):
-        _ = task.run(TaskInputs.empty())

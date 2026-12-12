@@ -12,7 +12,7 @@ import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 from uuid import uuid4
 
 from sonata_engine import Resource
@@ -374,7 +374,7 @@ def _owned_node(
     acquired_vm: Resource[VmInfo] | None = None,
 ) -> NodeResource:
     """Own one node's VM: refuse adoption, pin it, retain it for raw recovery."""
-    # Ownership is checked at acquire time, including partial launch compensation.
+    # `provisioned_vm` refuses a name already taken, before anything launches.
     base = (
         acquired_vm
         if acquired_vm is not None
@@ -415,8 +415,6 @@ def _owned_node(
                 forwarders.stop()
 
     def acquire(inputs):
-        if acquired_vm is None and provider.vm_exists(request):
-            raise RuntimeError(f"refusing to adopt existing VM {request.name}")
         value = acquire_now(base, inputs)
         try:
             if target_cpus is not None:
@@ -428,21 +426,23 @@ def _owned_node(
             if tunnel is not None:
                 tunnel.start()
         except BaseException as error:
-            try:
-                unpublish()
-                release_now(base, inputs, value)
-            except Exception as cleanup:
-                error.add_note(f"owned VM placement compensation: {cleanup}")
+            # Each step is attempted: a transport that will not stop must not
+            # leak the VM this run launched.
+            for cleanup in (unpublish, lambda: release_now(base, inputs, value)):
+                try:
+                    cleanup()
+                except Exception as failure:
+                    error.add_note(f"owned VM placement compensation: {failure}")
             raise
         live.append(value)
         return value
 
-    def release(inputs, value):
-        unpublish()
-        if recovery:
-            if request.name is None:
-                raise RuntimeError("owned VM name missing for raw recovery")
-            if stop_argv is not None:
+    def retain() -> NoReturn:
+        if request.name is None:
+            raise RuntimeError("owned VM name missing for raw recovery")
+        state = "left running"
+        if stop_argv is not None:
+            try:
                 subprocess.run(
                     stop_argv(request.name),
                     check=True,
@@ -450,11 +450,30 @@ def _owned_node(
                     text=True,
                     timeout=operational_limit(config, "process_exit_seconds", 30),
                 )
-            raise RuntimeError(
-                f"owned VM {request.name} stopped and retained for raw recovery: "
-                + "; ".join(recovery)
-            )
-        release_now(base, inputs, value)
+                state = "stopped"
+            except (OSError, subprocess.SubprocessError) as error:
+                state = f"left in an unknown state (stop failed: {error})"
+        raise RuntimeError(
+            f"owned VM {request.name} {state} and retained for raw recovery: "
+            + "; ".join(recovery)
+        )
+
+    def release(inputs, value):
+        transport: Exception | None = None
+        try:
+            unpublish()
+        except Exception as error:
+            transport = error
+        try:
+            if recovery:
+                retain()
+            release_now(base, inputs, value)
+        except Exception as error:
+            if transport is not None:
+                error.add_note(f"transport release: {transport}")
+            raise
+        if transport is not None:
+            raise transport
 
     vm = resource_of(
         base.title,

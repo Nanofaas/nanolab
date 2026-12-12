@@ -90,6 +90,9 @@ class FakeProvider:
             "nanofaas-azure-release-arm": "20.0.0.12",
         }
 
+    def vm_exists(self, request) -> bool:
+        return False
+
     def ensure_running(self, request):
         name = request.name
         self.events.append(f"ensure:{name}")
@@ -153,14 +156,16 @@ class ConsumeEndpoints(Task[None]):
 
 
 def _workflow(
-    provider: FakeProvider, monkeypatch: pytest.MonkeyPatch
+    provider: FakeProvider,
+    monkeypatch: pytest.MonkeyPatch,
+    ledger: Path | None = None,
 ) -> tuple[Workflow, ReleaseResources]:
     def bootstrap(_provider, _root, role, _request, _info) -> None:
         provider.events.append(f"bootstrap:{role}")
 
     monkeypatch.setattr(release_resources, "_bootstrap_role", bootstrap)
     resources = release_resources.build_release_resources(
-        _environment(), Path("/repo"), provider
+        _environment(), Path("/repo"), provider, ledger=ledger
     )
     workflow = Workflow("release-resources")
     workflow.add(
@@ -168,6 +173,31 @@ def _workflow(
         requires=(*resources.vms, resources.endpoints),
     )
     return workflow, resources
+
+
+def test_a_release_resumes_onto_the_vms_its_ledger_owns(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A resumed release re-runs its acquires against VMs it launched itself.
+
+    The ledger is what tells them from an operator's VMs of the same names.
+    """
+    ledger = tmp_path / "owned-vms"
+    ledger.mkdir()
+    for name in ("nanofaas-azure-release", "nanofaas-azure-release-loadgen"):
+        (ledger / name).touch()
+    provider = FakeProvider()
+    monkeypatch.setattr(provider, "vm_exists", lambda request: True)
+    workflow, _resources = _workflow(provider, monkeypatch, ledger)
+
+    with pytest.raises(RuntimeError, match="nanofaas-azure-release-arm"):
+        workflow.run()
+
+    ensured = [event for event in provider.events if event.startswith("ensure:")]
+    assert ensured == [
+        "ensure:nanofaas-azure-release",
+        "ensure:nanofaas-azure-release-loadgen",
+    ]
 
 
 def test_release_resources_acquire_verify_secure_and_bootstrap_in_role_order(

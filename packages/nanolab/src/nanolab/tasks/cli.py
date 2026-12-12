@@ -33,7 +33,7 @@ from nanolab.tasks.cli_function import (
     runtime_config_readback_task,
     runtime_config_tasks,
 )
-from nanolab.tasks.function import function_resource
+from nanolab.tasks.function import Ownership, function_resource
 from nanolab.tasks.kubectl import k8s_deployment_readiness
 from nanolab.tasks.manifest import FunctionManifest
 
@@ -114,7 +114,7 @@ def _function_resource(
     readiness_timeout_seconds: int | None = None,
     requires: tuple[Resource[Any], ...] = (),
     strict: bool = False,
-) -> Resource[None]:
+) -> Resource[Ownership]:
     """Build the registered function as an acquire/release pair.
 
     Only the commands are CLI-specific: applying a manifest through the nanofaas
@@ -265,7 +265,7 @@ def add_cli_contract(
     readiness_timeout_seconds: int | None = None,
     strict: bool = False,
     runtime_config_patch: dict[str, Any] | None = None,
-) -> tuple[Resource[None], ...]:
+) -> tuple[Resource[Ownership], ...]:
     """Assemble only the shared API contract, without building or deploying it."""
     resources = tuple(
         _function_resource(

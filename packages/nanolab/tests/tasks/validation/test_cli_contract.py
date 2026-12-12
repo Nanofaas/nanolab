@@ -126,6 +126,7 @@ def test_running_it_applies_before_listing_and_deletes_last() -> None:
 
     assert executor.titles == [
         "Build nanofaas-cli",
+        "Look up word-stats-java",
         "Apply word-stats-java",
         "List functions",
         *CONTRACT_STEPS,
@@ -174,6 +175,7 @@ def test_a_failed_apply_compensates_best_effort_before_propagating() -> None:
     # compensates itself. The engine never releases an acquire that did not pass.
     assert executor.titles == [
         "Build nanofaas-cli",
+        "Look up word-stats-java",
         "Apply word-stats-java",
         "Delete word-stats-java",
     ]
@@ -290,6 +292,7 @@ def test_selecting_one_invoke_keeps_that_function_lifecycle_only() -> None:
     workflow.run(select=Selection(only="invoke-json-transform-python"))
 
     assert executor.titles == [
+        "Look up json-transform-python",
         "Apply json-transform-python",
         "Invoke json-transform-python",
         "Delete json-transform-python",
@@ -372,6 +375,7 @@ def test_keep_still_deletes_the_function() -> None:
 
     assert executor.titles == [
         "Build nanofaas-cli",
+        "Look up word-stats-java",
         "Apply word-stats-java",
         "List functions",
         *CONTRACT_STEPS,
@@ -608,6 +612,7 @@ def test_build_role_is_independent_of_cli_role() -> None:
         "Build image word-stats-java",
     ]
     assert [spec.summary for spec in stack.seen] == [
+        "Look up word-stats-java",
         "Apply word-stats-java",
         "List functions",
         *CONTRACT_STEPS,
@@ -673,6 +678,7 @@ def test_bootstrap_tasks_run_between_build_and_the_first_resource() -> None:
         "Build nanofaas-cli",
         "Provision base VM dependencies",
         "Sync repository into VM",
+        "Look up word-stats-java",
         "Apply word-stats-java",
         "List functions",
         *CONTRACT_STEPS,
@@ -700,6 +706,7 @@ def test_readiness_runs_after_apply_and_before_the_function_is_usable() -> None:
 
     assert executor.titles == [
         "Build nanofaas-cli",
+        "Look up word-stats-java",
         "Apply word-stats-java",
         "Wait for deployment/fn-word-stats-java",
         "Roll out deployment/fn-word-stats-java",
@@ -796,6 +803,7 @@ def test_slicing_the_invoke_task_keeps_function_requires_transitively() -> None:
 
     assert events == ["helm-acquire", "helm-release"]
     assert executor.titles == [
+        "Look up word-stats-java",
         "Apply word-stats-java",
         "Invoke word-stats-java",
         "Delete word-stats-java",
@@ -812,6 +820,7 @@ def test_without_readiness_timeout_no_extra_commands_are_emitted() -> None:
 
     assert executor.titles == [
         "Build nanofaas-cli",
+        "Look up word-stats-java",
         "Apply word-stats-java",
         "List functions",
         *CONTRACT_STEPS,
