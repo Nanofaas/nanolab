@@ -595,3 +595,23 @@ def test_a_failed_remote_k6_still_brings_its_summary_back(tmp_path):
         workflow.run()
     output = f"/home/ubuntu/nanofaas-loadtest/{recipe_run_tag(tmp_path)}"
     assert fetched == [(f"{output}/k6-summary.json", tmp_path)]
+
+
+def test_a_remote_plan_without_a_distinct_cloud_names_the_missing_role(
+    tmp_path: Path,
+) -> None:
+    """Plain multipass.yaml failed late on an unbound `cloud` executor."""
+    with pytest.raises(ValueError, match="distinct edge and cloud"):
+        build_offload_loadtest_plan(
+            ScenarioConfig(
+                workflow="offload-loadtest",
+                backend="k8s",
+                functions=["word-stats-java", "json-transform-java"],
+            ),
+            EnvironmentConfig.model_validate(
+                {"provider": "multipass", "roles": {"stack": {"name": "nanofaas"}}}
+            ),
+            _bindings(RecordingExecutor()),
+            run_dir=tmp_path,
+            dry_run=True,
+        )

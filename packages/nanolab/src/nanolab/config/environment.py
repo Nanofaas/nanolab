@@ -302,6 +302,27 @@ class EnvironmentConfig(BaseModel):
         return self.roles.get("loadgen", self.target("stack"))
 
 
+def require_offload_environment(environment: EnvironmentConfig) -> None:
+    """Refuse a remote edge/cloud pair that is implicit or one machine.
+
+    A local environment co-locates both on purpose. Remote ones fell back to
+    the host target and failed late on an unbound cloud executor.
+    """
+    if environment.provider == "local":
+        return
+    identities = [
+        (environment.roles[role].name or environment.roles[role].host or "").casefold()
+        if role in environment.roles
+        else ""
+        for role in ("stack", "cloud")
+    ]
+    if not all(identities) or identities[0] == identities[1]:
+        raise ValueError(
+            "offload needs distinct edge and cloud machines: declare roles "
+            "stack and cloud, each with its own name or host"
+        )
+
+
 def require_experiment_environment(environment: EnvironmentConfig) -> None:
     """Reject ambiguous B4 ownership and network placement before provisioning."""
     roles: tuple[ExecutionRole, ...] = ("stack", "cloud", "loadgen")
