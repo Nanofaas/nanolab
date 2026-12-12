@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import math
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -20,7 +20,8 @@ class ConservationReport:
 
     passed: bool
     failures: tuple[str, ...]
-    numbers: dict[str, float]
+    # None when the counter could not be read; the failure says why.
+    numbers: dict[str, float | None]
 
 
 def _k6_counter_value(
@@ -67,21 +68,27 @@ _SAMPLE = re.compile(
 _LABEL = re.compile(r'([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*("(?:[^"\\]|\\.)*")')
 
 
+def _samples(text: str) -> Iterator[tuple[str, dict[str, str], str]]:
+    for line in text.splitlines():
+        sample = _SAMPLE.fullmatch(line.strip())
+        if sample is not None:
+            labels = {
+                key: json.loads(value)
+                for key, value in _LABEL.findall(sample["labels"] or "")
+            }
+            yield sample["name"], labels, sample["value"]
+
+
 def _sum_metric(
     text: str, name: str, labels: Mapping[str, str], *, required: bool = False
 ) -> float:
     total = 0.0
     found = False
-    for line in text.splitlines():
-        sample = _SAMPLE.fullmatch(line.strip())
-        if sample is None or sample["name"] != name:
-            continue
-        actual = {
-            key: json.loads(value)
-            for key, value in _LABEL.findall(sample["labels"] or "")
-        }
-        if all(actual.get(key) == value for key, value in labels.items()):
-            total += _finite_counter(sample["value"], name)
+    for sample, actual, value in _samples(text):
+        if sample == name and all(
+            actual.get(key) == expected for key, expected in labels.items()
+        ):
+            total += _finite_counter(value, name)
             found = True
     if required and not found:
         raise ValueError(f"missing required counter {name} for {dict(labels)}")
@@ -105,19 +112,21 @@ def evaluate_conservation(
     into the report rather than raised on the first, so one run names them all.
     """
     failures: list[str] = []
-    numbers: dict[str, float] = {}
+    numbers: dict[str, float | None] = {}
 
-    def record(label: str, read: Callable[[], float]) -> float:
+    def record(label: str, read: Callable[[], float]) -> float | None:
         try:
             value = read()
         except ValueError as exc:
             failures.append(str(exc))
-            value = float("nan")
+            value = None
         numbers[label] = value
         return value
 
-    def check_close(a_label: str, a: float, b_label: str, b: float) -> None:
-        if abs(a - b) > tolerance:
+    def check_close(
+        a_label: str, a: float | None, b_label: str, b: float | None
+    ) -> None:
+        if a is not None and b is not None and abs(a - b) > tolerance:
             failures.append(
                 f"{a_label} ({a}) diverges from {b_label} ({b}) "
                 f"beyond tolerance {tolerance}"
@@ -196,12 +205,14 @@ def evaluate_conservation(
             edge_metrics, "nanofaas_offload_total", {"function": control}
         ),
     )
-    if edge_offload_control > 0:
+    if (edge_offload_control or 0) > 0:
         failures.append(
             f"edge nanofaas_offload_total for control function {control} "
             f"is {edge_offload_control}, expected 0"
         )
-    if control in cloud_metrics:
+    if any(
+        labels.get("function") == control for _, labels, _ in _samples(cloud_metrics)
+    ):
         failures.append(
             f"cloud metrics mention the control function {control}; "
             "it must never run there"
@@ -215,7 +226,7 @@ def evaluate_conservation(
                 edge_metrics, "nanofaas_offload_failure_total", {"function": function}
             ),
         )
-        if offload_failures > 0:
+        if (offload_failures or 0) > 0:
             failures.append(
                 f"edge nanofaas_offload_failure_total for {function} "
                 f"is {offload_failures}, expected 0"
@@ -229,7 +240,7 @@ def evaluate_conservation(
                 required=True,
             ),
         )
-        if retries > 0:
+        if (retries or 0) > 0:
             failures.append(
                 f"edge function_retry_total for {function} is {retries}, expected 0"
             )

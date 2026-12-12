@@ -274,3 +274,39 @@ def test_missing_preregistered_retry_counter_fails(function: str) -> None:
         "missing required counter function_retry_total" in failure
         for failure in report.failures
     )
+
+
+def test_a_control_name_that_prefixes_the_offloadable_is_not_a_leak() -> None:
+    """`word-stats` as control must not match the cloud's `word-stats-java`."""
+    report = evaluate_conservation(
+        k6_summary=_k6_summary(),
+        edge_metrics=_edge_metrics().replace(CONTROL, "word-stats"),
+        cloud_metrics=_cloud_metrics(),
+        offloadable=OFFLOADABLE,
+        control="word-stats",
+    )
+
+    assert report.failures == ()
+
+
+def test_a_missing_counter_is_recorded_as_null_in_valid_json() -> None:
+    import json
+
+    report = evaluate_conservation(
+        k6_summary=_k6_summary(),
+        edge_metrics=_edge_metrics().replace(
+            f'function_success_total{{function="{OFFLOADABLE}"}} 1198\n', ""
+        ),
+        cloud_metrics=_cloud_metrics(),
+        offloadable=OFFLOADABLE,
+        control=CONTROL,
+    )
+
+    assert report.numbers["edge_function_success_offloadable"] is None
+    assert '"edge_function_success_offloadable": null' in json.dumps(
+        report.numbers, allow_nan=False
+    )
+    assert any(
+        "missing required counter function_success_total" in failure
+        for failure in report.failures
+    )
