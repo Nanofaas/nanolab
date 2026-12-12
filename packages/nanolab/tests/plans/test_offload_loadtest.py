@@ -18,6 +18,7 @@ from nanolab.plans.offload_loadtest import (
 )
 from nanolab.tasks.platform import PlatformFunction, PlatformRequest
 from nanolab.workspace.paths import bundled_assets_root, discover_tool_root
+from tests.cli_responses import registration_stdout
 from tests.conftest import source_contract_root
 
 pytestmark = pytest.mark.nanofaas
@@ -46,6 +47,7 @@ class RecordingExecutor:
         stdout = (
             "10.43.0.7" if "get service control-plane" in " ".join(task.argv) else ""
         )
+        stdout = registration_stdout(task.argv) or stdout
         return TaskResult(
             task_id=task.task_id, status="passed", return_code=0, stdout=stdout
         )

@@ -25,7 +25,7 @@ from nanolab.core.deployment import (
     LOCAL_REGISTRY,
 )
 from nanolab.core.execution import ExecutionRole
-from nanolab.tasks.function import function_resource
+from nanolab.tasks.function import Ownership, function_resource
 from nanolab.tasks.http_function import (
     Endpoint,
     HttpFunctionDeleteTask,
@@ -382,7 +382,7 @@ class Platform:
 
     endpoint: Endpoint
     resources: tuple[Resource[Any], ...]
-    functions: tuple[Resource[None], ...]
+    functions: tuple[Resource[Ownership], ...]
 
 
 def _check_kubectl(
@@ -571,7 +571,7 @@ def _function_resource(
     executor: CommandTaskExecutor,
     cwd: Path | None,
     endpoint_overrides: dict[str, str] | None = None,
-) -> Resource[None]:
+) -> Resource[Ownership]:
     return function_resource(
         name=request.titled(function.name),
         # Registering only asks the control plane to create the Deployment;

@@ -29,6 +29,7 @@ from nanolab.tasks.loadtest.autoscaling import AutoscalingSummary
 from nanolab.tasks.loadtest.models import K6RunResult, TimeWindow
 from nanolab.tasks.loadtest.tasks import FetchVmResults
 from nanolab.tasks.resource_tasks import resource_of
+from tests.cli_responses import registration_stdout
 
 STARTED = datetime(2026, 7, 28, 10, 0, tzinfo=UTC)
 ENDED = datetime(2026, 7, 28, 10, 5, tzinfo=UTC)
@@ -86,6 +87,7 @@ class RecordingExecutor:
         stdout = (
             "10.43.0.7" if "get service control-plane" in " ".join(task.argv) else ""
         )
+        stdout = registration_stdout(task.argv) or stdout
         return TaskResult(task_id="", status="passed", return_code=0, stdout=stdout)
 
 

@@ -65,8 +65,28 @@ CLI_RESPONSES: tuple[tuple[str, TaskResult], ...] = (
 )
 
 
+def registration_stdout(argv: tuple[str, ...]) -> str | None:
+    """Answer the function lifecycle as a control plane with nothing registered.
+
+    `function_resource` looks a name up before registering (HTTP 404, or absent
+    from `fn list`) and reads the DELETE's status, so a fake that answers every
+    command with empty output would refuse the registration and fail cleanup.
+    None for any other command.
+    """
+    joined = " ".join(argv)
+    if "DELETE" in joined and "%{http_code}" in joined:
+        return "204"
+    if "\\n%{http_code}" in joined:  # the lookup; a status check has no newline
+        return "\n404"
+    if joined.endswith(" fn list"):
+        return ""
+    return None
+
+
 def cli_response(argv: tuple[str, ...]) -> TaskResult:
     """Return what a compliant control plane answers `argv`, or a plain success."""
+    if (stdout := registration_stdout(argv)) is not None:
+        return passed(stdout)
     joined = " ".join(argv)
     for fragment, result in CLI_RESPONSES:
         if fragment in joined:

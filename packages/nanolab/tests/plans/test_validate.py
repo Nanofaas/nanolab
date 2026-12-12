@@ -15,6 +15,7 @@ from nanolab.config.scenario import ScenarioConfig
 from nanolab.functions.catalog import list_functions
 from nanolab.plans.validate import build_validate_plan
 from nanolab.workspace.paths import discover_tool_root
+from tests.cli_responses import registration_stdout
 
 DEPLOYMENT_PAYLOAD = '{"spec":{"template":{"spec":{"containers":[{"resources":{}}]}}}}'
 NANOLAB_ROOT = Path(__file__).resolve().parents[2]
@@ -120,6 +121,7 @@ class RecordingExecutor:
                 'function_enqueue_total{function="word-stats-java"} 1\n'
                 'function_success_total{function="word-stats-java"} 1\n'
             )
+        stdout = registration_stdout(task.argv) or stdout
         return TaskResult(
             task_id=task.task_id, status="passed", return_code=0, stdout=stdout
         )
@@ -803,7 +805,7 @@ def test_kubernetes_run_installs_the_chart_and_registers_the_service_address() -
     # The chart and the image that was actually pushed come from one source.
     assert f"controlPlane.image.repository={push[-1].rsplit(':', 1)[0]}" in install
     # And the registration used the address read from the Service, not a guess.
-    assert stack.argv_for("v1/functions")[-1] == "http://10.43.0.7:8080/v1/functions"
+    assert stack.argv_for("--data")[-1] == "http://10.43.0.7:8080/v1/functions"
 
 
 @pytest.mark.nanofaas
