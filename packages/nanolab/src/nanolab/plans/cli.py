@@ -458,6 +458,7 @@ def build_cli_plan(  # NOSONAR (S3776): selects one complete deployment graph
     environment: EnvironmentConfig | None = None,
     orchestrator_factory: Callable[[Path], Any] | None = None,
     run_dir: Path | None = None,
+    build_root: Path | None = None,
 ) -> Workflow:
     """Compile the CLI scenario into a Sonata workflow.
 
@@ -465,6 +466,9 @@ def build_cli_plan(  # NOSONAR (S3776): selects one complete deployment graph
     starts a control plane on the host and runs the CLI beside it, while a
     non-local environment is handled by `_build_k8s_plan`, which provisions the
     VM and runs the CLI from inside it.
+
+    `build_root` is where the host's builds land when they run in a staged
+    copy of the checkout; the control plane this plan starts runs from there.
     """
     if config.workflow != "cli":
         raise ValueError("CLI plan requires a cli scenario")
@@ -550,7 +554,10 @@ def build_cli_plan(  # NOSONAR (S3776): selects one complete deployment graph
         else None
     )
     requires = (
-        (registry, _local_control_plane_resource(root, requires=(registry,)))
+        (
+            registry,
+            _local_control_plane_resource(build_root or root, requires=(registry,)),
+        )
         if registry is not None
         else ()
     )

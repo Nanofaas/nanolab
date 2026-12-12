@@ -588,3 +588,64 @@ def test_hybrid_cloud_commands_use_azure_provider(monkeypatch, tmp_path) -> None
     assert [call[0].name for call in cloud.exec_calls] == ["cloud"]
     assert cloud.exec_calls[0][0].lifecycle == "azure"
     assert cloud.exec_calls[0][0].user == "azureuser"
+
+
+def test_a_stage_moves_every_local_role_off_the_checkout(tmp_path) -> None:
+    """Locally all roles share the host, so all of them build in the stage."""
+    runner = RecordingRunner()
+    checkout, stage = tmp_path / "nanofaas", tmp_path / "run/staged-source"
+    checkout.mkdir()
+    bindings, _fetcher = build_role_bindings(
+        EnvironmentConfig(provider="local"),
+        runner=runner,
+        repo_root=checkout,
+        stage=stage,
+    )
+    staged = execution.StagedCheckoutExecutor
+
+    assert all(
+        isinstance(bindings.executor_for(role), staged)
+        for role in ("host", "stack", "loadgen", "cloud", "arm-builder")
+    )
+    assert not isinstance(
+        build_role_bindings(EnvironmentConfig(provider="local"), runner=runner)[
+            0
+        ].executor_for("host"),
+        staged,
+    )
+
+
+def test_every_dispatched_workflow_binds_a_stage_under_its_run(
+    tmp_path, monkeypatch
+) -> None:
+    from nanolab.config.scenario import ScenarioConfig
+    from nanolab.plans import dispatch
+    from nanolab.workspace.paths import ToolPaths
+
+    seen = {}
+
+    def bindings(environment, **kwargs):
+        seen.update(kwargs)
+        raise RuntimeError("stop after binding")
+
+    monkeypatch.setattr(dispatch, "build_role_bindings", bindings)
+    paths = ToolPaths(
+        nanofaas_root=tmp_path / "nanofaas",
+        tool_root=tmp_path,
+        profiles_dir=tmp_path,
+        runs_dir=tmp_path,
+        scenarios_dir=tmp_path,
+        scenario_payloads_dir=tmp_path,
+    )
+    with pytest.raises(RuntimeError, match="stop after binding"):
+        dispatch.build_scenario_workflow(
+            ScenarioConfig(
+                workflow="validate", backend="container", functions=["word-stats-java"]
+            ),
+            EnvironmentConfig(provider="local"),
+            paths=paths,
+            run_dir=tmp_path / "run",
+        )
+
+    assert seen["stage"] == tmp_path / "run/staged-source"
+    assert seen["repo_root"] == tmp_path / "nanofaas"

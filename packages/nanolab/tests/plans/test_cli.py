@@ -24,6 +24,7 @@ from nanolab.release.publish import (
 )
 from nanolab.release.versioning import normalize_version, read_project_version
 from nanolab.tasks.components import bootstrap
+from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.vm.models import VmInfo, VmRequest
 from nanolab.workspace.paths import default_tool_paths
 from tests.cli_responses import (
@@ -865,3 +866,29 @@ def test_recipe_cli_build_only_slice_never_acquires_cluster(tmp_path):
     assert not list((tmp_path / "run").rglob("parity.json"))
     assert (source / "build.gradle").read_text() == "version = '0.22.0'\n"
     assert not (source / "clients").exists()
+
+
+@pytest.mark.nanofaas
+def test_the_local_control_plane_runs_the_jar_built_in_the_stage(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The host builds in the stage, so the process it starts runs from there."""
+    spawned = {}
+
+    def process(**kwargs):
+        spawned.update(kwargs)
+        return resource_of(
+            "Acquire local control plane", lambda _i: None, lambda _i, _v: None
+        )
+
+    monkeypatch.setattr(cli, "managed_process_resource", process)
+    stage = tmp_path / "run/staged-source"
+
+    build_cli_plan(
+        _scenario(backend="container"),
+        RoleBindings({"host": RecordingExecutor(), "stack": RecordingExecutor()}),
+        build_root=stage,
+    )
+
+    assert spawned["cwd"] == stage
+    assert str(stage / "platform/control-plane/build/libs/app.jar") in spawned["argv"]
