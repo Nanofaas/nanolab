@@ -482,8 +482,9 @@ def test_load_run_directories_are_unique_by_default(tmp_path, workflow):
     assert first.name.startswith(f"{workflow}-")
 
 
+@pytest.mark.parametrize("given", ["run", "run/evidence"])
 def test_offline_evaluation_of_the_evidence_directory_sees_an_aborted_run(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, given
 ):
     """The documented input is run/evidence; the terminal sits at the run root."""
     from nanolab.cli import product, soak
@@ -509,7 +510,7 @@ def test_offline_evaluation_of_the_evidence_directory_sees_an_aborted_run(
     monkeypatch.setattr(soak, "write_report", report)
     app = typer.Typer()
     product.install_product_commands(app)
-    result = CliRunner().invoke(app, ["soak-evaluate", str(evidence)])
+    result = CliRunner().invoke(app, ["soak-evaluate", str(tmp_path / given)])
     assert seen == [True]
     assert result.output.startswith("ABORTED")
     assert result.exit_code == soak.soak_exit_code("ABORTED")
