@@ -110,7 +110,13 @@ def edge_outcomes(evidence: RunEvidence, trace: TraceArtifact) -> dict[str, int]
     }
     cells = cast(list[dict[str, Any]], evidence.cells)
     actual = {(cell["epoch"], cell["origin"], cell["function"]): cell for cell in cells}
-    if len(actual) != len(cells) or set(actual) != set(planned):
+    # A cell planned at rate zero emits nothing, so it may have no row.
+    required = {key for key, count in planned.items() if count}
+    if (
+        len(actual) != len(cells)
+        or not required <= set(actual)
+        or not set(actual) <= set(planned)
+    ):
         raise ValueError("planned original cells are missing or duplicated")
     if any(
         sum(cell[field] for cell in cells) != getattr(evidence, field)
@@ -122,6 +128,8 @@ def edge_outcomes(evidence: RunEvidence, trace: TraceArtifact) -> dict[str, int]
     cloud = {node for node, role in trace.node_roles.items() if role == "cloud-direct"}
     result = {"planned": 0, "completed": 0, "cloud": 0, "errors": 0}
     for key, count in planned.items():
+        if key not in actual:
+            continue
         cell = actual[key]
         if cell["planned"] != count or cell["completed"] + cell["errors"] != count:
             raise ValueError("planned originals disagree with accounted outcomes")

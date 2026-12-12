@@ -16,8 +16,12 @@ def campaign():
     return import_module("nanolab.one_shot.campaign")
 
 
-def block(index=0, *, role="main", n=12, cloud_direct=10):
+def block(index=0, *, role="main", n=12, cloud_direct=10, idle=None):
+    """Build one paired block; `idle` is an (epoch, origin) planned at rate zero."""
     nodes = [f"edge-{i}" for i in range(1, 6)] + ["cloud"]
+    windows = [{node: {"work": 10.0} for node in nodes} for _ in range(54)]
+    if idle is not None:
+        windows[idle[0]][idle[1]]["work"] = 0.0
     trace = TraceArtifact(
         nodes=nodes,
         functions=["work"],
@@ -25,7 +29,7 @@ def block(index=0, *, role="main", n=12, cloud_direct=10):
         flow_quantum=1,
         seed=7,
         payloads={"work": {}},
-        windows=[{node: {"work": 10.0} for node in nodes} for _ in range(54)],
+        windows=windows,
         node_roles={
             node: "cloud-direct" if node == "cloud" else "edge" for node in nodes
         },
@@ -78,17 +82,20 @@ def block(index=0, *, role="main", n=12, cloud_direct=10):
             }
             for epoch in range(54)
             for node in nodes
+            # A cell planned at rate zero has nothing to emit, so no row.
+            if (epoch, node) != idle
         ]
         # Cloud-direct completions do not enter the edge contrast.
         for cell in cells:
             if cell["origin"] == "cloud":
                 cell["destinations"] = {"cloud": 100}
+        total = 100 * len(cells)
         evidence = RunEvidence(
-            planned=32400,
-            emitted=32400,
-            received=32400,
-            attempts=32400,
-            completed=32400,
+            planned=total,
+            emitted=total,
+            received=total,
+            attempts=total,
+            completed=total,
             errors=0,
             censored=0,
             generator_deficit=0,
@@ -647,3 +654,12 @@ def test_a_block_marked_invalid_never_enters_the_paired_analysis():
     assert result["complete"]
     assert result["excludedBlocks"][0]["block"] == 0
     assert result["replacedBlocks"] == [{"original": 0, "replacement": 12}]
+
+
+def test_a_cell_planned_at_rate_zero_needs_no_row():
+    """Reproduced: a legal zero-rate cell made every block fail as missing."""
+    rows = [block(i, idle=(10, "edge-2")) for i in range(12)]
+
+    result = campaign().paired_summary(rows, seed=7)
+
+    assert result["complete"]
