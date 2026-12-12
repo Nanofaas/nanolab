@@ -98,8 +98,12 @@ def build_offload_plan(
     bindings: RoleBindings,
     *,
     repo_root: Path | None = None,
+    build_root: Path | None = None,
 ) -> Workflow:
     """Compile the offload scenario into a Sonata workflow.
+
+    `build_root` is where the host's builds land when they run in a staged
+    copy of the checkout; both control planes run the jar built there.
 
     The legacy builder rendered every task as a spec, then took the result apart
     to inject the two control planes: it filtered the start ids out, built the
@@ -134,15 +138,16 @@ def build_offload_plan(
         role="host",
         container=REGISTRY_CONTAINER_NAME,
     )
+    built = build_root or root
     return build_offload_workflow(
         request,
         bindings,
         cwd=root,
         cloud=_plane(
-            "Acquire cloud control plane", _cloud_argv(root), CLOUD_MANAGEMENT, root
+            "Acquire cloud control plane", _cloud_argv(built), CLOUD_MANAGEMENT, built
         ),
         edge=_plane(
-            "Acquire edge control plane", _edge_argv(root), EDGE_MANAGEMENT, root
+            "Acquire edge control plane", _edge_argv(built), EDGE_MANAGEMENT, built
         ),
         push_function_images=True,
         push_requires=(registry,),

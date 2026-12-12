@@ -615,8 +615,22 @@ def test_a_stage_moves_every_local_role_off_the_checkout(tmp_path) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        {"workflow": "validate", "backend": "container"},
+        {"workflow": "cli", "backend": "container"},
+        {"workflow": "loadtest", "backend": "container"},
+        {"workflow": "offload"},
+        {
+            "workflow": "offload-loadtest",
+            "backend": "container",
+            "functions": ["word-stats-java", "json-transform-java"],
+        },
+    ],
+)
 def test_every_dispatched_workflow_binds_a_stage_under_its_run(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, scenario
 ) -> None:
     from nanolab.config.scenario import ScenarioConfig
     from nanolab.plans import dispatch
@@ -639,8 +653,8 @@ def test_every_dispatched_workflow_binds_a_stage_under_its_run(
     )
     with pytest.raises(RuntimeError, match="stop after binding"):
         dispatch.build_scenario_workflow(
-            ScenarioConfig(
-                workflow="validate", backend="container", functions=["word-stats-java"]
+            ScenarioConfig.model_validate(
+                {"functions": ["word-stats-java"]} | scenario
             ),
             EnvironmentConfig(provider="local"),
             paths=paths,

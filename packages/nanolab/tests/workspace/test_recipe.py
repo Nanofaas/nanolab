@@ -166,3 +166,24 @@ def test_measurement_archive_leaves_recipe_capture_directory_available(tmp_path)
     assert run.source_dir.is_dir()
     assert prepare_recipe_run(source, recipe, root / "inputs", "pilot") == run
     archive_experiment_02_inputs(root, payload=b"{}\n", script=script)
+
+
+def test_prepare_recipe_run_refuses_a_run_directory_in_the_checkout(
+    tmp_path: Path,
+) -> None:
+    """Its outputs would land in the checkout, which nanolab only reads."""
+    source = tmp_path / "source"
+    source.mkdir()
+    _git(source, "init", "-q")
+    _git(source, "config", "user.email", "test@example.com")
+    _git(source, "config", "user.name", "Test")
+    (source / "tracked").write_text("one")
+    _git(source, "add", ".")
+    _git(source, "commit", "-qm", "initial")
+    recipe = tmp_path / "recipe.yaml"
+    recipe.write_text("schemaVersion: 2\n")
+
+    with pytest.raises(ValueError, match="outside the NanoFaaS checkout"):
+        prepare_recipe_run(source, recipe, source / "runs/recipe", "run-1")
+
+    assert not (source / "runs").exists()

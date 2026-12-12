@@ -92,3 +92,28 @@ def test_offload_scenario_file_parses() -> None:
     config = ScenarioConfig.model_validate(payload)
     assert config.workflow == "offload"
     assert config.functions == ["word-stats-java"]
+
+
+def test_both_control_planes_run_the_jar_built_in_the_stage(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The host builds in the stage, so the processes it starts run from there."""
+    from nanolab.plans import offload
+    from nanolab.tasks.resource_tasks import resource_of
+
+    spawned: list[dict] = []
+
+    def process(**kwargs):
+        spawned.append(kwargs)
+        return resource_of(kwargs["title"], lambda _i: None, lambda _i, _v: None)
+
+    monkeypatch.setattr(offload, "managed_process_resource", process)
+    stage = tmp_path / "run/staged-source"
+    workflow = build_offload_plan(
+        _scenario(), _bindings(), repo_root=NANOFAAS_ROOT, build_root=stage
+    )
+    workflow.compile()
+
+    jar = str(stage / "platform/control-plane/build/libs/app.jar")
+    assert len(spawned) == 2
+    assert all(call["cwd"] == stage and jar in call["argv"] for call in spawned)

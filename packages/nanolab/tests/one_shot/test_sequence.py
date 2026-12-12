@@ -102,3 +102,42 @@ def test_replay_and_parent_freeze_go_together(tmp_path, replayed, parent):
     module, config = sequence_inputs(tmp_path, replayed=replayed, parent=parent)
     with pytest.raises(ValueError, match="parent freeze"):
         module.inputs(config)
+
+
+def test_the_distribution_is_built_in_a_stage_not_the_checkout(tmp_path):
+    """The runtime source is only read: Gradle runs in a copy under the output."""
+    import stat
+
+    source = tmp_path / "runtime"
+    source.mkdir()
+    for args in (
+        ("init", "-q"),
+        ("config", "user.email", "t@example.com"),
+        ("config", "user.name", "T"),
+    ):
+        subprocess.run(("git", *args), cwd=source, check=True)
+    gradlew = source / "gradlew"
+    gradlew.write_text(
+        "#!/bin/sh\nmkdir -p build && touch build/out\n"
+        'for arg; do case "$arg" in -PrecipeOutput=*) '
+        'mkdir -p "${arg#-PrecipeOutput=}";; esac; done\n'
+    )
+    gradlew.chmod(0o755)
+    subprocess.run(("git", "add", "."), cwd=source, check=True)
+    subprocess.run(("git", "commit", "-qm", "init"), cwd=source, check=True)
+    output = tmp_path / "output"
+    output.mkdir()
+    paths = [source, *source.rglob("*")]
+    for path in paths:
+        path.chmod(path.stat().st_mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
+    try:
+        sequence_module().build_distribution(
+            source, tmp_path / "recipe.yaml", output / "distribution", "sequence-x"
+        )
+    finally:
+        for path in paths:
+            path.chmod(path.stat().st_mode | stat.S_IWUSR)
+
+    assert (output / "staged-source/build/out").exists()
+    assert (output / "distribution").is_dir()
+    assert not (source / "build").exists()

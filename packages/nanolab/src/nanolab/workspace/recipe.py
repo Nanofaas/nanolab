@@ -99,6 +99,10 @@ def prepare_recipe_run(
     source = source.resolve()
     recipe = recipe.resolve()
     run_dir = run_dir.resolve()
+    if run_dir.is_relative_to(source):
+        raise ValueError(
+            "the recipe run directory must be outside the NanoFaaS checkout"
+        )
     revision, patch = tracked_state(source)
     profile = recipe.read_bytes()
     identity = {
