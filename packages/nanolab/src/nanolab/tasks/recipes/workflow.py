@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Literal, override
@@ -19,7 +19,11 @@ from nanolab.core.deployment import LOCAL_REGISTRY
 from nanolab.images.control_plane_variants import jvm_tier
 from nanolab.tasks.compose import DockerComposeProject
 from nanolab.tasks.resource_tasks import resource_of
-from nanolab.workspace.recipe import RecipeRun, prepare_recipe_run
+from nanolab.workspace.recipe import (
+    RecipeRun,
+    prepare_recipe_run,
+    staged_source_identity,
+)
 
 if TYPE_CHECKING:
     from nanolab.tasks.recipes.multiarch import MultiarchComponent
@@ -173,10 +177,29 @@ def verify_recipe_identity(
         )
 
 
+def require_source(source: object, expected: Mapping[str, object]) -> None:
+    """Require a report to name the revision and dirty state its run staged."""
+    if (
+        not isinstance(source, dict)
+        or type(source.get("dirty")) is not bool
+        or any(source.get(key) != expected.get(key) for key in ("revision", "dirty"))
+    ):
+        raise ValueError("Recipe source differs from captured inputs")
+
+
 def read_distribution(
-    report: Path, *, recipe: Path, tag: str, published: bool
+    report: Path,
+    *,
+    recipe: Path,
+    tag: str,
+    published: bool,
+    expected_source: Mapping[str, object] | None = None,
 ) -> RecipeDistribution:
-    """Reject stale, partial or incompatible reports before any deployment."""
+    """Reject stale, partial or incompatible reports before any deployment.
+
+    With `expected_source`, the report must also name the source its run
+    staged, as `staged_source_identity` reads it from the receipt.
+    """
     try:
         data = require_object(json.loads(report.read_text(encoding="utf-8")), "report")
     except (OSError, json.JSONDecodeError) as error:
@@ -238,6 +261,8 @@ def read_distribution(
             )
         )
     source = data.get("source")
+    if expected_source is not None:
+        require_source(source, expected_source)
     if source is not None:
         source = require_object(source, "source")
     verify_recipe_identity(recipe, tag, modules, components)
@@ -272,6 +297,7 @@ class _RecipeTask(Task[RecipeDistribution]):
                 recipe=run.recipe,
                 tag=run.tag,
                 published=self.published,
+                expected_source=staged_source_identity(run),
             )
         )
 
