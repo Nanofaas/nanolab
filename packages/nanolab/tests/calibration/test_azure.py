@@ -109,6 +109,9 @@ def test_workflow_compensates_partial_acquire_and_preserves_unretrieved_data(
         return "revision"
 
     class Provider:
+        def vm_exists(self, request) -> bool:
+            return False
+
         def ensure_running(self, request):
             if request.name == "cal-load" and failure == "second-vm":
                 raise RuntimeError("Spot capacity unavailable")

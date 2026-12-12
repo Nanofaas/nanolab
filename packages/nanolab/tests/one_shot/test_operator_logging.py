@@ -125,3 +125,28 @@ def test_the_first_multipass_bridge_receives_the_site_logs():
     assert operator_logging.site_bridge(addresses) == "10.83.80.1"
     with pytest.raises(RuntimeError, match="no Multipass bridge"):
         operator_logging.site_bridge(addresses.splitlines()[0])
+
+
+@pytest.mark.parametrize(
+    ("code", "stdout", "error"),
+    [(1, "", None), (0, "4242\n", "still running"), (255, "", "could not check")],
+)
+def test_forwarders_stop_only_when_none_is_seen_alive(monkeypatch, code, stdout, error):
+    """`ps -p` exits 1 when nothing matches; ssh failing is not that."""
+
+    def run(argv, **_kwargs):
+        if "pid=" in argv[-1]:
+            return SimpleNamespace(returncode=code, stdout=stdout, stderr="")
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr(sites.subprocess, "run", run)
+    forwarders = sites.SiteForwarders(sites.SiteHost(SITE))
+    forwarders.pids = [4242]
+
+    if error is None:
+        forwarders.stop()
+        assert forwarders.pids == []
+    else:
+        with pytest.raises(RuntimeError, match=error):
+            forwarders.stop()
+        assert forwarders.pids == [4242]

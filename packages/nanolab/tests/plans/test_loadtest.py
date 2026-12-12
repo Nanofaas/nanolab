@@ -490,16 +490,18 @@ def test_container_loadtest_uses_compose_without_kubernetes(
     )
 
     assert _ids(workflow) == [
-        "001.acquire-local-registry",
-        "002.acquire-docker-compose-project-nanofaas-loadtest",
-        "003.build-application-artifact-word-stats-java",
-        "004.build-image-word-stats-java",
-        "005.push-image-127-0-0-1-5000-nanofaas-java-word-stats-e2e",
-        "006.acquire-word-stats-java",
-        "007.run-the-load-test",
-        "008.release-word-stats-java",
-        "009.release-docker-compose-project-nanofaas-loadtest",
-        "010.release-local-registry",
+        "001.acquire-compose-endpoints-on-test-recording-host",
+        "002.acquire-local-registry",
+        "003.acquire-docker-compose-project-nanofaas-loadtest",
+        "004.build-application-artifact-word-stats-java",
+        "005.build-image-word-stats-java",
+        "006.push-image-127-0-0-1-5000-nanofaas-java-word-stats-e2e",
+        "007.acquire-word-stats-java",
+        "008.run-the-load-test",
+        "009.release-word-stats-java",
+        "010.release-docker-compose-project-nanofaas-loadtest",
+        "011.release-local-registry",
+        "012.release-compose-endpoints-on-test-recording-host",
     ]
 
 
@@ -529,7 +531,8 @@ def test_container_recipe_loadtest_publishes_once_and_checks_images(
     )
 
     titles = [unit.task.title for unit in workflow.compile().tasks]
-    assert titles[:3] == [
+    assert titles[:4] == [
+        "Acquire Compose endpoints on test-recording:host",
         "Acquire local registry",
         "Publish recipe loadtest-container-jvm.yaml",
         "Acquire Docker Compose project nanofaas-loadtest from recipe",

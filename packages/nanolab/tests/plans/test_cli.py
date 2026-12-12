@@ -63,6 +63,9 @@ class FakeMultipassOrchestrator:
     ensured: list[VmRequest] = field(default_factory=list)
     torn_down: list[VmRequest] = field(default_factory=list)
 
+    def vm_exists(self, request) -> bool:
+        return False
+
     def ensure_running(self, request: VmRequest) -> object:
         self.ensured.append(request)
         return SimpleNamespace(return_code=0, stdout="", stderr="")

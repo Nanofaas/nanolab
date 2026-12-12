@@ -44,8 +44,15 @@ class FakeSink:
 def isolated_operator_workspace(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Keep default run outputs away from the checkout and operator credentials."""
+    """Keep default run outputs away from the checkout and operator credentials.
+
+    Host locks go there too: a kept or failed test run must not leave a record
+    that refuses the operator's next real run.
+    """
     monkeypatch.setenv("NANOLAB_WORKSPACE", str(tmp_path / "operator"))
+    monkeypatch.setattr(
+        "nanolab.core.locks.gettempdir", lambda: str(tmp_path / "locks")
+    )
 
 
 @pytest.fixture

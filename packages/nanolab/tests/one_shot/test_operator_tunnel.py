@@ -214,3 +214,109 @@ def test_an_owned_node_keeps_the_base_vm_shape(monkeypatch):
         assert node.vm.requires == expected
         assert node.vm.revive is revive
         assert node.vm.acquire.idempotent is True
+
+
+def _transport_node(monkeypatch, events, *, fail, stop_argv=None):
+    """Build a tunnelled site node whose transports fail at `fail`."""
+
+    class Forwarders:
+        def __init__(self, _host):
+            pass
+
+        def start(self, _host, _forwards):
+            events.append("forward")
+
+        def stop(self):
+            events.append("unforward")
+            if fail == "unforward":
+                raise RuntimeError("forwarders still running")
+
+    class Tunnel:
+        def __init__(self, *_args, **_kwargs):
+            pass
+
+        def start(self):
+            events.append("open")
+            if fail == "open":
+                raise RuntimeError("tunnel did not publish")
+
+        def stop(self):
+            events.append("close")
+            if fail in ("close", "open"):
+                raise RuntimeError("tunnel did not stop")
+
+    vm = VmInfo(name="nl-os-r-edge-6", host="10.0.0.5", user="ubuntu", home="/h")
+    base = resource_of(
+        "Acquire edge-6 VM",
+        lambda _inputs: vm,
+        lambda _inputs, _value: events.append("release"),
+    )
+    monkeypatch.setattr(infrastructure, "SiteForwarders", Forwarders)
+    monkeypatch.setattr(infrastructure, "OperatorTunnel", Tunnel)
+    monkeypatch.setattr(infrastructure, "provisioned_vm", lambda **_kwargs: base)
+    monkeypatch.setattr(infrastructure, "operational_limit", lambda *_args: 30)
+    return infrastructure._owned_node(
+        OneShotNode(id="edge-6", kind="edge"),
+        VmRequest(lifecycle="multipass", name="nl-os-r-edge-6"),
+        SimpleNamespace(vm_exists=lambda _request: False),
+        config=cast(Any, None),
+        generator=cast(Any, None),
+        target_cpus=None,
+        pin=lambda *_args: None,
+        stop_argv=stop_argv,
+        site_host=SiteHost(SITE, "spark-175"),
+        ordinal=6,
+    )
+
+
+@pytest.mark.parametrize("fail", ["close", "unforward"])
+def test_a_transport_that_fails_to_stop_still_releases_the_vm(monkeypatch, fail):
+    events: list = []
+    node = _transport_node(monkeypatch, events, fail=fail)
+    acquired = acquire_now(node.vm, cast(Any, None))
+
+    with pytest.raises(RuntimeError, match=r"still running|did not stop"):
+        release_now(node.vm, cast(Any, None), acquired)
+
+    assert events[-3:] == ["close", "unforward", "release"]
+
+
+def test_a_failed_publication_still_releases_the_vm(monkeypatch):
+    """The tunnel neither starts nor stops: the VM goes anyway, the cause stays."""
+    events: list = []
+    node = _transport_node(monkeypatch, events, fail="open")
+
+    with pytest.raises(RuntimeError, match="did not publish") as raised:
+        acquire_now(node.vm, cast(Any, None))
+
+    assert events == ["forward", "open", "close", "unforward", "release"]
+    assert any("did not stop" in note for note in raised.value.__notes__)
+
+
+def test_raw_recovery_without_a_stop_says_the_vm_is_left_running(monkeypatch):
+    events: list = []
+    node = _transport_node(monkeypatch, events, fail=None)
+    acquired = acquire_now(node.vm, cast(Any, None))
+    node.recovery.append("collector lost evidence")
+
+    with pytest.raises(RuntimeError) as raised:
+        release_now(node.vm, cast(Any, None), acquired)
+
+    assert "left running" in str(raised.value)
+    assert "stopped" not in str(raised.value)
+    assert "release" not in events
+
+
+def test_raw_recovery_reports_a_stop_that_failed(monkeypatch):
+    events: list = []
+    node = _transport_node(
+        monkeypatch, events, fail=None, stop_argv=lambda _name: ("false",)
+    )
+    acquired = acquire_now(node.vm, cast(Any, None))
+    node.recovery.append("collector lost evidence")
+
+    with pytest.raises(RuntimeError, match="stop failed") as raised:
+        release_now(node.vm, cast(Any, None), acquired)
+
+    assert "collector lost evidence" in str(raised.value)
+    assert "release" not in events

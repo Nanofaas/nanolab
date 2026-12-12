@@ -31,7 +31,11 @@ from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.core.deployment import CONTROL_PLANE_NODE_PORT, REGISTRY_CONTAINER_NAME
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
-from nanolab.tasks.compose import DockerComposeProject, docker_compose_resource
+from nanolab.tasks.compose import (
+    DockerComposeProject,
+    compose_endpoints_lock,
+    docker_compose_resource,
+)
 from nanolab.tasks.diagnostics import collect_control_plane_log
 from nanolab.tasks.k6 import K6Task
 from nanolab.tasks.loadtest import FetchResultsTask, RunK6Task, SideCommandTask
@@ -313,10 +317,14 @@ def _local_requirements(
     requirements: tuple[Any, ...] = ()
     if not local:
         return requirements
+    endpoints = compose_endpoints_lock(
+        executor=RoleBoundCommandTaskExecutor(bindings), role="host"
+    )
     registry = docker_registry_resource(
         executor=RoleBoundCommandTaskExecutor(bindings),
         role="host",
         container=REGISTRY_CONTAINER_NAME,
+        requires=(endpoints,),
     )
     compose = docker_compose_resource(
         DockerComposeProject(
@@ -327,6 +335,7 @@ def _local_requirements(
         executor=RoleBoundCommandTaskExecutor(bindings),
         cwd=root,
         requires=(registry,),
+        endpoints=endpoints,
     )
     return (registry, compose)
 

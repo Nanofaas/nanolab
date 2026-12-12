@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
+import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from sonata_engine import Resource
+from sonata_engine import Resource, TaskInputs
 from sonata_tasks.compose import (
     DeployDockerCompose,
     DestroyDockerCompose,
@@ -22,6 +24,9 @@ from sonata_tasks.compose import (
 from sonata_tasks.execution.models import CommandOptions
 from sonata_tasks.execution.ports import CommandTaskExecutor
 
+from nanolab.core.locks import lock_path, try_lock, unlock
+from nanolab.tasks.resource_tasks import resource_of
+
 
 @dataclass(frozen=True, slots=True)
 class DockerComposeProject(SharedDockerComposeProject):
@@ -31,14 +36,78 @@ class DockerComposeProject(SharedDockerComposeProject):
     env: Mapping[str, str] = field(default_factory=dict)
 
 
+class ComposeEndpointsBusyError(RuntimeError):
+    """Another NanoLab run holds this target's Compose endpoints."""
+
+
+def compose_endpoints_lock(
+    *, executor: CommandTaskExecutor, role: str
+) -> Resource[None]:
+    """Hold the target's Compose endpoints for the whole run, or fail at once.
+
+    NanoFaaS's compose file publishes fixed ports (8080, 8081, 9090) and the
+    projects have fixed names, so two runs on one Docker daemon cannot coexist:
+    the second one's pre-clean took the first one's project down, volumes
+    included. The lock is keyed on where `role`'s commands run, and everything
+    a run does to that daemon's shared state must require it.
+
+    The flock dies with the process, but a kept run's project does not, nor
+    an interrupted one's. So the holder is also recorded in the file and
+    cleared on release: a record found on acquire means a run never released
+    what it held, and the next run refuses rather than pre-clean it.
+    """
+    target = executor.binding_key(role)
+    path = lock_path(
+        "nanolab-compose-locks", hashlib.sha256(target.encode()).hexdigest()[:16]
+    )
+    held: list[int] = []
+
+    def acquire(_inputs: TaskInputs) -> None:
+        descriptor = try_lock(path)
+        if descriptor is None:
+            raise ComposeEndpointsBusyError(
+                f"another NanoLab run is using the Compose endpoints on {target}"
+            )
+        previous = os.read(descriptor, 4096).decode(errors="replace").strip()
+        if previous:
+            unlock(descriptor)
+            raise ComposeEndpointsBusyError(
+                f"the Compose endpoints on {target} were left by a run that was "
+                f"kept or interrupted ({previous}): remove its Compose project and "
+                f"local registry, then delete {path}"
+            )
+        _ = os.write(descriptor, f"pid {os.getpid()}\n".encode())
+        held.append(descriptor)
+
+    def release(_inputs: TaskInputs, _value: None) -> None:
+        while held:
+            descriptor = held.pop()
+            os.ftruncate(descriptor, 0)
+            unlock(descriptor)
+
+    return resource_of(
+        f"Acquire Compose endpoints on {target}",
+        acquire,
+        release,
+        always_release=True,
+        idempotent=True,
+    )
+
+
 def isolated_compose_resource(
     project: DockerComposeProject,
     *,
     executor: CommandTaskExecutor,
     cwd: Path | None = None,
     requires: tuple[Resource[Any], ...] = (),
+    endpoints: Resource[None] | None,
 ) -> Resource[DockerComposeProject]:
-    """Run the experiment in a fresh Compose project and remove all state."""
+    """Run the experiment in a fresh Compose project and remove all state.
+
+    The project holds `endpoints` before its pre-clean, so a fixed-name,
+    fixed-port project never takes down another run's. Only a project whose
+    name and ports are its run's own passes None.
+    """
     return shared_compose_resource(
         project,
         executor=executor,
@@ -47,17 +116,19 @@ def isolated_compose_resource(
         pre_clean=True,
         remove_volumes=True,
         remove_orphans=True,
-        requires=requires,
+        requires=requires if endpoints is None else (endpoints, *requires),
     )
 
 
 docker_compose_resource = isolated_compose_resource
 
 __all__ = [
+    "ComposeEndpointsBusyError",
     "DeployDockerCompose",
     "DestroyDockerCompose",
     "DockerComposeProject",
     "WaitForDockerCompose",
+    "compose_endpoints_lock",
     "docker_compose_resource",
     "isolated_compose_resource",
 ]
