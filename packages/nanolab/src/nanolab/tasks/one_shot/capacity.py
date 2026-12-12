@@ -345,7 +345,8 @@ def _run_capacity_trial(
                 stack.callback(compensate, export_run_resources, run)
             process = acquire_now(resource, inputs)
             stack.callback(compensate, release_now, resource, inputs, process)
-            collector = LiveEvidenceCollector(run, inputs)
+            # Proven from the SDK after the trial: nothing here reads the journal.
+            collector = LiveEvidenceCollector(run, inputs, receipts=False)
             stack.callback(compensate, collector.close)
             deadline = time.monotonic() + window_seconds + 60 + extra_budget
             while process.poll() is None:

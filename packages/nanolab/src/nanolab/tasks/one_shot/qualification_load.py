@@ -205,7 +205,10 @@ class QualificationLoad:
             )
             self.process = acquire_now(resource, self.inputs)
             self.stack.callback(release_now, resource, self.inputs, self.process)
-            self.collector = LiveEvidenceCollector(self.run, self.inputs)
+            # Audited live, from SDK proofs: nothing here reads the journal.
+            self.collector = LiveEvidenceCollector(
+                self.run, self.inputs, receipts=False
+            )
             self.stack.callback(self.collector.close)
             deadline = time.monotonic() + (75 if self.use_telemetry else 30)
             while time.monotonic() < deadline:

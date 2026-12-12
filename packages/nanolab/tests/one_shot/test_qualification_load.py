@@ -88,7 +88,9 @@ def test_owned_load_compensates_generator_and_collector_on_failure(
     resource = resource_of("generator", acquire, release)
 
     class Collector:
-        def __init__(self, *args):
+        def __init__(self, *args, receipts):
+            # Qualification audits live SDK proofs: it never reads a journal.
+            assert receipts is False
             actions.append("collector")
 
         def require_healthy(self):

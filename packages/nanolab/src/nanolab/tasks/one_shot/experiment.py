@@ -763,9 +763,14 @@ def retried_originals(path: Path) -> set[str]:
 class LiveEvidenceCollector:
     """Capture proofs during load so an epoch transition cannot erase all history."""
 
-    def __init__(self, run, inputs):
-        """Store owned stop state and the current Sonata resource inputs."""
-        self.run, self.inputs = run, inputs
+    def __init__(self, run, inputs, *, receipts: bool):
+        """Store owned stop state and the current Sonata resource inputs.
+
+        `receipts` is the caller's proof strategy: True leaves physical proofs
+        to the journal's receipts, which only the experiment's final snapshot
+        collects; False reads them live from the SDK.
+        """
+        self.run, self.inputs, self.receipts = run, inputs, receipts
         self.stop = Event()
         self.error = None
         self.event_cursors = {}
@@ -781,7 +786,7 @@ class LiveEvidenceCollector:
         """Retry missing proofs while retaining observations and metric samples."""
         while not self.stop.wait(0.5):
             try:
-                if receipt_endpoint(self.run):
+                if self.receipts:
                     collect_runtime_evidence(
                         self.run,
                         self.inputs,
@@ -979,7 +984,9 @@ def evidence_collector_resource(run, generator) -> Resource[LiveEvidenceCollecto
     )
     return resource_of(
         "Own live physical evidence collector",
-        lambda inputs: LiveEvidenceCollector(run, inputs),
+        lambda inputs: LiveEvidenceCollector(
+            run, inputs, receipts=receipt_endpoint(run) is not None
+        ),
         lambda _inputs, collector: collector.close(),
         requires=(*run.topology.requires, generator, queues),
     )

@@ -19,7 +19,9 @@ def test_live_collector_failure_is_visible_and_owned_thread_is_joined(
     monkeypatch.setattr(
         "nanolab.tasks.one_shot.experiment.collect_runtime_evidence", collect
     )
-    collector = LiveEvidenceCollector(SimpleNamespace(run_dir=tmp_path), object())
+    collector = LiveEvidenceCollector(
+        SimpleNamespace(run_dir=tmp_path), object(), receipts=False
+    )
     assert called.wait(2)
     collector.close()
     with pytest.raises(RuntimeError, match="collector failed"):
