@@ -254,6 +254,15 @@ def _bad_parameter() -> Iterator[None]:
         raise typer.BadParameter(str(error)) from None
 
 
+def _require_direct_entry(scenario_config: ScenarioConfig, scenario: Path) -> None:
+    """Refuse a scenario whose only entry point is `compare`, and name it."""
+    if scenario_config.experiment_01 is not None:
+        raise typer.BadParameter(
+            f"{scenario.name} is an Experiment 01 comparison scenario; run it "
+            f"with `nanolab compare {scenario.name} --environment ENV`"
+        )
+
+
 def _check_multiarch_run(
     scenario: ScenarioConfig, environment: EnvironmentConfig, *, owned_cleanup: bool
 ) -> None:
@@ -841,6 +850,7 @@ def install_product_commands(
         ),
     ) -> None:
         scenario_config = load_scenario(scenario)
+        _require_direct_entry(scenario_config, scenario)
         environment_config = load_environment(environment)
         with _bad_parameter():
             _check_multiarch_run(
@@ -1144,6 +1154,7 @@ def install_product_commands(
         ),
     ) -> None:
         scenario_config = load_scenario(scenario)
+        _require_direct_entry(scenario_config, scenario)
         environment_config = load_environment(environment)
         with _bad_parameter():
             validate_contract_options(
@@ -1235,9 +1246,8 @@ def install_product_commands(
                     raise typer.BadParameter(str(error)) from None
             _render_compiled(compiled)
             return
-        sonata_workflow = cast(
-            SonataWorkflow,
-            build_scenario_workflow(
+        try:
+            planned = build_scenario_workflow(
                 scenario_config,
                 environment_config,
                 paths=default_tool_paths(),
@@ -1253,8 +1263,11 @@ def install_product_commands(
                         else {}
                     ),
                 ),
-            ),
-        )
+            )
+        except FileNotFoundError as error:
+            # A missing operator input, named; not a traceback.
+            raise typer.BadParameter(str(error)) from None
+        sonata_workflow = cast(SonataWorkflow, planned)
         try:
             compiled = sonata_workflow.compile(
                 select=Selection(only=only, start=start, until=until)

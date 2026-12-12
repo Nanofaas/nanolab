@@ -15,7 +15,6 @@ from pathlib import Path
 
 from sonata_engine import Resource, Workflow
 from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskExecutor
-from sonata_tasks.kubectl import PinnedKubeconfigExecutor
 from sonata_tasks.registry import docker_registry_resource
 
 from nanolab.application.functions import (
@@ -45,6 +44,7 @@ from nanolab.tasks.containerd_rootless import (
     run_for_environment,
 )
 from nanolab.tasks.http_function import HttpFunctionExpectation
+from nanolab.tasks.kubectl import PinnedKubeconfigExecutor
 from nanolab.tasks.recipes.builder import recipe_builder_resource
 from nanolab.tasks.recipes.kubernetes import (
     minikube_images_resource,
@@ -503,6 +503,11 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
             run_dir=selected_run_dir,
             target=target,
             remote_root=recipe_remote_root,
+            kubeconfig=(
+                selected_run_dir / "selected-kubeconfig.json"
+                if target is not None
+                else None
+            ),
         )
     if config.backend == "containerd" and config.recipe_profile is not None:
         selected_run_dir = run_dir or operator_workspace_root() / "runs/recipe-preview"

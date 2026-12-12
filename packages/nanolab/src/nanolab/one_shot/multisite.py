@@ -30,6 +30,7 @@ from nanolab.one_shot.addresses import (
     PROBE_PORT,
 )
 from nanolab.one_shot.infrastructure import (
+    PLANNING,
     NodeResource,
     OneShotResources,
     _multipass_request,
@@ -182,7 +183,8 @@ def build_multisite_resources(
     placement = config.host_cpu_placement
     ordinals = {node.id: index for index, node in enumerate(config.nodes, start=1)}
     facts: dict[str, Any] | None = None
-    if placement is not None:
+    planning = PLANNING.get()
+    if placement is not None and not planning:
         # The run's Loki shares the operator with the generator, on its own CPUs;
         # the scenario's logging CPUs belonged to the single host's Loki.
         loki = environment.operator_logging
@@ -205,16 +207,17 @@ def build_multisite_resources(
         if site == AZURE_SITE:
             continue
         host = hosts[site] = SiteHost(environment.sites[site], site)
-        cpus, memory = host.capacity()
-        check_host_capacity(
-            config,
-            members,
-            cpus=cpus,
-            available_memory=memory,
-            external_cpus=host.external_vm_cpus if scientific else None,
-            # The run's Loki is on the operator, not on any site.
-            logging_backend=False,
-        )
+        if not planning:
+            cpus, memory = host.capacity()
+            check_host_capacity(
+                config,
+                members,
+                cpus=cpus,
+                available_memory=memory,
+                external_cpus=host.external_vm_cpus if scientific else None,
+                # The run's Loki is on the operator, not on any site.
+                logging_backend=False,
+            )
         if placement is not None and facts is not None:
             facts[site] = validate_site_placement(
                 host,

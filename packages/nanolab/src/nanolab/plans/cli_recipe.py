@@ -8,7 +8,6 @@ from uuid import uuid4
 import yaml
 from sonata_engine import Workflow
 from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskExecutor
-from sonata_tasks.kubectl import PinnedKubeconfigExecutor
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
@@ -19,6 +18,7 @@ from nanolab.tasks.cli_artifacts import (
     cli_modes,
 )
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
+from nanolab.tasks.kubectl import PinnedKubeconfigExecutor
 from nanolab.tasks.platform import (
     PlatformFunction,
     PlatformRequest,
@@ -140,6 +140,7 @@ def build_recipe_cli_plan(
         {"word-stats-java": ("word-stats", "java")},
         attempt,
         target=target,
+        kubeconfig=kubeconfig,
     )
     values = control_plane_helm_values(
         namespace=namespace,

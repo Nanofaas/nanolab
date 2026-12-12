@@ -18,11 +18,10 @@ from sonata_tasks.imagetools import (
     select_platform_manifest_digest as _select_manifest_digest,
 )
 from sonata_tasks.kubectl import (
-    kubectl_port_forward_resource,
-    owned_namespace_resource,
+    owned_deployment_pods as _owned_pods,
 )
 from sonata_tasks.kubectl import (
-    owned_deployment_pods as _owned_pods,
+    owned_namespace_resource,
 )
 from sonata_tasks.kubectl import (
     pod_image_digest as _pod_image_digest,
@@ -34,6 +33,7 @@ from sonata_tasks.vm.ports import VmCommandProvider
 
 from nanolab.core.deployment import LOCAL_REGISTRY
 from nanolab.core.execution import ExecutionRole
+from nanolab.tasks.kubectl import pinned_port_forward_resource
 from nanolab.tasks.recipes.remote import RemoteRecipeRun
 from nanolab.tasks.recipes.workflow import RecipeDistribution, RecipeImage
 from nanolab.tasks.resource_tasks import resource_of
@@ -402,15 +402,20 @@ def kubernetes_api_endpoint_resource(
     target: Resource[MinikubeTarget],
     executor: CommandTaskExecutor,
     run_dir: Path,
+    kubeconfig: Path,
 ) -> Resource[str]:
-    """Forward the NanoFaaS API from the selected Minikube profile."""
+    """Forward the NanoFaaS API from the selected Minikube profile.
+
+    Through the kubeconfig the target captured, as every other command does.
+    """
     del executor
     return replace(
-        kubectl_port_forward_resource(
+        pinned_port_forward_resource(
             namespace=namespace,
             resource="service/control-plane",
             remote_port=8080,
             log_path=run_dir / "api-port-forward.log",
+            kubeconfig=kubeconfig,
             context=lambda inputs: inputs.resource(target).context,
             requires=(release, target),
         ),

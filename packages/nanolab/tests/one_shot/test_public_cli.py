@@ -336,3 +336,57 @@ def test_one_shot_refuses_keep_it_cannot_release(tmp_path, monkeypatch):
     result, seen = _run_one_shot(tmp_path, monkeypatch, "--keep")
     assert result.exit_code == 2
     assert "--keep" in result.output and seen["built"] == []
+
+
+def _plan(tmp_path, monkeypatch, scenario, *flags):
+    """Plan through the public CLI with host probes and commands refused."""
+    import gc
+    import subprocess
+    import tempfile
+
+    import typer
+    from typer.testing import CliRunner
+
+    import nanolab.cli.product as product
+
+    def refuse(*_args, **_kwargs):
+        raise AssertionError("a plan must not probe the host or run commands")
+
+    workspace, scratch = tmp_path / "workspace", tmp_path / "scratch"
+    workspace.mkdir()
+    scratch.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    monkeypatch.setenv("NANOLAB_WORKSPACE", str(workspace))
+    monkeypatch.chdir(workspace)
+    monkeypatch.setattr("nanolab.one_shot.infrastructure.host_capacity", refuse)
+    monkeypatch.setattr(subprocess, "Popen", refuse)
+    app = typer.Typer()
+    product.install_product_commands(app)
+    result = CliRunner().invoke(
+        app, ["plan", scenario, "--environment", "multipass.yaml", *flags]
+    )
+    gc.collect()  # the plan's scratch lives exactly as long as its workflow
+    assert list(scratch.iterdir()) == []
+    return result, workspace
+
+
+@pytest.mark.nanofaas
+@pytest.mark.parametrize("explicit", [False, True])
+def test_a_one_shot_plan_compiles_offline_and_leaves_no_run_files(
+    tmp_path, monkeypatch, explicit
+):
+    flags = ("--run-dir", str(tmp_path / "chosen")) if explicit else ()
+    result, workspace = _plan(
+        tmp_path, monkeypatch, "one-shot-calibration.yaml", *flags
+    )
+    assert result.exit_code == 0, result.output + repr(result.exception)
+    assert list(workspace.iterdir()) == []
+    assert not (tmp_path / "chosen").exists()
+
+
+@pytest.mark.nanofaas
+def test_a_qualified_one_shot_plan_names_its_missing_input(tmp_path, monkeypatch):
+    result, _workspace = _plan(tmp_path, monkeypatch, "one-shot-experiment.yaml")
+    assert result.exit_code == 2, repr(result.exception)
+    assert "input artifact not found" in result.output
+    assert "profile.json" in result.output

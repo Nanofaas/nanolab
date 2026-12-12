@@ -10,6 +10,7 @@ import re
 import shlex
 import subprocess
 from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, NoReturn
@@ -280,6 +281,11 @@ class OneShotResources:
         return tuple(node.vm for node in self.nodes.values())
 
 
+# True while a plan compiles: resources are composed, hosts are never probed.
+# ponytail: a context flag, not a dry_run argument through every plan builder.
+PLANNING: ContextVar[bool] = ContextVar("one_shot_planning", default=False)
+
+
 def host_capacity() -> tuple[int, int]:
     """Read available Linux host resources before provisioning new VMs."""
     memory = {
@@ -529,18 +535,24 @@ def build_one_shot_resources(
         return build_multisite_resources(
             config, environment, namespace=namespace, repo_root=root, run_dir=run_dir
         )
-    cpus, available_memory = host_capacity()
-    check_host_capacity(
-        config,
-        config.nodes,
-        cpus=cpus,
-        available_memory=available_memory,
-        external_cpus=external_vm_cpus
-        if config.purpose == "scientific-experiment"
-        else None,
-    )
+    planning = PLANNING.get()
+    if not planning:
+        cpus, available_memory = host_capacity()
+        check_host_capacity(
+            config,
+            config.nodes,
+            cpus=cpus,
+            available_memory=available_memory,
+            external_cpus=external_vm_cpus
+            if config.purpose == "scientific-experiment"
+            else None,
+        )
     placement = config.host_cpu_placement
-    facts = host_cpu.validate_host_placement(placement) if placement else None
+    facts = (
+        host_cpu.validate_host_placement(placement)
+        if placement and not planning
+        else None
+    )
     generator = operator_generator(namespace, placement)
     requests = {node.id: _multipass_request(namespace, node) for node in config.nodes}
     providers = {key: provider_for(request, root) for key, request in requests.items()}
