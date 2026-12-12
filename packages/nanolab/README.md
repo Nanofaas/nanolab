@@ -48,8 +48,8 @@ One-shot guests install runtime packages only; compilation runs on the operator.
 
 For containerd workflows, set `containerdMavenRepository` to the isolated Maven
 repository produced by NanoFaaS's `scripts/bootstrap-containerd-dependencies.sh`.
-Staging accepts `containerd-java` and `containerd-java-cni` 0.24.0 with
-`libcni-java` 0.23.0, and transfers only the reviewed artifact files and a checksum
+Staging accepts `containerd-java` and `containerd-java-cni` 0.25.0 with
+`libcni-java` 0.24.0, and transfers only the reviewed artifact files and a checksum
 receipt.
 
 Run the CLI from the standalone repository root:
@@ -241,7 +241,8 @@ uv run pydeps nanolab
 Official releases run only through `nanolab run scenarios/release.yaml` on
 the pinned Azure profile, after `nanolab release prepare` has committed the
 version. The standalone release configuration is in
-[`release.yaml`](src/nanolab/assets/presets/release.yaml). GitHub Actions never publishes images, and
+[`release.yaml`](src/nanolab/assets/presets/scenarios/release.yaml), whose
+`version` is an example to set to the prepared one. GitHub Actions never publishes images, and
 local/Multipass/Proxmox builds cannot promote to GHCR.
 
 ## Recipe runtime comparison

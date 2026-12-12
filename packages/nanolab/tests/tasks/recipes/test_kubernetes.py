@@ -346,3 +346,107 @@ def test_cli_recipe_import_owns_only_recipe_images_without_queue_probe(
         else:
             release_now(resource, inputs, (reference,))
             assert executor.loaded is False
+
+
+def _two_image_import(tmp_path, failing_rm: str | None):
+    import hashlib
+    import json
+    from pathlib import Path
+
+    from nanolab.tasks.recipes.kubernetes import minikube_images_resource
+    from nanolab.tasks.recipes.workflow import RecipeComponent, RecipeDistribution
+
+    config_id = "sha256:" + hashlib.sha256(b"{}").hexdigest()
+    references = ("registry/control-plane:run", "registry/word-stats:run")
+    value = RecipeDistribution(
+        Path("report.json"),
+        "recipe-sha",
+        "run",
+        None,
+        (),
+        tuple(
+            RecipeComponent(
+                name,
+                name,
+                "java",
+                "jvm",
+                RecipeImage(ref, config_id, "built", None),
+                "cli",
+                "c2",
+            )
+            for name, ref in zip(
+                ("control-plane", "word-stats"), references, strict=True
+            )
+        ),
+    )
+    target_value = MinikubeTarget("owned", "owned", ("node",))
+    target = resource_of("target", lambda _i: target_value, lambda *_a: None)
+    distribution = resource_of("distribution", lambda _i: value, lambda *_a: None)
+
+    class Boundary:
+        def __init__(self) -> None:
+            self.loaded: set[str] = set()
+            self.removals: list[str] = []
+
+        def binding_key(self, role):
+            return role
+
+        def run(self, task, *, dry_run=False):
+            code, body = 0, {}
+            if task.argv[:3] == ("docker", "image", "inspect"):
+                body = [{"Id": config_id}]
+            elif "ssh" in task.argv:
+                body = {
+                    "images": [
+                        {"id": config_id, "repoTags": [ref]} for ref in self.loaded
+                    ]
+                }
+            elif "load" in task.argv:
+                self.loaded.add(task.argv[-1])
+            elif "rm" in task.argv:
+                self.removals.append(task.argv[-1])
+                if task.argv[-1] == failing_rm:
+                    code = 1
+                else:
+                    self.loaded.discard(task.argv[-1])
+            return TaskResult(
+                task_id=task.task_id,
+                status="failed" if code else "passed",
+                return_code=code,
+                stdout=json.dumps(body),
+                stderr="rm failed" if code else "",
+            )
+
+    executor = Boundary()
+    run_dir = tmp_path / "evidence"
+    resource = minikube_images_resource(
+        target=target, distribution=distribution, executor=executor, run_dir=run_dir
+    )
+    inputs = TaskInputs._for_resources(
+        {target: target_value, distribution: value}, {target, distribution}
+    )
+    return resource, inputs, executor, references, run_dir
+
+
+def test_image_release_attempts_every_removal_after_one_fails(tmp_path) -> None:
+    resource, inputs, executor, references, _ = _two_image_import(
+        tmp_path, failing_rm="registry/word-stats:run"
+    )
+    assert acquire_now(resource, inputs) == references
+    with pytest.raises(RuntimeError, match="rm failed"):
+        release_now(resource, inputs, references)
+    assert executor.removals == list(reversed(references))
+    assert executor.loaded == {"registry/word-stats:run"}
+
+
+def test_image_import_is_compensated_when_its_evidence_cannot_be_written(
+    tmp_path,
+) -> None:
+    resource, inputs, executor, references, run_dir = _two_image_import(
+        tmp_path, failing_rm=None
+    )
+    run_dir.write_text("not a directory")
+    with pytest.raises(FileExistsError):
+        acquire_now(resource, inputs)
+    assert executor.removals == list(reversed(references))
+    assert executor.loaded == set()

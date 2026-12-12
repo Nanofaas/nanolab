@@ -16,7 +16,11 @@ from nanolab.application.vm_provider import (
     vm_request_for_role,
 )
 from nanolab.config import EnvironmentConfig, ScenarioConfig
-from nanolab.config.environment import ExecutionRole, require_experiment_environment
+from nanolab.config.environment import (
+    ExecutionRole,
+    require_experiment_environment,
+    require_offload_environment,
+)
 from nanolab.release.environment import secure_release_endpoints
 from nanolab.tasks.components.bootstrap import (
     plan_assets_sync_to_vm,
@@ -283,6 +287,8 @@ def provision_environment(
     """
     if scenario.offload_experiment is not None:
         require_experiment_environment(environment)
+    if scenario.workflow == "offload-loadtest":
+        require_offload_environment(environment)
     if environment.provider == "local":
         raise ValueError("a non-local environment is required")
     if scenario.backend == "containerd" and environment.provider != "multipass":

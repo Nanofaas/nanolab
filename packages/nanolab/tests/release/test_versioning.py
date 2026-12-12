@@ -405,3 +405,32 @@ def test_prepare_version_rejects_unexpected_replacement_count_without_writing(
         relative_path: (source_tree / relative_path).read_bytes()
         for relative_path in CURATED_FILES
     } == before
+
+
+def test_a_failed_lock_generation_leaves_the_checkout_ready_for_a_retry(
+    source_tree: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The primary edits and any lockfile already regenerated are rolled back."""
+    curated = {
+        path: (source_tree / path).read_bytes() for path in versioning._CURATED_COUNTS
+    }
+    regenerate = lockfile_runner(source_tree, [])
+    runs = 0
+
+    def run(command: tuple[str, ...], cwd: Path) -> None:
+        nonlocal runs
+        runs += 1
+        if runs == 2:
+            raise subprocess.CalledProcessError(1, command)
+        regenerate(command, cwd)
+
+    monkeypatch.setattr(versioning, "_run_command", run)
+
+    with pytest.raises(subprocess.CalledProcessError):
+        prepare_version(source_tree, NEXT_VERSION)
+
+    assert {path: (source_tree / path).read_bytes() for path in curated} == curated
+    install_lockfile_runner(monkeypatch, source_tree, [])
+    prepare_version(source_tree, NEXT_VERSION)
+    assert verify_version_consistency(source_tree) == NEXT_VERSION

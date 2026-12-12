@@ -1,6 +1,7 @@
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -878,3 +879,41 @@ def test_retry_backoff_settings_have_no_sparse_helm_environment() -> None:
     assert settings["LOGGING_LEVEL_IT_UNIMIB_DATAI_NANOFAAS_EXECUTION"] == "DEBUG"
     assert "--validate-candidate" in stack.argv_for("retry_backoff_burst.py")
     assert "--validate-candidate" in stack.argv_for("retry_hint_probe.py")
+
+
+@pytest.mark.nanofaas
+def test_kubernetes_validation_applies_control_plane_resources(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Accepted control-plane resources reach the Helm values, not just the config."""
+    from nanolab.plans import validate as validate_plan
+
+    seen: list[dict[str, str]] = []
+    real = validate_plan.control_plane_helm_values
+
+    def spy(**kwargs: Any) -> dict[str, str]:
+        seen.append(values := real(**kwargs))
+        return values
+
+    monkeypatch.setattr(validate_plan, "control_plane_helm_values", spy)
+    _plan(
+        "k8s",
+        resources={
+            "control-plane": {
+                "requests": {"cpu": 0.5, "memoryMiB": 256},
+                "limits": {"memoryMiB": 1024},
+            }
+        },
+    )
+    assert len(seen) == 1
+    assert seen[0]["controlPlane.resources.requests.memory"] == "256Mi"
+    assert seen[0]["controlPlane.resources.limits.memory"] == "1024Mi"
+
+
+@pytest.mark.nanofaas
+@pytest.mark.parametrize("backend", ["container", "containerd"])
+def test_validation_refuses_control_plane_resources_it_cannot_apply(
+    backend: str,
+) -> None:
+    with pytest.raises(ValueError, match="control-plane resources"):
+        _plan(backend, resources={"control-plane": {"limits": {"memoryMiB": 512}}})

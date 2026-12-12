@@ -894,3 +894,34 @@ def test_experiment_topology_is_rejected_before_provider_creation(
     ):
         pass
     assert created == []
+
+
+@pytest.mark.parametrize(
+    "roles",
+    [
+        {"stack": {"name": "nanofaas-stack"}},
+        {"stack": {"name": "same"}, "cloud": {"name": "SAME"}},
+        {"stack": {"name": "edge"}, "cloud": {}},
+    ],
+)
+def test_offload_loadtest_needs_distinct_edge_and_cloud_before_creation(
+    tmp_path: Path, roles: dict[str, dict[str, str]]
+) -> None:
+    orchestrator = RecordingOrchestrator()
+
+    with (
+        pytest.raises(ValueError, match="distinct edge and cloud"),
+        provision_environment(
+            ScenarioConfig(
+                workflow="offload-loadtest",
+                backend="k8s",
+                functions=["word-stats-java"],
+            ),
+            EnvironmentConfig.model_validate({"provider": "multipass", "roles": roles}),
+            repo_root=tmp_path,
+            orchestrator_factory=lambda _: orchestrator,
+        ),
+    ):
+        pass
+
+    assert orchestrator.events == []

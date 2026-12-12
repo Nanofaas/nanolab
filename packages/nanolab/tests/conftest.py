@@ -76,26 +76,16 @@ def canonical_release_configs(tmp_path: Path, nanofaas_root: Path) -> tuple[Path
     `validate_release_environment` and by the canonical policy check in
     `build_release_request`, so it lives in one place.
     """
-    scenario = tmp_path / "release.yaml"
-    scenario.write_text(
-        yaml.safe_dump(
-            {
-                "workflow": "release",
-                "functions": ["word-stats-java"],
-                "release": {
-                    "version": f"v{read_project_version(nanofaas_root)}",
-                    "profile": "azure-d8s-v5+d2s-v5-amd64-native-loadtest-v1",
-                    "max_parallelism": 4,
-                    "benchmark_runs": 3,
-                    "benchmark_scenario": "autoscaling-cycle-k8s.yaml",
-                    "throughput_max_loss_percent": 10,
-                    "p95_max_increase_percent": 15,
-                    "error_rate_max": 0.30,
-                },
-            }
-        ),
-        encoding="utf-8",
+    # The bundled preset itself, with only the version it must name changed:
+    # its example version is whatever was current when it was written.
+    from nanolab.workspace.paths import discover_tool_root
+
+    preset = yaml.safe_load(
+        (discover_tool_root() / "scenarios/release.yaml").read_text(encoding="utf-8")
     )
+    preset["release"]["version"] = f"v{read_project_version(nanofaas_root)}"
+    scenario = tmp_path / "release.yaml"
+    scenario.write_text(yaml.safe_dump(preset), encoding="utf-8")
     (tmp_path / "autoscaling-cycle-k8s.yaml").write_text(
         "workflow: loadtest\nfunctions: [word-stats-java]\n", encoding="utf-8"
     )

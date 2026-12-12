@@ -27,7 +27,7 @@ from sonata_tasks.vm.multipass import resolve_connection_host
 
 from nanolab.application.functions import resolve_function, sonata_function
 from nanolab.application.vm_provider import vm_request_for_role
-from nanolab.config.environment import EnvironmentConfig
+from nanolab.config.environment import EnvironmentConfig, require_offload_environment
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.core.deployment import CONTROL_PLANE_NODE_PORT, REGISTRY_CONTAINER_NAME
 from nanolab.plans.loadtest import prepare_run_directory_argv
@@ -421,6 +421,7 @@ def build_offload_loadtest_plan(
     """
     if config.workflow != "offload-loadtest":
         raise ValueError("offload load-test plan requires an offload-loadtest scenario")
+    require_offload_environment(environment)
     if config.offload_experiment is not None:
         from nanolab.plans.offload_experiment import build_experiment
 
