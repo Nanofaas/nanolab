@@ -6,7 +6,10 @@ from sonata_engine import Steps, Workflow
 
 from nanolab.config import EnvironmentConfig, ScenarioConfig
 from nanolab.one_shot.profiles import CalibrationProfiles, synchronized_timing_trace
-from nanolab.plans.one_shot_common import add_one_shot_platforms
+from nanolab.plans.one_shot_common import (
+    add_one_shot_platforms,
+    topology_preflight_inputs,
+)
 from nanolab.tasks.one_shot.clock import clock_health_resource
 from nanolab.tasks.one_shot.preflight import CollectTopologyTask
 from nanolab.tasks.one_shot.qualification import QualifyTimingTask, read_profile
@@ -64,13 +67,7 @@ def build_one_shot_qualification_plan(
             steps=(
                 CollectTopologyTask(
                     topology.resources,
-                    endpoints=topology.endpoints,
-                    probes=topology.probes,
-                    distribution=topology.distribution,
-                    function_settings=topology.function_settings,
-                    platform=topology.platform,
-                    neighbor_graph=topology.neighbor_graph,
-                    node_function_settings=topology.node_function_settings,
+                    **topology_preflight_inputs(topology, config.one_shot),
                     purpose=config.one_shot.purpose,
                     strict_memory=config.one_shot.strict_memory,
                     protocol_version=config.one_shot.protocol_version,

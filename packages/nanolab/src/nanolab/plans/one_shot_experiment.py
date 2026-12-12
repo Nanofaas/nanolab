@@ -12,7 +12,10 @@ from nanolab.config.one_shot import TimingCell
 from nanolab.functions.catalog import resolve_function_definition
 from nanolab.one_shot.campaign import read_campaign_binding
 from nanolab.one_shot.profiles import CalibrationProfiles, validate_trace_capacity
-from nanolab.plans.one_shot_common import add_one_shot_platforms
+from nanolab.plans.one_shot_common import (
+    add_one_shot_platforms,
+    topology_preflight_inputs,
+)
 from nanolab.tasks.one_shot.clock import clock_health_resource
 from nanolab.tasks.one_shot.experiment import (
     CollectEvidenceTask,
@@ -119,13 +122,7 @@ def build_one_shot_experiment_plan(
             requires = (*topology.requires, clock)
             preflight = CollectTopologyTask(
                 topology.resources,
-                endpoints=topology.endpoints,
-                probes=topology.probes,
-                distribution=topology.distribution,
-                function_settings=topology.function_settings,
-                platform=topology.platform,
-                neighbor_graph=topology.neighbor_graph,
-                node_function_settings=topology.node_function_settings,
+                **topology_preflight_inputs(topology, config.one_shot),
                 purpose=config.one_shot.purpose,
                 strict_memory=config.one_shot.strict_memory,
                 protocol_version=config.one_shot.protocol_version,

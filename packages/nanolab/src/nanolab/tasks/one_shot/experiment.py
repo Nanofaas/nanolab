@@ -46,7 +46,7 @@ from nanolab.tasks.one_shot.artifacts import (
     package_fingerprint,
     write_immutable_artifact,
 )
-from nanolab.tasks.one_shot.calibration import workload_checksum
+from nanolab.tasks.one_shot.calibration import node_builds, workload_checksum
 from nanolab.tasks.one_shot.conservation import RunEvidence, evaluate_conservation
 from nanolab.tasks.one_shot.preflight import runtime_endpoint, runtime_inventory
 from nanolab.tasks.one_shot.qualification import (
@@ -334,7 +334,12 @@ class FreezeManifestTask(Task[CampaignManifest]):
         """Match fingerprints and cloud capacity before freezing original times."""
         built = inputs.resource(self.topology.distribution)
         fingerprint = verify_profile_scope(
-            self.profile, self.settings, self.topology, inputs.upstream(), built
+            self.profile,
+            self.settings,
+            self.topology,
+            inputs.upstream(),
+            built,
+            node_builds(self.topology, inputs),
         )
         if self.qualification.environment_fingerprint != fingerprint:
             raise ValueError("timing environment fingerprint mismatch")
