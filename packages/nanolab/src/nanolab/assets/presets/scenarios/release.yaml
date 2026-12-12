@@ -2,6 +2,8 @@ workflow: release
 functions:
   - word-stats-java
 release:
+  # An example: set it to the version `nanolab release prepare` committed.
+  # Planning refuses any other version.
   version: v0.22.0
   profile: azure-d8s-v5+d2s-v5-amd64-native-loadtest-v1
   # Native recipe assemblies use the owned BuildKit builder with this ceiling.

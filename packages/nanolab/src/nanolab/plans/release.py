@@ -669,6 +669,7 @@ def _release_source_commit(repo_root: Path, requested_version: str) -> str:
     if prepared != requested_plain:
         raise ValueError(
             f"requested release {requested_plain} does not match "
-            f"the committed nanoFaaS project version {prepared}"
+            f"the committed nanoFaaS project version {prepared}; set "
+            "release.version to the version `nanolab release prepare` committed"
         )
     return source.commit

@@ -241,7 +241,8 @@ uv run pydeps nanolab
 Official releases run only through `nanolab run scenarios/release.yaml` on
 the pinned Azure profile, after `nanolab release prepare` has committed the
 version. The standalone release configuration is in
-[`release.yaml`](src/nanolab/assets/presets/release.yaml). GitHub Actions never publishes images, and
+[`release.yaml`](src/nanolab/assets/presets/scenarios/release.yaml), whose
+`version` is an example to set to the prepared one. GitHub Actions never publishes images, and
 local/Multipass/Proxmox builds cannot promote to GHCR.
 
 ## Recipe runtime comparison
