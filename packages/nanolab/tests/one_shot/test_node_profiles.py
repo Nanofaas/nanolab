@@ -287,14 +287,25 @@ def test_publish_node_profiles_preserves_local_demand_and_immutable_bytes(tmp_pa
             image=SimpleNamespace(id="sha256:" + "b" * 64)
         )
     )
+    # The cloud runs another architecture, from a distribution of its own.
+    arm64 = SimpleNamespace(
+        function=lambda *_: SimpleNamespace(
+            image=SimpleNamespace(id="sha256:" + "c" * 64)
+        )
+    )
     topology = SimpleNamespace(
         function_settings=model.functions,
         function_aliases={"f": "f"},
         distribution="distribution",
+        node_distributions={"cloud": "arm64-distribution"},
         platform=SimpleNamespace(resource="platform", require_healthy=lambda _: None),
     )
     inputs = cast(
-        Any, SimpleNamespace(upstream=lambda: value, resource=lambda _: built)
+        Any,
+        SimpleNamespace(
+            upstream=lambda: value,
+            resource=lambda key: arm64 if key == "arm64-distribution" else built,
+        ),
     )
     task = PublishCalibrationTask(
         topology, model, tmp_path / "published", clock=cast(Any, "clock")
@@ -318,6 +329,10 @@ def test_publish_node_profiles_preserves_local_demand_and_immutable_bytes(tmp_pa
     )
     assert profiles.by_node["cloud"].functions[0]["serviceSeconds"] == pytest.approx(
         0.1
+    )
+    assert profiles.by_node["cloud"].functions[0]["imageDigest"] == "sha256:" + "c" * 64
+    assert profiles.by_node["edge-1"].functions[0]["imageDigest"] == (
+        "sha256:" + "b" * 64
     )
     original = reference.read_bytes()
     task.run(inputs)

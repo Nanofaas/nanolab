@@ -12,7 +12,10 @@ from nanolab.one_shot.supervision import (
     CampaignSupervision,
     check_background_worker,
 )
-from nanolab.plans.one_shot_common import add_one_shot_platforms
+from nanolab.plans.one_shot_common import (
+    add_one_shot_platforms,
+    topology_preflight_inputs,
+)
 from nanolab.tasks.one_shot.arrivals import read_frozen_arrival_profile
 from nanolab.tasks.one_shot.artifacts import write_immutable_artifact
 from nanolab.tasks.one_shot.clock import clock_health_resource
@@ -127,18 +130,10 @@ def build_one_shot_observation_plan(
     )
     preflight = CollectTopologyTask(
         topology.resources,
-        endpoints=topology.endpoints,
-        probes=topology.probes,
-        distribution=topology.distribution,
-        node_distributions=getattr(topology, "node_distributions", None),
-        function_settings=topology.function_settings,
-        platform=topology.platform,
-        neighbor_graph=topology.neighbor_graph,
-        node_function_settings=topology.node_function_settings,
+        **topology_preflight_inputs(topology, settings),
         purpose=settings.purpose,
         strict_memory=True,
         require_no_swap=False,
-        settings=settings,
         protocol_version=2,
         output=run_dir / "preflight.json",
     )

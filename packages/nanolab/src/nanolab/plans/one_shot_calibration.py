@@ -5,7 +5,10 @@ from pathlib import Path
 from sonata_engine import Steps, Workflow
 
 from nanolab.config import EnvironmentConfig, ScenarioConfig
-from nanolab.plans.one_shot_common import add_one_shot_platforms
+from nanolab.plans.one_shot_common import (
+    add_one_shot_platforms,
+    topology_preflight_inputs,
+)
 from nanolab.tasks.one_shot.calibration import (
     MeasureServiceTask,
     PublishCalibrationTask,
@@ -60,13 +63,7 @@ def build_one_shot_calibration_plan(
             steps=(
                 CollectTopologyTask(
                     topology.resources,
-                    endpoints=topology.endpoints,
-                    probes=topology.probes,
-                    distribution=topology.distribution,
-                    function_settings=topology.function_settings,
-                    platform=topology.platform,
-                    neighbor_graph=topology.neighbor_graph,
-                    node_function_settings=topology.node_function_settings,
+                    **topology_preflight_inputs(topology, config.one_shot),
                     purpose=config.one_shot.purpose,
                     strict_memory=config.one_shot.strict_memory,
                     protocol_version=config.one_shot.protocol_version,
