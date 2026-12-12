@@ -102,7 +102,11 @@ from nanolab.metrics.catalogue import queries_for
 from nanolab.plans.validate import recipe_run_tag, require_recipe_environment
 from nanolab.tasks.components.bootstrap import remote_project_dir
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
-from nanolab.tasks.compose import DockerComposeProject, docker_compose_resource
+from nanolab.tasks.compose import (
+    DockerComposeProject,
+    compose_endpoints_lock,
+    docker_compose_resource,
+)
 from nanolab.tasks.containerd_maven import repository_for_build
 from nanolab.tasks.containerd_rootless import (
     RootlessRun,
@@ -624,8 +628,12 @@ def _build_platform_requires(
 ) -> tuple[Any, ...]:
     platform_requires = ()
     if backend == "container":
+        endpoints = compose_endpoints_lock(executor=executor, role="host")
         registry = docker_registry_resource(
-            executor=executor, role="host", container=REGISTRY_CONTAINER_NAME
+            executor=executor,
+            role="host",
+            container=REGISTRY_CONTAINER_NAME,
+            requires=(endpoints,),
         )
         env = {
             "NANOFAAS_CONTROL_PLANE_MODULES": compose_control_plane_modules(
@@ -659,6 +667,7 @@ def _build_platform_requires(
             executor=executor,
             cwd=root,
             requires=(registry,),
+            endpoints=endpoints,
         )
         platform_requires = (
             registry,
@@ -687,8 +696,12 @@ def _recipe_container_platform(
     """Publish one staged distribution before starting the load-test stack."""
     if config.recipe_profile is None:
         raise ValueError("recipe loadtest requires a recipe profile")
+    endpoints = compose_endpoints_lock(executor=executor, role="host")
     registry = docker_registry_resource(
-        executor=executor, role="host", container=REGISTRY_CONTAINER_NAME
+        executor=executor,
+        role="host",
+        container=REGISTRY_CONTAINER_NAME,
+        requires=(endpoints,),
     )
     selected = {
         function.name: (
@@ -730,6 +743,7 @@ def _recipe_container_platform(
         executor=executor,
         cwd=root,
         requires=(registry,),
+        endpoints=endpoints,
     )
     return (
         RecipeBinding(

@@ -76,6 +76,8 @@ def compose_frozen_soak_workflow(
         executor=executor,
         cwd=cwd,
         requires=(ownership,),
+        # The project is named after the run and its ports are leased.
+        endpoints=None,
     )
     compose = journaled_compose_resource(
         compose,
