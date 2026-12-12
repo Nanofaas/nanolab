@@ -18,7 +18,7 @@ from sonata_tasks.execution.bindings import (
 from sonata_tasks.execution.models import CommandOptions
 from sonata_tasks.gradle import GradleTask
 
-from nanolab.tasks.function import function_resource
+from nanolab.tasks.function import Ownership, function_resource
 from nanolab.tasks.http_function import (
     HttpFunctionDeleteTask,
     HttpFunctionInvokeTask,
@@ -97,7 +97,7 @@ def _side(
     executor: CommandTaskExecutor,
     cwd: Path | None,
     requires: tuple[Resource[Any], ...],
-) -> Resource[None]:
+) -> Resource[Ownership]:
     return function_resource(
         name=f"{function.name} on the {side}",
         register=HttpFunctionRegisterTask(
@@ -204,7 +204,7 @@ def build_offload_workflow(
             )
 
     planes = (cloud(), edge())
-    sides: dict[str, tuple[Resource[None], ...]] = {}
+    sides: dict[str, tuple[Resource[Ownership], ...]] = {}
     for function in request.functions:
         registered = tuple(
             _side(

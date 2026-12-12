@@ -30,6 +30,7 @@ from nanolab.tasks.validation.workflow import (
     ValidateWorkflowRequest,
     build_validate_workflow,
 )
+from tests.cli_responses import registration_stdout
 
 
 class RecordingExecutor:
@@ -41,7 +42,8 @@ class RecordingExecutor:
 
     def run(self, task: CommandTaskSpec, *, dry_run: bool = False) -> TaskResult:
         self.specs.append(task)
-        return TaskResult(task_id="", status="passed", return_code=0, stdout="ok")
+        stdout = registration_stdout(task.argv) or "ok"
+        return TaskResult(task_id="", status="passed", return_code=0, stdout=stdout)
 
 
 @pytest.mark.parametrize("backend", ["container", "containerd", "k8s"])
@@ -512,7 +514,7 @@ def test_recipe_failure_releases_acquired_resources(
                 status = "error" if failure == "invoke" else "success"
                 output = json.dumps({"status": status, "output": "ok"})
             else:
-                output = "ok"
+                output = registration_stdout(task.argv) or "ok"
             return TaskResult(task_id="", status="passed", return_code=0, stdout=output)
 
     executor = FailureExecutor()

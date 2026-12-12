@@ -209,6 +209,7 @@ def test_cli_plan_uses_the_selected_role_binding() -> None:
     assert host.seen == []
     assert [spec.summary for spec in stack.seen] == [
         "Build nanofaas-cli",
+        "Look up word-stats-java",
         "Apply word-stats-java",
         "List functions",
         *CLI_CONTRACT_STEPS,
@@ -283,6 +284,7 @@ def test_cli_plan_supports_slicing_by_slug() -> None:
     ).run(select=Selection(only="list-functions"))
 
     assert [spec.summary for spec in executor.seen] == [
+        "Look up word-stats-java",
         "Apply word-stats-java",
         "List functions",
         "Delete word-stats-java",
@@ -545,6 +547,7 @@ def test_provisioned_k8s_builds_the_cli_on_host_and_runs_everything_else_on_stac
     ]
     assert [spec.summary for spec in stack.seen] == [
         "Install Helm release control-plane",
+        "Look up word-stats-java",
         "Apply word-stats-java",
         "Wait for deployment/fn-word-stats-java",
         "Roll out deployment/fn-word-stats-java",
@@ -630,6 +633,7 @@ def test_provisioned_k8s_slice_keeps_the_vm_helm_and_function() -> None:
 
     assert [spec.summary for spec in stack.seen] == [
         "Install Helm release control-plane",
+        "Look up word-stats-java",
         "Apply word-stats-java",
         "Wait for deployment/fn-word-stats-java",
         "Roll out deployment/fn-word-stats-java",

@@ -19,6 +19,7 @@ from nanolab.plans.loadtest import (
 )
 from nanolab.tasks.loadtest.models import TimeWindow
 from nanolab.workspace.paths import bundled_assets_root, discover_tool_root
+from tests.cli_responses import registration_stdout
 
 CONTROL_PLANE_LOG = "InternalScaler starting with poll interval 5000ms\n"
 
@@ -38,6 +39,7 @@ class RecordingExecutor:
         stdout = "10.43.0.7" if "get service control-plane" in argv else ""
         if "logs deploy/nanofaas-control-plane" in argv or " control-log " in argv:
             stdout = CONTROL_PLANE_LOG
+        stdout = registration_stdout(task.argv) or stdout
         return TaskResult(
             task_id=task.task_id, status="passed", return_code=0, stdout=stdout
         )
@@ -367,6 +369,11 @@ DEFAULT_TASK_IDS = [
 
 def _ids(workflow) -> list[str]:  # pyright: ignore[reportMissingParameterType]
     return [task.task_id for task in workflow.compile().tasks]
+
+
+def _is_register(command: str) -> bool:
+    """Tell the registration POST from the lookup that precedes it."""
+    return "/v1/functions" in command and "--data" in command
 
 
 def _run(workflow, executor: "RecordingExecutor") -> list[str]:  # pyright: ignore[reportMissingParameterType]
@@ -811,7 +818,7 @@ def test_loadtest_plan_deploys_exact_prebuilt_images(tmp_path: Path) -> None:
         "controlPlane.image.repository=localhost:5000/nanofaas/control-plane" in install
     )
     assert "controlPlane.image.tag=v0.18.0-amd64-native" in install
-    register = next(command for command in commands if "/v1/functions" in command)
+    register = next(command for command in commands if _is_register(command))
     assert function_image in register
 
 
@@ -967,7 +974,7 @@ def test_autoscaling_loadtest_builds_registers_and_observes_scaler(
 
     commands = _run(workflow, executor)
     build = next(command for command in commands if "gradlew" in command)
-    register = next(command for command in commands if "/v1/functions" in command)
+    register = next(command for command in commands if _is_register(command))
     k6 = next(command for command in commands if command.startswith("k6 run"))
 
     assert (
@@ -1021,7 +1028,7 @@ def test_hpa_autoscaling_loadtest_enables_adapter_and_keeps_one_replica(
 
     commands = _run(workflow, executor)
     install = next(command for command in commands if "helm upgrade" in command)
-    register = next(command for command in commands if "/v1/functions" in command)
+    register = next(command for command in commands if _is_register(command))
 
     assert "hpa-metrics-adapter.enabled=true" in install
     assert "hpa-metrics-adapter.metricsRelistInterval=10s" in install
@@ -1075,7 +1082,7 @@ def test_hpa_scale_to_zero_loadtest_registers_a_zero_replica_floor(
     )
 
     commands = _run(workflow, executor)
-    register = next(command for command in commands if "/v1/functions" in command)
+    register = next(command for command in commands if _is_register(command))
 
     assert '"strategy":"HPA"' in register
     assert '"minReplicas":0' in register
@@ -1154,7 +1161,7 @@ def test_internal_autoscaling_waits_for_the_park_at_zero_it_configures(
     )
 
     commands = _run(workflow, executor)
-    register = next(command for command in commands if "/v1/functions" in command)
+    register = next(command for command in commands if _is_register(command))
 
     assert '"strategy":"INTERNAL"' in register
     assert '"minReplicas":0' in register

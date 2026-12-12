@@ -22,6 +22,7 @@ from nanolab.tasks.validation.workflow import (
     ValidateWorkflowRequest,
     build_validate_workflow,
 )
+from tests.cli_responses import registration_stdout
 
 FUNCTION = ValidateFunction(
     name="word-stats-java",
@@ -129,9 +130,8 @@ class ScriptedExecutor:
                         ),
                     )
                 return response
-        return TaskResult(
-            task_id="", status="passed", return_code=0, stdout=self.default_stdout
-        )
+        stdout = registration_stdout(task.argv) or self.default_stdout
+        return TaskResult(task_id="", status="passed", return_code=0, stdout=stdout)
 
     def argv_for(self, fragment: str) -> tuple[str, ...]:
         for spec in self.seen:
@@ -162,7 +162,8 @@ class VmScriptedRunner:
         }
         return VmResult(
             return_code=0,
-            stdout=next(
+            stdout=registration_stdout(argv)
+            or next(
                 (value for key, value in stdout.items() if key in " ".join(argv)),
                 '{"status":"success","output":"ok"}',
             ),
@@ -786,7 +787,7 @@ def test_the_address_travels_between_steps_rather_than_being_read_by_hand() -> N
     build_validate_workflow(_request(backend="k8s"), _bindings(executor)).run()
 
     # Whitespace trimmed, port applied, and the registration used the result.
-    assert executor.argv_for("v1/functions")[-1] == "http://10.43.9.9:8080/v1/functions"
+    assert executor.argv_for("--data")[-1] == "http://10.43.9.9:8080/v1/functions"
 
 
 def test_kubernetes_waits_for_the_pod_before_invoking_it() -> None:

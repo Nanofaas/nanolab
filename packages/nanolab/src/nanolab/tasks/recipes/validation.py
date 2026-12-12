@@ -22,6 +22,7 @@ from nanolab.tasks.compose import (
     DockerComposeProject,
     WaitForDockerCompose,
 )
+from nanolab.tasks.function import Ownership
 from nanolab.tasks.http_function import HttpFunctionRegisterTask
 from nanolab.tasks.managed_containers import inspect_managed_container
 from nanolab.tasks.recipes.workflow import RecipeDistribution
@@ -163,6 +164,13 @@ class RecipeFunctionRegisterTask(Task[TaskResult]):
 
     @override
     def run(self, inputs: TaskInputs) -> TaskOutcome[TaskResult]:
+        return self._task(inputs).run(inputs)
+
+    def register(self, inputs: TaskInputs) -> Ownership:
+        """Register the recorded image, recording whose function it is."""
+        return self._task(inputs).register(inputs)
+
+    def _task(self, inputs: TaskInputs) -> HttpFunctionRegisterTask:
         distribution = inputs.resource(self.distribution)
         component = (
             distribution.service(self.recipe_name, self.sdk)
@@ -177,7 +185,7 @@ class RecipeFunctionRegisterTask(Task[TaskResult]):
             executor=self.executor,
             role=self.role,
             cwd=self.cwd,
-        ).run(inputs)
+        )
 
     @override
     def _fingerprint_payload(self) -> object:

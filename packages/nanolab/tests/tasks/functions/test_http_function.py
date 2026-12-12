@@ -10,6 +10,7 @@ from sonata_engine import (
 from sonata_tasks.execution.models import TaskResult
 from sonata_tasks.testing import RecordingExecutor
 
+from nanolab.tasks.function import RegistrationRefusedError
 from nanolab.tasks.http_function import (
     HttpExecutionSuccessTask,
     HttpFunctionEnqueueTask,
@@ -76,59 +77,117 @@ def _task(executor: RecordingExecutor, **kwargs: object) -> HttpFunctionRegister
     )
 
 
-def test_register_recovers_a_matching_registration_and_preserves_options() -> None:
-    executor = RecordingExecutor(
-        results=[
-            _result(22, stderr="conflict"),
-            _result(
-                0,
-                stdout=(
-                    '{"name":"word-stats","image":"registry/word-stats:v1",'
-                    '"requestedExecutionMode":"DEPLOYMENT"}'
-                ),
-            ),
-        ]
-    )
+MATCHING = (
+    '{"name":"word-stats","image":"registry/word-stats:v1",'
+    '"requestedExecutionMode":"DEPLOYMENT"}'
+)
+DIFFERENT = (
+    '{"name":"word-stats","image":"registry/other:v1",'
+    '"requestedExecutionMode":"DEPLOYMENT"}'
+)
 
-    outcome = _task(executor).run(TaskInputs.empty())
 
-    assert outcome.value is not None
-    assert outcome.value.return_code == 22
-    assert len(executor.seen) == 2
-    assert executor.seen[1].argv[-1] == "http://control-plane/v1/functions/word-stats"
-    assert executor.seen[1].role == "stack"
-    assert executor.seen[1].options.cwd == Path("/workspace")
-    assert executor.seen[1].options.expected_exit_codes == frozenset({0})
+def _posts(executor: RecordingExecutor) -> int:
+    return sum("--data" in spec.argv for spec in executor.seen)
+
+
+def test_register_creates_an_absent_function() -> None:
+    executor = RecordingExecutor(results=[_result(0, stdout="\n404"), _result(0)])
+
+    assert _task(executor).register(TaskInputs.empty()) == "created"
+    lookup = executor.seen[0]
+    assert lookup.argv[-1] == "http://control-plane/v1/functions/word-stats"
+    assert "--retry-connrefused" in lookup.argv
+    assert lookup.role == "stack"
+    assert lookup.options.cwd == Path("/workspace")
+    assert _posts(executor) == 1
+
+
+def test_register_borrows_a_matching_registration_without_posting() -> None:
+    """The control plane restores its catalog on restart (`FunctionCatalogRestorer`).
+
+    A registration that is already there with this manifest is used, not
+    re-created, and not this run's to delete.
+    """
+    executor = RecordingExecutor(results=[_result(0, stdout=f"{MATCHING}\n200")])
+
+    assert _task(executor).register(TaskInputs.empty()) == "borrowed"
+    assert _posts(executor) == 0
 
 
 @pytest.mark.parametrize(
-    "second",
+    "lookup",
     [
-        _result(0, stdout="not-json"),
-        _result(
-            0,
-            stdout=(
-                '{"name":"word-stats","image":"registry/other:v1",'
-                '"requestedExecutionMode":"DEPLOYMENT"}'
-            ),
-        ),
+        _result(0, stdout=f"{DIFFERENT}\n200"),
+        _result(0, stdout="not-json\n200"),
+        _result(0, stdout="\n500"),
         _result(7, stderr="unreachable"),
     ],
+    ids=["different", "invalid", "server-error", "unreachable"],
 )
-def test_register_does_not_accept_an_unverified_conflict(second: TaskResult) -> None:
-    executor = RecordingExecutor(results=[_result(22, stderr="conflict"), second])
+def test_register_refuses_without_posting_when_the_name_is_not_free(
+    lookup: TaskResult,
+) -> None:
+    executor = RecordingExecutor(results=[lookup])
 
-    with pytest.raises(RuntimeError, match="conflict"):
-        _task(executor).run(TaskInputs.empty())
+    with pytest.raises(RegistrationRefusedError):
+        _task(executor).register(TaskInputs.empty())
+
+    assert _posts(executor) == 0
 
 
-def test_register_does_not_recover_non_conflict_failures() -> None:
-    executor = RecordingExecutor(results=[_result(7, stderr="unreachable")])
+def test_a_conflict_matching_the_manifest_is_a_retried_post_that_landed() -> None:
+    """Curl retries a POST on 503; if the first attempt landed, the retry gets 409.
 
-    with pytest.raises(RuntimeError, match="unreachable"):
-        _task(executor).run(TaskInputs.empty())
+    ponytail: a concurrent run registering the identical manifest between the
+    lookup and the POST is indistinguishable, and is counted as created.
+    """
+    executor = RecordingExecutor(
+        results=[
+            _result(0, stdout="\n404"),
+            _result(22),
+            _result(0, stdout=f"{MATCHING}\n200"),
+        ]
+    )
 
-    assert len(executor.seen) == 1
+    assert _task(executor).register(TaskInputs.empty()) == "created"
+
+
+def test_a_conflict_with_another_manifest_after_the_lookup_is_refused() -> None:
+    executor = RecordingExecutor(
+        results=[
+            _result(0, stdout="\n404"),
+            _result(22),
+            _result(0, stdout=f"{DIFFERENT}\n200"),
+        ]
+    )
+
+    with pytest.raises(RegistrationRefusedError, match="different"):
+        _task(executor).register(TaskInputs.empty())
+
+
+@pytest.mark.parametrize(
+    "results",
+    [
+        [_result(7, stderr="unreachable")],
+        [_result(22, stderr="bad request"), _result(0, stdout="\n404")],
+    ],
+    ids=["transport", "rejected-and-absent"],
+)
+def test_a_failed_post_after_an_absent_lookup_is_left_to_compensation(
+    results: list[TaskResult],
+) -> None:
+    """Leave a failed POST to compensation, since the lookup found it absent.
+
+    Whatever the POST left behind is this run's, so a plain error lets
+    `function_resource` delete it.
+    """
+    executor = RecordingExecutor(results=[_result(0, stdout="\n404"), *results])
+
+    with pytest.raises(RuntimeError) as caught:
+        _task(executor).register(TaskInputs.empty())
+
+    assert not isinstance(caught.value, RegistrationRefusedError)
 
 
 def test_register_fingerprint_covers_verification_configuration() -> None:

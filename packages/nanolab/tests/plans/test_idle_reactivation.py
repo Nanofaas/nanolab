@@ -5,6 +5,7 @@ from sonata_tasks.execution.bindings import RoleBindings
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
+from tests.cli_responses import registration_stdout
 from tests.config.test_idle_reactivation import idle_scenario
 
 from .test_loadtest import NoopPrometheus, RecordingExecutor
@@ -217,7 +218,7 @@ def test_platform_commands_translate_controller_checkout_through_real_vm_binding
     class Provider(RecordingVmProvider):
         def exec_argv(self, request, argv, **kwargs):
             result = super().exec_argv(request, argv, **kwargs)
-            result.stdout = (
+            result.stdout = registration_stdout(tuple(argv)) or (
                 "10.43.0.7" if "get service control-plane" in " ".join(argv) else ""
             )
             return result
