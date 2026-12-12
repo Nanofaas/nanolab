@@ -1620,6 +1620,12 @@ def _tui_live_run(
     monkeypatch.setattr(tui_app, "resolve_loadtest_urls", resolve)
     monkeypatch.setattr(tui_app, "build_scenario_workflow", build)
     monkeypatch.setattr(tui_app, "scenario_observers", lambda *_args: ())
+    # Pure test: no NanoFaaS checkout is needed, so none is required.
+    monkeypatch.setattr(
+        tui_app,
+        "default_tool_paths",
+        lambda: SimpleNamespace(nanofaas_root=Path("/unused")),
+    )
     environment = EnvironmentConfig.model_validate(
         {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
     )
