@@ -4,6 +4,7 @@ import json
 from contextlib import nullcontext
 from threading import Lock
 from types import SimpleNamespace
+from typing import Any, cast
 
 import httpx
 import pytest
@@ -103,7 +104,7 @@ def test_unrecoverable_prefix_does_not_starve_new_available_proofs(
     )
     with httpx.Client(transport=httpx.MockTransport(respond)) as client:
         monkeypatch.setattr(experiment.httpx, "Client", lambda **_: nullcontext(client))
-        collector = experiment.LiveEvidenceCollector(run, inputs)
+        collector = experiment.LiveEvidenceCollector(run, inputs, receipts=False)
         monkeypatch.setattr(collector, "stop", Passes())
         collector.collect_events = lambda: None
         collector.loop()
@@ -202,7 +203,7 @@ def test_rows_past_proof_retention_leave_the_queue_without_a_lookup(
     )
     with httpx.Client(transport=httpx.MockTransport(respond)) as client:
         monkeypatch.setattr(experiment.httpx, "Client", lambda **_: nullcontext(client))
-        collector = experiment.LiveEvidenceCollector(run, inputs)
+        collector = experiment.LiveEvidenceCollector(run, inputs, receipts=False)
         monkeypatch.setattr(collector, "stop", Passes())
         collector.collect_events = lambda: None
         collector.loop()
@@ -292,7 +293,7 @@ def test_refused_and_retried_rows_settle_after_one_visit(tmp_path, monkeypatch):
     )
     with httpx.Client(transport=httpx.MockTransport(respond)) as client:
         monkeypatch.setattr(experiment.httpx, "Client", lambda **_: nullcontext(client))
-        collector = experiment.LiveEvidenceCollector(run, inputs)
+        collector = experiment.LiveEvidenceCollector(run, inputs, receipts=False)
         monkeypatch.setattr(collector, "stop", Passes())
         collector.collect_events = lambda: None
         collector.loop()
@@ -313,3 +314,85 @@ def test_refused_and_retried_rows_settle_after_one_visit(tmp_path, monkeypatch):
         for line in (tmp_path / "evidence-lookups.jsonl").read_text().splitlines()
     ]
     assert lookups[0]["retried"] == 1
+
+
+@pytest.mark.parametrize("receipts", [False, True])
+def test_the_proof_strategy_is_the_callers_not_the_platforms(
+    tmp_path, monkeypatch, receipts
+):
+    """Reproduced: with a Loki journal, qualification got no live SDK proofs.
+
+    The collector skipped SDK proofs whenever the platform had a journal, but
+    only the experiment later collects the journal's receipts.
+    """
+
+    class DormantThread:
+        def __init__(self, **kwargs):
+            pass
+
+        def start(self):
+            pass
+
+    class OnePass:
+        passes = 0
+
+        def wait(self, _seconds):
+            self.passes += 1
+            return self.passes > 1
+
+        def is_set(self):
+            return False
+
+    result = {"originalId": "x", "phase": "campaign", "event": "result"}
+    collected = []
+    monkeypatch.setattr(experiment, "Thread", DormantThread)
+    monkeypatch.setattr(experiment, "generator_rows", lambda _path: [result])
+    monkeypatch.setattr(
+        experiment,
+        "collect_runtime_evidence",
+        lambda _run, _inputs, rows, **_kw: collected.append(rows),
+    )
+    run = SimpleNamespace(
+        run_dir=tmp_path,
+        settings=None,
+        topology=SimpleNamespace(
+            platform=SimpleNamespace(receipt_endpoint="http://loki/loki/api/v1/push")
+        ),
+    )
+    collector = experiment.LiveEvidenceCollector(run, object(), receipts=receipts)
+    monkeypatch.setattr(collector, "stop", OnePass())
+    collector.collect_events = lambda: None
+
+    collector.loop()
+
+    collector.require_healthy()
+    assert collected == ([[]] if receipts else [[result]])
+
+
+@pytest.mark.parametrize("journal", [None, "http://loki/loki/api/v1/push"])
+def test_the_experiment_reads_receipts_exactly_when_it_has_a_journal(
+    tmp_path, monkeypatch, journal
+):
+    from nanolab.tasks.resource_tasks import acquire_now, resource_of
+
+    chosen = []
+    monkeypatch.setattr(
+        experiment,
+        "LiveEvidenceCollector",
+        lambda _run, _inputs, *, receipts: chosen.append(receipts),
+    )
+    run = SimpleNamespace(
+        run_dir=tmp_path,
+        topology=SimpleNamespace(
+            endpoints={},
+            requires=(),
+            platform=SimpleNamespace(receipt_endpoint=journal),
+        ),
+    )
+    generator = resource_of("generator", lambda _: None, lambda *_: None)
+
+    acquire_now(
+        experiment.evidence_collector_resource(run, generator), cast(Any, object())
+    )
+
+    assert chosen == [journal is not None]
