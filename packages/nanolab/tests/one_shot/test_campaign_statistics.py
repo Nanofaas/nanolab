@@ -620,3 +620,30 @@ def test_paired_v2_modes_compare_across_their_own_clock_anchors(changed):
             campaign().paired_summary(rows, seed=7)
     else:
         assert campaign().paired_summary(rows, seed=7)["complete"]
+
+
+def test_a_block_marked_invalid_never_enters_the_paired_analysis():
+    """Reproduced: a technical failure after measurement still counted.
+
+    Its three modes conform, so only the external mark says the block is
+    unusable; it must be excluded, and replaceable like any other failure.
+    """
+    rows = [block(i) for i in range(12)]
+    rows[0]["invalidity"] = "external-technical"
+    rows[0]["failureEvidence"] = {"cause": "host-reboot", "artifact": "host.json"}
+
+    assert not campaign().paired_summary(rows, seed=7)["complete"]
+
+    replacement = block(12)
+    replacement["replacementFor"] = 0
+    protocol = {
+        "plannedBlocks": 12,
+        "replacements": [
+            {"block": 12, "seed": 19, "modes": ["baseline", "oracle", "ewma"]},
+            {"block": 13, "seed": 20, "modes": ["baseline", "oracle", "ewma"]},
+        ],
+    }
+    result = campaign().paired_summary([*rows, replacement], seed=7, protocol=protocol)
+    assert result["complete"]
+    assert result["excludedBlocks"][0]["block"] == 0
+    assert result["replacedBlocks"] == [{"original": 0, "replacement": 12}]

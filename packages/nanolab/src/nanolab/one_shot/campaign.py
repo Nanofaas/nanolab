@@ -147,7 +147,9 @@ def edge_outcomes(evidence: RunEvidence, trace: TraceArtifact) -> dict[str, int]
 
 def _paired_block(block: dict) -> dict | None:
     runs = block.get("runs", {})
-    if set(runs) != set(MODES):
+    # An externally invalid block is unusable however its modes conform: a
+    # technical failure after measurement leaves conforming evidence behind.
+    if block.get("invalidity") or set(runs) != set(MODES):
         return None
     scope = None
     outcomes = {}
