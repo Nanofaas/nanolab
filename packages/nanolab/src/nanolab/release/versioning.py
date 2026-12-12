@@ -115,6 +115,9 @@ def prepare_version(repo_root: Path, requested: str) -> tuple[Path, ...]:
         )
 
     before = _snapshot_regular_files(repo_root)
+    # Restored on failure, so a failed lock generation leaves a checkout the
+    # same command can retry instead of half-bumped version files.
+    originals = {path: (repo_root / path).read_bytes() for path in _CURATED_COUNTS}
     operation_error: BaseException | None = None
     try:
         updates = _prepared_updates(
@@ -127,6 +130,8 @@ def prepare_version(repo_root: Path, requested: str) -> tuple[Path, ...]:
         verify_version_consistency(repo_root)
     except BaseException as error:
         operation_error = error
+        for path, content in originals.items():
+            (repo_root / path).write_bytes(content)
         raise
     finally:
         try:
