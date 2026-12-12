@@ -241,7 +241,12 @@ def test_open_loop_trial_requires_sdk_release_and_preserves_generator_failure(
     monkeypatch.setattr(
         experiment,
         "LiveEvidenceCollector",
-        lambda *_: SimpleNamespace(close=lambda: None, require_healthy=lambda: None),
+        # A trial is proven from the SDK afterwards: it never reads a journal.
+        lambda *_, receipts: (
+            SimpleNamespace(close=lambda: None, require_healthy=lambda: None)
+            if receipts is False
+            else pytest.fail("capacity collector must read SDK proofs")
+        ),
     )
     monkeypatch.setattr(experiment, "collect_runtime_evidence", lambda *_: None)
     monkeypatch.setattr(

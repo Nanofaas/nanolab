@@ -270,7 +270,7 @@ def test_timing_load_exports_its_resources_and_preserves_auction_error(
     )
 
     class Collector:
-        def __init__(self, *args):
+        def __init__(self, *args, **_kwargs):
             pass
 
         def require_healthy(self):

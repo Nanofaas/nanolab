@@ -218,7 +218,7 @@ def test_two_functions_keep_distinct_runtime_payload_output_and_accounting(
     monkeypatch.setattr(
         experiment,
         "LiveEvidenceCollector",
-        lambda *args: SimpleNamespace(close=close, require_healthy=lambda: None),
+        lambda *args, **_kw: SimpleNamespace(close=close, require_healthy=lambda: None),
     )
     monkeypatch.setattr(experiment, "collect_runtime_evidence", lambda *args: None)
     monkeypatch.setattr(

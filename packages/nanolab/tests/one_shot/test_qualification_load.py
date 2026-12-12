@@ -42,6 +42,13 @@ def test_qualification_load_requires_actual_emission_and_sdk_occupancy():
     assert not audit_load(**{**args, "rows": [{**emitted, "emittedAt": 11}, returned]})[
         "valid"
     ]
+    # Reproduced: of two conflicting results the last one was accepted.
+    failed = {**returned, "statusCode": 500, "responseStatus": "error"}
+    conflicting = audit_load(**{**args, "rows": [emitted, failed, returned]})
+    assert not conflicting["valid"]
+    assert conflicting["conflictingResults"] == 1
+    # A repeated identical result event is one outcome, as in the report.
+    assert audit_load(**{**args, "rows": [emitted, returned, returned]})["valid"]
 
 
 @pytest.mark.parametrize("failure", [None, "timeout", "child", "collector", "cleanup"])
@@ -81,7 +88,9 @@ def test_owned_load_compensates_generator_and_collector_on_failure(
     resource = resource_of("generator", acquire, release)
 
     class Collector:
-        def __init__(self, *args):
+        def __init__(self, *args, receipts):
+            # Qualification audits live SDK proofs: it never reads a journal.
+            assert receipts is False
             actions.append("collector")
 
         def require_healthy(self):

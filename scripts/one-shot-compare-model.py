@@ -6,8 +6,9 @@ predicts, minute by minute, how each edge splits its requests: served locally,
 granted to each neighbour, requested from the cloud. The run's generator
 records where every original executed (`executionNode`), so the measured split
 needs no physical proof. Both sides are counted in requests per minute; the
-run's rejected and failed originals have no model counterpart and are reported
-beside the split. The model plans with the exact rates while the run plans
+run's rejected, failed and missing originals have no model counterpart and are
+reported beside the split, as are served originals with no recorded placement.
+The load is every original the run's schedule.json planned. The model plans with the exact rates while the run plans
 with its forecasts, so differences are expected and are recorded, not judged.
 Writes model-comparison.json and model-comparison.md into --output.
 """
@@ -17,6 +18,8 @@ import json
 import statistics
 from collections import defaultdict
 from pathlib import Path
+
+from nanolab.one_shot.returned_errors import classify_response
 
 KINDS = ("local", "peer", "cloud")
 
@@ -54,33 +57,47 @@ def predicted(selected: list[dict], period: float):
     return split, routes
 
 
-def measured(rows: list[dict], minutes: int, cloud: str):
-    """Requests the run routed per minute, by where each original executed."""
+OUTCOMES = (*KINDS, "unplaced", "rejected", "failed", "missing")
+
+
+def measured(rows: list[dict], minutes: int, cloud: str, planned: list[dict]):
+    """Requests the run routed per minute, by where each original executed.
+
+    Every planned original counts: one without a result is missing, and a
+    served one without a recorded placement is unplaced, never local.
+    """
     split = [
-        defaultdict(lambda: dict.fromkeys((*KINDS, "rejected", "failed"), 0))
+        defaultdict(lambda: dict.fromkeys((*OUTCOMES, "planned"), 0))
         for _ in range(minutes)
     ]
     routes = [defaultdict(int) for _ in range(minutes)]
+    for row in planned:
+        if row.get("phase") == "campaign" and row["origin"] != cloud:
+            split[row["epoch"]][row["origin"]]["planned"] += 1
     for row in rows:
         origin, minute = row["origin"], row["epoch"]
         if origin == cloud:
             continue
         cell = split[minute][origin]
-        succeeded = (
-            row.get("statusCode") == 200
-            and str(row.get("responseStatus")).lower() == "success"
-        )
-        if not succeeded:
-            cell["rejected" if row.get("statusCode") == 429 else "failed"] += 1
+        category = classify_response(row)
+        if category != "successResponse":
+            cell["rejected" if category == "reject" else "failed"] += 1
             continue
-        destination = row.get("executionNode") or origin
-        if destination == origin:
+        destination = row.get("executionNode")
+        if destination is None:
+            cell["unplaced"] += 1
+        elif destination == origin:
             cell["local"] += 1
         elif destination == cloud:
             cell["cloud"] += 1
         else:
             cell["peer"] += 1
             routes[minute][origin, destination] += 1
+    for minute in split:
+        for cell in minute.values():
+            cell["missing"] = cell["planned"] - sum(cell[k] for k in OUTCOMES)
+            if cell["missing"] < 0:
+                raise SystemExit("results for unplanned originals")
     return split, routes
 
 
@@ -112,7 +129,9 @@ def correlation(model: list[float], run: list[float]) -> float | None:
         return None
 
 
-def compare(selected: list[dict], trace: dict, rows: list[dict]) -> dict:
+def compare(
+    selected: list[dict], trace: dict, rows: list[dict], planned: list[dict]
+) -> dict:
     """Build the model-against-run document for one continuous run."""
     windows = trace["windows"]
     if [result["rates"] for result in selected] != windows:
@@ -122,7 +141,7 @@ def compare(selected: list[dict], trace: dict, rows: list[dict]) -> dict:
     edges = [node for node in trace["nodes"] if node != cloud]
     minutes = len(windows)
     model_split, model_routes = predicted(selected, trace["period_seconds"])
-    run_split, run_routes = measured(rows, minutes, cloud)
+    run_split, run_routes = measured(rows, minutes, cloud, planned)
 
     def total(split, origin, kind):
         return sum(split[minute][origin][kind] for minute in range(minutes))
@@ -141,17 +160,17 @@ def compare(selected: list[dict], trace: dict, rows: list[dict]) -> dict:
                 "relativeDifference": relative(model, run),
                 "relativePercentDifference": percent_difference(model, run),
             }
-        row["rejected"] = total(run_split, origin, "rejected")
-        row["failed"] = total(run_split, origin, "failed")
-        # Every original from the origin, served or not: the base of the shares.
-        row["load"] = (
-            sum(row[kind]["run"] for kind in KINDS) + row["rejected"] + row["failed"]
-        )
+        for kind in OUTCOMES[len(KINDS) :]:
+            row[kind] = total(run_split, origin, kind)
+        # Every planned original from the origin, served or not: the share base.
+        row["load"] = total(run_split, origin, "planned")
         for kind in KINDS:
             row[kind]["loadShareDifference"] = share(
                 row[kind]["run"] - row[kind]["model"], row["load"]
             )
-        row["notServedShare"] = share(row["rejected"] + row["failed"], row["load"])
+        row["notServedShare"] = share(
+            row["rejected"] + row["failed"] + row["missing"], row["load"]
+        )
         origins.append(row)
     pairs = sorted(
         {pair for minute in model_routes for pair in minute}
@@ -182,7 +201,11 @@ def compare(selected: list[dict], trace: dict, rows: list[dict]) -> dict:
     }
     series["notServed"] = {
         "run": [
-            sum(run_split[m][o]["rejected"] + run_split[m][o]["failed"] for o in edges)
+            sum(
+                run_split[m][o][kind]
+                for o in edges
+                for kind in ("rejected", "failed", "missing")
+            )
             for m in range(minutes)
         ]
     }
@@ -256,13 +279,15 @@ def markdown(document: dict, *, run: Path, selected: Path) -> str:
         (
             "Requests over the measurement, originals from the edges. The model "
             "plans on the trace's exact rates, the run on its forecasts; the "
-            "run's rejected and failed originals have no model counterpart. "
+            "run's rejected, failed and missing originals have no model "
+            "counterpart, and unplaced ones were served with no recorded "
+            "placement. "
             "Δ is relative to the model; RPD is the symmetric relative percent "
             "difference, (run − model) / mean(run, model), within ±200% and "
             "defined where the model has nothing. Δ load is the difference in "
-            "percentage points of the offered load (every original from the "
-            "edges, or from the origin): across local, peer, cloud and not "
-            "served it sums to zero."
+            "percentage points of the offered load (every planned original "
+            "from the edges, or from the origin): across local, peer, cloud, "
+            "unplaced and not served it sums to zero."
         ),
         "",
         "## System",
@@ -294,9 +319,10 @@ def markdown(document: dict, *, run: Path, selected: Path) -> str:
         "",
         (
             "| Origin | Local model | Local run | Δ | RPD | Peer model | Peer run "
-            "| Δ | RPD | Cloud model | Cloud run | Δ | RPD | Rejected | Failed |"
+            "| Δ | RPD | Cloud model | Cloud run | Δ | RPD | Rejected | Failed "
+            "| Missing | Unplaced |"
         ),
-        "|---|" + "---:|" * 14,
+        "|---|" + "---:|" * 16,
     ]
     for row in document["origins"]:
         cells = [
@@ -308,7 +334,8 @@ def markdown(document: dict, *, run: Path, selected: Path) -> str:
         lines.append(
             f"| {row['origin']} | "
             + " | ".join(cells)
-            + f" | {row['rejected']} | {row['failed']} |"
+            + f" | {row['rejected']} | {row['failed']} | {row['missing']} "
+            f"| {row['unplaced']} |"
         )
     lines += [
         "",
@@ -367,6 +394,7 @@ def main(argv=None):
         json.loads(args.selected.read_text()),
         json.loads((args.run / "trace.json").read_text()),
         generator_results(args.run / "generator.jsonl"),
+        json.loads((args.run / "schedule.json").read_text()),
     )
     document |= {"run": str(args.run), "selected": str(args.selected)}
     args.output.mkdir(parents=True, exist_ok=True)
