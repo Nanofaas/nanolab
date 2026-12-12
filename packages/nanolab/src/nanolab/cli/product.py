@@ -395,6 +395,8 @@ def _default_run_dir(
         return runs_dir / f"idle-reactivation-{uuid4().hex}"
     if run_dir is None and workflow == "contract":
         return runs_dir / f"contract-{uuid4().hex}"
+    if run_dir is None and workflow.startswith("one-shot-"):
+        return runs_dir / f"one-shot-{uuid4().hex}"
     if run_dir is None and workflow == "soak":
         return unique_soak_run_dir(runs_dir)
     if run_dir is None and workflow == "heap-analysis":
@@ -907,6 +909,11 @@ def install_product_commands(
                     )
                 if run_dir is not None:
                     require_unused_run_dir(run_dir)
+        if scenario_config.workflow.startswith("one-shot-") and keep:
+            # Sonata releases the run-owned topology; nothing could release it later.
+            raise typer.BadParameter(
+                "one-shot releases its run-owned topology; --keep is unsupported"
+            )
         release = scenario_config.workflow == "release"
         if scenario_config.workflow == "soak":
             try:

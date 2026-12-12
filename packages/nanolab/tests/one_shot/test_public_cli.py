@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
@@ -277,3 +278,61 @@ def test_per_architecture_images_and_campaign_protocol_resolve_beside_the_scenar
     } == {"arm64": directory / "arm64.json", "amd64": directory / "amd64.json"}
     protocol = settings.experiment.campaign_protocol
     assert protocol is not None and protocol.path == directory / "protocol.json"
+
+
+def _run_one_shot(tmp_path, monkeypatch, *flags, fails=False):
+    """Run the public CLI on the experiment preset without --run-dir."""
+    import typer
+    from typer.testing import CliRunner
+
+    import nanolab.cli.product as product
+    import nanolab.plans.dispatch as dispatch
+
+    paths = SimpleNamespace(
+        nanofaas_root=tmp_path, runs_dir=tmp_path / "runs", tool_root=tmp_path
+    )
+    seen: dict[str, list[Path]] = {"built": [], "reported": []}
+
+    def build(_config, _environment, *, run_dir, repo_root):
+        seen["built"].append(run_dir)
+        return Workflow("one-shot")
+
+    def run(*_args, **_kwargs):
+        if fails:
+            raise RuntimeError("load aborted")
+
+    def report(path, *, workflow_completed):
+        assert workflow_completed is not fails
+        seen["reported"].append(path)
+
+    monkeypatch.setattr(product, "default_tool_paths", lambda: paths)
+    monkeypatch.setattr(dispatch, "default_tool_paths", lambda: paths)
+    monkeypatch.setattr(
+        "nanolab.plans.one_shot_experiment.build_one_shot_experiment_plan", build
+    )
+    monkeypatch.setattr(product, "_run_selected_workflow", run)
+    monkeypatch.setattr(product, "scenario_observers", lambda *args: ())
+    monkeypatch.setattr("nanolab.one_shot.report.render_campaign", report)
+    app = typer.Typer()
+    product.install_product_commands(app)
+    result = CliRunner().invoke(app, ["run", "one-shot-experiment.yaml", *flags])
+    return result, seen
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_a_one_shot_run_without_run_dir_reports_in_its_own_directory(
+    tmp_path, monkeypatch, fails
+):
+    result, seen = _run_one_shot(tmp_path, monkeypatch, fails=fails)
+    assert result.exit_code == (1 if fails else 0), result.output
+    [directory] = seen["built"]
+    assert directory.parent == tmp_path / "runs"
+    assert seen["reported"] == [directory]
+    metadata = json.loads((directory / "run-metadata.json").read_text())
+    assert metadata["status"] == ("failed" if fails else "passed")
+
+
+def test_one_shot_refuses_keep_it_cannot_release(tmp_path, monkeypatch):
+    result, seen = _run_one_shot(tmp_path, monkeypatch, "--keep")
+    assert result.exit_code == 2
+    assert "--keep" in result.output and seen["built"] == []
