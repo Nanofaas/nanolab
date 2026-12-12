@@ -480,3 +480,76 @@ def test_load_run_directories_are_unique_by_default(tmp_path, workflow):
     assert first is not None
     assert first.parent == tmp_path
     assert first.name.startswith(f"{workflow}-")
+
+
+def test_offline_evaluation_of_the_evidence_directory_sees_an_aborted_run(
+    tmp_path, monkeypatch
+):
+    """The documented input is run/evidence; the terminal sits at the run root."""
+    from nanolab.cli import product, soak
+    from nanolab.tasks.soak.models import CriterionResult
+    from nanolab.tasks.soak.workflow import write_terminal_receipt
+
+    evidence = tmp_path / "run" / "evidence"
+    evidence.mkdir(parents=True)
+    write_terminal_receipt(tmp_path / "run", "ABORTED", reason="operator stop")
+    monkeypatch.setattr(
+        soak,
+        "evaluate_run",
+        lambda *args: (CriterionResult("coverage", "PASS", "complete", ()),),
+    )
+    seen: list[bool] = []
+
+    def report(run_dir, results, aborted):
+        seen.append(aborted)
+        path = run_dir / "report.json"
+        path.write_text('{"status": "ABORTED"}')
+        return path
+
+    monkeypatch.setattr(soak, "write_report", report)
+    app = typer.Typer()
+    product.install_product_commands(app)
+    result = CliRunner().invoke(app, ["soak-evaluate", str(evidence)])
+    assert seen == [True]
+    assert result.output.startswith("ABORTED")
+    assert result.exit_code == soak.soak_exit_code("ABORTED")
+
+
+def test_offline_evaluation_prints_the_status_its_report_records(tmp_path, monkeypatch):
+    """The report can downgrade PASS when provenance is unavailable."""
+    from nanolab.cli import product, soak
+    from nanolab.tasks.soak.models import CriterionResult
+
+    monkeypatch.setattr(
+        soak,
+        "evaluate_run",
+        lambda *args: (CriterionResult("coverage", "PASS", "complete", ()),),
+    )
+    report = tmp_path / "report.json"
+    report.write_text('{"schema": "nanolab-soak-v1", "status": "INCONCLUSIVE"}')
+    monkeypatch.setattr(soak, "write_report", lambda *args: report)
+    app = typer.Typer()
+    product.install_product_commands(app)
+    result = CliRunner().invoke(app, ["soak-evaluate", str(tmp_path)])
+    assert result.output.startswith("INCONCLUSIVE")
+    assert result.exit_code == soak.soak_exit_code("INCONCLUSIVE")
+
+
+def test_offline_evaluation_never_passes_on_an_unreadable_report(
+    tmp_path, monkeypatch
+):
+    from nanolab.cli import product, soak
+    from nanolab.tasks.soak.models import CriterionResult
+
+    monkeypatch.setattr(
+        soak,
+        "evaluate_run",
+        lambda *args: (CriterionResult("coverage", "PASS", "complete", ()),),
+    )
+    report = tmp_path / "report.json"
+    report.write_text("not json")
+    monkeypatch.setattr(soak, "write_report", lambda *args: report)
+    app = typer.Typer()
+    product.install_product_commands(app)
+    result = CliRunner().invoke(app, ["soak-evaluate", str(tmp_path)])
+    assert result.output.startswith("INCONCLUSIVE")
