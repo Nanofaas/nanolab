@@ -62,7 +62,8 @@ python -m nanolab.tasks.module_cost_report /data/module-cost/CAMPAIGN/BLOCK/resu
 ```
 
 `analysis.json` retains incomplete arms and reasons; no contrasts are generated
-for an incomplete block. Complete blocks produce C−Base, S−Base, CS−Base and
+for an incomplete block. A run whose arm fails writes it before stopping, so
+the arms it never reached are listed with the reason. Complete blocks produce C−Base, S−Base, CS−Base and
 CS−C−S+Base effects separately for each runtime. The three VM blocks, not the
 requests, are the replication units. Tooling content/dependency hashes, source,
 VM configuration, host architecture/kernel and build capacity must match
