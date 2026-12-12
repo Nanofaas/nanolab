@@ -5,7 +5,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -87,9 +89,32 @@ def clone_with_edits(
             capture_output=True,
             timeout=600,
         )
-    verify_staged_inputs(source, destination)
+    verify_stage(source, destination, revision)
     if tracked_state(source) != (revision, patch):
         raise RuntimeError("NanoFaaS source changed while it was being staged")
+
+
+def verify_stage(source: Path, staged: Path, revision: str) -> None:
+    """Check that a stage holds exactly the inputs its receipt names.
+
+    Equal tracked files are not enough: a commit or an untracked file added
+    in the stage changes what a build sees while every file of the source
+    still compares equal, so its HEAD and its inventory count too.
+    """
+    verify_staged_inputs(source, staged)
+    head = git_output(staged, "rev-parse", "HEAD").decode().strip()
+    untracked = git_output(staged, "ls-files", "--others", "--exclude-standard")
+    if head != revision or untracked:
+        raise ValueError(f"Recipe staged source differs from its receipt: {staged}")
+
+
+def staged_source_identity(run: RecipeRun) -> dict[str, object]:
+    """Return the source a recipe report built from `run` must name."""
+    identity = json.loads((run.source_dir.parent / "recipe-inputs.json").read_bytes())
+    return {
+        "revision": identity["revision"],
+        "dirty": identity["patchSha256"] != hashlib.sha256(b"").hexdigest(),
+    }
 
 
 def prepare_recipe_run(
@@ -121,10 +146,22 @@ def prepare_recipe_run(
             raise ValueError(f"Recipe run directory has different inputs: {run_dir}")
         if result.recipe.read_bytes() != profile:
             raise ValueError("Recipe staged inputs differ from source: recipe.yaml")
-        verify_staged_inputs(source, result.source_dir)
+        verify_stage(source, result.source_dir, revision)
         return result
-    run_dir.mkdir(parents=True)
-    clone_with_edits(source, result.source_dir, revision, patch)
-    result.recipe.write_bytes(profile)
-    metadata.write_text(json.dumps(identity, indent=2) + "\n")
+    # Prepared beside the run directory and renamed into place only once whole,
+    # so a killed preparation leaves nothing a retry would take for a stage.
+    # ponytail: a kill leaves a hidden .<run>.* directory behind; harmless,
+    # sweep them only if they start to add up.
+    run_dir.parent.mkdir(parents=True, exist_ok=True)
+    partial = Path(tempfile.mkdtemp(prefix=f".{run_dir.name}.", dir=run_dir.parent))
+    try:
+        clone_with_edits(source, partial / "source", revision, patch)
+        (partial / "recipe.yaml").write_bytes(profile)
+        (partial / "recipe-inputs.json").write_text(
+            json.dumps(identity, indent=2) + "\n"
+        )
+        partial.rename(run_dir)
+    except BaseException:
+        shutil.rmtree(partial, ignore_errors=True)
+        raise
     return result

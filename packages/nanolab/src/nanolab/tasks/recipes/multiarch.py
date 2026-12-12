@@ -22,12 +22,13 @@ from nanolab.tasks.recipes.workflow import (
     RecipeImage,
     execute_recipe,
     require_object,
+    require_source,
     require_string,
     require_validation_distribution,
     verify_recipe_identity,
 )
 from nanolab.tasks.resource_tasks import resource_of
-from nanolab.workspace.recipe import prepare_recipe_run
+from nanolab.workspace.recipe import prepare_recipe_run, staged_source_identity
 
 MULTIARCH_PLATFORMS = frozenset({"linux/amd64", "linux/arm64"})
 
@@ -184,11 +185,8 @@ def read_buildx_distribution(
         or data.get("tag") != tag
     ):
         raise ValueError("Multiarch recipe hash or tag differs from run")
+    require_source(data.get("source"), expected_source)
     source = require_object(data.get("source"), "source")
-    if type(source.get("dirty")) is not bool or any(
-        source.get(key) != expected_source.get(key) for key in ("revision", "dirty")
-    ):
-        raise ValueError("Multiarch source differs from captured inputs")
     require_string(source.get("revision"), "source revision")
     modules = data.get("modules")
     if not isinstance(modules, list) or not all(
@@ -329,7 +327,6 @@ def multiarch_recipe_distribution_resource(
         mapping = run_dir / "runtime-images.json"
         mapping.unlink(missing_ok=True)
         run = prepare_recipe_run(source, recipe, run_dir / "recipe", tag)
-        captured = json.loads((run_dir / "recipe/recipe-inputs.json").read_bytes())
         selected_builder = inputs.resource(builder)
         report = execute_recipe(
             run,
@@ -342,10 +339,7 @@ def multiarch_recipe_distribution_resource(
             report,
             recipe=run.recipe,
             tag=tag,
-            expected_source={
-                "revision": captured["revision"],
-                "dirty": captured["patchSha256"] != hashlib.sha256(b"").hexdigest(),
-            },
+            expected_source=staged_source_identity(run),
         )
         if (
             set(publication.modules)
