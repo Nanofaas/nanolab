@@ -556,3 +556,42 @@ def test_two_offload_runs_never_share_a_remote_summary(tmp_path):
     }
 
     assert len(summaries) == 2
+
+
+def test_a_failed_remote_k6_still_brings_its_summary_back(tmp_path):
+    """Reproduced: a killed k6 left the summary on the VM through teardown."""
+    fetched = []
+
+    class Executor(RecordingExecutor):
+        def run(self, task, *, dry_run=False):
+            result = super().run(task, dry_run=dry_run)
+            if task.argv[:2] == ("k6", "run"):
+                return replace(result, return_code=137, stderr="killed")
+            return result
+
+    class Fetcher:
+        def fetch_from(self, remote, local):
+            fetched.append((remote, local))
+
+    executor = Executor()
+    workflow = build_offload_loadtest_plan(
+        SCENARIO,
+        EnvironmentConfig.model_validate(
+            {
+                "provider": "external",
+                "roles": {
+                    "stack": {"host": "edge.example"},
+                    "cloud": {"host": "cloud.example"},
+                },
+            }
+        ),
+        _bindings(executor),
+        run_dir=tmp_path,
+        repo_root=NANOFAAS_ROOT,
+        fetcher=Fetcher(),
+    )
+
+    with pytest.raises(RuntimeError, match="exit 137"):
+        workflow.run()
+    output = f"/home/ubuntu/nanofaas-loadtest/{recipe_run_tag(tmp_path)}"
+    assert fetched == [(f"{output}/k6-summary.json", tmp_path)]

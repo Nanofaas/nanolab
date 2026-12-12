@@ -123,7 +123,6 @@ from nanolab.tasks.k6 import K6Task
 from nanolab.tasks.loadtest import (
     CapturePrometheusTask,
     EvaluateGateTask,
-    FetchResultsTask,
     ObserveDrainStep,
     RecordRecipeImageTask,
     ReportCoTenancyTask,
@@ -990,18 +989,6 @@ def _build_steps_after(  # NOSONAR (S107): all values describe one post-run task
                 )
             )
         )
-    if remote:
-        after.append(
-            FetchResultsTask(
-                fetch=FetchVmResults(
-                    task_id="",
-                    title="Fetch k6 results",
-                    fetcher=cast(RemoteFileFetcher, fetcher),
-                    remote_source=str(summary_path),
-                    local_dest=run_dir,
-                )
-            )
-        )
     if concurrency_watchers is not None:
         after.append(
             ReportCoTenancyTask(
@@ -1673,16 +1660,19 @@ def build_loadtest_plan(
             ),
             run_k6=RunK6Task(
                 run_k6=run_k6,
-                events=(
+                evidence=tuple(
                     FetchVmResults(
                         task_id="",
-                        title="Fetch k6 events",
+                        title=title,
                         fetcher=cast(RemoteFileFetcher, fetcher),
-                        remote_source=str(events_path),
+                        remote_source=str(path),
                         local_dest=run_dir,
                     )
-                    if remote and events_path is not None
-                    else None
+                    for title, path in (
+                        ("Fetch k6 events", events_path),
+                        ("Fetch k6 results", summary_path),
+                    )
+                    if remote and path is not None
                 ),
                 # One sampler slot, and the two never coexist: a concurrency run
                 # pins the replica count, an autoscaling run does not govern

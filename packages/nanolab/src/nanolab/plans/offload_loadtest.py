@@ -40,7 +40,7 @@ from nanolab.tasks.compose import (
 )
 from nanolab.tasks.diagnostics import collect_control_plane_log
 from nanolab.tasks.k6 import K6Task
-from nanolab.tasks.loadtest import FetchResultsTask, RunK6Task, SideCommandTask
+from nanolab.tasks.loadtest import RunK6Task, SideCommandTask
 from nanolab.tasks.loadtest.models import K6Config
 from nanolab.tasks.loadtest.offload_conservation import evaluate_conservation
 from nanolab.tasks.loadtest.ports import RemoteFileFetcher
@@ -377,17 +377,6 @@ def _append_result_collection_steps(
     if remote:
         if fetcher is None:
             raise ValueError("fetcher is required to retrieve remote k6 results")
-        steps.append(
-            FetchResultsTask(
-                fetch=FetchVmResults(
-                    task_id="",
-                    title="Fetch k6 results",
-                    fetcher=fetcher,
-                    remote_source=str(summary_path),
-                    local_dest=run_dir,
-                )
-            )
-        )
         local_summary_path = run_dir / summary_path.name
 
     if local:
@@ -553,6 +542,19 @@ def build_offload_loadtest_plan(
                     },
                 ),
                 remote_dir=".",
+            ),
+            evidence=(
+                (
+                    FetchVmResults(
+                        task_id="",
+                        title="Fetch k6 results",
+                        fetcher=fetcher,
+                        remote_source=str(summary_path),
+                        local_dest=run_dir,
+                    ),
+                )
+                if remote and fetcher is not None
+                else ()
             ),
             title="Run the mixed-policy k6 script",
         ),

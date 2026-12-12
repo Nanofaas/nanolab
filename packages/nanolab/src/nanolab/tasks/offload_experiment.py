@@ -198,12 +198,14 @@ class RunOffloadExperiment(Task[dict[str, Any]]):
                         },
                     ),
                 ),
-                events=FetchVmResults(
-                    "",
-                    "Fetch B4 request ledger",
-                    self.fetcher,
-                    str(remote / "k6-events.jsonl"),
-                    self.run_dir,
+                evidence=(
+                    FetchVmResults(
+                        "",
+                        "Fetch B4 request ledger",
+                        self.fetcher,
+                        str(remote / "k6-events.jsonl"),
+                        self.run_dir,
+                    ),
                 ),
             )
             outcome = run.run(TaskInputs.empty()).value
