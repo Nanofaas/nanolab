@@ -23,6 +23,7 @@ from nanolab.one_shot.vm_resources import (
 )
 from nanolab.tasks.one_shot.conservation import RunEvidence
 from nanolab.tasks.one_shot.statistics import quantile
+from nanolab.tasks.one_shot.trace import TraceArtifact
 
 
 def summarize(
@@ -508,6 +509,24 @@ def assignment_observations(directory: Path) -> dict:
     }
 
 
+def planned_epochs(manifest: CampaignManifest, directory: Path) -> int:
+    """Return a run's planned epochs from its schedule or frozen trace.
+
+    An experiment's v2 schedule names no epoch count, and assuming one drew
+    a 54-epoch run as nine; the trace beside the manifest has the real one.
+    """
+    schedule = cast(dict, manifest.parameters.get("logicalSchedule") or {})
+    if "epochCount" in schedule:
+        return int(schedule["epochCount"])
+    path = directory / "trace.json"
+    if path.is_file():
+        trace = TraceArtifact.model_validate_json(path.read_bytes())
+        if trace.sha256 != manifest.trace_sha256:
+            raise ValueError("trace.json differs from the frozen manifest")
+        return len(trace.windows)
+    raise ValueError(f"no epoch count: neither logicalSchedule nor {path}")
+
+
 def render_report(
     manifest: CampaignManifest, evidence: RunEvidence | None, output: Path
 ) -> Path:
@@ -560,11 +579,7 @@ def render_report(
             anchor=datetime.fromisoformat(manifest.anchor),
             warmup=int(generator.get("warmupSeconds", 720)),
             period=int(manifest.period_seconds),
-            epochs=int(
-                cast(dict, manifest.parameters.get("logicalSchedule") or {}).get(
-                    "epochCount", 9
-                )
-            ),
+            epochs=planned_epochs(manifest, output.parent),
             nodes=manifest.nodes,
             mode=manifest.mode,
             functions=manifest.functions,
@@ -696,6 +711,7 @@ def resource_figures(directory: Path, manifest: CampaignManifest) -> list[str]:
     anchor = datetime.fromisoformat(manifest.anchor)
     clock_context = resource_clock_context(directory)
     generator = cast(dict, manifest.parameters.get("generator") or {})
+    epochs = planned_epochs(manifest, directory)
     time_axis = (
         "Host monotonic time projected on frozen UTC anchor" if clock_context else "UTC"
     )
@@ -714,11 +730,7 @@ def resource_figures(directory: Path, manifest: CampaignManifest) -> list[str]:
                         anchor=anchor,
                         warmup=int(generator.get("warmupSeconds", 720)),
                         period=int(manifest.period_seconds),
-                        epochs=int(
-                            cast(
-                                dict, manifest.parameters.get("logicalSchedule") or {}
-                            ).get("epochCount", 9)
-                        ),
+                        epochs=epochs,
                         mode=manifest.mode,
                         functions=manifest.functions,
                         run_id=manifest.run_id,

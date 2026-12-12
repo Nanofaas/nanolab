@@ -146,6 +146,7 @@ def test_monotonic_report_plots_on_host_grid_and_keeps_raw_guest_time(tmp_path):
                 "logicalSchedule": {
                     "protocolVersion": 2,
                     "anchorMonotonicSeconds": 1000,
+                    "epochCount": 9,
                 },
             },
         }
