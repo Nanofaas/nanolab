@@ -12,11 +12,12 @@ from sonata_tasks.tasks.models import CommandTaskSpec, TaskResult
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.plans.loadtest import (
-    _prepare_run_directory_argv,
     _recipe_container_platform,
     _resolve_script_and_summary,
     build_loadtest_plan,
+    prepare_run_directory_argv,
 )
+from nanolab.plans.validate import recipe_run_tag
 from nanolab.tasks.loadtest.models import TimeWindow
 from nanolab.workspace.paths import bundled_assets_root, discover_tool_root
 from tests.cli_responses import registration_stdout
@@ -117,7 +118,6 @@ def test_event_ledgers_survive_preparation_of_the_next_attempt(
             dedicated=False,
             remote_run_dir=remote_run_dir,
             run_dir=tmp_path / "attempts" / attempt,
-            preserve_attempt=True,
         )
         # Run the remote command on a local stand-in for the VM filesystem.
         summaries.append(tmp_path / "remote" / summary.relative_to(home))
@@ -127,8 +127,8 @@ def test_event_ledgers_survive_preparation_of_the_next_attempt(
     previous.write_text('{"t":"send","id":"unrecovered"}\n')
     result = SubprocessShell().run(
         list(
-            _prepare_run_directory_argv(
-                second, remote_run_dir, second.with_name("k6-events.jsonl")
+            prepare_run_directory_argv(
+                second, remote=True, events_path=second.with_name("k6-events.jsonl")
             )
         )
     )
@@ -698,12 +698,13 @@ def test_explicit_remote_run_directory_is_cleaned_before_k6(tmp_path: Path) -> N
     )
 
     assert cleanup < k6
-    assert str(remote_run_dir) in commands[cleanup]
-    assert str(remote_run_dir / "k6-summary.json") in commands[k6]
+    output = remote_run_dir / recipe_run_tag(tmp_path)
+    assert str(output) in commands[cleanup]
+    assert str(output / "k6-summary.json") in commands[k6]
     # Only k6's summary is fetched. The control-plane log used to be scp'd as
     # well, from the loadgen, while kubectl had written it on the stack VM under
     # a path only the loadgen has - so it was never there to fetch.
-    assert fetcher.fetched == [(str(remote_run_dir / "k6-summary.json"), tmp_path)]
+    assert fetcher.fetched == [(str(output / "k6-summary.json"), tmp_path)]
 
     # It is the only place four different reasons for an autoscaler that never ran
     # are distinguishable, so it still has to arrive - captured, not transferred.
@@ -1215,3 +1216,36 @@ def test_completion_collection_checks_management_port_before_k6(
     command = " ".join(executor.seen[-1].argv)
     assert "http://20.224.195.10:30081/actuator/prometheus" in command
     assert "Run k6" not in [spec.summary for spec in executor.seen]
+
+
+def test_two_runs_never_share_a_remote_output_directory(tmp_path):
+    """Reproduced: every remote run wrote into one ~/nanofaas-loadtest."""
+    environment = EnvironmentConfig.model_validate(
+        {"provider": "external", "roles": {"stack": {"host": "stack.example"}}}
+    )
+    summaries = {
+        _resolve_script_and_summary(
+            SCENARIO,
+            environment,
+            remote=True,
+            dedicated=False,
+            remote_run_dir=None,
+            run_dir=tmp_path / run,
+        )[1].parent
+        for run in ("loadtest-a", "loadtest-b")
+    }
+
+    assert len(summaries) == 2
+
+
+def test_a_remote_run_starts_without_an_earlier_summary(tmp_path):
+    """A k6 that dies before writing must not leave the last run's summary."""
+    stale = tmp_path / "remote/nanofaas-loadtest/recipe-1/k6-summary.json"
+    stale.parent.mkdir(parents=True)
+    stale.write_text("{}")
+
+    result = SubprocessShell().run(list(prepare_run_directory_argv(stale, remote=True)))
+
+    assert result.return_code == 0, result.stderr
+    assert stale.parent.is_dir()
+    assert not stale.exists()

@@ -108,9 +108,11 @@ def test_recipe_workflows_get_unique_default_run_directory(
     assert first != second
     assert first.parent == second.parent == tmp_path
     assert first.name.startswith("recipe-")
-    assert product_module._default_run_dir(None, workflow, tmp_path) == (
-        tmp_path / "latest" if workflow == "loadtest" else None
-    )
+    plain = product_module._default_run_dir(None, workflow, tmp_path)
+    if workflow == "loadtest":
+        assert plain is not None and plain.name.startswith("loadtest-")
+    else:
+        assert plain is None
 
 
 @pytest.mark.nanofaas

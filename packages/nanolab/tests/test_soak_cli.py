@@ -466,3 +466,17 @@ def test_p24_recipe_offline_evaluation_never_builds(tmp_path, monkeypatch):
     assert result.exit_code == 2
     report = json.loads(next(tmp_path.glob("evaluations/*/report.json")).read_text())
     assert report["status"] == "INCONCLUSIVE" and report["p24_qualified"] is False
+
+
+@pytest.mark.parametrize("workflow", ["loadtest", "offload-loadtest"])
+def test_load_run_directories_are_unique_by_default(tmp_path, workflow):
+    """Reproduced: both used runs/latest, so a second run overwrote the first."""
+    from nanolab.cli.product import _default_run_dir
+
+    first = _default_run_dir(None, workflow, tmp_path)
+    second = _default_run_dir(None, workflow, tmp_path)
+
+    assert first != second
+    assert first is not None
+    assert first.parent == tmp_path
+    assert first.name.startswith(f"{workflow}-")

@@ -413,7 +413,7 @@ def _default_run_dir(
     if run_dir is None and recipe and workflow in ("validate", "loadtest", "cli"):
         return runs_dir / f"recipe-{uuid4().hex}"
     if run_dir is None and workflow in ("loadtest", "offload-loadtest"):
-        return runs_dir / "latest"
+        return runs_dir / f"{workflow}-{uuid4().hex}"
     return run_dir
 
 

@@ -30,6 +30,8 @@ from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.core.deployment import CONTROL_PLANE_NODE_PORT, REGISTRY_CONTAINER_NAME
+from nanolab.plans.loadtest import prepare_run_directory_argv
+from nanolab.plans.validate import recipe_run_tag
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
 from nanolab.tasks.compose import (
     DockerComposeProject,
@@ -352,7 +354,10 @@ def _loadtest_paths(
         home = vm_remote_home(vm_request_for_role(environment, role))
         return (
             Path(home) / "nanolab-assets/k6/offload-mixed.js",
-            Path(home) / "nanofaas-loadtest/k6-summary.json",
+            Path(home)
+            / "nanofaas-loadtest"
+            / recipe_run_tag(run_dir)
+            / "k6-summary.json",
         )
     return bundled_assets_root() / "k6/offload-mixed.js", run_dir / "k6-summary.json"
 
@@ -524,7 +529,7 @@ def build_offload_loadtest_plan(
         ),
         CommandTask(
             title="Prepare the run directory",
-            argv=("mkdir", "-p", str(summary_path.parent)),
+            argv=prepare_run_directory_argv(summary_path, remote=remote),
             executor=executor,
             role=k6_role,
             options=CommandOptions(cwd=root),
