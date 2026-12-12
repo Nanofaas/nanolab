@@ -180,7 +180,7 @@ separate phase-1 rerun.
 - Logging per site: Loki on `.35`'s bridge with its Docker (forwarder `43200`
   for the operator); Loki inside the cloud VM (`docker-compose-v2`, `loki`
   only, private IP). Deviation: the cloud's Loki shares the cloud VM's 8 vCPUs.
-- Integration smoke: `scripts/one-shot-multisite-smoke.py <freeze> <out>`.
+- Integration smoke: `scripts/one-shot-observe.py smoke <freeze> <out>` (the frozen `source-used.py` replays the same launch checks).
 - Azure disk is at least 64 GiB (`AZURE_MIN_DISK_GIB`): the Ubuntu image is
   30 GiB, larger than the scenario's 20 GiB node disk.
 - Sonata names NSG rules `Port<n>`, so a port opened twice overwrites its
