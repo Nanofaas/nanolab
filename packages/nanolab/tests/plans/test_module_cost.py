@@ -128,9 +128,13 @@ def test_real_platform_sequence_uses_one_function_digest_and_cleans_before_next(
     monkeypatch.setattr(BuildModuleCost, "run", build)
     monkeypatch.setattr(MeasureModuleArm, "run", measure)
     monkeypatch.setattr(module_cost_report, "analyze_arm", lambda *_: {})
-    monkeypatch.setattr(
-        module_cost_report, "analyze_module_cost", lambda *_: {"comparable": True}
-    )
+    analyzed = []
+
+    def analyze(block):
+        analyzed.append(block)
+        return {"comparable": True}
+
+    monkeypatch.setattr(module_cost_report, "analyze_module_cost", analyze)
     plan = build_module_cost_plan(
         config,
         environment,
@@ -143,6 +147,9 @@ def test_real_platform_sequence_uses_one_function_digest_and_cleans_before_next(
     if failure:
         with pytest.raises(Exception, match="measurement broke"):
             plan.run()
+        # Reproduced: a failed arm stopped the run before the block analysis,
+        # which records what the remaining arms are missing.
+        assert analyzed == [directory]
     else:
         plan.run()
         assert measured == config.module_cost.order

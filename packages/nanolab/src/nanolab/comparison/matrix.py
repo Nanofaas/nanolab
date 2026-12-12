@@ -125,33 +125,13 @@ def build_experiment_01_matrix(
     )
 
 
-def completed(cell: MatrixCell, root: Path) -> bool:
-    """Whether this cell already produced the summary the report reads.
-
-    A matrix runs for well over an hour, and every interruption so far has cost a
-    full redo of cells whose results were already on disk and correct.
-
-    Both files, not just the k6 summary. The summary was the original marker and
-    it is written BEFORE the metrics snapshot, so a cell whose snapshot failed —
-    a Prometheus query timing out over a tunnel, say — left a summary behind and
-    would have been skipped for ever, silently absent from every figure that
-    reads the snapshot. The report tolerates a missing cell; it cannot tolerate
-    one that claims to be there.
-    """
-    run_dir = cell.run_dir(root)
-    return (run_dir / "k6-summary.json").is_file() and (
-        run_dir / "metrics" / "prometheus-snapshot.json"
-    ).is_file()
-
-
 def pending[C: MatrixCell](
     cells: tuple[C, ...],
     root: Path,
-    done: Callable[[C, Path], bool] = completed,
+    done: Callable[[C, Path], bool],
 ) -> tuple[C, ...]:
     """Return the cells that have not completed yet, in matrix order.
 
-    `done` is the completion rule: the historical artefact check by default,
-    the definitive-outcome receipt for experiment 01.
+    `done` is the completion rule: a valid receipt, `cells.experiment_completed`.
     """
     return tuple(cell for cell in cells if not done(cell, root))

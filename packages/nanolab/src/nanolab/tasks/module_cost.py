@@ -195,6 +195,14 @@ class RunModuleArm(Task[None]):
             )
         except BaseException as error:
             (directory / "failure.txt").write_text(str(error))
+            from nanolab.tasks.module_cost_report import analyze_module_cost
+
+            # The block stops here: record what it has, and why the rest is
+            # missing, in the analysis a complete block would have written.
+            try:
+                _ = analyze_module_cost(self.run_dir)
+            except Exception as analysis:
+                error.add_note(f"module-cost analysis also failed: {analysis}")
             raise
         return TaskOutcome(value=None)
 

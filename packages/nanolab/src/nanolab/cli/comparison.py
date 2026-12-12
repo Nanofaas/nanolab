@@ -43,6 +43,8 @@ from nanolab.cli.progress import ConsoleProgressSink
 from nanolab.comparison.cells import (
     DIAGNOSTICS,
     LOAD_STARTED,
+    SNAPSHOT,
+    SUMMARY,
     archive_cell_result,
     attempt_dir,
     experiment_completed,
@@ -205,16 +207,27 @@ def _run_cell(
     paths: object,
     root: Path,
     prepared: PreparedComparison,
+    identity: Mapping[str, object],
     before_attempt: Callable[[], None] | None = None,
 ) -> None:
-    """Run one cell, retrying once if the attempt dies rather than fails."""
-    for attempt in range(1, CELL_ATTEMPTS + 1):
+    """Run one cell, retrying once if the attempt dies rather than fails.
+
+    Each attempt writes into its own directory, and only an attempt whose
+    workflow passed every gate gets the receipt that completes the cell.
+    """
+    cell_dir = cell.run_dir(root)
+    archive_cell_result(cell_dir)
+    for retry in range(1, CELL_ATTEMPTS + 1):
         if before_attempt is not None:
             before_attempt()
+        attempt = next_attempt(cell_dir)
+        run_dir = attempt_dir(cell_dir, attempt)
+        run_dir.mkdir(parents=True)
+        started = datetime.now(UTC)
         try:
             _run_attempt(
                 cell,
-                run_dir=cell.run_dir(root),
+                run_dir=run_dir,
                 scenario=scenario,
                 scenario_config=scenario_config,
                 environment=environment,
@@ -222,11 +235,22 @@ def _run_cell(
                 paths=paths,
                 prepared=prepared,
             )
-            return
         except Exception as error:
-            if attempt == CELL_ATTEMPTS:
+            if retry == CELL_ATTEMPTS:
                 raise
             typer.echo(f"  {cell.label} failed ({error}); retrying once")
+            continue
+        _ = write_cell_result(
+            cell,
+            root,
+            identity=identity,
+            attempt=attempt,
+            outcome="measured",
+            reason="completed",
+            started_at=started,
+            required=(SUMMARY, SNAPSHOT),
+        )
+        return
 
 
 def _run_attempt(
@@ -658,13 +682,10 @@ def register(app: typer.Typer) -> None:
                 provider=provider,
                 request=request,
             )
-            done = experiment_completed(manifest.identity) if experiment else None
             todo = (
                 cells
                 if fresh
-                else pending(cells, root, done)
-                if done is not None
-                else pending(cells, root)
+                else pending(cells, root, experiment_completed(manifest.identity))
             )
             if len(todo) < len(cells):
                 typer.echo(
@@ -722,6 +743,7 @@ def register(app: typer.Typer) -> None:
                     paths=paths,
                     root=root,
                     prepared=prepared,
+                    identity=manifest.identity,
                     before_attempt=before_attempt,
                 )
             owned = remote_recipe_root(request, tag)

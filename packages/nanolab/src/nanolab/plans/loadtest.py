@@ -123,7 +123,6 @@ from nanolab.tasks.k6 import K6Task
 from nanolab.tasks.loadtest import (
     CapturePrometheusTask,
     EvaluateGateTask,
-    FetchResultsTask,
     ObserveDrainStep,
     RecordRecipeImageTask,
     ReportCoTenancyTask,
@@ -443,18 +442,18 @@ def _resolve_script_and_summary(
     remote_run_dir: Path | None,
     run_dir: Path,
     script_name: str | None = None,
-    preserve_attempt: bool = False,
 ) -> tuple[Path, Path]:
     script_name = script_name or load_script_name(config)
     if remote:
         role_target = environment.target("loadgen" if dedicated else "stack")
         home = role_target.remote_home
         script_path = Path(home) / f"nanolab-assets/k6/{script_name}"
-        output_dir = remote_run_dir or Path(home) / "nanofaas-loadtest"
         _validate_remote_run_dir(remote_run_dir, home)
-        if preserve_attempt:
-            # A failed transfer must survive the next cell/attempt's cleanup.
-            output_dir /= recipe_run_tag(run_dir)
+        # One directory per run: two runs never write into each other's, and a
+        # failed transfer survives the next attempt's cleanup.
+        output_dir = (remote_run_dir or Path(home) / "nanofaas-loadtest") / (
+            recipe_run_tag(run_dir)
+        )
         summary_path = output_dir / "k6-summary.json"
     else:
         script_path = bundled_assets_root() / "k6" / script_name
@@ -990,18 +989,6 @@ def _build_steps_after(  # NOSONAR (S107): all values describe one post-run task
                 )
             )
         )
-    if remote:
-        after.append(
-            FetchResultsTask(
-                fetch=FetchVmResults(
-                    task_id="",
-                    title="Fetch k6 results",
-                    fetcher=cast(RemoteFileFetcher, fetcher),
-                    remote_source=str(summary_path),
-                    local_dest=run_dir,
-                )
-            )
-        )
     if concurrency_watchers is not None:
         after.append(
             ReportCoTenancyTask(
@@ -1176,14 +1163,24 @@ def _build_concurrency_report(
     )
 
 
-def _prepare_run_directory_argv(
-    summary_path: Path, remote_run_dir: Path | None, events_path: Path | None = None
+def prepare_run_directory_argv(
+    summary_path: Path, *, remote: bool, events_path: Path | None = None
 ) -> tuple[str, ...]:
-    prepare_argv: tuple[str, ...] = ("mkdir", "-p", str(summary_path.parent))
-    if events_path is not None and remote_run_dir is None:
-        # The shared output directory outlives a run; k6 appends to an existing
-        # console file, and the previous cell's events must not join this ledger.
-        prepare_argv = (
+    """Return the command that readies a run's k6 output directory."""
+    if remote:
+        # The run's own remote directory: whatever is there was left by an
+        # earlier attempt of this run, and a fetch must never return it.
+        return (
+            "sh",
+            "-c",
+            'set -eu; rm -rf -- "$1"; mkdir -p -- "$1"',
+            "clean-loadtest-run",
+            str(summary_path.parent),
+        )
+    if events_path is not None:
+        # k6 appends to an existing console file, and a reused local run
+        # directory's earlier events must not join this ledger.
+        return (
             "sh",
             "-c",
             'set -eu; mkdir -p -- "$1"; rm -f -- "$2"',
@@ -1191,15 +1188,7 @@ def _prepare_run_directory_argv(
             str(summary_path.parent),
             str(events_path),
         )
-    if remote_run_dir is not None:
-        prepare_argv = (
-            "sh",
-            "-c",
-            'set -eu; rm -rf -- "$1"; mkdir -p -- "$1"',
-            "clean-loadtest-run",
-            str(summary_path.parent),
-        )
-    return prepare_argv
+    return ("mkdir", "-p", str(summary_path.parent))
 
 
 def _build_park_at_zero_command(
@@ -1445,7 +1434,6 @@ def build_loadtest_plan(
         remote_run_dir=remote_run_dir,
         run_dir=run_dir,
         script_name=script_name,
-        preserve_attempt=k6_events,
     )
     events_path = summary_path.parent / "k6-events.jsonl" if k6_events else None
     additional_modules = (
@@ -1606,8 +1594,8 @@ def build_loadtest_plan(
             ),
             WriteMixedHttpAccountingTask(run_dir),
         )
-    prepare_argv = _prepare_run_directory_argv(
-        summary_path, remote_run_dir, events_path
+    prepare_argv = prepare_run_directory_argv(
+        summary_path, remote=remote, events_path=events_path
     )
     preflight = _build_preflight(
         executor=executor,
@@ -1672,16 +1660,19 @@ def build_loadtest_plan(
             ),
             run_k6=RunK6Task(
                 run_k6=run_k6,
-                events=(
+                evidence=tuple(
                     FetchVmResults(
                         task_id="",
-                        title="Fetch k6 events",
+                        title=title,
                         fetcher=cast(RemoteFileFetcher, fetcher),
-                        remote_source=str(events_path),
+                        remote_source=str(path),
                         local_dest=run_dir,
                     )
-                    if remote and events_path is not None
-                    else None
+                    for title, path in (
+                        ("Fetch k6 events", events_path),
+                        ("Fetch k6 results", summary_path),
+                    )
+                    if remote and path is not None
                 ),
                 # One sampler slot, and the two never coexist: a concurrency run
                 # pins the replica count, an autoscaling run does not govern
