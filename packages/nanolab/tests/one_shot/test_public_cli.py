@@ -249,3 +249,31 @@ def test_generic_comparison_keeps_supported_image_override():
     )
     assert _variant_image(config) == "registry/control-plane:chosen"
     assert config.function_images == {"word-stats-java": "registry/function:chosen"}
+
+
+def test_per_architecture_images_and_campaign_protocol_resolve_beside_the_scenario(
+    tmp_path, monkeypatch
+):
+    preset = (
+        Path(__file__).parents[2]
+        / "src/nanolab/assets/presets/scenarios/one-shot-heterogeneous-pilot.yaml"
+    )
+    data = yaml.safe_load(preset.read_text())
+    images = data["oneShot"].pop("runtimeDistribution")
+    data["oneShot"]["runtimeDistributions"] = {
+        "arm64": dict(images, path="arm64.json"),
+        "amd64": dict(images, path="amd64.json"),
+    }
+    directory = tmp_path / "scenarios"
+    directory.mkdir()
+    path = directory / "pilot.yaml"
+    path.write_text(yaml.safe_dump(data))
+    monkeypatch.chdir(tmp_path)
+    settings = load_scenario(path).one_shot
+    assert settings is not None and settings.experiment is not None
+    assert settings.runtime_distributions is not None
+    assert {
+        arch: artifact.path for arch, artifact in settings.runtime_distributions.items()
+    } == {"arm64": directory / "arm64.json", "amd64": directory / "amd64.json"}
+    protocol = settings.experiment.campaign_protocol
+    assert protocol is not None and protocol.path == directory / "protocol.json"

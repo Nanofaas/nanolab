@@ -46,11 +46,14 @@ def load_scenario(path: Path) -> ScenarioConfig:
         return config
     config = ScenarioConfig.model_validate(data)
     if config.one_shot is not None:
+        settings = config.one_shot
         for artifact in (
-            config.one_shot.profile,
-            config.one_shot.qualification,
-            config.one_shot.runtime_distribution,
-            config.one_shot.observability.vm_resource_overhead,
+            settings.profile,
+            settings.qualification,
+            settings.runtime_distribution,
+            *(settings.runtime_distributions or {}).values(),
+            settings.observability.vm_resource_overhead,
+            settings.experiment and settings.experiment.campaign_protocol,
         ):
             if artifact is not None:
                 artifact.path = (path.resolve().parent / artifact.path).resolve()
