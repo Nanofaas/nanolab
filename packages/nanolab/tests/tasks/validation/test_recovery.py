@@ -252,3 +252,54 @@ def test_kubernetes_recovery_rejects_recreated_function_resources() -> None:
             role="stack",
             poll_seconds=0,
         ).run(TaskInputs.empty())
+
+
+def test_kubernetes_recovery_waits_through_an_empty_or_overlapping_pod_list() -> None:
+    """A replacement passes through zero pods and old-plus-new; neither is final."""
+    module = _recovery_module()
+
+    def pods(*rows: tuple[str, str, bool]) -> str:
+        return json.dumps(
+            {
+                "items": [
+                    {
+                        "metadata": {"name": name, "uid": uid},
+                        "status": {
+                            "conditions": [{"type": "Ready", "status": str(ready)}]
+                        },
+                    }
+                    for name, uid, ready in rows
+                ]
+            }
+        )
+
+    executor = SequencedExecutor(
+        responses=[
+            '{"function":"word-stats-java","replicas":2}',
+            '{"desiredReplicas":2,"readyReplicas":2}',
+            "deployment-uid",
+            "service-uid",
+            _pod("control-plane-old", "old-uid"),
+            "",
+            pods(),
+            pods(("control-plane-old", "old-uid", True), ("cp-new", "new-uid", False)),
+            pods(("control-plane-old", "old-uid", True), ("cp-new", "new-uid", True)),
+            '{"deploymentBackend":"k8s"}',
+            '{"desiredReplicas":2,"readyReplicas":2}',
+            "deployment-uid",
+            "service-uid",
+            '{"status":"success","output":"ok"}',
+        ]
+    )
+
+    _ = module.KubernetesPersistentRecoveryTask(
+        name="word-stats-java",
+        payload='{"input":{"text":"a b"}}',
+        namespace="nanofaas",
+        endpoint="http://10.43.0.7:8080",
+        executor=executor,
+        role="stack",
+        poll_seconds=0,
+    ).run(TaskInputs.empty())
+
+    assert executor.responses == []

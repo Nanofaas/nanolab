@@ -396,15 +396,18 @@ def _uid(
     return uid
 
 
-def _control_plane_pod(stdout: str) -> tuple[str, str, bool]:
+def _control_plane_pods(stdout: str) -> list[tuple[str, str, bool]]:
     try:
         response = json.loads(stdout)
     except json.JSONDecodeError as error:
         raise RuntimeError("invalid control-plane pod response") from error
     items = response.get("items")
-    if not isinstance(items, list) or len(items) != 1 or not isinstance(items[0], dict):
-        raise RuntimeError("expected exactly one control-plane pod")
-    pod = items[0]
+    if not isinstance(items, list) or not all(isinstance(pod, dict) for pod in items):
+        raise RuntimeError("invalid control-plane pod response")
+    return [_control_plane_row(pod) for pod in items]
+
+
+def _control_plane_row(pod: dict[str, object]) -> tuple[str, str, bool]:
     metadata = pod.get("metadata")
     status = pod.get("status")
     if not isinstance(metadata, dict) or not isinstance(status, dict):
@@ -454,7 +457,7 @@ class KubernetesPersistentRecoveryTask(Task[None]):
         self._sleep = sleep_fn
         self._cwd = cwd
 
-    def _pod(self, inputs: TaskInputs) -> tuple[str, str, bool]:
+    def _pods(self, inputs: TaskInputs) -> list[tuple[str, str, bool]]:
         result = _result(
             KubectlTask(
                 "get",
@@ -471,7 +474,7 @@ class KubernetesPersistentRecoveryTask(Task[None]):
             ).run(inputs),
             "Read control-plane pod",
         )
-        return _control_plane_pod(result.stdout)
+        return _control_plane_pods(result.stdout)
 
     def run(self, inputs: TaskInputs) -> TaskOutcome[None]:
         """Restart the control-plane pod and check the function's resources stayed."""
@@ -511,7 +514,10 @@ class KubernetesPersistentRecoveryTask(Task[None]):
                 inputs=inputs,
             ),
         )
-        pod_name, pod_uid, ready = self._pod(inputs)
+        pods = self._pods(inputs)
+        if len(pods) != 1:
+            raise RuntimeError("expected exactly one control-plane pod")
+        pod_name, pod_uid, ready = pods[0]
         if not ready:
             raise RuntimeError("control-plane pod is not Ready before restart")
         _ = KubectlTask(
@@ -527,15 +533,15 @@ class KubernetesPersistentRecoveryTask(Task[None]):
         ).run(inputs)
         deadline = self._clock() + self._timeout_seconds
         while True:
-            replacement_name, replacement_uid, replacement_ready = self._pod(inputs)
-            if replacement_uid != pod_uid and replacement_ready:
+            # Mid-replacement the list is empty or holds old and new together;
+            # only a Ready pod with a new UID ends the wait.
+            if any(uid != pod_uid and up for _, uid, up in self._pods(inputs)):
                 break
             if self._clock() >= deadline:
                 raise RuntimeError(
                     "replacement control-plane pod did not become Ready in time"
                 )
             self._sleep(self._poll_seconds)
-        _ = replacement_name
         _ = HttpFunctionBackendTask(
             self._name,
             backend="k8s",
