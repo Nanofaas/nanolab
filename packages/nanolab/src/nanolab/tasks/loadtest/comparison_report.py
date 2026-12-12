@@ -27,6 +27,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 
+from nanolab.comparison.cells import CELL_RESULT, attempt_dir
 from nanolab.metrics.interpretation import k6_value as _required_k6_value
 from nanolab.metrics.interpretation import k6_values
 from nanolab.tasks.loadtest.report import _STYLE, _scalar, _table_html
@@ -88,8 +89,15 @@ def _series(snapshot: dict[str, Any], name: str) -> pd.DataFrame:
 
 
 def read_cell(root: Path, variant: str, repetition: int) -> CellData | None:
-    """One cell, or None when it never produced a summary."""
+    """One cell, or None when it never produced a summary.
+
+    A receipted cell is read from the attempt its receipt selects; a cell from
+    before receipts existed keeps its artefacts directly in its directory.
+    """
     cell = root / variant / f"run-{repetition}"
+    receipt = cell / CELL_RESULT
+    if receipt.is_file():
+        cell = attempt_dir(cell, int(json.loads(receipt.read_bytes())["attempt"]))
     k6_path = cell / _K6
     if not k6_path.is_file():
         return None

@@ -794,10 +794,14 @@ def test_plan_reports_an_invalid_sonata_slug_without_a_traceback() -> None:
 
 @pytest.mark.nanofaas
 @pytest.mark.parametrize("keep", [False, True])
-def test_containerd_recipe_staging_survives_kept_run(
+def test_containerd_recipe_run_hands_keep_to_the_workflow(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, keep: bool
 ) -> None:
-    """A kept systemd unit still needs its staged launcher and JAR."""
+    """A kept systemd unit still needs its staged launcher and JAR.
+
+    The remote stage's resource owns its cleanup, so `keep` reaching the
+    workflow is what keeps it.
+    """
     scenario_path = (
         discover_tool_root() / "scenarios/deployment-lifecycle-containerd.yaml"
     )
@@ -810,7 +814,6 @@ def test_containerd_recipe_staging_survives_kept_run(
         }
     )
     workflow = MagicMock()
-    cleanup = MagicMock()
     monkeypatch.setattr(
         product_module, "provisioning_context", lambda *_: nullcontext()
     )
@@ -819,8 +822,6 @@ def test_containerd_recipe_staging_survives_kept_run(
         product_module, "_run_selected_workflow", lambda *_args, **_kwargs: None
     )
     monkeypatch.setattr(product_module, "scenario_observers", lambda _: ())
-    monkeypatch.setattr(product_module, "provider_for_environment", lambda *_: object())
-    monkeypatch.setattr(product_module, "cleanup_remote_recipe_run", cleanup)
 
     product_module.execute_workflow(
         sink=MagicMock(),
@@ -842,7 +843,6 @@ def test_containerd_recipe_staging_survives_kept_run(
     )
 
     assert workflow.keep is keep
-    assert cleanup.call_count == (0 if keep else 1)
 
 
 @pytest.mark.parametrize("extra", [[], ["--keep"]])

@@ -46,7 +46,6 @@ from nanolab.application.run_options import (
     validate_contract_options,
 )
 from nanolab.application.vm_provider import (
-    provider_for_environment,
     vm_request_for_role,
 )
 from nanolab.cli import diagnostics
@@ -83,7 +82,6 @@ from nanolab.plans.release import (
 )
 from nanolab.plans.soak import unique_soak_run_dir
 from nanolab.plans.validate import (
-    recipe_run_tag,
     require_recipe_environment,
 )
 from nanolab.release.environment import (
@@ -96,15 +94,8 @@ from nanolab.release.tasks import versioned_release_run_dir
 from nanolab.release.versioning import normalize_version
 from nanolab.tasks.provisioning.providers import provider_for
 from nanolab.tasks.recipes.multiarch import is_multiarch_recipe
-from nanolab.tasks.recipes.remote import (
-    RemoteRecipeRun,
-    cleanup_remote_recipe_run,
-    remote_recipe_root,
-)
-from nanolab.tasks.vm.runners import VmFileFetcher
 from nanolab.workspace.paths import ToolPaths, default_tool_paths, discover_tool_root
 from nanolab.workspace.provenance import git_provenance
-from nanolab.workspace.recipe import RecipeRun
 
 _JOURNAL_FILENAME = "sonata.jsonl"
 _ENVIRONMENT_PROVIDERS = ("local", "multipass", "external", "azure", "proxmox")
@@ -730,37 +721,6 @@ def execute_workflow(
                         executor=RoleBoundCommandTaskExecutor(bindings),
                     )
                     typer.echo(f"qualified contracts: {marker}")
-                if (
-                    scenario_config.workflow == "validate"
-                    and scenario_config.backend in {"k8s", "containerd"}
-                    and scenario_config.recipe_profile is not None
-                    and environment_config.provider == "multipass"
-                    and effective_run_dir is not None
-                    and all(value is None for value in (only, start, until))
-                ):
-                    request = vm_request_for_role(environment_config, "stack")
-                    tag = recipe_run_tag(effective_run_dir)
-                    local = RecipeRun(
-                        effective_run_dir / "recipe/source",
-                        effective_run_dir / "recipe/recipe.yaml",
-                        effective_run_dir / "recipe/distribution",
-                        tag,
-                    )
-                    provider = provider_for_environment(
-                        environment_config, paths.nanofaas_root
-                    )
-                    remote_root = remote_recipe_root(request, tag)
-                    if scenario_config.backend == "k8s":
-                        VmFileFetcher(provider, request).fetch_from(
-                            str(remote_root / "k8s-queue-burst.json"),
-                            effective_run_dir / "k8s-queue-burst.json",
-                        )
-                    if not keep:
-                        cleanup_remote_recipe_run(
-                            RemoteRecipeRun(local, remote_root),
-                            provider=provider,
-                            request=request,
-                        )
                 if (
                     scenario_config.workflow == "offload-loadtest"
                     and effective_run_dir is not None

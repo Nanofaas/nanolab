@@ -24,7 +24,7 @@ from nanolab.tasks.recipes.workflow import (
 from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.vm.models import VmRequest, vm_remote_home
 from nanolab.tasks.vm.runners import VmFileFetcher
-from nanolab.workspace.recipe import RecipeRun
+from nanolab.workspace.recipe import RecipeRun, staged_source_identity
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,8 +122,15 @@ def remote_recipe_run_resource(
     run_dir: Path,
     tag: str,
     requires: tuple[Resource[Any], ...] = (),
+    evidence: tuple[tuple[str, Path], ...] = (),
 ) -> Resource[RemoteRecipeRun]:
-    """Upload only the captured source and profile into an owned VM directory."""
+    """Upload only the captured source and profile into an owned VM directory.
+
+    The stage is extracted and verified aside, then moved into place, so an
+    interrupted or repeated acquire never leaves a mixed tree. Releasing it
+    deletes the directory; `evidence` names files the run writes there, which
+    are fetched to the host first, also after a failure and under `--keep`.
+    """
 
     def acquire(inputs: TaskInputs) -> RemoteRecipeRun:
         local = inputs.resource(run)
@@ -151,10 +158,13 @@ def remote_recipe_run_resource(
             result = _remote(provider, request, ("sha256sum", str(path)))
             if str(getattr(result, "stdout", "")).split()[0] != expected:
                 raise RuntimeError(f"VM staged input hash differs: {path}")
+        staging = root / ".staging"
+        _remote(provider, request, ("rm", "-rf", "--", str(staging)))
+        _remote(provider, request, ("mkdir", "-p", str(staging)))
         _remote(
             provider,
             request,
-            ("tar", "-xzf", str(root / "source.tar.gz"), "-C", str(root)),
+            ("tar", "-xzf", str(root / "source.tar.gz"), "-C", str(staging)),
         )
         identity = json.loads(
             (local.output_dir.parent / "recipe-inputs.json").read_text()
@@ -163,7 +173,7 @@ def remote_recipe_run_resource(
             provider,
             request,
             ("git", "rev-parse", "HEAD"),
-            remote_dir=str(remote.source),
+            remote_dir=str(staging / "source"),
         )
         if str(getattr(revision, "stdout", "")).strip() != identity["revision"]:
             raise RuntimeError("VM staged revision differs from captured source")
@@ -171,20 +181,45 @@ def remote_recipe_run_resource(
             provider,
             request,
             ("git", "diff", "HEAD", "--binary", "--no-ext-diff"),
-            remote_dir=str(remote.source),
+            remote_dir=str(staging / "source"),
         )
         if (
             hashlib.sha256(str(getattr(patch, "stdout", "")).encode()).hexdigest()
             != identity["patchSha256"]
         ):
             raise RuntimeError("VM staged tracked changes differ from captured source")
+        _remote(provider, request, ("rm", "-rf", "--", str(remote.source)))
+        _remote(provider, request, ("mv", str(staging / "source"), str(remote.source)))
         return remote
 
-    return resource_of(
+    stage = resource_of(
         "Stage recipe in stack VM",
         acquire,
-        lambda _inputs, _value: None,
+        lambda _inputs, remote: cleanup_remote_recipe_run(
+            remote, provider=provider, request=request
+        ),
         requires=(run, *requires),
+    )
+    if not evidence:
+        return stage
+
+    def fetch(_inputs: TaskInputs, remote: RemoteRecipeRun) -> None:
+        fetcher = VmFileFetcher(provider, request)
+        for name, destination in evidence:
+            path = str(remote.root / name)
+            present = provider.exec_argv(
+                request, ("test", "-f", path), env=None, remote_dir=None, dry_run=False
+            )
+            # A run that failed before writing it leaves nothing to fetch.
+            if getattr(present, "return_code", 0) == 0:
+                fetcher.fetch_from(path, destination)
+
+    return resource_of(
+        "Fetch recipe evidence from stack VM",
+        lambda inputs: inputs.resource(stage),
+        fetch,
+        requires=(stage,),
+        always_release=True,
     )
 
 
@@ -238,7 +273,11 @@ def remote_recipe_distribution_resource(
             str(remote.output / "distribution.json"), report
         )
         distribution = read_distribution(
-            report, recipe=local.recipe, tag=local.tag, published=True
+            report,
+            recipe=local.recipe,
+            tag=local.tag,
+            published=True,
+            expected_source=staged_source_identity(local),
         )
         require_validation_distribution(
             distribution, functions=functions, required_modules=required_modules
@@ -256,7 +295,7 @@ def remote_recipe_distribution_resource(
 def cleanup_remote_recipe_run(
     run: RemoteRecipeRun, *, provider: VmCommandProvider, request: VmRequest
 ) -> None:
-    """Delete only this run's VM staging directory after successful validation."""
+    """Delete only this run's VM staging directory."""
     if run.root != remote_recipe_root(request, run.local.tag):
         raise ValueError("Remote recipe cleanup path does not match run")
     _remote(provider, request, ("rm", "-rf", "--", str(run.root)))

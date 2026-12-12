@@ -420,9 +420,12 @@ def run_cell(
     )
     if oom:
         (diagnostics / "oom.txt").write_text(reason + "\n")
-        return "oom"
-    if isinstance(error, KeyboardInterrupt):
+    # An interruption is the operator's, not the cell's: keep the evidence and
+    # stop, never commit it as the cell's result.
+    if error is not None and not isinstance(error, Exception):
         raise error
+    if oom:
+        return "oom"
     if oom is None:
         raise RuntimeError(f"OOM evidence is missing: {reason}") from error
     if error is not None:

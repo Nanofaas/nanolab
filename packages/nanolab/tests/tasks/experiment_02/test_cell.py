@@ -66,7 +66,7 @@ class FakePlatform:
     """Records what the cell asks of it; readiness answers as configured."""
 
     ready: bool = True
-    failure: Exception | None = None
+    failure: BaseException | None = None
     metrics_url: str | None = METRICS
     host_commands: tuple[str, ...] = ()
     calls: list[str] = field(default_factory=list)
@@ -284,6 +284,18 @@ def test_oom_with_generator_error_is_oom(tmp_path):
 
 def test_an_oom_killed_container_is_oom_even_without_the_counter(tmp_path):
     assert _run(_stack(oom_killed=True), _loadgen(), FakePlatform(), tmp_path) == "oom"
+
+
+def test_an_interruption_stops_the_matrix_even_after_an_oom_kill(tmp_path):
+    """Reproduced: Ctrl-C in a cell that had lost a process became its OOM result.
+
+    The matrix then carried on to the next cell instead of stopping.
+    """
+    platform = FakePlatform(failure=KeyboardInterrupt())
+
+    with pytest.raises(KeyboardInterrupt):
+        _run(_stack(oom=(3, 4)), _loadgen(), platform, tmp_path)
+    assert "1 by the cgroup counter" in (tmp_path / DIAGNOSTICS / "oom.txt").read_text()
 
 
 def test_unknown_oom_evidence_stops_without_a_measured_receipt(tmp_path):
