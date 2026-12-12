@@ -375,7 +375,7 @@ class SiteForwarders:
             timeout=60,
             check=False,
         )
-        alive = subprocess.run(
+        lookup = subprocess.run(
             site_argv(
                 self.host.site,
                 ("ps", "-o", "pid=", "-p", ",".join(map(str, self.pids))),
@@ -384,7 +384,15 @@ class SiteForwarders:
             text=True,
             timeout=60,
             check=False,
-        ).stdout.split()
+        )
+        alive = lookup.stdout.split()
+        # `ps -p` exits 1 when none of them exists. Any other failure, ssh's
+        # included, is a lookup that did not happen, not a stop that worked.
+        if lookup.returncode not in (0, 1) or (lookup.returncode == 1 and alive):
+            raise RuntimeError(
+                f"could not check forwarders on {self.host.site.ssh}: "
+                f"exit {lookup.returncode} {lookup.stderr.strip()}"
+            )
         if alive:
             raise RuntimeError(
                 f"forwarders still running on {self.host.site.ssh}: {alive}"
