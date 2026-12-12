@@ -5,6 +5,7 @@ from __future__ import annotations
 import math
 import platform
 import time
+from collections.abc import Mapping
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -163,8 +164,14 @@ def environment_identity(
     settings: OneShotConfig,
     topology: TopologyEvidence,
     built: Any,
+    node_builds: Mapping[str, Any] | None = None,
 ) -> tuple[str, dict[str, str]]:
-    """Bind stable hardware/configuration/image facts, excluding run names and IPs."""
+    """Bind stable hardware/configuration/image facts, excluding run names and IPs.
+
+    `node_builds` are the distributions of nodes with images of their own
+    (another architecture); a node on the primary's images adds nothing, so
+    homogeneous fingerprints stay what they were.
+    """
     cpu_snapshot = Path("/proc/cpuinfo").read_bytes()
     stable_keys = {
         "processor",
@@ -216,9 +223,7 @@ def environment_identity(
         "environment": environment,
         "source": built.source,
         "recipe": built.recipe_sha256,
-        "images": {
-            component.name: component.image.id for component in built.components
-        },
+        "images": _images(built),
         "nodes": [node.model_dump(by_alias=True) for node in settings.nodes],
         "measuredNodes": [
             {
@@ -238,6 +243,23 @@ def environment_identity(
         },
         "flowQuantum": settings.flow_quantum,
     }
+    primary = _images(built)
+    secondary = {
+        node: images
+        for node, node_built in sorted((node_builds or {}).items())
+        if (images := _images(node_built)) != primary
+    }
+    if secondary:
+        identity["nodeImages"] = secondary
+    # Only when configured: unset limits and placement keep older fingerprints.
+    if settings.operational_limits is not None:
+        identity["operationalLimits"] = settings.operational_limits.model_dump(
+            by_alias=True
+        )
+    if settings.host_cpu_placement is not None:
+        identity["hostCpuPlacement"] = settings.host_cpu_placement.model_dump(
+            by_alias=True
+        )
     transport_limit = p2p_request_limit(settings.nodes)
     if transport_limit > 4:  # Smaller topologies keep their recipe setting.
         identity["p2pMaxConcurrentRequests"] = transport_limit
@@ -269,11 +291,25 @@ def environment_identity(
     return fingerprint, environment
 
 
+def node_builds(topology: Any, inputs: TaskInputs) -> dict[str, Any]:
+    """Return the builds of nodes pinned to a distribution of their own."""
+    return {
+        node: inputs.resource(distribution)
+        for node, distribution in getattr(topology, "node_distributions", {}).items()
+    }
+
+
+def _images(built: Any) -> dict[str, str]:
+    return {component.name: component.image.id for component in built.components}
+
+
 def node_environment_identity(
-    settings, topology, built, node_id: str
+    settings, topology, built, node_id: str, node_builds=None
 ) -> tuple[str, dict[str, str]]:
     """Bind each native profile to its own stable measured VM identity and limits."""
-    global_fingerprint, environment = environment_identity(settings, topology, built)
+    global_fingerprint, environment = environment_identity(
+        settings, topology, built, node_builds
+    )
     node = next(row for row in topology.nodes if row.node_id == node_id)
     identity = {
         "campaign": global_fingerprint,
@@ -318,7 +354,10 @@ class WarmupTask(_CalibrationTask[dict[str, Any]]):
         """Record readiness separately and warm each node/function at physical c1."""
         preflight = inputs.upstream()
         built = inputs.resource(self.topology.distribution)
-        fingerprint, environment = environment_identity(self.settings, preflight, built)
+        nodes = node_builds(self.topology, inputs)
+        fingerprint, environment = environment_identity(
+            self.settings, preflight, built, nodes
+        )
         write_immutable_artifact(
             self.run_dir / "cpu-runtime-observations.json",
             canonical_bytes(
@@ -342,7 +381,7 @@ class WarmupTask(_CalibrationTask[dict[str, Any]]):
             value["nodeFingerprints"], value["nodeEnvironments"] = {}, {}
             for node_id in self.topology.resources.nodes:
                 local_fingerprint, local_environment = node_environment_identity(
-                    self.settings, preflight, built, node_id
+                    self.settings, preflight, built, node_id, nodes
                 )
                 value["nodeFingerprints"][node_id] = local_fingerprint
                 value["nodeEnvironments"][node_id] = local_environment
@@ -992,7 +1031,8 @@ class PublishCalibrationTask(
         value = inputs.upstream()
         built = inputs.resource(self.topology.distribution)
         if self.settings.purpose == "scientific-experiment":
-            return TaskOutcome(value=self._publish_nodes(value, built))
+            nodes = node_builds(self.topology, inputs)
+            return TaskOutcome(value=self._publish_nodes(value, built, nodes))
         raw_hash = content_hash((self.run_dir / "samples.jsonl").read_bytes())
         functions = []
         for name, function in self.topology.function_settings.items():
@@ -1089,7 +1129,7 @@ class PublishCalibrationTask(
         )
         return TaskOutcome(value=profile)
 
-    def _publish_nodes(self, value, built) -> CalibrationProfiles:
+    def _publish_nodes(self, value, built, nodes) -> CalibrationProfiles:
         """Publish native v1 profiles without merging different physical demands."""
         profiles, references = {}, {}
         statistics = {}
@@ -1116,7 +1156,9 @@ class PublishCalibrationTask(
                 functions.append(
                     {
                         "function": name,
-                        "imageDigest": built.function(name, "rust").image.id,
+                        "imageDigest": nodes.get(node.id, built)
+                        .function(name, "rust")
+                        .image.id,
                         "runtime": "HTTP",
                         "backend": "container-local",
                         "inputHash": "sha256:"

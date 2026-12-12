@@ -148,7 +148,7 @@ def test_scope_revalidates_each_node_identity_and_resource_binding(
     monkeypatch.setattr(
         module,
         "node_environment_identity",
-        lambda _s, _p, _b, n: (expected[n], {}),
+        lambda _s, _p, _b, n, *_: (expected[n], {}),
         raising=False,
     )
     topology = SimpleNamespace(
@@ -370,3 +370,41 @@ def test_legacy_reader_cannot_bypass_single_profile_homogeneity_guard(tmp_path):
     )
     with pytest.raises(ValueError, match="homogeneous"):
         read_profile(settings)
+
+
+def test_scope_checks_each_node_against_its_own_architecture(tmp_path, monkeypatch):
+    """Reproduced: an arm64 node's profile was checked against amd64 digests."""
+    settings, profile = profiles(tmp_path)
+    module = import_module("nanolab.tasks.one_shot.qualification")
+    expected = {n: p.environment_fingerprint for n, p in profile.by_node.items()}
+    monkeypatch.setattr(
+        module, "environment_identity", lambda *_: (profile.environment_fingerprint, {})
+    )
+    monkeypatch.setattr(
+        module, "node_environment_identity", lambda _s, _p, _b, n, *_: (expected[n], {})
+    )
+    topology = SimpleNamespace(
+        function_settings=settings.functions,
+        node_function_settings={
+            n.id: resolve_node_functions(settings, n.id) for n in settings.nodes
+        },
+    )
+
+    def built(digest):
+        return SimpleNamespace(
+            function=lambda *_: SimpleNamespace(image=SimpleNamespace(id=digest))
+        )
+
+    amd64 = profile.by_node["edge-1"].functions[0]["imageDigest"]
+    arm64 = "sha256:" + "f" * 64
+    for row in profile.by_node["cloud"].functions:
+        row["imageDigest"] = arm64
+
+    with pytest.raises(ValueError, match="mismatch"):
+        module.verify_profile_scope(profile, settings, topology, None, built(amd64))
+    assert (
+        module.verify_profile_scope(
+            profile, settings, topology, None, built(amd64), {"cloud": built(arm64)}
+        )
+        == profile.environment_fingerprint
+    )

@@ -41,6 +41,7 @@ from nanolab.tasks.one_shot.artifacts import (
 )
 from nanolab.tasks.one_shot.calibration import (
     environment_identity,
+    node_builds,
     node_environment_identity,
 )
 from nanolab.tasks.one_shot.clock import ClockMonitor
@@ -100,9 +101,13 @@ def read_profile(settings: OneShotConfig) -> CalibrationProfile | CalibrationPro
     return profile
 
 
-def verify_profile_scope(profile, settings, topology, preflight, built):
-    """Match current measured identity and every runtime/input validity field."""
-    fingerprint, _ = environment_identity(settings, preflight, built)
+def verify_profile_scope(profile, settings, topology, preflight, built, nodes=None):
+    """Match current measured identity and every runtime/input validity field.
+
+    `nodes` are the builds of nodes with images of their own architecture.
+    """
+    nodes = nodes or {}
+    fingerprint, _ = environment_identity(settings, preflight, built, nodes)
     if isinstance(profile, CalibrationProfiles):
         if profile.environment_fingerprint != fingerprint or set(profile.by_node) != {
             n.id for n in settings.nodes
@@ -110,14 +115,14 @@ def verify_profile_scope(profile, settings, topology, preflight, built):
             raise ValueError("profile-set environment/node scope mismatch")
         for node in settings.nodes:
             local_fingerprint, _ = node_environment_identity(
-                settings, preflight, built, node.id
+                settings, preflight, built, node.id, nodes
             )
             local = profile.by_node[node.id]
             functions = topology.node_function_settings[node.id]
             _verify_native_scope(
                 local,
                 settings,
-                built,
+                nodes.get(node.id, built),
                 functions,
                 local_fingerprint,
                 {name: fn.max_replicas for name, fn in functions.items()},
@@ -603,6 +608,7 @@ class QualifyTimingTask(Task[TimingQualification]):
             self.topology,
             inputs.upstream(),
             built,
+            node_builds(self.topology, inputs),
         )
         budget = timing.protocol.auction_seconds + timing.protocol.preparation_seconds
         # Logical epochs prepare once activated: their lead covers the auction alone.

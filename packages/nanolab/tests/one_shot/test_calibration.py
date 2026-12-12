@@ -372,3 +372,73 @@ def test_stable_cpu_environment_still_satisfies_frozen_profile_contract(monkeypa
     doc = json.loads(contract_asset("examples/synthetic-profile.json").read_bytes())
     doc["environment"] = environment
     CalibrationProfile.model_validate(doc)
+
+
+def test_fingerprint_binds_secondary_images_placement_and_timeouts(monkeypatch):
+    """Reproduced: a change on a secondary node kept the measured identity."""
+    from pathlib import Path
+    from types import SimpleNamespace
+    from typing import Any, cast
+
+    from nanolab.config.one_shot import (
+        HostCpuPlacement,
+        OneShotConfig,
+        OperationalLimits,
+    )
+    from nanolab.tasks.one_shot.calibration import environment_identity
+
+    settings = OneShotConfig.model_validate(
+        {
+            "provider": "multipass",
+            "purpose": "scientific-experiment",
+            "nodes": [
+                {"id": "edge-0", "kind": "edge"},
+                {"id": "edge-1", "kind": "edge"},
+                {"id": "cloud", "kind": "cloud"},
+            ],
+            "functions": {"work": {"input": {}}},
+        }
+    )
+    topology = cast(Any, SimpleNamespace(nodes=[]))
+    original = Path.read_bytes
+    monkeypatch.setattr(
+        Path,
+        "read_bytes",
+        lambda path: (
+            b"processor : 0\nmodel name : CPU\n"
+            if str(path) == "/proc/cpuinfo"
+            else original(path)
+        ),
+    )
+
+    def built(digest: str) -> Any:
+        image = SimpleNamespace(id=digest)
+        return SimpleNamespace(
+            source={},
+            recipe_sha256="recipe",
+            components=[SimpleNamespace(name="work", image=image)],
+        )
+
+    amd64 = built("sha256:amd64")
+
+    def identity(config=settings, nodes=None) -> str:
+        return environment_identity(config, topology, amd64, nodes)[0]
+
+    first = identity()
+    # A node on the primary's own images changes nothing: older profiles hold.
+    assert identity(nodes={"cloud": amd64}) == first
+    arm64 = identity(nodes={"cloud": built("sha256:arm64")})
+    assert arm64 != first
+    assert identity(nodes={"cloud": built("sha256:arm64-rebuilt")}) != arm64
+
+    limits = OperationalLimits.model_validate({"apiSeconds": 30})
+    limited = settings.model_copy(update={"operational_limits": limits})
+    assert identity(limited) != first
+    placement = HostCpuPlacement.model_validate(
+        {
+            "nodes": {"edge-0": {"cpus": [0], "maxFrequencyKHz": 1}},
+            "operatorCpus": [1],
+        }
+    )
+    placed = settings.model_copy(update={"host_cpu_placement": placement})
+    assert identity(placed) != first
