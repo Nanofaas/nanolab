@@ -209,14 +209,21 @@ def minikube_images_resource(
     acquired: list[str] = []
 
     def release(inputs: TaskInputs, _value: tuple[str, ...]) -> None:
+        # One failed removal must not strand the other run images.
         selected = inputs.resource(target)
+        failures: list[Exception] = []
         for reference in reversed(acquired):
-            command_stdout(
-                executor,
-                inputs,
-                f"Remove run image {reference}",
-                ("minikube", "-p", selected.profile, "image", "rm", reference),
-            )
+            try:
+                command_stdout(
+                    executor,
+                    inputs,
+                    f"Remove run image {reference}",
+                    ("minikube", "-p", selected.profile, "image", "rm", reference),
+                )
+            except Exception as error:
+                failures.append(error)
+        if failures:
+            raise failures[0]
 
     def acquire(inputs: TaskInputs) -> tuple[str, ...]:
         selected = inputs.resource(target)
@@ -291,13 +298,16 @@ def minikube_images_resource(
                             ),
                             actual,
                         )
-        except Exception:
-            release(inputs, ())
+            run_dir.mkdir(parents=True, exist_ok=True)
+            (run_dir / "loaded-images.json").write_text(
+                json.dumps(references, indent=2) + "\n"
+            )
+        except Exception as error:
+            try:
+                release(inputs, ())
+            except Exception as cleanup:
+                error.add_note(f"image cleanup also failed: {cleanup}")
             raise
-        run_dir.mkdir(parents=True, exist_ok=True)
-        (run_dir / "loaded-images.json").write_text(
-            json.dumps(references, indent=2) + "\n"
-        )
         return tuple(references)
 
     return resource_of(
