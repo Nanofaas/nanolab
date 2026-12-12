@@ -213,13 +213,27 @@ def command_case(tmp_path, monkeypatch, nanofaas_checkout):
     monkeypatch.setattr(comparison, "_run_prepare", prepare)
 
     def cell(cell, **kwargs):
+        from datetime import UTC, datetime
+
+        from nanolab.comparison.cells import attempt_dir, write_cell_result
+
         kwargs["before_attempt"]()
         events.append(("cell", cell.variant.key, cell.repetition))
         assert kwargs["prepared"].remote_source.name == "source"
-        folder = cell.run_dir(root)
+        folder = attempt_dir(cell.run_dir(root), 1)
         (folder / "metrics").mkdir(parents=True, exist_ok=True)
         (folder / "k6-summary.json").write_text("{}")
         (folder / "metrics/prometheus-snapshot.json").write_text("{}")
+        write_cell_result(
+            cell,
+            root,
+            identity=kwargs["identity"],
+            attempt=1,
+            outcome="measured",
+            reason="completed",
+            started_at=datetime.now(UTC),
+            required=("k6-summary.json", "metrics/prometheus-snapshot.json"),
+        )
 
     monkeypatch.setattr(comparison, "_run_cell", cell)
 
@@ -384,6 +398,10 @@ def test_cell_retry_preserves_prepared_artifacts_and_checks_each_attempt(
         attempts.append(kwargs)
         if len(attempts) == 1:
             raise ConnectionError("transport lost")
+        run_dir = kwargs["effective_run_dir"]
+        (run_dir / "metrics").mkdir()
+        (run_dir / "k6-summary.json").write_text("{}")
+        (run_dir / "metrics/prometheus-snapshot.json").write_text("{}")
 
     monkeypatch.setattr(comparison, "execute_workflow", execute)
     comparison._run_cell(
@@ -401,6 +419,7 @@ def test_cell_retry_preserves_prepared_artifacts_and_checks_each_attempt(
         paths=object(),
         root=tmp_path,
         prepared=prepared,
+        identity={"tag": "recipe-1"},
         before_attempt=lambda: checks.append("check"),
     )
     assert len(attempts) == len(checks) == 2
@@ -826,3 +845,68 @@ def test_august_interpreter_reuses_publisher_and_resumes(command_case):
         isinstance(event, tuple) and event[0] in {"publication", "cell"}
         for event in events
     )
+
+
+@pytest.mark.parametrize("failures", [1, 2])
+def test_a_failed_gate_never_completes_a_cell(tmp_path, monkeypatch, failures):
+    """Reproduced: a cell whose required query failed counted as complete.
+
+    Its summary and snapshot were on disk, which was all resume looked for,
+    and the retry wrote over them in the same directory.
+    """
+    from pathlib import Path, PurePosixPath
+
+    from nanolab.comparison.cells import (
+        attempt_dir,
+        experiment_completed,
+        read_cell_result,
+    )
+    from nanolab.comparison.matrix import build_matrix, pending
+    from nanolab.config.environment import EnvironmentConfig
+    from nanolab.config.scenario import ScenarioConfig
+    from nanolab.images.control_plane_variants import resolve_variants
+
+    identity = {"tag": "recipe-1"}
+    cell = build_matrix(resolve_variants(("jvm",)), 1)[0]
+    runs: list[Path] = []
+    monkeypatch.setattr(comparison, "prepare_run", lambda *args, **kwargs: (None,))
+
+    def execute(**kwargs):
+        run_dir = kwargs["effective_run_dir"]
+        runs.append(run_dir)
+        (run_dir / "metrics").mkdir(parents=True, exist_ok=True)
+        (run_dir / "k6-summary.json").write_text("{}")
+        (run_dir / "metrics/prometheus-snapshot.json").write_text("{}")
+        if len(runs) <= failures:
+            raise RuntimeError("required query failed")
+
+    monkeypatch.setattr(comparison, "execute_workflow", execute)
+
+    def run() -> None:
+        comparison._run_cell(
+            cell,
+            scenario=tmp_path / "scenario.yaml",
+            scenario_config=ScenarioConfig(
+                workflow="loadtest", backend="k8s", functions=["word-stats-java"]
+            ),
+            environment=tmp_path / "environment.yaml",
+            environment_config=EnvironmentConfig.model_validate(
+                {"provider": "multipass", "roles": {"stack": {"name": "s"}}}
+            ),
+            paths=object(),
+            root=tmp_path,
+            prepared=PreparedComparison(PurePosixPath("/owned/source"), {}),
+            identity=identity,
+            before_attempt=lambda: None,
+        )
+
+    if failures == comparison.CELL_ATTEMPTS:
+        with pytest.raises(RuntimeError, match="required query failed"):
+            run()
+        assert pending((cell,), tmp_path, experiment_completed(identity)) == (cell,)
+    else:
+        run()
+        receipt = read_cell_result(cell, tmp_path, identity)
+        assert receipt is not None
+        assert receipt["attempt"] == 2
+    assert runs == [attempt_dir(cell.run_dir(tmp_path), n) for n in (1, 2)]
