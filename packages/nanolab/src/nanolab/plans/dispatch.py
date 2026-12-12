@@ -44,10 +44,20 @@ def scenario_observers(scenario_path: Path) -> tuple[WorkflowObserver, ...]:
     return (observer,) if observer is not None else ()
 
 
-# ponytail: the workflows already moved onto a staged checkout; the rest
-# (#87 §1.4) follow one group per change, each with what it starts outside
-# the executor (offload's control planes) pointed at the stage.
-_STAGED_WORKFLOWS = frozenset({"validate", "cli"})
+# The workflows that build on this host. One-shot builds nothing here (its
+# distributions are prebuilt); idle-reactivation and module-cost build on
+# their remote machines; contract runs shipped artifacts.
+_STAGED_WORKFLOWS = frozenset(
+    {
+        "validate",
+        "cli",
+        "loadtest",
+        "offload",
+        "offload-loadtest",
+        "soak",
+        "heap-analysis",
+    }
+)
 
 
 def build_scenario_workflow(  # NOSONAR (S3776): one branch per workflow
@@ -216,7 +226,9 @@ def build_scenario_workflow(  # NOSONAR (S3776): one branch per workflow
             run_dir=run_dir or paths.runs_dir / "recipe-preview",
         )
     if scenario.workflow == "offload":
-        return build_offload_plan(scenario, bindings, repo_root=paths.nanofaas_root)
+        return build_offload_plan(
+            scenario, bindings, repo_root=paths.nanofaas_root, build_root=stage
+        )
     if scenario.workflow == "offload-loadtest":
         return build_offload_loadtest_plan(
             scenario,

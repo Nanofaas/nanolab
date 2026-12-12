@@ -171,10 +171,11 @@ def test_soak_routes_before_comparison_and_plan_has_no_side_effects(
         calls.append((args, kwargs)) or "soak-plan"
     )
     monkeypatch.setitem(sys.modules, "nanolab.plans.soak", module)
+    bound = {}
     monkeypatch.setattr(
         dispatch,
         "build_role_bindings",
-        lambda environment, **_kwargs: ("bindings", "fetcher"),
+        lambda environment, **kwargs: bound.update(kwargs) or ("bindings", "fetcher"),
     )
     monkeypatch.setattr(
         dispatch,
@@ -199,6 +200,7 @@ def test_soak_routes_before_comparison_and_plan_has_no_side_effects(
         == "soak-plan"
     )
     assert calls[0][0] == (scenario, environment, "bindings")
+    assert bound["stage"] == tmp_path / "runs/staged-source"
     assert not (tmp_path / "runs").exists()
 
 
@@ -287,10 +289,11 @@ def test_heap_analysis_routes_before_comparison_and_plan_has_no_side_effects(
     )
     module.unique_heap_analysis_run_dir = lambda runs_dir: runs_dir / "heap-analysis-x"  # pyright: ignore[reportAttributeAccessIssue]
     monkeypatch.setitem(sys.modules, "nanolab.plans.heap_analysis", module)
+    bound = {}
     monkeypatch.setattr(
         dispatch,
         "build_role_bindings",
-        lambda environment, **_kwargs: ("bindings", "fetcher"),
+        lambda environment, **kwargs: bound.update(kwargs) or ("bindings", "fetcher"),
     )
     monkeypatch.setattr(
         dispatch,
@@ -315,6 +318,7 @@ def test_heap_analysis_routes_before_comparison_and_plan_has_no_side_effects(
         == "heap-analysis-plan"
     )
     assert calls[0][0] == (scenario, environment, "bindings")
+    assert bound["stage"] == tmp_path / "runs/staged-source"
     assert not (tmp_path / "runs").exists()
 
 

@@ -28,6 +28,28 @@ INPUTS = (
 )
 
 
+def build_distribution(source, recipe, distribution, tag):
+    """Assemble the recipe in a copy of `source` staged beside `distribution`.
+
+    The runtime source is the operator's checkout, which nanolab only reads.
+    """
+    from nanolab.workspace.staging import stage_checkout
+
+    staged = stage_checkout(source, distribution.parent / "staged-source")
+    subprocess.run(
+        [
+            str(staged / "gradlew"),
+            "--max-workers=2",
+            "assembleRecipe",
+            "-Precipe=" + str(recipe),
+            "-PrecipeOutput=" + str(distribution),
+            "-PrecipeTag=" + tag,
+        ],
+        cwd=staged,
+        check=True,
+    )
+
+
 def read_json(path):
     """Read an input without rewriting historical evidence."""
     return json.loads(path.read_text())
@@ -240,20 +262,14 @@ def main(argv=None):
     )
     distribution = output / "distribution"
     if prebuilt is None:
-        subprocess.run(
-            [
-                str(source / "gradlew"),
-                "--max-workers=2",
-                "assembleRecipe",
-                "-Precipe=" + str(recipe),
-                "-PrecipeOutput=" + str(distribution),
-                "-PrecipeTag=sequence-"
-                + revision[:8]
-                + "-"
-                + datetime.now(UTC).strftime("%Y%m%d%H%M%S"),
-            ],
-            cwd=source,
-            check=True,
+        build_distribution(
+            source,
+            recipe,
+            distribution,
+            "sequence-"
+            + revision[:8]
+            + "-"
+            + datetime.now(UTC).strftime("%Y%m%d%H%M%S"),
         )
         primary = distribution / "distribution.json"
     else:
