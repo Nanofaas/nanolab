@@ -122,6 +122,26 @@ class OneShotTopology:
         )
 
 
+def topology_preflight_inputs(topology: Any, settings: Any) -> dict[str, Any]:
+    """Return what every one-shot preflight measures the topology against.
+
+    Each node is checked against its own pinned distribution and the run's
+    configured operational limits; strictness, swap and clock protocol stay
+    explicit at each caller.
+    """
+    return {
+        "endpoints": topology.endpoints,
+        "probes": topology.probes,
+        "distribution": topology.distribution,
+        "node_distributions": getattr(topology, "node_distributions", {}),
+        "function_settings": topology.function_settings,
+        "platform": topology.platform,
+        "neighbor_graph": topology.neighbor_graph,
+        "node_function_settings": topology.node_function_settings,
+        "settings": settings,
+    }
+
+
 # The supervisor runs on the operator's loopback: unreachable this long, it is
 # down, not slow.
 SUPERVISOR_UNREACHABLE_SECONDS = 30

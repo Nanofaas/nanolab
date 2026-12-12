@@ -207,3 +207,69 @@ def test_multi_function_calibration_qualifies_trace_mixes_before_publication(
     assert titles.index("Qualify cloud mixtures for synchronized trace") < titles.index(
         "Publish immutable local calibration profile"
     )
+
+
+def test_calibration_preflight_measures_each_node_against_its_own_inputs(
+    tmp_path, monkeypatch
+):
+    """Reproduced: secondary nodes were checked against the primary images."""
+    from nanolab.plans import one_shot_calibration as module
+
+    config = scenario()
+    assert config.one_shot is not None
+    (tmp_path / "functions/rust/one-shot-workload").mkdir(parents=True)
+    monkeypatch.setenv("NANOFAAS_ROOT", str(tmp_path))
+    seen = []
+    original = module.CollectTopologyTask
+
+    def preflight(*args, **kwargs):
+        seen.append(kwargs)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(module, "CollectTopologyTask", preflight)
+    build_one_shot_calibration_plan(
+        config, environment(), run_dir=tmp_path / "run", repo_root=tmp_path
+    ).compile()
+
+    assert len(seen) == 1
+    # Configured timeouts and each node's own distribution reach the preflight.
+    assert seen[0]["settings"] is config.one_shot
+    assert "node_distributions" in seen[0]
+
+
+def test_every_one_shot_preflight_uses_the_shared_topology_inputs():
+    """Calibration, qualification, experiment and observation wire one way."""
+    import ast
+    import pkgutil
+    from importlib import import_module
+
+    import nanolab.plans as plans
+
+    calls = []
+    for info in pkgutil.iter_modules(plans.__path__):
+        module = import_module(f"nanolab.plans.{info.name}")
+        if module.__file__ is None:
+            continue
+        tree = ast.parse(Path(module.__file__).read_text())
+        calls += [
+            (info.name, node)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and getattr(node.func, "id", None) == "CollectTopologyTask"
+        ]
+
+    assert {name for name, _ in calls} == {
+        "one_shot_calibration",
+        "one_shot_qualification",
+        "one_shot_experiment",
+        "one_shot_observation",
+    }
+    for name, call in calls:
+        shared = [
+            keyword.value
+            for keyword in call.keywords
+            if keyword.arg is None
+            and isinstance(keyword.value, ast.Call)
+            and getattr(keyword.value.func, "id", None) == "topology_preflight_inputs"
+        ]
+        assert shared, name
