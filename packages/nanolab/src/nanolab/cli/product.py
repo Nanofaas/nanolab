@@ -1235,9 +1235,8 @@ def install_product_commands(
                     raise typer.BadParameter(str(error)) from None
             _render_compiled(compiled)
             return
-        sonata_workflow = cast(
-            SonataWorkflow,
-            build_scenario_workflow(
+        try:
+            planned = build_scenario_workflow(
                 scenario_config,
                 environment_config,
                 paths=default_tool_paths(),
@@ -1253,8 +1252,11 @@ def install_product_commands(
                         else {}
                     ),
                 ),
-            ),
-        )
+            )
+        except FileNotFoundError as error:
+            # A missing operator input, named; not a traceback.
+            raise typer.BadParameter(str(error)) from None
+        sonata_workflow = cast(SonataWorkflow, planned)
         try:
             compiled = sonata_workflow.compile(
                 select=Selection(only=only, start=start, until=until)

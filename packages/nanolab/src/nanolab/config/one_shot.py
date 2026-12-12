@@ -28,6 +28,8 @@ class ArtifactReference(BaseModel):
 
     def read_verified(self) -> bytes:
         """Reject altered prerequisites before contacting any provider."""
+        if not self.path.is_file():
+            raise FileNotFoundError(f"input artifact not found: {self.path}")
         content = self.path.read_bytes()
         if hashlib.sha256(content).hexdigest() != self.sha256:
             raise ValueError(f"artifact hash mismatch: {self.path}")

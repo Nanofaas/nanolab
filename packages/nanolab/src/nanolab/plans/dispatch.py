@@ -6,6 +6,9 @@ with the bindings, run directories and remote roots that workflow needs.
 
 from __future__ import annotations
 
+import shutil
+import tempfile
+import weakref
 from functools import partial
 from pathlib import Path
 from uuid import uuid4
@@ -16,6 +19,7 @@ from nanolab.application.execution import build_role_bindings
 from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.comparison.profiles import PreparedComparison
 from nanolab.config import EnvironmentConfig, ScenarioConfig
+from nanolab.one_shot.infrastructure import PLANNING
 from nanolab.plans.cli import build_cli_plan
 from nanolab.plans.loadtest import build_loadtest_plan
 from nanolab.plans.offload import build_offload_plan
@@ -90,12 +94,31 @@ def build_scenario_workflow(  # NOSONAR (S3776): one branch per workflow
             "one-shot-qualification": build_one_shot_qualification_plan,
             "one-shot-experiment": build_one_shot_experiment_plan,
         }
-        return builders[scenario.workflow](
-            scenario,
-            environment,
-            run_dir=run_dir or paths.runs_dir / f"one-shot-{uuid4().hex}",
-            repo_root=paths.nanofaas_root,
-        )
+        if not dry_run:
+            return builders[scenario.workflow](
+                scenario,
+                environment,
+                run_dir=run_dir or paths.runs_dir / f"one-shot-{uuid4().hex}",
+                repo_root=paths.nanofaas_root,
+            )
+        # A plan composes against scratch, removed with the workflow, and never
+        # probes a host: an operator's runs and --run-dir stay untouched.
+        scratch = Path(tempfile.mkdtemp(prefix="nanolab-one-shot-plan-"))
+        planning = PLANNING.set(True)
+        try:
+            workflow = builders[scenario.workflow](
+                scenario,
+                environment,
+                run_dir=scratch / "run",
+                repo_root=paths.nanofaas_root,
+            )
+        except BaseException:
+            shutil.rmtree(scratch, ignore_errors=True)
+            raise
+        finally:
+            PLANNING.reset(planning)
+        weakref.finalize(workflow, shutil.rmtree, scratch, ignore_errors=True)
+        return workflow
     if (
         scenario.workflow in {"validate", "loadtest"}
         and scenario.recipe_profile is not None
