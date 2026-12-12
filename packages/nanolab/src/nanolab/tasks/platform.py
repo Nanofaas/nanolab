@@ -509,12 +509,15 @@ def resolve_platform_endpoint(
     if request.backend == "k8s":
         release = _helm_release_with_endpoint(request, executor, cwd, requires)
         if request.recipe is not None and request.recipe.target is not None:
+            if request.recipe.kubeconfig is None:
+                raise ValueError("a Minikube target needs its captured kubeconfig")
             forwarded = kubernetes_api_endpoint_resource(
                 release=release,
                 namespace=request.namespace,
                 target=cast(Resource[MinikubeTarget], request.recipe.target),
                 executor=executor,
                 run_dir=request.recipe.run_dir,
+                kubeconfig=request.recipe.kubeconfig,
             )
             resources, endpoint = (release, forwarded), forwarded
         else:

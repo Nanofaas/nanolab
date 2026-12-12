@@ -411,6 +411,8 @@ class RecipeBinding:
     target: Resource[Any] | None = None
     remote_root: PurePosixPath | None = None
     services: frozenset[str] = frozenset()
+    # The file the target captured; every Kubernetes command reads it.
+    kubeconfig: Path | None = None
 
 
 def require_validation_distribution(

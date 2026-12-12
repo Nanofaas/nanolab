@@ -220,6 +220,7 @@ def test_recipe_k8s_native_gate_is_after_queue_and_declares_its_resources(tmp_pa
             functions={FUNCTION.name: ("word-stats", "java")},
             run_dir=tmp_path,
             target=target,
+            kubeconfig=tmp_path / "selected-kubeconfig.json",
         ),
     )
     compiled = build_validate_workflow(request, _bindings(ScriptedExecutor())).compile()
