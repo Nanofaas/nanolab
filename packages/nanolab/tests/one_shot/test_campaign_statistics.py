@@ -663,3 +663,9 @@ def test_a_cell_planned_at_rate_zero_needs_no_row():
     result = campaign().paired_summary(rows, seed=7)
 
     assert result["complete"]
+    # A row for a cell the trace never planned is still refused.
+    rows[0]["runs"]["ewma"]["evidence"]["cells"].append(
+        {**rows[0]["runs"]["ewma"]["evidence"]["cells"][0], "epoch": 54, "planned": 0}
+    )
+    with pytest.raises(ValueError, match="missing or duplicated"):
+        campaign().paired_summary(rows, seed=7)

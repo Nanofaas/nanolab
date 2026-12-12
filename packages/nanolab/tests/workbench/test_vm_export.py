@@ -358,7 +358,7 @@ def test_v2_schedule_run_correlates_on_scrape_utc_and_charts_continuously(
     prometheus, tmp_path
 ):
     from nanolab.one_shot.report import resource_figures
-    from tests.one_shot.test_report import manifest
+    from tests.one_shot.test_report import manifest, with_trace
 
     (tmp_path / "manifest.json").write_text(
         json.dumps(
@@ -377,7 +377,12 @@ def test_v2_schedule_run_correlates_on_scrape_utc_and_charts_continuously(
     assert result["complete"], result["nodes"][NODE]
     charts = resource_figures(
         tmp_path,
-        manifest().model_copy(update={"anchor": ANCHOR.isoformat(), "nodes": [NODE]}),
+        with_trace(
+            manifest().model_copy(
+                update={"anchor": ANCHOR.isoformat(), "nodes": [NODE]}
+            ),
+            tmp_path,
+        ),
     )
     cpu = re.search(r'"x":\[(.*?)\]', charts[0])
     assert cpu is not None

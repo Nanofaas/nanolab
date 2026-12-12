@@ -513,6 +513,8 @@ def test_v2_modes_compare_across_their_own_clock_anchors(tmp_path, changed):
         value.parameters["logicalSchedule"] = _schedule(
             index, version=3 if changed and mode == "ewma" else 2
         )
+        # Each execution reaches its nodes at addresses of its own.
+        value.parameters["nodeEndpoints"] = {"edge-0": f"10.0.0.{index}"}
         (directory / "manifest.json").write_text(value.model_dump_json())
         (directory / "evidence.json").write_text(evidence().model_dump_json())
 
@@ -577,4 +579,15 @@ def test_resource_coverage_never_guesses_an_epoch_count(tmp_path):
     with pytest.raises(ValueError, match="epoch count"):
         render_report(
             _telemetry_run(tmp_path, trace=False), evidence(), tmp_path / "r.html"
+        )
+
+
+def test_resource_coverage_refuses_a_trace_from_another_run(tmp_path):
+    value = _telemetry_run(tmp_path, trace=True)
+
+    with pytest.raises(ValueError, match="differs from the frozen manifest"):
+        render_report(
+            value.model_copy(update={"trace_sha256": "e" * 64}),
+            evidence(),
+            tmp_path / "r.html",
         )
