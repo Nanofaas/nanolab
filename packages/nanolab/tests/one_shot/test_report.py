@@ -284,7 +284,10 @@ def test_archived_vm_raw_enables_charts_without_manifest_flag(tmp_path, monkeypa
         lambda *args, **kwargs: {"complete": False},
     )
     render_report(
-        manifest().model_copy(update={"anchor": "2026-10-13T00:00:00+00:00"}),
+        with_trace(
+            manifest().model_copy(update={"anchor": "2026-10-13T00:00:00+00:00"}),
+            tmp_path,
+        ),
         None,
         tmp_path / "report.html",
     )
@@ -485,3 +488,106 @@ def test_unreadable_report_does_not_block_valid_other_evidence(
         else json.loads((tmp_path / other).read_text())
     )
     assert updated["operationalOutcome"] == outcome
+
+
+def _schedule(index: int, *, version: int = 2) -> dict:
+    """Return a v2 logical schedule whose session and anchors are per execution."""
+    return {
+        "protocolVersion": version,
+        "epochCount": 54,
+        "sessionId": f"session-{index}",
+        "anchorMonotonicSeconds": 100.0 + index,
+        "capturedMonotonicSeconds": 90.0 + index,
+        "capturedAtUtc": f"2026-12-12T10:0{index}:00+00:00",
+        "hostBootId": f"boot-{index}",
+    }
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_v2_modes_compare_across_their_own_clock_anchors(tmp_path, changed):
+    """Reproduced: three conforming v2 modes were rejected for their sessions."""
+    for index, mode in enumerate(MODES):
+        directory = tmp_path / ("rep-0-" + mode)
+        directory.mkdir()
+        value = manifest(mode)
+        value.parameters["logicalSchedule"] = _schedule(
+            index, version=3 if changed and mode == "ewma" else 2
+        )
+        # Each execution reaches its nodes at addresses of its own.
+        value.parameters["nodeEndpoints"] = {"edge-0": f"10.0.0.{index}"}
+        (directory / "manifest.json").write_text(value.model_dump_json())
+        (directory / "evidence.json").write_text(evidence().model_dump_json())
+
+    path = render_campaign(tmp_path, workflow_completed=True)
+
+    valid = json.loads(path.with_suffix(".json").read_text())["validComparison"]
+    assert valid is not changed
+
+
+def with_trace(value: CampaignManifest, directory, *, epochs=9, write=True):
+    """Freeze a run's trace beside it, as every run does with its manifest."""
+    from nanolab.tasks.one_shot.trace import TraceArtifact
+
+    artifact = TraceArtifact(
+        nodes=value.nodes,
+        functions=value.functions,
+        period_seconds=value.period_seconds,
+        flow_quantum=value.flow_quantum,
+        seed=value.seed,
+        payloads={fn: {} for fn in value.functions},
+        windows=[
+            {node: dict.fromkeys(value.functions, 1.0) for node in value.nodes}
+            for _ in range(epochs)
+        ],
+    )
+    if write:
+        (directory / "trace.json").write_text(artifact.model_dump_json())
+    return value.model_copy(update={"trace_sha256": artifact.sha256})
+
+
+def _telemetry_run(tmp_path, *, trace: bool):
+    value = with_trace(
+        manifest().model_copy(update={"anchor": "2026-12-12T10:00:00+00:00"}),
+        tmp_path,
+        epochs=54,
+        write=trace,
+    )
+    # A protocol-v2 experiment schedule: it names no epoch count of its own.
+    value.parameters["vmTelemetry"] = True
+    value.parameters["logicalSchedule"] = _schedule(0)
+    del value.parameters["logicalSchedule"]["epochCount"]
+    return value
+
+
+def test_resource_coverage_counts_the_epochs_of_the_run_trace(tmp_path, monkeypatch):
+    """Reproduced: a 54-epoch run without epochCount was rendered as nine."""
+    import nanolab.one_shot.vm_resources as vm_resources
+
+    seen = []
+    monkeypatch.setattr(
+        vm_resources,
+        "summarize_resources",
+        lambda *_args, epochs, **_kwargs: seen.append(epochs) or {},
+    )
+
+    render_report(_telemetry_run(tmp_path, trace=True), evidence(), tmp_path / "r.html")
+
+    assert seen == [54]
+
+
+def test_resource_coverage_never_guesses_an_epoch_count(tmp_path):
+    with pytest.raises(ValueError, match="epoch count"):
+        render_report(
+            _telemetry_run(tmp_path, trace=False), evidence(), tmp_path / "r.html"
+        )
+
+
+def test_resource_coverage_refuses_a_trace_from_another_run(tmp_path):
+    value = _telemetry_run(tmp_path, trace=True)
+
+    with pytest.raises(ValueError, match="differs from the frozen manifest"):
+        render_report(
+            value.model_copy(update={"trace_sha256": "e" * 64}),
+            evidence(),
+            tmp_path / "r.html",
+        )

@@ -16,7 +16,11 @@ import yaml
 
 from nanolab.config import ScenarioConfig
 from nanolab.config.one_shot import OneShotConfig
-from nanolab.one_shot.models import CampaignManifest, TimingQualification
+from nanolab.one_shot.models import (
+    CampaignManifest,
+    TimingQualification,
+    invariant_identity,
+)
 from nanolab.one_shot.vm_resources import telemetry_policy
 from nanolab.tasks.one_shot.artifacts import (
     canonical_bytes,
@@ -46,16 +50,13 @@ def plan_repetitions(paired_cloud_differences: Sequence[float]) -> int:
 
 
 def _scope(manifest: CampaignManifest) -> str:
-    document = manifest.model_dump(
-        exclude={"run_id", "anchor", "mode", "repetition", "seed"}
-    )
-    document["modes"] = sorted(document["modes"])
-    parameters = copy.deepcopy(document["parameters"])
-    parameters.pop("nodeEndpoints", None)
+    # Blocks differ in their seed as well as in what each execution differs in.
+    document = invariant_identity(manifest)
+    del document["seed"]
+    parameters = document["parameters"]
     parameters.get("campaign", {}).pop("block", None)
     parameters.get("campaign", {}).pop("seed", None)
     parameters.get("generator", {}).pop("campaignBlock", None)
-    document["parameters"] = parameters
     return content_hash(canonical_bytes(document))
 
 
@@ -109,7 +110,13 @@ def edge_outcomes(evidence: RunEvidence, trace: TraceArtifact) -> dict[str, int]
     }
     cells = cast(list[dict[str, Any]], evidence.cells)
     actual = {(cell["epoch"], cell["origin"], cell["function"]): cell for cell in cells}
-    if len(actual) != len(cells) or set(actual) != set(planned):
+    # A cell planned at rate zero emits nothing, so it may have no row.
+    required = {key for key, count in planned.items() if count}
+    if (
+        len(actual) != len(cells)
+        or not required <= set(actual)
+        or not set(actual) <= set(planned)
+    ):
         raise ValueError("planned original cells are missing or duplicated")
     if any(
         sum(cell[field] for cell in cells) != getattr(evidence, field)
@@ -121,6 +128,8 @@ def edge_outcomes(evidence: RunEvidence, trace: TraceArtifact) -> dict[str, int]
     cloud = {node for node, role in trace.node_roles.items() if role == "cloud-direct"}
     result = {"planned": 0, "completed": 0, "cloud": 0, "errors": 0}
     for key, count in planned.items():
+        if key not in actual:
+            continue
         cell = actual[key]
         if cell["planned"] != count or cell["completed"] + cell["errors"] != count:
             raise ValueError("planned originals disagree with accounted outcomes")
@@ -146,7 +155,9 @@ def edge_outcomes(evidence: RunEvidence, trace: TraceArtifact) -> dict[str, int]
 
 def _paired_block(block: dict) -> dict | None:
     runs = block.get("runs", {})
-    if set(runs) != set(MODES):
+    # An externally invalid block is unusable however its modes conform: a
+    # technical failure after measurement leaves conforming evidence behind.
+    if block.get("invalidity") or set(runs) != set(MODES):
         return None
     scope = None
     outcomes = {}
