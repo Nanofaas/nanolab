@@ -21,10 +21,10 @@ from nanolab.tasks.soak.artifacts import ArtifactWriter
 from nanolab.tasks.soak.containerd_runtime import (
     BuildExecutionRecorder,
     ContainerdSoakRun,
-    finalize_containerd_terminal,
 )
 from nanolab.tasks.soak.models import Target
 from nanolab.tasks.soak.sources import SourceEntry
+from nanolab.tasks.soak.workflow import MEASUREMENT_SCHEMA, finalize_soak_terminal
 from nanolab.workspace.paths import bundled_assets_root, discover_tool_root
 
 
@@ -65,9 +65,9 @@ def test_terminal_is_sealed_after_cleanup_with_evaluated_verdict(
     run = tmp_path / "run"
     run.mkdir()
     (run / "measurement-verdict.json").write_text(
-        json.dumps({"schema": "nanolab-containerd-measurement-v1", "status": measured})
+        json.dumps({"schema": MEASUREMENT_SCHEMA, "status": measured})
     )
-    finalize_containerd_terminal(run, cleanup_error)
+    finalize_soak_terminal(run, cleanup_error)
     terminal = json.loads((run / "terminal.json").read_text())
     assert terminal["status"] == expected
     if cleanup_error:
@@ -78,7 +78,7 @@ def test_corrupt_measurement_verdict_cannot_publish_pass(tmp_path):
     run = tmp_path / "run"
     run.mkdir()
     (run / "measurement-verdict.json").write_text("{")
-    finalize_containerd_terminal(run, None)
+    finalize_soak_terminal(run, None)
     assert json.loads((run / "terminal.json").read_text())["status"] == "INCONCLUSIVE"
 
 
@@ -106,7 +106,7 @@ def test_failed_owned_target_inspection_records_inconclusive_terminal(
     with pytest.raises(OSError, match="owned task absent"):
         task.run(TaskInputs({}, frozenset()))
     assert not (tmp_path / "run/terminal.json").exists()
-    finalize_containerd_terminal(tmp_path / "run", OSError("owned task absent"))
+    finalize_soak_terminal(tmp_path / "run", OSError("owned task absent"))
     terminal = json.loads((tmp_path / "run/terminal.json").read_text())
     assert terminal["status"] == "INCONCLUSIVE"
 
@@ -215,7 +215,7 @@ def test_runner_binds_common_lifecycle_to_real_cgroup_observations(
     )
     assert task.run(TaskInputs({}, frozenset())).value == "shared-workload-complete"
     assert not (tmp_path / "run/terminal.json").exists()
-    finalize_containerd_terminal(tmp_path / "run", None)
+    finalize_soak_terminal(tmp_path / "run", None)
     assert json.loads((tmp_path / "run/terminal.json").read_text())["status"] == "PASS"
 
 

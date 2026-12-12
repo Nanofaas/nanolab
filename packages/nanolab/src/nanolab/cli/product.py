@@ -55,12 +55,12 @@ from nanolab.cli.catalogue import (
 )
 from nanolab.cli.progress import ConsoleProgressSink
 from nanolab.cli.soak import (
+    check_soak_options,
     install_soak_commands,
     require_unused_run_dir,
     soak_exit_code,
     soak_metadata_status,
     terminal_status,
-    validate_soak_selection,
 )
 from nanolab.comparison.profiles import PreparedComparison
 from nanolab.config import EnvironmentConfig, ScenarioConfig
@@ -94,6 +94,7 @@ from nanolab.release.tasks import versioned_release_run_dir
 from nanolab.release.versioning import normalize_version
 from nanolab.tasks.provisioning.providers import provider_for
 from nanolab.tasks.recipes.multiarch import is_multiarch_recipe
+from nanolab.tasks.soak.workflow import finalize_soak_terminal
 from nanolab.workspace.paths import ToolPaths, default_tool_paths, discover_tool_root
 from nanolab.workspace.provenance import git_provenance
 
@@ -278,33 +279,6 @@ def _check_multiarch_run(
                 "Multiarch validation requires automatic owned cleanup; "
                 "--resume, --keep and --teardown are unsupported"
             )
-
-
-def _check_soak_options(
-    scenario: ScenarioConfig,
-    environment: EnvironmentConfig,
-    *,
-    resume: bool,
-    only: str | None,
-    start: str | None,
-    until: str | None,
-    keep: bool,
-    teardown: bool,
-    external_urls: bool,
-) -> None:
-    """Refuse the options a soak, which owns its lifetime and endpoints, cannot take."""
-    validate_soak_selection(resume=resume, only=only, start=start, until=until)
-    if scenario.backend == "container" and environment.provider != "local":
-        raise ValueError("soak currently requires a local container environment")
-    if scenario.backend == "containerd" and (keep or teardown):
-        raise ValueError(
-            "containerd soak requires automatic owned cleanup; "
-            "--keep and --teardown are unsupported"
-        )
-    if external_urls:
-        raise ValueError(
-            "soak owns its endpoints; external URL overrides are unsupported"
-        )
 
 
 def _check_heap_analysis_run(
@@ -898,7 +872,7 @@ def install_product_commands(
         release = scenario_config.workflow == "release"
         if scenario_config.workflow == "soak":
             try:
-                _check_soak_options(
+                check_soak_options(
                     scenario_config,
                     environment_config,
                     resume=resume,
@@ -1053,16 +1027,13 @@ def install_product_commands(
             raise typer.BadParameter(str(error)) from None
         except BaseException as exc:
             if (
-                scenario_config.workflow == "soak"
-                and scenario_config.backend == "containerd"
+                scenario_config.workflow in ("soak", "heap-analysis")
                 and effective_run_dir is not None
             ):
-                from nanolab.tasks.soak.containerd_runtime import (
-                    finalize_containerd_terminal,
-                )
-
+                # Sealed only now, after every release: a measured PASS whose
+                # builder or registry release then failed is not a PASS.
                 try:
-                    finalize_containerd_terminal(effective_run_dir, exc)
+                    finalize_soak_terminal(effective_run_dir, exc)
                 except Exception as terminal_error:
                     exc.add_note(f"terminal receipt unavailable: {terminal_error}")
             _write_failure_metadata(
@@ -1087,15 +1058,10 @@ def install_product_commands(
             raise
         else:
             if (
-                scenario_config.workflow == "soak"
-                and scenario_config.backend == "containerd"
+                scenario_config.workflow in ("soak", "heap-analysis")
                 and effective_run_dir is not None
             ):
-                from nanolab.tasks.soak.containerd_runtime import (
-                    finalize_containerd_terminal,
-                )
-
-                finalize_containerd_terminal(effective_run_dir, None)
+                finalize_soak_terminal(effective_run_dir, None)
             _write_success_metadata(
                 effective_run_dir,
                 started_at=started_at,
@@ -1187,7 +1153,7 @@ def install_product_commands(
                     )
         if scenario_config.workflow == "soak":
             with _bad_parameter():
-                _check_soak_options(
+                check_soak_options(
                     scenario_config,
                     environment_config,
                     resume=False,

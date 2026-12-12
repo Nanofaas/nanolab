@@ -6,6 +6,8 @@ from typing import cast
 
 import typer
 
+from nanolab.config.environment import EnvironmentConfig
+from nanolab.config.scenario import ScenarioConfig
 from nanolab.tasks.soak.evaluate import combine_results, evaluate_run
 from nanolab.tasks.soak.models import Status
 from nanolab.tasks.soak.report import write_report
@@ -37,6 +39,33 @@ def validate_soak_selection(
         raise ValueError(
             "soak requires its complete uninterrupted lifetime; resume/partial "
             "selection is unsupported; use soak-evaluate for saved evidence"
+        )
+
+
+def check_soak_options(
+    scenario: ScenarioConfig,
+    environment: EnvironmentConfig,
+    *,
+    resume: bool,
+    only: str | None,
+    start: str | None,
+    until: str | None,
+    keep: bool,
+    teardown: bool,
+    external_urls: bool,
+) -> None:
+    """Refuse the options a soak, which owns its lifetime and endpoints, cannot take."""
+    validate_soak_selection(resume=resume, only=only, start=start, until=until)
+    if scenario.backend == "container" and environment.provider != "local":
+        raise ValueError("soak currently requires a local container environment")
+    if scenario.backend == "containerd" and (keep or teardown):
+        raise ValueError(
+            "containerd soak requires automatic owned cleanup; "
+            "--keep and --teardown are unsupported"
+        )
+    if external_urls:
+        raise ValueError(
+            "soak owns its endpoints; external URL overrides are unsupported"
         )
 
 

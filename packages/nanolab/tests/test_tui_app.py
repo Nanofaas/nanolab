@@ -1650,3 +1650,63 @@ def test_a_tui_one_shot_run_provisions_no_legacy_stack(
 ) -> None:
     calls = _tui_live_run(monkeypatch, "one-shot-experiment.yaml")
     assert [call[0] for call in calls] == ["build"]
+
+
+def test_a_tui_containerd_soak_provisions_and_seals_the_terminal_after_cleanup(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The TUI rejected Multipass and skipped the containerd terminal seal."""
+    import json
+
+    from nanolab.application.inputs import load_scenario
+    from nanolab.config import EnvironmentConfig
+    from nanolab.tasks.soak.workflow import write_measurement_verdict
+
+    calls: list[str] = []
+    run_dirs: list[Path] = []
+
+    @contextmanager
+    def provision(*_args: object, **_kwargs: object) -> Iterator[None]:
+        calls.append("provision")
+        try:
+            yield
+        finally:
+            calls.append("teardown")
+
+    def build(_scenario: object, _environment: object, **kwargs: Any) -> Any:
+        run_dir = kwargs["run_dir"]
+        run_dirs.append(run_dir)
+
+        def measured_then_release_fails() -> None:
+            write_measurement_verdict(run_dir, "PASS")
+            calls.append("measured")
+
+        return FakeSonataWorkflow(
+            on_run=measured_then_release_fails,
+            error=RuntimeError("owned task release failed"),
+        )
+
+    monkeypatch.setattr(
+        "nanolab.application.provisioning.provision_environment", provision
+    )
+    monkeypatch.setattr(tui_app, "build_scenario_workflow", build)
+    monkeypatch.setattr(tui_app, "scenario_observers", lambda *_args: ())
+    monkeypatch.setattr(
+        tui_app,
+        "default_tool_paths",
+        lambda: SimpleNamespace(nanofaas_root=Path("/unused"), runs_dir=tmp_path),
+    )
+    environment = EnvironmentConfig.model_validate(
+        {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
+    )
+    scenario = Path("memory-soak-smoke-containerd.yaml")
+
+    with pytest.raises(RuntimeError, match="INCONCLUSIVE"):
+        NanofaasTUI(controller=RecordingController())._run_current_workflow(
+            load_scenario(scenario), environment, scenario, False
+        )
+
+    assert calls == ["provision", "measured", "teardown"]
+    terminal = json.loads((run_dirs[0] / "terminal.json").read_text())
+    assert terminal["status"] == "INCONCLUSIVE"
+    assert "owned task release failed" in terminal["reason"]

@@ -347,6 +347,9 @@ def publish_run_document(run_dir: Path, name: str, payload: dict[str, Any]) -> P
     return target
 
 
+_TERMINAL_STATUSES = frozenset({"PASS", "FAIL", "INCONCLUSIVE", "ABORTED"})
+
+
 def write_terminal_receipt(
     run_dir: Path,
     status: str,
@@ -355,7 +358,7 @@ def write_terminal_receipt(
     reason: str | None = None,
 ) -> Path:
     """Freeze the CLI contract once; never replace an earlier terminal verdict."""
-    if status not in {"PASS", "FAIL", "INCONCLUSIVE", "ABORTED"}:
+    if status not in _TERMINAL_STATUSES:
         raise ValueError("unsupported soak terminal status")
     payload: dict[str, Any] = {"schema": "nanolab-soak-v1", "status": status}
     if report_path is not None:
@@ -363,6 +366,65 @@ def write_terminal_receipt(
     if reason is not None:
         payload["reason"] = reason[:4096]
     return publish_run_document(run_dir, "terminal.json", payload)
+
+
+MEASUREMENT_SCHEMA = "nanolab-soak-measurement-v1"
+
+
+def write_measurement_verdict(
+    run_dir: Path,
+    status: object,
+    *,
+    report_path: Path | None = None,
+    reason: str | None = None,
+) -> Path:
+    """Record what the measurement found; terminal.json waits for cleanup."""
+    payload: dict[str, Any] = {
+        "schema": MEASUREMENT_SCHEMA,
+        "status": status if status in _TERMINAL_STATUSES else "INCONCLUSIVE",
+        "report_path": None if report_path is None else str(report_path),
+    }
+    if reason is not None:
+        payload["reason"] = reason[:4096]
+    return publish_run_document(run_dir, "measurement-verdict.json", payload)
+
+
+def finalize_soak_terminal(run_dir: Path, error: BaseException | None) -> Path:
+    """Seal terminal.json once, after the whole workflow and its cleanup ended.
+
+    The measurement's verdict is only an input: an error raised afterwards,
+    such as a failed registry or builder release, keeps a PASS from standing,
+    and an interruption is ABORTED.
+    """
+    terminal = run_dir / "terminal.json"
+    if terminal.exists():
+        return terminal
+    status, report_path, reasons = "INCONCLUSIVE", None, []
+    try:
+        marker = run_dir / "measurement-verdict.json"
+        if marker.is_file() and not marker.is_symlink():
+            with marker.open("rb") as stream:
+                body = stream.read(1024 * 1024 + 1)
+            data = json.loads(body) if len(body) <= 1024 * 1024 else None
+            if isinstance(data, dict) and data.get("schema") == MEASUREMENT_SCHEMA:
+                status = data.get("status", "INCONCLUSIVE")
+                report = data.get("report_path")
+                report_path = Path(report) if isinstance(report, str) else None
+                if isinstance(data.get("reason"), str):
+                    reasons.append(data["reason"])
+    except (OSError, ValueError, TypeError):
+        pass
+    if status not in _TERMINAL_STATUSES:
+        status = "INCONCLUSIVE"
+    if error is not None:
+        reasons.append(str(error))
+        if not isinstance(error, Exception):
+            status = "ABORTED"
+        elif status == "PASS":
+            status = "INCONCLUSIVE"
+    return write_terminal_receipt(
+        run_dir, status, report_path=report_path, reason="; ".join(reasons) or None
+    )
 
 
 def write_policy_input(run_dir: Path, scenario: Any) -> Path | None:
