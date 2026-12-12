@@ -8,12 +8,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from proxmox_vm_sdk.exceptions import VmNotFoundError as ProxmoxVmNotFoundError
 from sonata_engine.workflow.reporting import subtask
 from sonata_tasks.vm.adapters import VmLifecycleAdapter
-from sonata_tasks.vm.azure import AzureVmProvider
 from sonata_tasks.vm.ports import VmOrchestratorProtocol
-from sonata_tasks.vm.proxmox import ProxmoxVmProvider
 from sonata_tasks.vm.tasks import DestroyVm, EnsureVmRunning
 
 from nanolab.tasks.components.operations import RemoteCommandOperation
@@ -22,6 +19,7 @@ from nanolab.tasks.provisioning.bootstrap import (
     run_bootstrap_operations,
     scenario_context,
 )
+from nanolab.tasks.provisioning.resources import vm_exists
 from nanolab.tasks.vm.models import VmConfig, VmInfo, VmRequest, vm_remote_home
 
 
@@ -87,28 +85,6 @@ def _destroy_task(
     )
 
 
-def _vm_exists(provider: object, request: VmRequest) -> bool:
-    """Prove ownership before an ensure may adopt a machine with this name."""
-    probe = getattr(provider, "vm_exists", None)
-    if callable(probe):
-        exists = probe(request)
-    elif isinstance(provider, AzureVmProvider):
-        # The Azure provider already probes the remote authority before ensure.
-        exists = provider._exists_in_azure(request)  # noqa: SLF001 - SDK authority probe
-    elif isinstance(provider, ProxmoxVmProvider):
-        try:
-            provider._client(request).get_vm(request.name or "").info()  # noqa: SLF001 - SDK lookup
-        except ProxmoxVmNotFoundError:
-            exists = False
-        else:
-            exists = True
-    else:
-        raise RuntimeError("VM provider cannot establish ownership before provisioning")
-    if type(exists) is not bool:
-        raise RuntimeError("VM ownership probe must return a boolean")
-    return exists
-
-
 def _run_cleanup_tasks(cleanup_tasks: list[DestroyVm]) -> list[str]:
     """Tear down in reverse order, collecting RuntimeError messages."""
     cleanup_errors: list[str] = []
@@ -159,7 +135,7 @@ def provision_roles(
         resolved: list[VmRequest] = []
         for entry in roles:
             role_provider = (role_providers or {}).get(entry.role, provider)
-            if entry.request.lifecycle != "external" and not _vm_exists(
+            if entry.request.lifecycle != "external" and not vm_exists(
                 role_provider, entry.request
             ):
                 cleanup = _destroy_task(role_provider, entry.request, role=entry.role)
