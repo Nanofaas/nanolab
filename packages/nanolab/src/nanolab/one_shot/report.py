@@ -14,7 +14,7 @@ from typing import Any, cast
 
 import plotly.graph_objects as go
 
-from nanolab.one_shot.models import CampaignManifest
+from nanolab.one_shot.models import CampaignManifest, invariant_identity
 from nanolab.one_shot.vm_resources import (
     correlate_sample,
     read_samples,
@@ -593,14 +593,7 @@ def render_campaign(run_dir: Path, *, workflow_completed: bool | None = None) ->
         manifests.append(manifest)
         report = render_report(manifest, evidence, directory / "report.html")
         rows.append(json.loads(report.with_suffix(".json").read_text()))
-    frozen = []
-    for manifest in manifests:
-        identity = manifest.model_dump(
-            exclude={"mode", "run_id", "anchor", "repetition"}
-        )
-        identity["parameters"].pop("nodeEndpoints", None)
-        identity["modes"] = sorted(identity["modes"])
-        frozen.append(identity)
+    frozen = [invariant_identity(manifest) for manifest in manifests]
     repetitions = (
         int(
             cast(dict[str, Any], manifests[0].parameters)

@@ -16,7 +16,11 @@ import yaml
 
 from nanolab.config import ScenarioConfig
 from nanolab.config.one_shot import OneShotConfig
-from nanolab.one_shot.models import CampaignManifest, TimingQualification
+from nanolab.one_shot.models import (
+    CampaignManifest,
+    TimingQualification,
+    invariant_identity,
+)
 from nanolab.one_shot.vm_resources import telemetry_policy
 from nanolab.tasks.one_shot.artifacts import (
     canonical_bytes,
@@ -46,16 +50,13 @@ def plan_repetitions(paired_cloud_differences: Sequence[float]) -> int:
 
 
 def _scope(manifest: CampaignManifest) -> str:
-    document = manifest.model_dump(
-        exclude={"run_id", "anchor", "mode", "repetition", "seed"}
-    )
-    document["modes"] = sorted(document["modes"])
-    parameters = copy.deepcopy(document["parameters"])
-    parameters.pop("nodeEndpoints", None)
+    # Blocks differ in their seed as well as in what each execution differs in.
+    document = invariant_identity(manifest)
+    del document["seed"]
+    parameters = document["parameters"]
     parameters.get("campaign", {}).pop("block", None)
     parameters.get("campaign", {}).pop("seed", None)
     parameters.get("generator", {}).pop("campaignBlock", None)
-    document["parameters"] = parameters
     return content_hash(canonical_bytes(document))
 
 

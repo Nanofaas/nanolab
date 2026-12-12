@@ -485,3 +485,35 @@ def test_unreadable_report_does_not_block_valid_other_evidence(
         else json.loads((tmp_path / other).read_text())
     )
     assert updated["operationalOutcome"] == outcome
+
+
+def _schedule(index: int, *, version: int = 2) -> dict:
+    """Return a v2 logical schedule whose session and anchors are per execution."""
+    return {
+        "protocolVersion": version,
+        "epochCount": 54,
+        "sessionId": f"session-{index}",
+        "anchorMonotonicSeconds": 100.0 + index,
+        "capturedMonotonicSeconds": 90.0 + index,
+        "capturedAtUtc": f"2026-12-12T10:0{index}:00+00:00",
+        "hostBootId": f"boot-{index}",
+    }
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_v2_modes_compare_across_their_own_clock_anchors(tmp_path, changed):
+    """Reproduced: three conforming v2 modes were rejected for their sessions."""
+    for index, mode in enumerate(MODES):
+        directory = tmp_path / ("rep-0-" + mode)
+        directory.mkdir()
+        value = manifest(mode)
+        value.parameters["logicalSchedule"] = _schedule(
+            index, version=3 if changed and mode == "ewma" else 2
+        )
+        (directory / "manifest.json").write_text(value.model_dump_json())
+        (directory / "evidence.json").write_text(evidence().model_dump_json())
+
+    path = render_campaign(tmp_path, workflow_completed=True)
+
+    valid = json.loads(path.with_suffix(".json").read_text())["validComparison"]
+    assert valid is not changed

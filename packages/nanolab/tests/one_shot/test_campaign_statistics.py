@@ -597,3 +597,26 @@ def test_freezer_rejects_missing_requested_capacity_trace(tmp_path, monkeypatch)
             pilot_rows=[],
             settings=settings,
         )
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_paired_v2_modes_compare_across_their_own_clock_anchors(changed):
+    """Reproduced: three conforming v2 modes were rejected for their sessions."""
+    rows = [block(i) for i in range(12)]
+    for row in rows:
+        for index, run in enumerate(row["runs"].values()):
+            run["manifest"]["parameters"]["logicalSchedule"] = {
+                "protocolVersion": 2,
+                "epochCount": 3 if changed and index == 2 else 54,
+                "sessionId": f"session-{index}",
+                "anchorMonotonicSeconds": 100.0 + index,
+                "capturedMonotonicSeconds": 90.0 + index,
+                "capturedAtUtc": f"2026-12-12T10:0{index}:00+00:00",
+                "hostBootId": f"boot-{index}",
+            }
+
+    if changed:
+        with pytest.raises(ValueError, match="scope"):
+            campaign().paired_summary(rows, seed=7)
+    else:
+        assert campaign().paired_summary(rows, seed=7)["complete"]
