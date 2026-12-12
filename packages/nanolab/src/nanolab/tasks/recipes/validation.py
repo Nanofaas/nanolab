@@ -197,8 +197,12 @@ def recipe_compose_resource(
     executor: CommandTaskExecutor,
     cwd: Path,
     requires: tuple[Resource[Any], ...] = (),
+    endpoints: Resource[None],
 ) -> Resource[DockerComposeProject]:
-    """Start Compose with the reported image, explicitly disabling builds."""
+    """Start Compose with the reported image, explicitly disabling builds.
+
+    Like `isolated_compose_resource`, it holds `endpoints` before its pre-clean.
+    """
 
     def options(inputs: TaskInputs) -> CommandOptions:
         image = inputs.resource(distribution).control_plane().image.reference
@@ -247,7 +251,7 @@ def recipe_compose_resource(
         title=title,
         acquire=call(title, acquire),
         compensate=call(f"Compensate {title}", down),
-        requires=(*requires, distribution),
+        requires=(endpoints, *requires, distribution),
     )
 
 
