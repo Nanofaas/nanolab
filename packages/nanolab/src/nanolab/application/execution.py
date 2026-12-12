@@ -13,7 +13,7 @@ import socket
 import subprocess
 import time
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit
@@ -33,7 +33,7 @@ from sonata_tasks.vm.ports import VmCommandProvider
 
 from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.config.environment import EnvironmentConfig, RoleTarget
-from nanolab.config.scenario import BackendName
+from nanolab.config.scenario import BackendName, ScenarioConfig
 from nanolab.core.deployment import CONTROL_PLANE_NODE_PORT, PROMETHEUS_NODE_PORT
 from nanolab.tasks.provisioning.providers import provider_for
 from nanolab.tasks.vm.models import VmRequest, vm_remote_home
@@ -627,3 +627,33 @@ def build_role_bindings(
         environment, command_runner, host, local_root, remote_project_root
     )
     return bindings, _RemoteFetcher(command_runner, fetch_target, environment.provider)
+
+
+# The workflows that drive a deployed control plane and query its Prometheus.
+FORWARDED_WORKFLOWS = frozenset({"loadtest", "idle-reactivation", "module-cost"})
+
+
+def forward_run_urls(
+    scenario: ScenarioConfig,
+    environment: EnvironmentConfig,
+    control_plane_url: str | None,
+    prometheus_url: str | None,
+    forwarding: ExitStack,
+) -> tuple[str | None, str | None]:
+    """Resolve a run's endpoints and tunnel Prometheus unless one was given.
+
+    The tunnel lives on `forwarding`; the CLI and the TUI close it after the run.
+    """
+    if scenario.workflow not in FORWARDED_WORKFLOWS:
+        return control_plane_url, prometheus_url
+    chosen = prometheus_url
+    control_plane_url, prometheus_url = resolve_loadtest_urls(
+        environment,
+        backend=scenario.backend or "k8s",
+        control_plane_url=control_plane_url,
+        prometheus_url=prometheus_url,
+    )
+    prometheus_url = forwarding.enter_context(
+        prometheus_over_ssh(environment, prometheus_url, enabled=chosen is None)
+    )
+    return control_plane_url, prometheus_url

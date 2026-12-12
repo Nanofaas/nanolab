@@ -35,7 +35,7 @@ from sonata_engine.workflow.context import bind_workflow_sink
 
 from nanolab.application.execution import (
     build_role_bindings,
-    prometheus_over_ssh,
+    forward_run_urls,
     resolve_loadtest_urls,
 )
 from nanolab.application.inputs import load_environment, load_scenario
@@ -506,30 +506,6 @@ def prepare_run(
     )
 
 
-def _forward_loadtest_urls(
-    environment_config: EnvironmentConfig,
-    scenario_config: ScenarioConfig,
-    control_plane_url: str | None,
-    prometheus_url: str | None,
-    forwarding: ExitStack,
-) -> tuple[str | None, str | None]:
-    chosen_prometheus_url = prometheus_url
-    control_plane_url, prometheus_url = resolve_loadtest_urls(
-        environment_config,
-        backend=scenario_config.backend or "k8s",
-        control_plane_url=control_plane_url,
-        prometheus_url=prometheus_url,
-    )
-    prometheus_url = forwarding.enter_context(
-        prometheus_over_ssh(
-            environment_config,
-            prometheus_url,
-            enabled=chosen_prometheus_url is None,
-        )
-    )
-    return control_plane_url, prometheus_url
-
-
 def _build_run_workflow(
     *,
     release_request: ReleaseRequest | None,
@@ -657,18 +633,13 @@ def execute_workflow(
             else nullcontext()
         )
         with provisioning, ExitStack() as forwarding:
-            if scenario_config.workflow in (
-                "loadtest",
-                "idle-reactivation",
-                "module-cost",
-            ):
-                control_plane_url, prometheus_url = _forward_loadtest_urls(
-                    environment_config,
-                    scenario_config,
-                    control_plane_url,
-                    prometheus_url,
-                    forwarding,
-                )
+            control_plane_url, prometheus_url = forward_run_urls(
+                scenario_config,
+                environment_config,
+                control_plane_url,
+                prometheus_url,
+                forwarding,
+            )
             sonata_workflow = _build_run_workflow(
                 release_request=release_request,
                 release_provider=release_provider,

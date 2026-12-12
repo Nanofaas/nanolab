@@ -519,7 +519,7 @@ def test_run_provisions_before_executing_workflow(monkeypatch, tmp_path: Path) -
         ),
     )
     monkeypatch.setattr(
-        "nanolab.cli.product.resolve_loadtest_urls",
+        "nanolab.application.execution.resolve_loadtest_urls",
         lambda *args, **kwargs: (
             actions.append("resolve") or "http://stack:30080",
             "http://stack:30090",
@@ -527,7 +527,7 @@ def test_run_provisions_before_executing_workflow(monkeypatch, tmp_path: Path) -
     )
     # Forwarding the Prometheus port would open a real ssh to the fake host.
     monkeypatch.setattr(
-        "nanolab.cli.product.prometheus_over_ssh",
+        "nanolab.application.execution.prometheus_over_ssh",
         lambda _environment, url, **_kwargs: nullcontext(url),
     )
     # Sonata's run takes `select`; the point here is the ordering of provisioning
@@ -616,7 +616,7 @@ def test_failed_loadtest_writes_failure_metadata(monkeypatch, tmp_path: Path) ->
         lambda *args, **kwargs: _sonata_workflow(fails="load exploded"),
     )
     monkeypatch.setattr(
-        "nanolab.cli.product.resolve_loadtest_urls",
+        "nanolab.application.execution.resolve_loadtest_urls",
         lambda *args, **kwargs: ("http://stack:30080", "http://stack:30090"),
     )
 

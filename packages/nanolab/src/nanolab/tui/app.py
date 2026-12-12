@@ -4,17 +4,22 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable
+from contextlib import ExitStack
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from rich.table import Table
 from rich.text import Text
 from tui_toolkit import Choice, render_screen_frame, select
 from tui_toolkit.console import console as default_console
 
-from nanolab.application.execution import resolve_loadtest_urls
+from nanolab.application.execution import (
+    FORWARDED_WORKFLOWS,
+    forward_run_urls,
+    resolve_loadtest_urls,
+)
 from nanolab.application.inputs import load_environment, load_scenario
-from nanolab.application.provisioning import provision_environment
+from nanolab.application.provisioning import provisioning_context
 from nanolab.application.run_options import validate_cli_container_options
 from nanolab.cli import diagnostics
 from nanolab.cli.soak import terminal_status
@@ -568,31 +573,27 @@ class NanofaasTUI:
             if status != "PASS":
                 raise RuntimeError(f"Soak {status}: {run_dir}")
             return result
-        if (
-            scenario.workflow != "release"
-            and environment.provider != "local"
-            and not (scenario.workflow == "cli" and scenario.backend == "k8s")
+        # The CLI's provisioning and endpoint forwarding, in the same order.
+        with (
+            provisioning_context(scenario, environment, default_tool_paths(), keep),
+            ExitStack() as forwarding,
         ):
-            with provision_environment(
-                scenario,
-                environment,
-                repo_root=default_tool_paths().nanofaas_root,
-                keep=keep,
-            ):
-                workflow = self._build_workflow(
+            if scenario.workflow in FORWARDED_WORKFLOWS:
+                control_plane_url, prometheus_url = forward_run_urls(
+                    scenario, environment, None, None, forwarding
+                )
+                workflow = build_scenario_workflow(
                     scenario,
                     environment,
-                    dry_run=False,
+                    control_plane_url=control_plane_url,
+                    # A forwarded workflow always resolves both endpoints.
+                    prometheus_url=cast(str, prometheus_url),
                 )
-                workflow.keep = keep
-                observers = scenario_observers(scenario_path)
-                return (
-                    workflow.run(observers=observers) if observers else workflow.run()
-                )
-        workflow = self._build_workflow(scenario, environment, dry_run=False)
-        workflow.keep = keep
-        observers = scenario_observers(scenario_path)
-        return workflow.run(observers=observers) if observers else workflow.run()
+            else:
+                workflow = self._build_workflow(scenario, environment, dry_run=False)
+            workflow.keep = keep
+            observers = scenario_observers(scenario_path)
+            return workflow.run(observers=observers) if observers else workflow.run()
 
     @staticmethod
     def _build_workflow(

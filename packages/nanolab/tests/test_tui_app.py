@@ -45,6 +45,22 @@ class ScriptedChooser:
         raise KeyboardInterrupt
 
 
+@pytest.fixture(autouse=True)
+def _no_real_provisioning_or_tunnels(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail a test that reaches real provisioning; never open an SSH tunnel."""
+
+    def refuse(*_args: object, **_kwargs: object) -> Any:
+        raise AssertionError("unexpected real provisioning")
+
+    monkeypatch.setattr(
+        "nanolab.application.provisioning.provision_environment", refuse
+    )
+    monkeypatch.setattr(
+        "nanolab.application.execution.prometheus_over_ssh",
+        lambda _environment, url, **_kwargs: nullcontext(url),
+    )
+
+
 class FakeSonataWorkflow:
     """Sonata-shaped fake: no `.tasks`, only `.compile().tasks`."""
 
@@ -621,6 +637,7 @@ def test_loadtest_resolves_urls_before_building_workflow(
         return "http://control-plane", "http://prometheus"
 
     monkeypatch.setattr(tui_app, "resolve_loadtest_urls", resolve)
+    monkeypatch.setattr("nanolab.application.execution.resolve_loadtest_urls", resolve)
 
     NanofaasTUI(
         choose=ScriptedChooser(iter([str(environment_path), "plan"])),
@@ -647,8 +664,7 @@ def test_local_run_never_offers_or_enters_provisioning(
     )
     provision_calls: list[object] = []
     monkeypatch.setattr(
-        tui_app,
-        "provision_environment",
+        "nanolab.application.provisioning.provision_environment",
         lambda *args, **kwargs: provision_calls.append((args, kwargs)),
     )
     chooser = ScriptedChooser(iter([str(environment_path), "run", "cleanup"]))
@@ -787,8 +803,7 @@ def test_kubernetes_provisioned_run_skips_provision_menu_forces_provision_and_av
     )
     provision_calls: list[tuple[Any, ...]] = []
     monkeypatch.setattr(
-        tui_app,
-        "provision_environment",
+        "nanolab.application.provisioning.provision_environment",
         lambda *args, **kwargs: provision_calls.append((args, kwargs)),
     )
     controller = RecordingController()
@@ -842,8 +857,7 @@ def test_kubernetes_provisioned_keep_sets_keep_without_entering_legacy_provision
     )
     provision_calls: list[tuple[Any, ...]] = []
     monkeypatch.setattr(
-        tui_app,
-        "provision_environment",
+        "nanolab.application.provisioning.provision_environment",
         lambda *args, **kwargs: provision_calls.append((args, kwargs)),
     )
     controller = RecordingController()
@@ -916,7 +930,9 @@ def test_non_local_run_enters_existing_provisioning_context(
         yield
         lifecycle.append(("exit",))
 
-    monkeypatch.setattr(tui_app, "provision_environment", provision)
+    monkeypatch.setattr(
+        "nanolab.application.provisioning.provision_environment", provision
+    )
 
     NanofaasTUI(
         choose=ScriptedChooser(iter([str(environment_path), "run", "cleanup"])),
@@ -946,7 +962,7 @@ def test_nonlocal_loadtest_runs_provision_build_and_cleanup_inside_live_sink(
     build_count = 0
 
     def resolve(environment: object, **kwargs: object) -> tuple[str, str]:
-        label = "resolve-preview" if kwargs["dry_run"] else "resolve-live"
+        label = "resolve-preview" if kwargs.get("dry_run") else "resolve-live"
         events.append((label,))
         return "http://control-plane", "http://prometheus"
 
@@ -984,8 +1000,11 @@ def test_nonlocal_loadtest_runs_provision_build_and_cleanup_inside_live_sink(
 
     controller = OrderingController()
     monkeypatch.setattr(tui_app, "resolve_loadtest_urls", resolve)
+    monkeypatch.setattr("nanolab.application.execution.resolve_loadtest_urls", resolve)
     monkeypatch.setattr(tui_app, "build_scenario_workflow", build)
-    monkeypatch.setattr(tui_app, "provision_environment", provision)
+    monkeypatch.setattr(
+        "nanolab.application.provisioning.provision_environment", provision
+    )
 
     NanofaasTUI(
         choose=ScriptedChooser(iter([str(environment_path), "run", "cleanup"])),
@@ -1049,7 +1068,9 @@ def test_provision_cleanup_error_reaches_real_controller_dashboard_and_acknowled
     live.__exit__.return_value = False
     listener = MagicMock()
     listener.input_is_tty = True
-    monkeypatch.setattr(tui_app, "provision_environment", provision)
+    monkeypatch.setattr(
+        "nanolab.application.provisioning.provision_environment", provision
+    )
     monkeypatch.setattr(TuiWorkflowSink, "emit", record_emit)
     monkeypatch.setattr(
         workflow_controller_module, "Live", MagicMock(return_value=live)
@@ -1099,7 +1120,9 @@ def test_keep_applies_to_provisioning_and_workflow_cleanup(
         provision_kwargs.append(kwargs)
         yield
 
-    monkeypatch.setattr(tui_app, "provision_environment", provision)
+    monkeypatch.setattr(
+        "nanolab.application.provisioning.provision_environment", provision
+    )
 
     NanofaasTUI(
         choose=ScriptedChooser(iter([str(environment_path), "run", "keep"])),
@@ -1137,8 +1160,7 @@ def test_remote_environment_runs_with_automatic_provisioning(
     )
     provision_calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
     monkeypatch.setattr(
-        tui_app,
-        "provision_environment",
+        "nanolab.application.provisioning.provision_environment",
         lambda *args, **kwargs: provision_calls.append((args, kwargs)) or nullcontext(),
     )
     controller = RecordingController()
@@ -1555,3 +1577,70 @@ def test_every_workflow_menu_action_has_a_scenario() -> None:
         if (section, choice.value) not in tui_app._SCENARIO_FILES
     ]
     assert missing == []
+
+
+def _tui_live_run(
+    monkeypatch: pytest.MonkeyPatch, scenario_name: str
+) -> list[tuple[Any, ...]]:
+    """Run the TUI's live path on Multipass with every external effect recorded."""
+    from nanolab.application.inputs import load_scenario
+    from nanolab.config import EnvironmentConfig
+
+    calls: list[tuple[Any, ...]] = []
+
+    @contextmanager
+    def provision(*_args: object, **_kwargs: object) -> Iterator[None]:
+        calls.append(("provision",))
+        yield
+
+    @contextmanager
+    def tunnel(_environment: object, url: str, **kwargs: object) -> Iterator[str]:
+        calls.append(("tunnel", url, kwargs))
+        yield "http://127.0.0.1:19090"
+
+    def resolve(_environment: object, **kwargs: object) -> tuple[str, str]:
+        calls.append(("resolve", kwargs))
+        return "http://10.0.0.2:30080", "http://10.0.0.2:30090"
+
+    def build(_scenario: object, _environment: object, **kwargs: object) -> Any:
+        calls.append(("build", kwargs))
+        return FakeSonataWorkflow()
+
+    monkeypatch.setattr(
+        "nanolab.application.provisioning.provision_environment", provision
+    )
+    # The TUI's own binding, until it shares the CLI's provisioning.
+    monkeypatch.setattr(
+        "nanolab.application.provisioning.provision_environment",
+        provision,
+        raising=False,
+    )
+    monkeypatch.setattr("nanolab.application.execution.prometheus_over_ssh", tunnel)
+    monkeypatch.setattr("nanolab.application.execution.resolve_loadtest_urls", resolve)
+    monkeypatch.setattr(tui_app, "resolve_loadtest_urls", resolve)
+    monkeypatch.setattr(tui_app, "build_scenario_workflow", build)
+    monkeypatch.setattr(tui_app, "scenario_observers", lambda *_args: ())
+    environment = EnvironmentConfig.model_validate(
+        {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
+    )
+    NanofaasTUI(controller=RecordingController())._run_current_workflow(
+        load_scenario(Path(scenario_name)), environment, Path(scenario_name), False
+    )
+    return calls
+
+
+def test_a_tui_load_test_reaches_prometheus_through_the_cli_tunnel(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _tui_live_run(monkeypatch, "autoscaling-cycle-k8s.yaml")
+    assert [call[0] for call in calls] == ["provision", "resolve", "tunnel", "build"]
+    assert calls[1][1]["backend"] == "k8s"
+    assert calls[3][1]["prometheus_url"] == "http://127.0.0.1:19090"
+    assert calls[3][1]["control_plane_url"] == "http://10.0.0.2:30080"
+
+
+def test_a_tui_one_shot_run_provisions_no_legacy_stack(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = _tui_live_run(monkeypatch, "one-shot-experiment.yaml")
+    assert [call[0] for call in calls] == ["build"]

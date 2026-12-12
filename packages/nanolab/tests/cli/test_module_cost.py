@@ -46,7 +46,7 @@ def test_module_cost_cli_resolves_remote_urls_and_owns_tunnel(tmp_path, monkeypa
         lambda *a, **kw: nullcontext(),
     )
     monkeypatch.setattr(
-        "nanolab.cli.product.resolve_loadtest_urls",
+        "nanolab.application.execution.resolve_loadtest_urls",
         lambda *a, **kw: ("http://stack:30080", "http://stack:30090"),
     )
 
@@ -54,7 +54,7 @@ def test_module_cost_cli_resolves_remote_urls_and_owns_tunnel(tmp_path, monkeypa
         seen.append(url)
         return nullcontext("http://127.0.0.1:54321")
 
-    monkeypatch.setattr("nanolab.cli.product.prometheus_over_ssh", tunnel)
+    monkeypatch.setattr("nanolab.application.execution.prometheus_over_ssh", tunnel)
 
     def build(*args, **kwargs):
         seen.append((kwargs["control_plane_url"], kwargs["prometheus_url"]))
