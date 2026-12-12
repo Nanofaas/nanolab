@@ -254,6 +254,15 @@ def _bad_parameter() -> Iterator[None]:
         raise typer.BadParameter(str(error)) from None
 
 
+def _require_direct_entry(scenario_config: ScenarioConfig, scenario: Path) -> None:
+    """Refuse a scenario whose only entry point is `compare`, and name it."""
+    if scenario_config.experiment_01 is not None:
+        raise typer.BadParameter(
+            f"{scenario.name} is an Experiment 01 comparison scenario; run it "
+            f"with `nanolab compare {scenario.name} --environment ENV`"
+        )
+
+
 def _check_multiarch_run(
     scenario: ScenarioConfig, environment: EnvironmentConfig, *, owned_cleanup: bool
 ) -> None:
@@ -841,6 +850,7 @@ def install_product_commands(
         ),
     ) -> None:
         scenario_config = load_scenario(scenario)
+        _require_direct_entry(scenario_config, scenario)
         environment_config = load_environment(environment)
         with _bad_parameter():
             _check_multiarch_run(
@@ -1144,6 +1154,7 @@ def install_product_commands(
         ),
     ) -> None:
         scenario_config = load_scenario(scenario)
+        _require_direct_entry(scenario_config, scenario)
         environment_config = load_environment(environment)
         with _bad_parameter():
             validate_contract_options(

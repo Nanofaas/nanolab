@@ -858,3 +858,20 @@ def test_recipe_soak_reaches_own_preflight(monkeypatch, extra):
     result = CliRunner().invoke(app, ["run", str(scenario), *extra])
     assert result.exit_code == 2
     assert "soak requires local executables: controlled-missing-k6" in result.output
+
+
+@pytest.mark.parametrize("command", ["plan", "run"])
+@pytest.mark.parametrize("preset", ["experiment-01.yaml", "experiment-01-pilot.yaml"])
+def test_compare_only_presets_name_their_entry_point(
+    command: str, preset: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("a refused scenario must not reach provisioning")
+
+    monkeypatch.setattr(
+        "nanolab.application.provisioning.provision_environment", refuse
+    )
+    monkeypatch.setattr(subprocess, "Popen", refuse)
+    result = CliRunner().invoke(app, [command, preset])
+    assert result.exit_code == 2, repr(result.exception)
+    assert f"nanolab compare {preset}" in " ".join(result.output.split())
