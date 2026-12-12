@@ -168,7 +168,10 @@ def _teardown_release(
         vm_request_for_role(environment_config, "stack"), paths.tool_root
     )
     resources = build_release_resources(
-        environment_config, paths.nanofaas_root, provider
+        environment_config,
+        paths.nanofaas_root,
+        provider,
+        ledger=release_dir / "owned-vms",
     )
     by_title = {
         resource.title: resource for resource in (*resources.vms, resources.endpoints)

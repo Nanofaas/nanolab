@@ -10,7 +10,7 @@ from sonata_tasks.command import CommandTask
 from sonata_tasks.execution.bindings import RoleBindings
 from sonata_tasks.execution.models import CommandTaskSpec, TaskResult
 
-from nanolab.tasks.compose import DockerComposeProject
+from nanolab.tasks.compose import DockerComposeProject, compose_endpoints_lock
 from nanolab.tasks.platform import Backend, PlatformFunction, add_platform
 from nanolab.tasks.recipes.validation import (
     RecipeFunctionRegisterTask,
@@ -30,6 +30,7 @@ from nanolab.tasks.validation.workflow import (
     ValidateWorkflowRequest,
     build_validate_workflow,
 )
+from tests.cli_responses import registration_stdout
 
 
 class RecordingExecutor:
@@ -41,7 +42,8 @@ class RecordingExecutor:
 
     def run(self, task: CommandTaskSpec, *, dry_run: bool = False) -> TaskResult:
         self.specs.append(task)
-        return TaskResult(task_id="", status="passed", return_code=0, stdout="ok")
+        stdout = registration_stdout(task.argv) or "ok"
+        return TaskResult(task_id="", status="passed", return_code=0, stdout=stdout)
 
 
 @pytest.mark.parametrize("backend", ["container", "containerd", "k8s"])
@@ -243,7 +245,11 @@ def test_recipe_compose_uses_report_image_without_build(tmp_path: Path) -> None:
     )
 
     compose = recipe_compose_resource(
-        project, distribution=resource, executor=executor, cwd=tmp_path
+        project,
+        distribution=resource,
+        executor=executor,
+        cwd=tmp_path,
+        endpoints=compose_endpoints_lock(executor=executor, role="host"),
     )
     acquire_now(compose, inputs)
 
@@ -508,7 +514,7 @@ def test_recipe_failure_releases_acquired_resources(
                 status = "error" if failure == "invoke" else "success"
                 output = json.dumps({"status": status, "output": "ok"})
             else:
-                output = "ok"
+                output = registration_stdout(task.argv) or "ok"
             return TaskResult(task_id="", status="passed", return_code=0, stdout=output)
 
     executor = FailureExecutor()
@@ -518,6 +524,7 @@ def test_recipe_failure_releases_acquired_resources(
         executor=executor,
         cwd=tmp_path,
         requires=(registry,),
+        endpoints=compose_endpoints_lock(executor=executor, role="host"),
     )
     binding = RecipeBinding(
         distribution=published,

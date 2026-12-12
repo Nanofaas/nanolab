@@ -16,6 +16,7 @@ from nanolab.tasks.offload import (
     build_offload_workflow,
 )
 from nanolab.tasks.resource_tasks import resource_of
+from tests.cli_responses import registration_stdout
 
 OFFLOADED = (
     "HTTP/1.1 200 OK\r\n"
@@ -42,9 +43,8 @@ class ScriptedExecutor:
 
     def run(self, task: CommandTaskSpec, *, dry_run: bool = False) -> TaskResult:
         self.seen.append(task)
-        return TaskResult(
-            task_id="", status="passed", return_code=0, stdout=self.stdout
-        )
+        stdout = registration_stdout(task.argv) or self.stdout
+        return TaskResult(task_id="", status="passed", return_code=0, stdout=stdout)
 
 
 def test_the_manifest_carries_an_offload_policy_when_there_is_one() -> None:
@@ -274,7 +274,7 @@ class WorkflowExecutor(ScriptedExecutor):
                 " 1.0\n"
             )
         else:
-            stdout = ""
+            stdout = registration_stdout(task.argv) or ""
         return TaskResult(task_id="", status="passed", return_code=0, stdout=stdout)
 
 

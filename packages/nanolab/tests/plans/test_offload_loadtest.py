@@ -18,6 +18,7 @@ from nanolab.plans.offload_loadtest import (
 )
 from nanolab.tasks.platform import PlatformFunction, PlatformRequest
 from nanolab.workspace.paths import bundled_assets_root, discover_tool_root
+from tests.cli_responses import registration_stdout
 from tests.conftest import source_contract_root
 
 pytestmark = pytest.mark.nanofaas
@@ -46,6 +47,7 @@ class RecordingExecutor:
         stdout = (
             "10.43.0.7" if "get service control-plane" in " ".join(task.argv) else ""
         )
+        stdout = registration_stdout(task.argv) or stdout
         return TaskResult(
             task_id=task.task_id, status="passed", return_code=0, stdout=stdout
         )
@@ -240,12 +242,13 @@ def test_local_provider_uses_one_compose_platform_with_distinct_endpoints(
     assert not any("kubectl" in task or "helm" in task for task in ids)
     assert any("http://127.0.0.1:8080" in command for command in command_lines)
     assert any("http://127.0.0.1:19090" in command for command in command_lines)
-    assert [task.split(".", 1)[1] for task in ids[-5:]] == [
+    assert [task.split(".", 1)[1] for task in ids[-6:]] == [
         "release-json-transform-java-on-the-edge",
         "release-word-stats-java-on-the-edge",
         "release-word-stats-java-on-the-cloud",
         "release-docker-compose-project-nanofaas-offload-loadtest",
         "release-local-registry",
+        "release-compose-endpoints-on-test-recording-host",
     ]
 
 
@@ -464,12 +467,13 @@ def test_cleanup_covers_both_control_planes(tmp_path: Path) -> None:
 
     # Compiled in, in reverse, rather than a list the runner has to remember —
     # and the control function exists only on the edge.
-    assert [task.split(".", 1)[1] for task in ids[-5:]] == [
+    assert [task.split(".", 1)[1] for task in ids[-6:]] == [
         "release-json-transform-java-on-the-edge",
         "release-word-stats-java-on-the-edge",
         "release-word-stats-java-on-the-cloud",
         "release-docker-compose-project-nanofaas-offload-loadtest",
         "release-local-registry",
+        "release-compose-endpoints-on-test-recording-host",
     ]
 
 

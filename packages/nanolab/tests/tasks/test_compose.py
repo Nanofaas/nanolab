@@ -1,13 +1,21 @@
+import os
+import subprocess
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import override
 
 import pytest
-from sonata_engine import Task, TaskInputs, TaskOutcome, Workflow
+from sonata_engine import Resource, Task, TaskInputs, TaskOutcome, Workflow
 from sonata_tasks.execution.models import CommandTaskSpec, TaskResult
 
-from nanolab.tasks.compose import DockerComposeProject, isolated_compose_resource
-from nanolab.tasks.resource_tasks import resource_of
+from nanolab.tasks.compose import (
+    ComposeEndpointsBusyError,
+    DockerComposeProject,
+    compose_endpoints_lock,
+    isolated_compose_resource,
+)
+from nanolab.tasks.resource_tasks import acquire_now, release_now, resource_of
 
 
 @dataclass
@@ -53,6 +61,7 @@ def test_isolated_compose_keeps_consumer_policy_value_and_dependency_lifecycle(
         executor=executor,
         cwd=tmp_path,
         requires=(dependency,),
+        endpoints=None,
     )
 
     class UseProject(Task[None]):
@@ -86,3 +95,103 @@ def test_isolated_compose_keeps_consumer_policy_value_and_dependency_lifecycle(
         and task.options.env == project.env
         for task in executor.seen
     )
+
+
+def _project(
+    name: str = "nanofaas-validate", role: str = "host"
+) -> DockerComposeProject:
+    return DockerComposeProject(name, Path("compose.yaml"), "http://ready", role=role)
+
+
+class Use(Task[None]):
+    title = "Use project"
+
+    @override
+    def run(self, inputs: TaskInputs) -> TaskOutcome[None]:
+        return TaskOutcome(value=None)
+
+
+def _locked(
+    project: DockerComposeProject, executor: RecordingExecutor
+) -> Resource[DockerComposeProject]:
+    return isolated_compose_resource(
+        project,
+        executor=executor,
+        endpoints=compose_endpoints_lock(executor=executor, role=project.role),
+    )
+
+
+def _run(resource: Resource[DockerComposeProject]) -> None:
+    workflow = Workflow("experiment")
+    workflow.add(Use(), requires=(resource,))
+    workflow.run()
+
+
+def test_a_second_run_on_the_same_host_is_refused_before_any_cleanup() -> None:
+    """The compose file fixes 8080, 8081 and 9090: two runs cannot share them.
+
+    Without the lock the second run's pre-clean took the first one's project
+    down, volumes included.
+    """
+    executor = RecordingExecutor()
+    held = compose_endpoints_lock(executor=executor, role="host")
+    value = acquire_now(held, TaskInputs.empty())
+    second = RecordingExecutor()
+
+    with pytest.raises(ComposeEndpointsBusyError):
+        _run(_locked(_project("nanofaas-recovery"), second))
+
+    assert second.seen == []
+    release_now(held, TaskInputs.empty(), value)
+    _run(_locked(_project(), second))
+
+
+def test_the_endpoints_are_given_back_after_a_failed_acquire() -> None:
+    failing = RecordingExecutor(fail_readiness=True)
+    with pytest.raises(RuntimeError, match="not ready"):
+        _run(_locked(_project(), failing))
+
+    _run(_locked(_project(), RecordingExecutor()))
+
+
+def test_runs_on_different_targets_do_not_contend() -> None:
+    executor = RecordingExecutor()
+    remote = compose_endpoints_lock(executor=executor, role="stack")
+    value = acquire_now(remote, TaskInputs.empty())
+
+    _run(_locked(_project(), executor))
+
+    release_now(remote, TaskInputs.empty(), value)
+
+
+def test_endpoints_a_run_never_released_are_refused(tmp_path: Path) -> None:
+    """A kept or interrupted run's project outlives its process and its flock.
+
+    The next run's pre-clean would take it down, volumes included: it is the
+    operator's to inspect and remove.
+    """
+    script = """
+from sonata_engine import TaskInputs
+from nanolab.tasks.compose import compose_endpoints_lock
+from nanolab.tasks.resource_tasks import acquire_now
+
+class Executor:
+    def binding_key(self, role):
+        return f"test:{role}"
+
+lock = compose_endpoints_lock(executor=Executor(), role="host")
+acquire_now(lock, TaskInputs.empty())
+"""
+    locks = tmp_path / "locks"
+    locks.mkdir()
+    _ = subprocess.run(
+        (sys.executable, "-c", script),
+        env={**os.environ, "TMPDIR": str(locks)},
+        check=True,
+    )
+    executor = RecordingExecutor()
+
+    with pytest.raises(ComposeEndpointsBusyError, match="kept or interrupted"):
+        _run(_locked(_project(), executor))
+
+    assert executor.seen == []

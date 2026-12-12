@@ -9,13 +9,19 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+from sonata_engine import TaskInputs
 from sonata_tasks.command import CommandTask
 from sonata_tasks.core.fingerprint import fingerprint_digest
 from sonata_tasks.execution.bindings import CommandTaskExecutor
 from sonata_tasks.execution.models import CommandOptions
-from sonata_tasks.tasks.models import TaskResult
+from sonata_tasks.tasks.models import CommandTaskSpec, TaskResult
 
 from nanolab.core.execution import ExecutionRole
+from nanolab.tasks.function import (
+    Ownership,
+    RegistrationRefusedError,
+    require_same_registration,
+)
 from nanolab.tasks.invocation import verify_invocation
 from nanolab.tasks.manifest import FunctionManifest
 
@@ -231,6 +237,10 @@ class CliFunctionApplyTask(CommandTask):
 
     `cli_argv` is the invocation prefix — binary plus its global flags — so this
     task stays out of the business of knowing how the CLI is addressed.
+
+    `fn apply` is create-or-replace and never answers 409, so `register` looks
+    the name up first: applying over another manifest would silently replace a
+    function this run does not own.
     """
 
     def __init__(
@@ -247,6 +257,8 @@ class CliFunctionApplyTask(CommandTask):
         `cli_argv` is the invocation prefix, so this task never has to know how
         the CLI is addressed.
         """
+        self._manifest = manifest
+        self._cli_argv = cli_argv
         super().__init__(
             title=f"Apply {manifest.name}",
             argv=("bash", "-lc", _apply_script(manifest, cli_argv)),
@@ -254,6 +266,44 @@ class CliFunctionApplyTask(CommandTask):
             role=role,
             options=CommandOptions(cwd=cwd),
         )
+
+    def register(self, inputs: TaskInputs) -> Ownership:
+        """Apply the manifest unless this name is already registered."""
+        name = self._manifest.name
+        listed = self._cli(f"Look up {name}", "list")
+        try:
+            present = name in parse_cli_list(listed.stdout)
+        except RuntimeError as error:
+            raise RegistrationRefusedError(f"{self.title}: {error}") from error
+        if not present:
+            _ = self.run(inputs)
+            return "created"
+        found = self._cli(f"Read {name}", "get", name)
+        try:
+            response = json.loads(found.stdout)
+        except json.JSONDecodeError as error:
+            raise RegistrationRefusedError(
+                f"{self.title}: invalid registration for {name}"
+            ) from error
+        require_same_registration(self.title, self._manifest, response)
+        return "borrowed"
+
+    def _cli(self, summary: str, *args: str) -> TaskResult:
+        result = self.executor.run(
+            CommandTaskSpec(
+                task_id="",
+                summary=summary,
+                argv=(*self._cli_argv, "fn", *args),
+                role=self.role,
+                options=replace(self.options, expected_exit_codes=frozenset({0})),
+            )
+        )
+        if result.return_code != 0:
+            raise RegistrationRefusedError(
+                f"{self.title}: fn {args[0]} failed (exit {result.return_code}): "
+                f"{result.stderr.strip() or 'no output'}"
+            )
+        return result
 
 
 class CliFunctionDeleteTask(CommandTask):
