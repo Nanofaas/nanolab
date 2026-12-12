@@ -33,7 +33,11 @@ from nanolab.config.scenario import ScenarioConfig
 from nanolab.core.deployment import LOCAL_REGISTRY, REGISTRY_CONTAINER_NAME
 from nanolab.functions.catalog import resolve_function_definition
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
-from nanolab.tasks.compose import DockerComposeProject, docker_compose_resource
+from nanolab.tasks.compose import (
+    DockerComposeProject,
+    compose_endpoints_lock,
+    docker_compose_resource,
+)
 from nanolab.tasks.containerd_maven import repository_for_build
 from nanolab.tasks.containerd_rootless import (
     control_plane_resource,
@@ -685,10 +689,16 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
 
         request = replace(request, rootless_run=run)
     elif not kubernetes:
+        # Everything below touches the host daemon's shared state: the fixed
+        # registry, the managed containers and the fixed-port project.
+        endpoints = compose_endpoints_lock(
+            executor=RoleBoundCommandTaskExecutor(bindings), role="host"
+        )
         registry = docker_registry_resource(
             executor=RoleBoundCommandTaskExecutor(bindings),
             role="host",
             container=REGISTRY_CONTAINER_NAME,
+            requires=(endpoints,),
         )
         project = DockerComposeProject(
             name="nanofaas-recovery"
@@ -756,6 +766,7 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
                 executor=RoleBoundCommandTaskExecutor(bindings),
                 role="host",
                 cwd=root,
+                requires=(endpoints,),
             )
             if config.persistent_recovery
             else None
@@ -791,6 +802,7 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
                 executor=RoleBoundCommandTaskExecutor(bindings),
                 cwd=root,
                 requires=(registry,),
+                endpoints=endpoints,
             )
         else:
             compose = docker_compose_resource(
@@ -798,6 +810,7 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
                 executor=RoleBoundCommandTaskExecutor(bindings),
                 cwd=root,
                 requires=(registry,) if cleanup is None else (registry, cleanup),
+                endpoints=endpoints,
             )
         watchdog = (
             recipe_watchdog_resource(

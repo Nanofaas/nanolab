@@ -343,8 +343,13 @@ def build_release_workflow(
 
     if provider is None:
         provider = provider_for(vm_request_for_role(env, "stack"), request.repo_root)
+    release_dir = versioned_release_run_dir(request.run_dir, identity.prepared_version)
     infrastructure = build_release_resources(
-        env, nanofaas, provider, requires=(execution_guard,)
+        env,
+        nanofaas,
+        provider,
+        requires=(execution_guard,),
+        ledger=release_dir / "owned-vms",
     )
     stack_req = vm_request_for_role(env, "stack", loadtest=True)
     _ = vm_request_for_role(
@@ -365,7 +370,6 @@ def build_release_workflow(
         remote_project_root=source_dir,
     )
     executor = RoleBoundCommandTaskExecutor(bindings)
-    release_dir = versioned_release_run_dir(request.run_dir, identity.prepared_version)
 
     wf = Workflow(workflow_id=f"release-{request.version}")
 

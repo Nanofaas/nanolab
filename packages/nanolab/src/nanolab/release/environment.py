@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import ipaddress
 import json
@@ -16,6 +15,7 @@ from pathlib import Path
 from nanolab.config import EnvironmentConfig
 from nanolab.config.environment import ExecutionRole
 from nanolab.core.deployment import CONTROL_PLANE_NODE_PORT, PROMETHEUS_NODE_PORT
+from nanolab.core.locks import try_lock, unlock
 from nanolab.release.versioning import normalize_version, verify_version_consistency
 from nanolab.tasks.vm.models import VmRequest
 
@@ -66,26 +66,13 @@ def release_run_lock(lock_path: Path) -> Iterator[None]:
     `ReleaseRunInProgressError` instead of waiting, so two releases cannot
     drive the same Azure VMs at once.
     """
-    lock_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    descriptor = os.open(
-        lock_path,
-        os.O_CREAT
-        | os.O_RDWR
-        | getattr(os, "O_CLOEXEC", 0)
-        | getattr(os, "O_NOFOLLOW", 0),
-        0o600,
-    )
+    descriptor = try_lock(lock_path)
+    if descriptor is None:
+        raise ReleaseRunInProgressError("release run is already in progress")
     try:
-        try:
-            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
-            raise ReleaseRunInProgressError(
-                "release run is already in progress"
-            ) from error
         yield
     finally:
-        fcntl.flock(descriptor, fcntl.LOCK_UN)
-        os.close(descriptor)
+        unlock(descriptor)
 
 
 def validate_release_environment(

@@ -10,7 +10,7 @@ from sonata_tasks.command import CommandTask
 from sonata_tasks.execution.bindings import RoleBindings
 from sonata_tasks.execution.models import CommandTaskSpec, TaskResult
 
-from nanolab.tasks.compose import DockerComposeProject
+from nanolab.tasks.compose import DockerComposeProject, compose_endpoints_lock
 from nanolab.tasks.platform import Backend, PlatformFunction, add_platform
 from nanolab.tasks.recipes.validation import (
     RecipeFunctionRegisterTask,
@@ -243,7 +243,11 @@ def test_recipe_compose_uses_report_image_without_build(tmp_path: Path) -> None:
     )
 
     compose = recipe_compose_resource(
-        project, distribution=resource, executor=executor, cwd=tmp_path
+        project,
+        distribution=resource,
+        executor=executor,
+        cwd=tmp_path,
+        endpoints=compose_endpoints_lock(executor=executor, role="host"),
     )
     acquire_now(compose, inputs)
 
@@ -518,6 +522,7 @@ def test_recipe_failure_releases_acquired_resources(
         executor=executor,
         cwd=tmp_path,
         requires=(registry,),
+        endpoints=compose_endpoints_lock(executor=executor, role="host"),
     )
     binding = RecipeBinding(
         distribution=published,

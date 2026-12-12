@@ -271,6 +271,24 @@ def test_persistent_recovery_container_plan_restarts_only_the_control_plane() ->
 
 
 @pytest.mark.nanofaas
+def test_the_compose_endpoints_are_held_before_anything_touches_the_daemon() -> None:
+    """A second run must fail before it clears containers or adopts a registry.
+
+    Recovery's cleanup removes managed containers by label, and the registry
+    created by one run is removed by it: neither may run beside another run.
+    """
+    titles = [
+        task.task.title
+        for task in _plan("container", persistentRecovery=True).compile().tasks
+    ]
+
+    lock = [title for title in titles if title.startswith("Acquire Compose endpoints")]
+    assert len(lock) == 1
+    assert titles[0] == lock[0]
+    assert titles[-1] == lock[0].replace("Acquire", "Release", 1)
+
+
+@pytest.mark.nanofaas
 def test_persistent_recovery_k8s_plan_restarts_only_the_control_plane() -> None:
     plan = _plan("k8s", persistentRecovery=True)
 
@@ -518,17 +536,19 @@ def test_container_validation_builds_and_deploys_the_control_plane_with_compose(
     ids = [task.task_id for task in _plan("container").compile().tasks]
 
     assert ids == [
-        "001.acquire-local-registry",
-        "002.acquire-docker-compose-project-nanofaas-validate",
-        "003.build-application-artifact-word-stats-java",
-        "004.build-image-word-stats-java",
-        "005.push-image-127-0-0-1-5000-nanofaas-java-word-stats-e2e",
-        "006.acquire-word-stats-java",
-        "007.invoke-word-stats-java",
-        "008.inspect-resources-of-word-stats-java-replica-1",
-        "009.release-word-stats-java",
-        "010.release-docker-compose-project-nanofaas-validate",
-        "011.release-local-registry",
+        "001.acquire-compose-endpoints-on-test-recording-host",
+        "002.acquire-local-registry",
+        "003.acquire-docker-compose-project-nanofaas-validate",
+        "004.build-application-artifact-word-stats-java",
+        "005.build-image-word-stats-java",
+        "006.push-image-127-0-0-1-5000-nanofaas-java-word-stats-e2e",
+        "007.acquire-word-stats-java",
+        "008.invoke-word-stats-java",
+        "009.inspect-resources-of-word-stats-java-replica-1",
+        "010.release-word-stats-java",
+        "011.release-docker-compose-project-nanofaas-validate",
+        "012.release-local-registry",
+        "013.release-compose-endpoints-on-test-recording-host",
     ]
 
 
