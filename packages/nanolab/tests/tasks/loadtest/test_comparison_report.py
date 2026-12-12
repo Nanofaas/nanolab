@@ -272,3 +272,29 @@ def test_missing_required_k6_data_is_not_zero(tmp_path: Path) -> None:
     path.write_text(json.dumps(summary))
     with pytest.raises(ValueError, match="http_req_failed"):
         read_cell(tmp_path, "jvm", 1)
+
+
+def test_a_receipted_cell_is_read_from_the_attempt_it_selects(tmp_path: Path) -> None:
+    """An earlier attempt's partial evidence must not stand in for the result."""
+    cell = tmp_path / "jvm" / "run-1"
+    for attempt, rate in ((1, 1.0), (2, 50.0)):
+        selected = cell / "attempts" / str(attempt)
+        (selected / "metrics").mkdir(parents=True)
+        (selected / "k6-summary.json").write_text(json.dumps(_k6(rate, 10.0)))
+        (selected / "metrics/prometheus-snapshot.json").write_text(
+            json.dumps(_snapshot([1.0]))
+        )
+    (cell / "cell-result.json").write_text(json.dumps({"attempt": 2}))
+
+    selected = read_cell(tmp_path, "jvm", 1)
+
+    assert selected is not None
+    assert selected.rps == 50.0
+
+
+def test_an_attempt_without_a_receipt_is_absent(tmp_path: Path) -> None:
+    selected = tmp_path / "jvm" / "run-1" / "attempts" / "1"
+    selected.mkdir(parents=True)
+    (selected / "k6-summary.json").write_text(json.dumps(_k6(1.0, 10.0)))
+
+    assert read_cell(tmp_path, "jvm", 1) is None
