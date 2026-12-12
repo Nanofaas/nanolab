@@ -57,6 +57,7 @@ def test_build_receipt_uses_executed_task_command_and_result():
         ("PASS", None, "PASS"),
         ("FAIL", RuntimeError("cleanup failed"), "FAIL"),
         ("PASS", RuntimeError("cleanup failed"), "INCONCLUSIVE"),
+        ("PASS", KeyboardInterrupt("cleanup failed"), "ABORTED"),
     ],
 )
 def test_terminal_is_sealed_after_cleanup_with_evaluated_verdict(
