@@ -26,14 +26,21 @@ def audit_load(*, schedule, rows, proofs, cutoff, max_lateness):
         for row in rows
         if row["event"] == "emitted" and row["originalId"] in planned
     ]
-    returned = {
-        row["originalId"]: row
-        for row in rows
-        if row["event"] == "result" and row["originalId"] in planned
-    }
+    results: dict[str, set[str]] = {}
+    returned = {}
+    for row in rows:
+        if row["event"] == "result" and row["originalId"] in planned:
+            results.setdefault(row["originalId"], set()).add(
+                json.dumps(row, sort_keys=True)
+            )
+            returned[row["originalId"]] = row
+    # As in the report: a repeated identical event is one outcome, while
+    # conflicting results leave an original without one.
+    conflicting = sum(len(values) > 1 for values in results.values())
     ids = [row["originalId"] for row in emitted]
     valid = bool(
         planned
+        and not conflicting
         and len(ids) == len(set(ids)) == len(planned)
         and set(ids) == set(returned) == set(planned)
     )
@@ -65,6 +72,7 @@ def audit_load(*, schedule, rows, proofs, cutoff, max_lateness):
         "planned": len(planned),
         "emitted": len(emitted),
         "returned": len(returned),
+        "conflictingResults": conflicting,
         "generatorDeficit": len(planned) - len(set(ids)),
         "httpErrors": sum(
             row.get("statusCode", 0) >= 400
