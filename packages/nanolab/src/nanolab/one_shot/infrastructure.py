@@ -374,7 +374,7 @@ def _owned_node(
     acquired_vm: Resource[VmInfo] | None = None,
 ) -> NodeResource:
     """Own one node's VM: refuse adoption, pin it, retain it for raw recovery."""
-    # Ownership is checked at acquire time, including partial launch compensation.
+    # `provisioned_vm` refuses a name already taken, before anything launches.
     base = (
         acquired_vm
         if acquired_vm is not None
@@ -415,8 +415,6 @@ def _owned_node(
                 forwarders.stop()
 
     def acquire(inputs):
-        if acquired_vm is None and provider.vm_exists(request):
-            raise RuntimeError(f"refusing to adopt existing VM {request.name}")
         value = acquire_now(base, inputs)
         try:
             if target_cpus is not None:

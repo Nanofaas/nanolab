@@ -281,8 +281,13 @@ def build_release_resources(
     provider: object,
     *,
     requires: tuple[Resource[Any], ...] = (),
+    ledger: Path | None = None,
 ) -> ReleaseResources:
-    """Build three ordered VM resources without discovering cloud state."""
+    """Build three ordered VM resources without discovering cloud state.
+
+    `ledger` is the release run's record of the VMs it launched, so a resumed
+    release adopts its own and a fresh one refuses any it finds.
+    """
     stack_request = vm_request_for_role(environment, "stack", loadtest=True)
     loadgen_request = vm_request_for_role(environment, "loadgen", loadtest=True)
     arm_request = vm_request_for_role(environment, "arm-builder")
@@ -313,6 +318,7 @@ def build_release_resources(
         provider=provider,
         after_ensure=after_stack,
         requires=requires,
+        ledger=ledger,
     )
     loadgen = provisioned_vm(
         title="Acquire release loadgen VM",
@@ -320,6 +326,7 @@ def build_release_resources(
         provider=provider,
         after_ensure=after_loadgen,
         requires=requires,
+        ledger=ledger,
     )
     arm_builder = provisioned_vm(
         title="Acquire release ARM builder VM",
@@ -327,6 +334,7 @@ def build_release_resources(
         provider=provider,
         after_ensure=after_arm,
         requires=requires,
+        ledger=ledger,
     )
 
     def acquire_endpoints(inputs: TaskInputs) -> ReleaseEndpoints:
