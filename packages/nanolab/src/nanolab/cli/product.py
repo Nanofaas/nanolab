@@ -35,7 +35,7 @@ from sonata_engine.workflow.context import bind_workflow_sink
 
 from nanolab.application.execution import (
     build_role_bindings,
-    prometheus_over_ssh,
+    forward_run_urls,
     resolve_loadtest_urls,
 )
 from nanolab.application.inputs import load_environment, load_scenario
@@ -395,6 +395,8 @@ def _default_run_dir(
         return runs_dir / f"idle-reactivation-{uuid4().hex}"
     if run_dir is None and workflow == "contract":
         return runs_dir / f"contract-{uuid4().hex}"
+    if run_dir is None and workflow.startswith("one-shot-"):
+        return runs_dir / f"one-shot-{uuid4().hex}"
     if run_dir is None and workflow == "soak":
         return unique_soak_run_dir(runs_dir)
     if run_dir is None and workflow == "heap-analysis":
@@ -502,30 +504,6 @@ def prepare_run(
         release_provider,
         release_journal,
     )
-
-
-def _forward_loadtest_urls(
-    environment_config: EnvironmentConfig,
-    scenario_config: ScenarioConfig,
-    control_plane_url: str | None,
-    prometheus_url: str | None,
-    forwarding: ExitStack,
-) -> tuple[str | None, str | None]:
-    chosen_prometheus_url = prometheus_url
-    control_plane_url, prometheus_url = resolve_loadtest_urls(
-        environment_config,
-        backend=scenario_config.backend or "k8s",
-        control_plane_url=control_plane_url,
-        prometheus_url=prometheus_url,
-    )
-    prometheus_url = forwarding.enter_context(
-        prometheus_over_ssh(
-            environment_config,
-            prometheus_url,
-            enabled=chosen_prometheus_url is None,
-        )
-    )
-    return control_plane_url, prometheus_url
 
 
 def _build_run_workflow(
@@ -655,18 +633,13 @@ def execute_workflow(
             else nullcontext()
         )
         with provisioning, ExitStack() as forwarding:
-            if scenario_config.workflow in (
-                "loadtest",
-                "idle-reactivation",
-                "module-cost",
-            ):
-                control_plane_url, prometheus_url = _forward_loadtest_urls(
-                    environment_config,
-                    scenario_config,
-                    control_plane_url,
-                    prometheus_url,
-                    forwarding,
-                )
+            control_plane_url, prometheus_url = forward_run_urls(
+                scenario_config,
+                environment_config,
+                control_plane_url,
+                prometheus_url,
+                forwarding,
+            )
             sonata_workflow = _build_run_workflow(
                 release_request=release_request,
                 release_provider=release_provider,
@@ -907,6 +880,11 @@ def install_product_commands(
                     )
                 if run_dir is not None:
                     require_unused_run_dir(run_dir)
+        if scenario_config.workflow.startswith("one-shot-") and keep:
+            # Sonata releases the run-owned topology; nothing could release it later.
+            raise typer.BadParameter(
+                "one-shot releases its run-owned topology; --keep is unsupported"
+            )
         release = scenario_config.workflow == "release"
         if scenario_config.workflow == "soak":
             try:
