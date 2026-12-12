@@ -31,7 +31,13 @@ from pathlib import Path
 
 import yaml
 
-ORIGINAL = runpy.run_path(str(Path(__file__).with_name("one-shot-tune-load.py")))
+# A saved run directory holds both scripts under their snapshot names.
+COMPANION = Path(__file__).with_name(
+    "original-source-used.py"
+    if Path(__file__).name == "source-used.py"
+    else "one-shot-tune-load.py"
+)
+ORIGINAL = runpy.run_path(str(COMPANION))
 digest, write_json, execute = (
     ORIGINAL["digest"],
     ORIGINAL["write_json"],
@@ -479,9 +485,7 @@ def tune(args):
         with source_snapshot.open("xb") as destination:
             destination.write(Path(__file__).read_bytes())
         with original_snapshot.open("xb") as destination:
-            destination.write(
-                Path(__file__).with_name("one-shot-tune-load.py").read_bytes()
-            )
+            destination.write(COMPANION.read_bytes())
         reference = ORIGINAL["verify_reference"](args.reference)
         scenario = expand_scenario(yaml.safe_load(args.scenario.read_text()), design)
         observations = expand_observations(

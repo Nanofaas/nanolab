@@ -3,6 +3,7 @@
 import importlib.util
 import itertools
 import math
+import runpy
 from pathlib import Path
 
 import pytest
@@ -172,3 +173,14 @@ def test_copied_nodes_take_every_per_node_observation_of_their_source():
         "edge-6",
     ]
     assert "edge-6" not in observations["measuredReplicaCountsPerFunction"]
+
+
+def test_a_saved_snapshot_loads_its_own_companion(tmp_path):
+    """A run directory replays without the repository's scripts beside it."""
+    saved = tmp_path / "source-used.py"
+    saved.write_bytes(PATH.read_bytes())
+    (tmp_path / "original-source-used.py").write_bytes(
+        PATH.with_name("one-shot-tune-load.py").read_bytes()
+    )
+    replay = runpy.run_path(str(saved))
+    assert replay["FACTORS"] == tune.FACTORS
