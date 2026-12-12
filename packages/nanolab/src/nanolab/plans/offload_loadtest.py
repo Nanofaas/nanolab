@@ -30,6 +30,8 @@ from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.core.deployment import CONTROL_PLANE_NODE_PORT, REGISTRY_CONTAINER_NAME
+from nanolab.plans.loadtest import prepare_run_directory_argv
+from nanolab.plans.validate import recipe_run_tag
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
 from nanolab.tasks.compose import (
     DockerComposeProject,
@@ -38,7 +40,7 @@ from nanolab.tasks.compose import (
 )
 from nanolab.tasks.diagnostics import collect_control_plane_log
 from nanolab.tasks.k6 import K6Task
-from nanolab.tasks.loadtest import FetchResultsTask, RunK6Task, SideCommandTask
+from nanolab.tasks.loadtest import RunK6Task, SideCommandTask
 from nanolab.tasks.loadtest.models import K6Config
 from nanolab.tasks.loadtest.offload_conservation import evaluate_conservation
 from nanolab.tasks.loadtest.ports import RemoteFileFetcher
@@ -352,7 +354,10 @@ def _loadtest_paths(
         home = vm_remote_home(vm_request_for_role(environment, role))
         return (
             Path(home) / "nanolab-assets/k6/offload-mixed.js",
-            Path(home) / "nanofaas-loadtest/k6-summary.json",
+            Path(home)
+            / "nanofaas-loadtest"
+            / recipe_run_tag(run_dir)
+            / "k6-summary.json",
         )
     return bundled_assets_root() / "k6/offload-mixed.js", run_dir / "k6-summary.json"
 
@@ -372,17 +377,6 @@ def _append_result_collection_steps(
     if remote:
         if fetcher is None:
             raise ValueError("fetcher is required to retrieve remote k6 results")
-        steps.append(
-            FetchResultsTask(
-                fetch=FetchVmResults(
-                    task_id="",
-                    title="Fetch k6 results",
-                    fetcher=fetcher,
-                    remote_source=str(summary_path),
-                    local_dest=run_dir,
-                )
-            )
-        )
         local_summary_path = run_dir / summary_path.name
 
     if local:
@@ -524,7 +518,7 @@ def build_offload_loadtest_plan(
         ),
         CommandTask(
             title="Prepare the run directory",
-            argv=("mkdir", "-p", str(summary_path.parent)),
+            argv=prepare_run_directory_argv(summary_path, remote=remote),
             executor=executor,
             role=k6_role,
             options=CommandOptions(cwd=root),
@@ -548,6 +542,19 @@ def build_offload_loadtest_plan(
                     },
                 ),
                 remote_dir=".",
+            ),
+            evidence=(
+                (
+                    FetchVmResults(
+                        task_id="",
+                        title="Fetch k6 results",
+                        fetcher=fetcher,
+                        remote_source=str(summary_path),
+                        local_dest=run_dir,
+                    ),
+                )
+                if remote and fetcher is not None
+                else ()
             ),
             title="Run the mixed-policy k6 script",
         ),

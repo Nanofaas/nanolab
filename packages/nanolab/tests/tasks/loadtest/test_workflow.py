@@ -206,7 +206,7 @@ def test_failed_generator_still_recovers_its_events(tmp_path, failure):
     task = RunK6Task(
         run_k6=FailingK6(failure),
         watcher=watcher,
-        events=event_fetch(remote, local),
+        evidence=(event_fetch(remote, local),),
     )
 
     with pytest.raises(type(failure)) as caught:
@@ -221,7 +221,7 @@ def test_event_transfer_failure_keeps_the_generator_error_and_remote_path(tmp_pa
     remote = tmp_path / "unreachable" / "k6-events.jsonl"
     failure = RuntimeError("k6 died")
     task = RunK6Task(
-        run_k6=FailingK6(failure), events=event_fetch(remote, tmp_path / "attempt")
+        run_k6=FailingK6(failure), evidence=(event_fetch(remote, tmp_path / "attempt"),)
     )
 
     with pytest.raises(RuntimeError, match="k6 died") as caught:
@@ -234,7 +234,7 @@ def test_event_transfer_failure_keeps_the_generator_error_and_remote_path(tmp_pa
 def test_successful_generator_requires_its_events_to_be_recovered(tmp_path):
     task = RunK6Task(
         run_k6=FakeRunK6(),
-        events=event_fetch(tmp_path / "missing.jsonl", tmp_path / "attempt"),
+        evidence=(event_fetch(tmp_path / "missing.jsonl", tmp_path / "attempt"),),
     )
     with pytest.raises(FileNotFoundError):
         task.run(TaskInputs.empty())
@@ -255,7 +255,9 @@ def test_summary_transfer_failure_does_not_prevent_event_recovery(tmp_path):
             prepare=CommandTask(
                 title="Prepare", argv=("true",), executor=executor, role="loadgen"
             ),
-            run_k6=RunK6Task(run_k6=FakeRunK6(), events=event_fetch(remote, local)),
+            run_k6=RunK6Task(
+                run_k6=FakeRunK6(), evidence=(event_fetch(remote, local),)
+            ),
             steps_after_run=(
                 FetchResultsTask(
                     fetch=FetchVmResults(
@@ -674,3 +676,26 @@ def test_failed_before_load_check_releases_platform_without_running_k6():
     assert k6.calls == 0
     assert any("uninstall" in task.argv for task in executor.seen)
     assert any("DELETE" in task.argv for task in executor.seen)
+
+
+def test_a_failed_generator_recovers_every_piece_of_its_evidence(tmp_path):
+    """Only the ledger came back from a failed run; its summary stayed remote."""
+    remote = tmp_path / "remote"
+    remote.mkdir()
+    (remote / "k6-summary.json").write_text("{}")
+    local = tmp_path / "attempt"
+    failure = RuntimeError("k6 died")
+    task = RunK6Task(
+        run_k6=FailingK6(failure),
+        evidence=(
+            event_fetch(remote / "k6-events.jsonl", local),  # never written
+            event_fetch(remote / "k6-summary.json", local),
+        ),
+    )
+
+    with pytest.raises(RuntimeError) as caught:
+        task.run(TaskInputs.empty())
+
+    assert caught.value is failure
+    assert (local / "k6-summary.json").read_text() == "{}"
+    assert "k6-events.jsonl" in "\n".join(caught.value.__notes__)

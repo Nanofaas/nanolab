@@ -16,6 +16,7 @@ from nanolab.plans.offload_loadtest import (
     EvaluateOffloadConservation,
     build_offload_loadtest_plan,
 )
+from nanolab.plans.validate import recipe_run_tag
 from nanolab.tasks.platform import PlatformFunction, PlatformRequest
 from nanolab.workspace.paths import bundled_assets_root, discover_tool_root
 from tests.cli_responses import registration_stdout
@@ -282,7 +283,8 @@ def test_dedicated_loadgen_runs_k6_on_loadgen_and_fetches_results(
     assert "/home/ubuntu/nanolab-assets/k6/offload-mixed.js" in k6
     assert "OFFLOADABLE_RATE=100" in k6_spec.argv
     # A remote load generator writes its summary there, so it has to come back.
-    assert fetched == [("/home/ubuntu/nanofaas-loadtest/k6-summary.json", tmp_path)]
+    output = f"/home/ubuntu/nanofaas-loadtest/{recipe_run_tag(tmp_path)}"
+    assert fetched == [(f"{output}/k6-summary.json", tmp_path)]
 
 
 def test_dedicated_loadgen_requires_a_fetcher(tmp_path: Path) -> None:
@@ -328,7 +330,8 @@ def test_remote_stack_loadgen_uses_remote_paths_and_fetches(tmp_path, provider, 
     k6 = next(c for c in commands if c.argv[0] == "k6" and "run" in c.argv)
     assert k6.role == "stack"
     assert f"{home}/nanolab-assets/k6/offload-mixed.js" in k6.argv
-    assert fetched == [(f"{home}/nanofaas-loadtest/k6-summary.json", tmp_path)]
+    output = f"{home}/nanofaas-loadtest/{recipe_run_tag(tmp_path)}"
+    assert fetched == [(f"{output}/k6-summary.json", tmp_path)]
 
 
 def test_remote_conservation_scrapes_each_vm_and_retains_metrics_on_failure(
@@ -534,3 +537,61 @@ def test_each_cluster_answers_for_itself_in_its_own_control_plane_log(
     assert [task.role for task in collected] == ["stack", "cloud"]
     assert (tmp_path / "control-plane-edge.log").read_text() == "log from stack"
     assert (tmp_path / "control-plane-cloud.log").read_text() == "log from cloud"
+
+
+def test_two_offload_runs_never_share_a_remote_summary(tmp_path):
+    """Reproduced: every remote run wrote ~/nanofaas-loadtest/k6-summary.json."""
+    environment = EnvironmentConfig.model_validate(
+        {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
+    )
+    summaries = {
+        offload_loadtest_plan._loadtest_paths(
+            environment,
+            remote=True,
+            role="stack",
+            run_dir=tmp_path / run,
+            tool_root=None,
+        )[1]
+        for run in ("offload-loadtest-a", "offload-loadtest-b")
+    }
+
+    assert len(summaries) == 2
+
+
+def test_a_failed_remote_k6_still_brings_its_summary_back(tmp_path):
+    """Reproduced: a killed k6 left the summary on the VM through teardown."""
+    fetched = []
+
+    class Executor(RecordingExecutor):
+        def run(self, task, *, dry_run=False):
+            result = super().run(task, dry_run=dry_run)
+            if task.argv[:2] == ("k6", "run"):
+                return replace(result, return_code=137, stderr="killed")
+            return result
+
+    class Fetcher:
+        def fetch_from(self, remote, local):
+            fetched.append((remote, local))
+
+    executor = Executor()
+    workflow = build_offload_loadtest_plan(
+        SCENARIO,
+        EnvironmentConfig.model_validate(
+            {
+                "provider": "external",
+                "roles": {
+                    "stack": {"host": "edge.example"},
+                    "cloud": {"host": "cloud.example"},
+                },
+            }
+        ),
+        _bindings(executor),
+        run_dir=tmp_path,
+        repo_root=NANOFAAS_ROOT,
+        fetcher=Fetcher(),
+    )
+
+    with pytest.raises(RuntimeError, match="exit 137"):
+        workflow.run()
+    output = f"/home/ubuntu/nanofaas-loadtest/{recipe_run_tag(tmp_path)}"
+    assert fetched == [(f"{output}/k6-summary.json", tmp_path)]

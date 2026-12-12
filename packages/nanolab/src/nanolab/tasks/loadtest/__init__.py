@@ -109,27 +109,33 @@ class RunK6Task(Task[LoadtestOutcome]):
         # that reports somewhere else.
         watcher: Sampling | None = None,
         initial_replicas: InitialReplicaCheck | None = None,
-        events: FetchVmResults | None = None,
+        evidence: tuple[FetchVmResults, ...] = (),
         title: str = "Run k6",
     ) -> None:
-        """Wire the k6 run, the sampler bracketing it and the replica check."""
+        """Wire the k6 run, the sampler bracketing it and the replica check.
+
+        `evidence` are the files k6 writes on the load generator, in the order
+        they are fetched: right after k6, whether it passed or failed.
+        """
         self.title = title
         self._run_k6 = run_k6
         self._watcher = watcher
         self._initial_replicas: InitialReplicaCheck | None = initial_replicas
-        self._events = events
+        self._evidence = evidence
 
-    def _fetch_events(self, failure: BaseException | None = None) -> None:
-        if self._events is None:
-            return
-        try:
-            self._events.run()
-        except BaseException as error:
-            source = self._events.remote_source
-            if failure is None:
-                error.add_note(f"k6 events remain on the load generator at {source}")
-                raise
-            failure.add_note(f"Could not fetch k6 events from {source}: {error}")
+    def _fetch_evidence(self, failure: BaseException | None = None) -> None:
+        for fetch in self._evidence:
+            try:
+                _ = fetch.run()
+            except BaseException as error:
+                source = fetch.remote_source
+                if failure is None:
+                    error.add_note(
+                        f"k6 evidence remains on the load generator at {source}"
+                    )
+                    raise
+                # The run already failed: keep its error, fetch what else exists.
+                failure.add_note(f"Could not fetch k6 evidence from {source}: {error}")
 
     def _run(self) -> K6RunResult:
         # K6Task always carries its result; the outcome type allows None, and an
@@ -140,11 +146,11 @@ class RunK6Task(Task[LoadtestOutcome]):
             if outcome.value is None:
                 raise RuntimeError(f"{self.title}: k6 produced no result")
         except BaseException as error:
-            self._fetch_events(error)
+            self._fetch_evidence(error)
             raise
         # Fetch before any post-run step: even a missing summary must not hide
         # the ledger. Failed transfers leave the attempt's remote files intact.
-        self._fetch_events()
+        self._fetch_evidence()
         return outcome.value
 
     @override
