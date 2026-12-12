@@ -348,6 +348,12 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
     selected_environment = environment or EnvironmentConfig(provider="local")
     require_recipe_environment(config, selected_environment)
     kubernetes = config.backend == "k8s"
+    if not kubernetes and "control-plane" in config.resources:
+        # Only the Helm chart takes them; accepting them here would report a
+        # validation of limits the platform never ran under.
+        raise ValueError(
+            f"{config.backend} validation cannot apply control-plane resources"
+        )
     functions = {
         key: sonata_function(
             resolve_function(config, key, source_root=repo_root, tool_root=tool_root)
@@ -659,6 +665,11 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
             metrics_profile="advanced",
             sync_queue_admission_enabled=not config.retry_backoff_burst,
             sync_queue_max_depth=512 if config.retry_backoff_burst else None,
+            control_plane_resources=config.resources["control-plane"].model_dump(
+                by_alias=True, exclude_none=True
+            )
+            if "control-plane" in config.resources
+            else None,
         )
         if config.retry_backoff_burst:
             # Keep depth bounded but do not reject a cold function on its infinite
