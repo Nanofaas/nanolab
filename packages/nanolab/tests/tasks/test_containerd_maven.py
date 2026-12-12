@@ -79,3 +79,18 @@ def test_remote_repository_path_is_owned_per_environment(tmp_path: Path) -> None
             }
         )
     )
+
+
+def test_the_readme_names_the_coordinates_staging_accepts() -> None:
+    from nanolab.tasks import containerd_maven
+
+    readme = " ".join(
+        (Path(__file__).parents[2] / "README.md").read_text(encoding="utf-8").split()
+    )
+    for _, artifact, version in containerd_maven._COORDINATES:
+        assert f"`{artifact}`" in readme
+        assert version in readme
+    assert (
+        "`containerd-java` and `containerd-java-cni` 0.25.0 with `libcni-java` 0.24.0"
+        in readme
+    )
