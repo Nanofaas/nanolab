@@ -58,7 +58,17 @@ class CampaignSupervision:
         presentation=_INHERIT,
         presentation_factory=None,
     ):
-        """Use cadence for health polling/reporting, never a performance gate."""
+        """Use cadence for health polling/reporting, never a performance gate.
+
+        An archive that already exists or overlaps the output tree is refused
+        here, before launch; the final claim stays exclusive.
+        """
+        if archive is not None:
+            target, raw = archive.resolve(), output.resolve()
+            if target.is_relative_to(raw) or raw.is_relative_to(target):
+                raise ValueError(f"archive {archive} overlaps the output {output}")
+            if archive.exists():
+                raise FileExistsError(f"archive destination already exists: {archive}")
         self.output, self.archive, self.cadence = output, archive, cadence
         self.presentation_factory = presentation_factory
         self.presentation_context = None

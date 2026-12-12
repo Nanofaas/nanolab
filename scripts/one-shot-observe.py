@@ -783,6 +783,13 @@ def run_observation(args):
     # A swapping operator wakes the epoch loop late and loses every later epoch.
     quiet = operator_memory.sample()
     operator_memory.require_quiet(quiet)
+    supervision = CampaignSupervision(
+        args.output,
+        archive=args.archive,
+        presentation_factory=lambda fail: select_presentation(
+            getattr(args, "display", "console"), on_failure=fail
+        ),
+    )
     args.output.mkdir(parents=True, exist_ok=False)
     save(args.output / "operator-memory-preflight.json", quiet)
 
@@ -801,14 +808,6 @@ def run_observation(args):
             value = site_inventory(environment)
         save(args.output / name, value)
         return value
-
-    supervision = CampaignSupervision(
-        args.output,
-        archive=args.archive,
-        presentation_factory=lambda fail: select_presentation(
-            getattr(args, "display", "console"), on_failure=fail
-        ),
-    )
 
     def execute():
         primary = None
