@@ -6,7 +6,7 @@ import json
 from collections.abc import Callable
 from pathlib import Path
 from time import monotonic, sleep
-from typing import Any
+from typing import Any, cast
 
 from sonata_engine import Resource, Task, TaskInputs, TaskOutcome
 from sonata_tasks.command import CommandTask
@@ -148,40 +148,45 @@ def managed_container_cleanup_resource(
     )
 
 
-class ContainerPersistentRecoveryTask(Task[None]):
-    """Prove a local control-plane restart preserves running function instances."""
+class PersistentRecoveryTask(Task[None]):
+    """Prove a control-plane restart keeps a function's running instances.
+
+    One sequence for every backend: scale to two replicas, wait for them, read
+    their identity, restart the control plane, check it adopted the function on
+    the same backend, wait again, compare the identity, invoke. A backend says
+    only how it restarts and what identity it reads.
+    """
+
+    backend = ""
+    restart_label = ""
+    identity_label = "identity"
 
     def __init__(
         self,
         *,
         name: str,
         payload: str,
-        project: DockerComposeProject,
         endpoint: Endpoint,
         executor: CommandTaskExecutor,
         role: ExecutionRole,
         cwd: Path | None = None,
     ) -> None:
-        """Record the function, its compose project and the endpoint to probe."""
-        self.title = f"Recover {name} after control-plane restart"
+        """Record the function and the endpoint probed across the restart."""
+        self.title = f"Recover {name} after {self.restart_label}control-plane restart"
         self._name = name
         self._payload = payload
-        self._project = project
         self._endpoint = endpoint
         self._executor = executor
         self._role: ExecutionRole = role
         self._cwd = cwd
 
-    def run(self, inputs: TaskInputs) -> TaskOutcome[None]:
-        """Restart the compose control plane and check the function survived it."""
-        _ = HttpFunctionSetReplicasTask(
-            self._name,
-            replicas=2,
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
+    def _identity(self, inputs: TaskInputs) -> tuple[str, ...]:
+        raise NotImplementedError
+
+    def _restart(self, inputs: TaskInputs) -> None:
+        raise NotImplementedError
+
+    def _replicas(self, inputs: TaskInputs) -> None:
         _ = HttpFunctionReplicaStatusTask(
             self._name,
             replicas=2,
@@ -190,13 +195,69 @@ class ContainerPersistentRecoveryTask(Task[None]):
             role=self._role,
             cwd=self._cwd,
         ).run(inputs)
-        before = (
+
+    def run(self, inputs: TaskInputs) -> TaskOutcome[None]:
+        """Restart the control plane and check the function survived it."""
+        _ = HttpFunctionSetReplicasTask(
+            self._name,
+            replicas=2,
+            endpoint=self._endpoint,
+            executor=self._executor,
+            role=self._role,
+            cwd=self._cwd,
+        ).run(inputs)
+        self._replicas(inputs)
+        before = self._identity(inputs)
+        self._restart(inputs)
+        _ = HttpFunctionBackendTask(
+            self._name,
+            backend=self.backend,
+            endpoint=self._endpoint,
+            executor=self._executor,
+            role=self._role,
+            cwd=self._cwd,
+        ).run(inputs)
+        self._replicas(inputs)
+        after = self._identity(inputs)
+        if after != before:
+            raise RuntimeError(
+                f"{self._name}: {self.identity_label} changed from "
+                f"{before!r} to {after!r}"
+            )
+        _ = HttpFunctionInvokeTask(
+            self._name,
+            payload=self._payload,
+            endpoint=self._endpoint,
+            executor=self._executor,
+            role=self._role,
+            cwd=self._cwd,
+        ).run(inputs)
+        return TaskOutcome(value=None)
+
+
+class ContainerPersistentRecoveryTask(PersistentRecoveryTask):
+    """Restart the Docker Compose control plane; identity is the container IDs."""
+
+    backend = "container-local"
+    identity_label = "managed container IDs"
+
+    def __init__(self, *, project: DockerComposeProject, **kwargs: Any) -> None:
+        """Record the compose project whose control plane is restarted."""
+        super().__init__(**kwargs)
+        self._project = project
+
+    def _identity(self, inputs: TaskInputs) -> tuple[str, ...]:
+        return cast(
+            "tuple[str, ...]",
             ManagedContainerIdsTask(
                 self._name, executor=self._executor, role=self._role, cwd=self._cwd
             )
             .run(inputs)
-            .value
+            .value,
         )
+
+    def _restart(self, inputs: TaskInputs) -> None:
+        options = CommandOptions(env=self._project.env, cwd=self._cwd)
         _ = CommandTask(
             title="Restart Docker Compose control plane",
             argv=(
@@ -211,78 +272,29 @@ class ContainerPersistentRecoveryTask(Task[None]):
             ),
             executor=self._executor,
             role=self._role,
-            options=CommandOptions(env=self._project.env, cwd=self._cwd),
+            options=options,
         ).run(inputs)
         _ = WaitForDockerCompose(
             self._project,
             executor=self._executor,
             role=self._project.role,
-            options=CommandOptions(env=self._project.env, cwd=self._cwd),
+            options=options,
         ).run(inputs)
-        _ = HttpFunctionBackendTask(
-            self._name,
-            backend="container-local",
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
-        _ = HttpFunctionReplicaStatusTask(
-            self._name,
-            replicas=2,
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
-        after = (
-            ManagedContainerIdsTask(
-                self._name, executor=self._executor, role=self._role, cwd=self._cwd
-            )
-            .run(inputs)
-            .value
-        )
-        if after != before:
-            raise RuntimeError(
-                f"{self._name}: managed container IDs changed from "
-                f"{before!r} to {after!r}"
-            )
-        _ = HttpFunctionInvokeTask(
-            self._name,
-            payload=self._payload,
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
-        return TaskOutcome(value=None)
 
 
-class ContainerdPersistentRecoveryTask(Task[None]):
-    """Restart only the test control plane and prove its replicas were adopted."""
+class ContainerdPersistentRecoveryTask(PersistentRecoveryTask):
+    """Restart only the test's rootless unit; identity is the replica IDs."""
 
-    def __init__(
-        self,
-        *,
-        name: str,
-        payload: str,
-        run: RootlessRun,
-        endpoint: Endpoint,
-        executor: CommandTaskExecutor,
-        role: ExecutionRole,
-        cwd: Path | None = None,
-    ) -> None:
-        """Capture the run and HTTP endpoint used across the restart."""
-        self.title = f"Recover {name} after containerd control-plane restart"
-        self._name = name
-        self._payload = payload
+    backend = "containerd"
+    restart_label = "containerd "
+    identity_label = "managed IDs"
+
+    def __init__(self, *, run: RootlessRun, **kwargs: Any) -> None:
+        """Record the rootless run whose control plane is restarted."""
+        super().__init__(**kwargs)
         self._run = run
-        self._endpoint = endpoint
-        self._executor = executor
-        self._role: ExecutionRole = role
-        self._cwd = cwd
 
-    def _managed_ids(self, inputs: TaskInputs) -> tuple[str, ...]:
+    def _identity(self, inputs: TaskInputs) -> tuple[str, ...]:
         result = CommandTask(
             title=f"Read containerd replicas of {self._name}",
             argv=(
@@ -304,25 +316,7 @@ class ContainerdPersistentRecoveryTask(Task[None]):
             )
         return ids
 
-    def run(self, inputs: TaskInputs) -> TaskOutcome[None]:
-        """Keep the container IDs across a systemd user-unit restart."""
-        _ = HttpFunctionSetReplicasTask(
-            self._name,
-            replicas=2,
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
-        _ = HttpFunctionReplicaStatusTask(
-            self._name,
-            replicas=2,
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
-        before = self._managed_ids(inputs)
+    def _restart(self, inputs: TaskInputs) -> None:
         _ = CommandTask(
             title="Restart rootless control plane",
             argv=(
@@ -336,36 +330,6 @@ class ContainerdPersistentRecoveryTask(Task[None]):
             role=self._role,
             options=CommandOptions(cwd=self._cwd),
         ).run(inputs)
-        _ = HttpFunctionBackendTask(
-            self._name,
-            backend="containerd",
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
-        _ = HttpFunctionReplicaStatusTask(
-            self._name,
-            replicas=2,
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
-        after = self._managed_ids(inputs)
-        if before != after:
-            raise RuntimeError(
-                f"{self._name}: managed IDs changed from {before!r} to {after!r}"
-            )
-        _ = HttpFunctionInvokeTask(
-            self._name,
-            payload=self._payload,
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
-        return TaskOutcome(value=None)
 
 
 def _uid(
@@ -425,37 +389,30 @@ def _control_plane_row(pod: dict[str, object]) -> tuple[str, str, bool]:
     return name, uid, ready
 
 
-class KubernetesPersistentRecoveryTask(Task[None]):
-    """Prove a control-plane pod restart preserves managed K8s resources."""
+class KubernetesPersistentRecoveryTask(PersistentRecoveryTask):
+    """Replace the control-plane pod; identity is the function's resource UIDs."""
+
+    backend = "k8s"
+    restart_label = "Kubernetes "
+    identity_label = "function resource UIDs"
 
     def __init__(
         self,
         *,
-        name: str,
-        payload: str,
         namespace: str,
-        endpoint: Endpoint,
-        executor: CommandTaskExecutor,
-        role: ExecutionRole,
         timeout_seconds: float = 120,
         poll_seconds: float = 1,
         clock: Callable[[], float] = monotonic,
         sleep_fn: Callable[[float], None] = sleep,
-        cwd: Path | None = None,
+        **kwargs: Any,
     ) -> None:
-        """Record the function, its namespace, endpoint and polling budget."""
-        self.title = f"Recover {name} after Kubernetes control-plane restart"
-        self._name = name
-        self._payload = payload
+        """Record the namespace and the budget for the replacement pod."""
+        super().__init__(**kwargs)
         self._namespace = namespace
-        self._endpoint = endpoint
-        self._executor = executor
-        self._role: ExecutionRole = role
         self._timeout_seconds = timeout_seconds
         self._poll_seconds = poll_seconds
         self._clock = clock
         self._sleep = sleep_fn
-        self._cwd = cwd
 
     def _pods(self, inputs: TaskInputs) -> list[tuple[str, str, bool]]:
         result = _result(
@@ -476,44 +433,23 @@ class KubernetesPersistentRecoveryTask(Task[None]):
         )
         return _control_plane_pods(result.stdout)
 
-    def run(self, inputs: TaskInputs) -> TaskOutcome[None]:
-        """Restart the control-plane pod and check the function's resources stayed."""
-        _ = HttpFunctionSetReplicasTask(
-            self._name,
-            replicas=2,
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
-        _ = HttpFunctionReplicaStatusTask(
-            self._name,
-            replicas=2,
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
-        deployment = f"deployment/fn-{self._name}"
-        service = f"service/fn-{self._name}"
-        before = (
+    def _identity(self, inputs: TaskInputs) -> tuple[str, ...]:
+        return tuple(
             _uid(
-                deployment,
+                resource,
                 namespace=self._namespace,
                 executor=self._executor,
                 role=self._role,
                 cwd=self._cwd,
                 inputs=inputs,
-            ),
-            _uid(
-                service,
-                namespace=self._namespace,
-                executor=self._executor,
-                role=self._role,
-                cwd=self._cwd,
-                inputs=inputs,
-            ),
+            )
+            for resource in (
+                f"deployment/fn-{self._name}",
+                f"service/fn-{self._name}",
+            )
         )
+
+    def _restart(self, inputs: TaskInputs) -> None:
         pods = self._pods(inputs)
         if len(pods) != 1:
             raise RuntimeError("expected exactly one control-plane pod")
@@ -536,57 +472,9 @@ class KubernetesPersistentRecoveryTask(Task[None]):
             # Mid-replacement the list is empty or holds old and new together;
             # only a Ready pod with a new UID ends the wait.
             if any(uid != pod_uid and up for _, uid, up in self._pods(inputs)):
-                break
+                return
             if self._clock() >= deadline:
                 raise RuntimeError(
                     "replacement control-plane pod did not become Ready in time"
                 )
             self._sleep(self._poll_seconds)
-        _ = HttpFunctionBackendTask(
-            self._name,
-            backend="k8s",
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
-        _ = HttpFunctionReplicaStatusTask(
-            self._name,
-            replicas=2,
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
-        after = (
-            _uid(
-                deployment,
-                namespace=self._namespace,
-                executor=self._executor,
-                role=self._role,
-                cwd=self._cwd,
-                inputs=inputs,
-            ),
-            _uid(
-                service,
-                namespace=self._namespace,
-                executor=self._executor,
-                role=self._role,
-                cwd=self._cwd,
-                inputs=inputs,
-            ),
-        )
-        if after != before:
-            raise RuntimeError(
-                f"{self._name}: function resource UIDs changed from "
-                f"{before!r} to {after!r}"
-            )
-        _ = HttpFunctionInvokeTask(
-            self._name,
-            payload=self._payload,
-            endpoint=self._endpoint,
-            executor=self._executor,
-            role=self._role,
-            cwd=self._cwd,
-        ).run(inputs)
-        return TaskOutcome(value=None)
