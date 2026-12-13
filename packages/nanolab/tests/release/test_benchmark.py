@@ -105,6 +105,10 @@ def test_sonata_benchmarks_use_isolated_dirs_and_exact_registry_digests(
         "@sha256:" in str(call["prebuilt_control_plane_image"]) for call in calls
     )
     assert all(call["control_plane_url"] == "http://stack:30080" for call in calls)
+    # One ledger for every run, outside the run directories a rerun wipes.
+    assert all(
+        call["function_ledger"] == plan.run_dir / "owned-functions" for call in calls
+    )
     assert all(call["prometheus_client"]._url == "http://stack:30090" for call in calls)
     assert all(
         all("@sha256:" in image for image in call["prebuilt_function_images"].values())

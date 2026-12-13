@@ -824,6 +824,38 @@ def test_loadtest_plan_deploys_exact_prebuilt_images(tmp_path: Path) -> None:
 
 
 @pytest.mark.nanofaas
+def test_a_loadtest_marks_its_function_in_the_ledger_before_registering(
+    tmp_path: Path,
+) -> None:
+    """The release resumes a crashed benchmark; the marker is what owns it then."""
+    ledger = tmp_path / "owned-functions"
+    marked_at_register: list[bool] = []
+
+    class LedgerProbe(RecordingExecutor):
+        def run(self, task: CommandTaskSpec, *, dry_run: bool = False) -> TaskResult:
+            if _is_register(" ".join(task.argv)):
+                marked_at_register.append((ledger / "word-stats-java").is_file())
+            return super().run(task, dry_run=dry_run)
+
+    executor = LedgerProbe()
+    workflow = build_loadtest_plan(
+        SCENARIO,
+        EnvironmentConfig(provider="local"),
+        RoleBindings({"host": executor, "stack": executor}),
+        control_plane_url="http://stack:30080",
+        prometheus_client=NoopPrometheus(),
+        run_dir=tmp_path / "run",
+        prebuilt_control_plane_image="localhost:5000/nanofaas/control-plane:v1",
+        prebuilt_function_images={"word-stats-java": "localhost:5000/fn:v1"},
+        function_ledger=ledger,
+    )
+
+    _run(workflow, executor)
+
+    assert marked_at_register == [True]
+
+
+@pytest.mark.nanofaas
 def test_remote_prebuilt_loadtest_uses_the_staged_chart_path(tmp_path: Path) -> None:
     executor = RecordingExecutor()
     staged_source = Path("/home/azureuser/nanofaas-release/v0.18.3/source")

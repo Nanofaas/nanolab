@@ -1362,6 +1362,7 @@ def build_loadtest_plan(
     # Requests and limits per function name, for a caller that declares them
     # outside concurrency control; applied exactly as returned.
     function_resources: Callable[[str], dict[str, dict[str, float]]] | None = None,
+    function_ledger: Path | None = None,
 ) -> Workflow:
     """Compile the loadtest scenario into a Sonata workflow.
 
@@ -1467,6 +1468,7 @@ def build_loadtest_plan(
         request = replace(
             request, containerd_maven_repository=repository_for_build(environment)
         )
+    request = replace(request, function_ledger=function_ledger)
     load_role: ExecutionRole = "loadgen" if dedicated else "stack"
     executor = RoleBoundCommandTaskExecutor(bindings)
     rootless_run = (

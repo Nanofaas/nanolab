@@ -203,6 +203,8 @@ def run_sonata_benchmark(
         # memory reading every build produces on the same terms - and the resident
         # set, not the heap, is what decides whether a build fits on a node.
         container_metrics=True,
+        # Outside run-N, which a resumed benchmark wipes before it reruns.
+        function_ledger=Path(plan.run_dir) / "owned-functions",
     )
     workflow.run()  # type: ignore[attr-defined]
     if not summary.is_file():

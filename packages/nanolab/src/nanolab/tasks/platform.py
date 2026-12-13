@@ -131,6 +131,8 @@ class PlatformRequest:
     # workflows with one platform; without it a plan holding two shows
     # "Check kubectl is usable" twice and a reader cannot tell which cluster.
     label: str = ""
+    # Where the functions' ownership markers live, for a run that resumes.
+    function_ledger: Path | None = None
 
     def titled(self, title: str) -> str:
         """Prefix `title` with the side label, when there is one."""
@@ -636,6 +638,7 @@ def _function_resource(
             *resources,
             *((request.recipe.distribution,) if request.recipe is not None else ()),
         ),
+        ledger=request.function_ledger,
     )
 
 
