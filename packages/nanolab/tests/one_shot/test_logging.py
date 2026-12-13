@@ -110,6 +110,7 @@ def fake_collector(
     export_error=False,
     metrics="",
     archive_error=False,
+    queue_logger=None,
 ):
     import hashlib
     import json
@@ -206,7 +207,11 @@ def fake_collector(
         "external", lambda _: "http://10.0.0.1:3100/loki/api/v1/push", lambda *_: None
     )
     logs = settings(
-        {"enabled": True, "endpoint": "http://10.0.0.1:3100/loki/api/v1/push"}
+        {
+            "enabled": True,
+            "endpoint": "http://10.0.0.1:3100/loki/api/v1/push",
+            **({"queueLogger": queue_logger} if queue_logger else {}),
+        }
     ).observability.logs
     resource = collector_resource(
         cast(NodeResource, node),
@@ -334,7 +339,8 @@ def test_drained_collection_requires_delivery_counters_and_verified_archive(
     assert stop < commands.index(("archive-transfer",))
 
 
-def test_measured_collector_config_is_in_profile_fingerprint():
+def test_measured_collector_config_is_in_profile_fingerprint(monkeypatch):
+    from pathlib import Path
     from types import SimpleNamespace
 
     from nanolab.tasks.one_shot.calibration import environment_identity
@@ -361,7 +367,18 @@ def test_measured_collector_config_is_in_profile_fingerprint():
     built = SimpleNamespace(
         source={"revision": "a" * 40}, recipe_sha256="b" * 64, components=[]
     )
+    read_bytes = Path.read_bytes
+    monkeypatch.setattr(
+        Path,
+        "read_bytes",
+        lambda path: (
+            b"processor: 0\n" if path == Path("/proc/cpuinfo") else read_bytes(path)
+        ),
+    )
     first = environment_identity(config, topology, built)[0]
+    config.observability.logs.queue_logger = "execution"
+    assert environment_identity(config, topology, built)[0] != first
+    config.observability.logs.queue_logger = "scheduler"
     config.observability.logs.campaign_id = "new-run"
     assert environment_identity(config, topology, built)[0] == first
     assert topology.logging is not None
@@ -595,3 +612,77 @@ def test_malformed_successful_log_query_keeps_partial_status_and_archives_state(
     assert any("values" in issue for issue in status["issues"])
     assert (directory / "collector-state.tar.gz").read_bytes() == b"recoverable-state"
     assert "status.json" in json.loads((directory / "sha256.json").read_text())
+
+
+@pytest.mark.parametrize("category", ["scheduler", "execution"])
+@pytest.mark.parametrize("has_events", [False, True])
+def test_queue_export_uses_selected_logger_and_marks_empty_active_queue(
+    tmp_path,
+    monkeypatch,
+    category,
+    has_events,
+):
+    import json
+
+    import httpx
+
+    resource, inputs, _commands = fake_collector(
+        tmp_path,
+        monkeypatch,
+        queue_logger=category if category == "execution" else None,
+    )
+    run_dir = tmp_path / "run"
+    run_dir.mkdir(exist_ok=True)
+    (run_dir / "queue-samples-edge-0.jsonl").write_text(
+        json.dumps({"samples": [{"name": "sync_queue_admitted_total", "value": 1}]})
+        + "\n"
+    )
+    queries = []
+
+    def query(_http, url, *, params, **kwargs):
+        queries.append(params["query"])
+        values = []
+        if has_events and " | logger=" in queries[-1]:
+            for received, stage, monotonic in (
+                (1, "DISPATCH", 20),
+                (2, "QUEUED", 10),
+            ):
+                values.append(
+                    [
+                        str(received),
+                        json.dumps(
+                            {
+                                "attributes": {
+                                    "processId": "p",
+                                    "executionId": "job",
+                                    "attempt": 1,
+                                    "function": "f",
+                                    "event": stage,
+                                    "monotonicNanos": monotonic,
+                                },
+                            }
+                        ),
+                    ]
+                )
+        return httpx.Response(
+            200,
+            request=httpx.Request("GET", url),
+            json={"data": {"result": [{"values": values}]}},
+        )
+
+    monkeypatch.setattr("nanolab.tasks.one_shot.logging.httpx.Client.get", query)
+    release_now(resource, inputs, acquire_now(resource, inputs))
+    directory = run_dir / "logging/edge-0"
+    assert 'node="edge-0"' in queries[-1]
+    assert (
+        f'logger="it.unimib.datai.nanofaas.{category}.QueueObservation"' in queries[-1]
+    )
+    status = json.loads((directory / "status.json").read_text())
+    assert status["exportStatus"] == "complete"
+    queue = status["queueEventExport"]
+    assert queue["events"] == (2 if has_events else 0)
+    assert queue["measurementComplete"] is has_events
+    assert queue["status"] == ("complete" if has_events else "partial")
+    if has_events:
+        timing = json.loads((directory / "queue-timings.jsonl").read_text())
+        assert timing["queueWaitSeconds"] == 10 / 1e9

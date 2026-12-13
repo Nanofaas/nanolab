@@ -151,45 +151,97 @@ class QueueTelemetryCollector:
 
 
 def queue_timings(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Sum queued intervals per attempt; missing boundaries stay unmeasurable."""
-    grouped: dict[tuple, list[dict[str, Any]]] = {}
+    """Measure each attempt on its own process clock, including historical returns."""
+    grouped: dict[tuple[str, str, int], list[dict[str, Any]]] = {}
+    uncorrelated = []
     for row in events:
-        event = row["attributes"]
-        key = (event["processId"], event["executionId"], event["attempt"])
-        grouped.setdefault(key, []).append(event)
+        attributes = row.get("attributes")
+        event = attributes if isinstance(attributes, dict) else {}
+        process, execution, attempt = (
+            event.get("processId"),
+            event.get("executionId"),
+            event.get("attempt"),
+        )
+        if (
+            isinstance(process, str)
+            and process
+            and isinstance(execution, str)
+            and execution
+            and type(attempt) is int
+        ):
+            grouped.setdefault((process, execution, attempt), []).append(event)
+        else:
+            uncorrelated.append(
+                {
+                    "processId": process,
+                    "executionId": execution,
+                    "attempt": attempt,
+                    "originalId": event.get("originalId"),
+                    "function": event.get("function"),
+                    "queueWaitSeconds": None,
+                    "queueOutcome": "unknown",
+                    "measurementComplete": False,
+                }
+            )
+
     results = []
     for (process, execution, attempt), rows in grouped.items():
-        rows.sort(key=lambda event: event["monotonicNanos"])
-        start = None
+        stamps = [event.get("monotonicNanos") for event in rows]
+        functions = [event.get("function") for event in rows]
+        originals = [
+            event["originalId"] for event in rows if event.get("originalId") is not None
+        ]
+        function = functions[0]
+        original = originals[0] if originals else None
+        complete = (
+            all(type(stamp) is int for stamp in stamps)
+            and isinstance(function, str)
+            and all(name == function for name in functions)
+            and all(value == original for value in originals)
+        )
         total = 0
-        complete = rows[0]["event"] == "QUEUED"
-        outcome = "waiting"
-        for event in rows:
-            stamp, stage = event["monotonicNanos"], event["event"]
-            if stage in ("QUEUED", "RETURNED"):
-                complete = complete and start is None
-                start = stamp
-                outcome = "waiting"
-            elif stage in ("DISPATCH", "EXPIRED", "REMOVED"):
-                if start is None:
-                    complete = False
-                else:
-                    total += stamp - start
-                start = None
-                outcome = stage.lower()
-            else:
+        outcome = "unknown"
+        if complete:
+            rows.sort(
+                key=lambda event: (
+                    event["monotonicNanos"],
+                    event.get("event") != "QUEUED",
+                )
+            )
+            complete = rows[0].get("event") == "QUEUED"
+            # A single admission and its boundary may share a clock tick.
+            # Historical returns that share a tick have no unambiguous order.
+            if len(rows) > 2 and len(set(stamps)) != len(stamps):
                 complete = False
-        complete = complete and start is None
+            start = None
+            for index, event in enumerate(rows):
+                stamp, stage = event["monotonicNanos"], event.get("event")
+                if (stage == "QUEUED" and index == 0) or (
+                    stage == "RETURNED" and outcome == "dispatch"
+                ):
+                    complete = complete and start is None
+                    start = stamp
+                    outcome = "waiting"
+                elif stage in ("DISPATCH", "EXPIRED", "REMOVED"):
+                    if start is None:
+                        complete = False
+                    else:
+                        total += stamp - start
+                    start = None
+                    outcome = stage.lower()
+                else:
+                    complete = False
+            complete = complete and start is None
         results.append(
             {
                 "processId": process,
                 "executionId": execution,
                 "attempt": attempt,
-                "originalId": rows[0].get("originalId"),
-                "function": rows[0]["function"],
+                "originalId": original,
+                "function": function,
                 "queueWaitSeconds": total / 1e9 if complete else None,
                 "queueOutcome": outcome,
                 "measurementComplete": complete,
             }
         )
-    return results
+    return results + uncorrelated

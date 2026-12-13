@@ -24,6 +24,7 @@ from nanolab.config.one_shot import (
     SCIENTIFIC_CONTROL_PLANE_CPUS,
     SCIENTIFIC_CONTROL_PLANE_MEMORY_MIB,
     OneShotFunction,
+    OneShotLogs,
     operational_limit,
     resolve_node_functions,
 )
@@ -290,6 +291,38 @@ def _control_plane(
         vm = inputs.resource(node.vm)
         addresses = node.addresses(vm)
         built = inputs.resource(distribution)
+        control = built.control_plane()
+        rust = control.sdk == "rust"
+        edge = node.config.kind == "edge"
+        request_limit = p2p_request_limit(n.config for n in topology.nodes.values())
+        logs = settings.observability.logs if settings is not None else OneShotLogs()
+        if rust:
+            if missing := REQUIRED_MODULES.difference(built.modules):
+                raise ValueError(
+                    f"Rust one-shot requires modules {', '.join(sorted(missing))}"
+                )
+            if edge and request_limit > 4:
+                raise ValueError(
+                    "Rust one-shot does not support the requested p2p request limit"
+                )
+            listen_arguments = [
+                "--listen=0.0.0.0:8080",
+                "--management-listen=0.0.0.0:9090",
+            ]
+            metrics_argument = "--metrics-profile=advanced"
+            logging_arguments = ["--nanofaas.log.level=WARN"]
+            if logs_enabled:
+                if logs.queue_logger != "scheduler":
+                    raise ValueError(
+                        "Rust queue observation requires queueLogger: scheduler"
+                    )
+                logging_arguments.append("--nanofaas.queue-observation=true")
+        else:
+            listen_arguments = ["--server.port=8080", "--management.server.port=9090"]
+            metrics_argument = "--nanofaas.metrics.profile=advanced"
+            logging_arguments = ["--logging.level.root=WARN"]
+            if logs_enabled:
+                logging_arguments.append(f"--logging.level.{logs.logger_name()}=INFO")
         image_archive = inputs.resource(archive)
         identities = archive_image_ids(
             image_archive,
@@ -298,7 +331,6 @@ def _control_plane(
                 for component in built.components
             },
         )
-        edge = node.config.kind == "edge"
         peer_dir = None
         operator_file = None
         if edge and neighbor_graph is not None:
@@ -321,26 +353,17 @@ def _control_plane(
             )
             peer_dir = f"{vm.home}/one-shot-p2p"
         boolean = str(edge).lower()
-        request_limit = p2p_request_limit(n.config for n in topology.nodes.values())
         args = [
             *(
                 ["--nanofaas.p2p.state-file=/tmp/one-shot-p2p/peers.yaml"]
                 if peer_dir
                 else []
             ),
-            "--server.port=8080",
-            "--management.server.port=9090",
-            "--logging.level.root=WARN",
-            *(
-                [
-                    "--logging.level.it.unimib.datai.nanofaas.execution.QueueObservation=INFO"
-                ]
-                if logs_enabled
-                else []
-            ),
+            *listen_arguments,
+            *logging_arguments,
             "--nanofaas.admission.profile=SYNC_QUEUE",
             *sync_queue_arguments(settings),
-            "--nanofaas.metrics.profile=advanced",
+            metrics_argument,
             "--nanofaas.registry.path=/tmp/functions.json",
             "--nanofaas.container-local.runtime-adapter=docker-java",
             *(
@@ -358,7 +381,7 @@ def _control_plane(
             "--nanofaas.p2p.ping-timeout=1s",
             *(
                 [f"--nanofaas.p2p.max-concurrent-requests={request_limit}"]
-                if request_limit > 4
+                if not rust and request_limit > 4
                 else []
             ),
             f"--nanofaas.forecasting.enabled={boolean}",
@@ -392,15 +415,17 @@ def _control_plane(
                 )
             )
         if edge:
-            args.extend(
-                seed_arguments(
-                    [
-                        other.addresses(inputs.resource(other.vm))
-                        for other in topology.nodes.values()
-                        if other.config.kind == "edge" and other is not node
-                    ]
+            peers = [
+                other.addresses(inputs.resource(other.vm))
+                for other in topology.nodes.values()
+                if other.config.kind == "edge" and other is not node
+            ]
+            if rust:
+                args.append(
+                    "--nanofaas.p2p.seeds=" + ",".join(peer.gossip for peer in peers)
                 )
-            )
+            else:
+                args.extend(seed_arguments(peers))
         with image_archive.open("rb") as stream:
             archive_sha256 = hashlib.file_digest(stream, "sha256").hexdigest()
         run_runtime(
@@ -418,7 +443,7 @@ def _control_plane(
                     {"reference": reference, "ids": sorted(ids)}
                     for reference, ids in identities.items()
                 ],
-                "runtime_control_image": built.control_plane().image.reference,
+                "runtime_control_image": control.image.reference,
                 "runtime_command": args,
                 "runtime_env": {"DOCKER_HOST": "unix:///var/run/docker.sock"}
                 | ({"NANOFAAS_LOG_FORMAT": "json"} if logs_enabled else {}),
