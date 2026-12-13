@@ -137,9 +137,10 @@ _INPUT_REASONS = (
     "--control-plane-url is required",
     "placement must name every node",
     "No such file or directory",
-    # The release reads the checkout's commit; under pytest NANOFAAS_ROOT is the
-    # conftest's `git archive` export, which has none.
+    # Release and contract plans read the checkout's git metadata; under pytest
+    # NANOFAAS_ROOT is the conftest's `git archive` export, which has none.
     "'git', 'rev-parse', 'HEAD'",
+    "'git', 'ls-files', '-z'",
 )
 _ONE_PER_PROVIDER = (
     "local.yaml",
@@ -175,7 +176,9 @@ def test_no_builder_refuses_a_provider_the_shared_rule_accepts(tmp_path, monkeyp
                 app, ["plan", str(scenario), "--environment", str(environment)]
             )
             # Rich wraps the message inside a box; read it without the frame.
-            text = " ".join(re.sub("[│╭╮╰╯─]", " ", result.output).split())
+            text = " ".join(
+                re.sub("[│╭╮╰╯─]", " ", f"{result.output} {result.exception}").split()
+            )
             if result.exit_code and not any(r in text for r in _INPUT_REASONS):
                 refused.append((scenario.name, name, result.exit_code, text[-200:]))
     assert refused == []
