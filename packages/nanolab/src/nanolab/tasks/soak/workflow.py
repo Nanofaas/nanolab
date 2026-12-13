@@ -443,50 +443,22 @@ def write_policy_input(run_dir: Path, scenario: Any) -> Path | None:
     )
 
 
-class TerminalSoakLifecycle(SoakLifecycle):
-    """Persist the terminal contract before surfacing non-PASS to Sonata/TUI.
+class GatedSoakLifecycle(SoakLifecycle):
+    """Fail the workflow unless the acceptance gate returned PASS.
 
-    The evaluate hook must return the acceptance gate's dictionary containing
-    status. A missing or unsupported status is INCONCLUSIVE, never success.
+    The evaluate hook must return the gate's dictionary containing status; a
+    missing one is INCONCLUSIVE, never success. The verdict is sealed later, by
+    `finalize_soak_terminal` once every release ran, never by this task.
     """
 
     def run(self, inputs: TaskInputs) -> TaskOutcome[LifecycleState]:
-        """Persist the terminal verdict and surface failure to the workflow."""
-        error: BaseException | None = None
-        try:
-            super().run(inputs)
-        except BaseException as caught:
-            error = caught
+        """Run the lifecycle and raise unless its evaluation passed."""
+        result = super().run(inputs)
         evaluation = self.state.evaluation
         status = evaluation.get("status") if isinstance(evaluation, dict) else None
-        if status not in {"PASS", "FAIL", "INCONCLUSIVE", "ABORTED"}:
-            status = "INCONCLUSIVE"
-        if error is not None:
-            if not isinstance(error, Exception):
-                status = "ABORTED"
-            elif status == "PASS":
-                status = "INCONCLUSIVE"
-        try:
-            write_terminal_receipt(
-                self.run_dir,
-                status,
-                report_path=self.state.report,
-                reason=str(error) if error is not None else None,
-            )
-        except BaseException as terminal_error:
-            if error is not None:
-                error.add_note(f"terminal receipt unavailable: {terminal_error}")
-                raise error from terminal_error
-            raise
-        if status == "ABORTED":
-            raise KeyboardInterrupt(
-                "ABORTED: soak interrupted; see terminal.json"
-            ) from error
         if status != "PASS":
-            raise RuntimeError(
-                f"{status}: soak did not pass; see terminal.json"
-            ) from error
-        return TaskOutcome(value=self.state)
+            raise RuntimeError(f"{status or 'INCONCLUSIVE'}: soak did not pass")
+        return result
 
 
 def observer_startup_timeout(config: SoakConfig, *, overhead_s: float = 5.0) -> float:

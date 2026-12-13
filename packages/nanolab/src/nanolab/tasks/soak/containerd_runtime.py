@@ -421,7 +421,6 @@ class ContainerdSoakRun(Task):
                 deployment=deployment,
                 run_dir=self.run_dir,
                 transport=transport,
-                defer_terminal=True,
             )
             result = holder.run(inputs)
             evaluation = holder.state.evaluation

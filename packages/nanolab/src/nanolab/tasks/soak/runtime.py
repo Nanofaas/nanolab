@@ -100,10 +100,9 @@ from nanolab.tasks.soak.scheduler_switch import (
 )
 from nanolab.tasks.soak.teardown import cleanup_timeout_s
 from nanolab.tasks.soak.workflow import (
+    GatedSoakLifecycle,
     LifecycleHooks,
     LifecycleState,
-    SoakLifecycle,
-    TerminalSoakLifecycle,
     make_workload_driver_factory,
     observer_startup_timeout,
     run_prerequisite_gate,
@@ -1683,11 +1682,10 @@ def create_soak_lifecycle(
     transport: Any = None,
     clock: Any = None,
     cancelled: Event | None = None,
-    defer_terminal: bool = False,
     memory_helper_image: str | None = None,
     docker_socket: str = "/var/run/docker.sock",
     allow_diagnostic_target_stop_on_cancel: bool = False,
-) -> TerminalSoakLifecycle:
+) -> GatedSoakLifecycle:
     """Bind real probes and producer receipts after the deployment was acquired."""
     config, root, writer = prepared.config, prepared.evidence_dir, prepared.writer
     _freeze_lifecycle_workload(prepared, deployment)
@@ -2152,20 +2150,7 @@ def create_soak_lifecycle(
 
         return EvidenceDriver()
 
-    class DeferredTerminalLifecycle(TerminalSoakLifecycle):
-        def run(self, inputs):
-            result = SoakLifecycle.run(self, inputs)
-            evaluation = self.state.evaluation
-            status = evaluation.get("status") if isinstance(evaluation, dict) else None
-            if status != "PASS":
-                raise RuntimeError(f"{status or 'INCONCLUSIVE'}: soak did not pass")
-            return result
-
-    lifecycle_type = (
-        DeferredTerminalLifecycle if defer_terminal else TerminalSoakLifecycle
-    )
-
-    class MemoryOwnedLifecycle(lifecycle_type):  # pyright: ignore[reportGeneralTypeIssues] - selected by runtime mode
+    class MemoryOwnedLifecycle(GatedSoakLifecycle):
         def _natural(self, phase, duration):
             nonlocal natural_drain_completed
             super()._natural(phase, duration)
@@ -2368,7 +2353,6 @@ class RunSingleVersionSoak(Task):
                         prerequisite_supervision=prerequisite_supervision,
                         diagnostic_adapter=outer.options.preparation.diagnostic_adapter,
                         generator_command=outer.options.preparation.generator_command,
-                        defer_terminal=True,
                         memory_helper_image=outer.options.memory_helper_image,
                         docker_socket=outer.options.docker_socket,
                         allow_diagnostic_target_stop_on_cancel=outer.options.allow_diagnostic_target_stop_on_cancel,
