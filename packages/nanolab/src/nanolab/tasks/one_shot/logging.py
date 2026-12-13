@@ -607,7 +607,8 @@ def export_collector(
             + json.dumps(node.config.id)
             + "} | json | runId="
             + json.dumps(run_dir.name)
-            + ' | logger="it.unimib.datai.nanofaas.execution.QueueObservation"'
+            + " | logger="
+            + json.dumps(logs.logger_name())
         )
         with httpx.Client(trust_env=False) as http:
             count = export_log_events(
@@ -630,14 +631,43 @@ def export_collector(
         (directory / "queue-timings.jsonl").write_text(
             "".join(json.dumps(row) + "\n" for row in timings)
         )
+        measured = sum(row["measurementComplete"] for row in timings)
+        complete = bool(timings) and measured == len(timings)
+        queue_status = "complete" if complete else "partial" if count else "empty"
+        if not count:
+            samples = run_dir / f"queue-samples-{node.config.id}.jsonl"
+            if samples.is_file():
+                with samples.open() as stream:
+                    queue_active = any(
+                        sample["name"]
+                        in (
+                            "sync_queue_depth",
+                            "sync_queue_admitted_total",
+                            "function_enqueue_total",
+                        )
+                        and (sample["value"] or 0) > 0
+                        for line in stream
+                        for sample in json.loads(line).get("samples", [])
+                    )
+                if queue_active:
+                    queue_status = "partial"
+                    status["issues"].append(
+                        "queue work observed without queue log events"
+                    )
         status["queueEventExport"] = {
-            "status": "complete",
+            "status": queue_status,
+            "logger": logs.logger_name(),
             "events": count,
             "attempts": len(timings),
-            "measuredAttempts": sum(row["measurementComplete"] for row in timings),
+            "measuredAttempts": measured,
+            "measurementComplete": complete,
         }
     except Exception as error:
-        status["queueEventExport"] = {"status": "partial", "error": str(error)}
+        status["queueEventExport"] = {
+            "status": "partial",
+            "measurementComplete": False,
+            "error": str(error),
+        }
         status["issues"].append("queue event export: " + str(error))
     if status["issues"]:
         status["status"] = "partial"

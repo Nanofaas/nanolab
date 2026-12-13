@@ -144,3 +144,32 @@ def test_queue_waits_use_same_process_and_keep_missing_events_unknown():
     assert by_key["p1", "b"]["queueOutcome"] == "expired"
     assert by_key["p2", "a"]["queueWaitSeconds"] is None
     assert by_key["p2", "a"]["measurementComplete"] is False
+
+
+def test_queue_correlation_and_logging_identity():
+    from nanolab.tasks.one_shot.queue_telemetry import queue_timings
+
+    common = {"processId": "p1", "executionId": "one", "attempt": 1, "function": "f"}
+    queued = {"attributes": {**common, "event": "QUEUED", "monotonicNanos": 10}}
+    dispatch = {
+        "attributes": {
+            **common,
+            "event": "DISPATCH",
+            "monotonicNanos": 20,
+            "originalId": "original",
+        }
+    }
+    retry_queued = {"attributes": {**queued["attributes"], "attempt": 2}}
+    assert queue_timings([dispatch, queued])[0]["queueWaitSeconds"] == 10 / 1e9
+    assert queue_timings([dispatch, queued])[0]["originalId"] == "original"
+    assert queue_timings([queued, queued, dispatch])[0]["queueWaitSeconds"] is None
+    attempts = queue_timings([queued, retry_queued])
+    assert len(attempts) == 2
+    assert all(not attempt["measurementComplete"] for attempt in attempts)
+
+    same_time = {"attributes": {**dispatch["attributes"], "monotonicNanos": 10}}
+    assert queue_timings([same_time, queued])[0]["queueWaitSeconds"] == 0
+    before_queue = {"attributes": {**dispatch["attributes"], "monotonicNanos": 9}}
+    assert queue_timings([before_queue, queued])[0]["queueWaitSeconds"] is None
+    malformed = {"attributes": {**queued["attributes"], "monotonicNanos": None}}
+    assert queue_timings([dispatch, malformed])[0]["queueWaitSeconds"] is None

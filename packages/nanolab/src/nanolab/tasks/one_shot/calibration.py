@@ -287,6 +287,13 @@ def environment_identity(
             "configuration": settings.observability.logs.fingerprint(),
             "collectors": topology.logging,
         }
+        secondary_sources = {
+            node: node_built.source
+            for node, node_built in sorted((node_builds or {}).items())
+            if node_built.source != built.source
+        }
+        if secondary_sources:
+            identity["observability"]["nodeRuntimeSources"] = secondary_sources
     fingerprint = "sha256:" + content_hash(canonical_bytes(identity))
     return fingerprint, environment
 

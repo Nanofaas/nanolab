@@ -9,6 +9,7 @@ oneShot:
   observability:
     logs:
       enabled: true
+      queueLogger: scheduler
       endpoint: http://10.83.80.1:3100/loki/api/v1/push
       cpu: 0.10
       memoryMiB: 64
@@ -63,10 +64,40 @@ error accounting. The per-node query cap is 5000 entries, so
 large runs need external retention/query export as well. This is not a complete
 archive promise.
 
+The default `queueLogger: scheduler` selects
+`it.unimib.datai.nanofaas.scheduler.QueueObservation` for current runtimes.
+NanoLab uses it for the Java logger setting and the per-node Loki query. A
+Rust control plane identified by the verified recipe distribution (SDK and
+build mode both `rust`) receives `--nanofaas.queue-observation=true`.
+Rust one-shot deployments require the `offload`, `forecasting`, `p2p-discovery`,
+`container-deployment-provider` and `sync-queue` modules. A Rust edge can use
+the current settings with up to three edges in the topology. Larger topologies
+require a transport concurrency setting that this Rust runtime does not expose.
+For Rust edges, NanoLab passes the startup settings embedded in the Java
+one-shot-local recipes. Forecasts expire after five minutes unless the plan
+specifies another age. The peer timeout is 500 ms, the preparation budget
+is five seconds and the clock tolerance is 100 ms with a five-minute sample age.
+
+Select `queueLogger: execution` for Java releases using the historical
+category `it.unimib.datai.nanofaas.execution.QueueObservation`.
+
+Each node export retains its raw events and derives `queue-timings.jsonl`
+by correlating process ID, execution ID and attempt. Queue wait is the
+difference between the monotonic admission and closing timestamps in that
+process. Historical `RETURNED` records can open another interval in the same
+attempt. Missing or ambiguous boundaries produce `measurementComplete: false`
+and a null wait. An empty export reports unavailable timing. If queue samples
+show work on that node, the export status records missing queue events.
+
 Preflight records actual collector image IDs, staged configuration hashes and
-container CPU/RAM limits. Enabled logging requires these facts in the profile
-fingerprint. Changing format, endpoint, config or budget invalidates profile
-compatibility; campaign/run IDs do not.
+container CPU/RAM limits. With logging enabled, the profile fingerprint also
+includes the category and a version for the timestamp semantics. Record the
+runtime source revisions and regenerate calibration for the new configuration
+before comparing series. Calibration compatibility with logging disabled
+does not depend on the queue logger selection.
+
+Live qualification of the queue logging path with pinned Java and Rust
+deployments and Loki is pending.
 
 Before calibration, run the paired interference gate. The reproducible
 `scripts/one-shot-logging-overhead.py` pilot owns six heterogeneous Multipass VMs,

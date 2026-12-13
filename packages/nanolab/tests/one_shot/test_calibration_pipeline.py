@@ -262,3 +262,27 @@ def test_capacity_readiness_retries_only_reads_and_preserves_deadline(
             assert calls.count("/invoke") == 1
             assert (tmp_path / "warmup.jsonl").exists()
     assert calls.count("/runtime/status") == (1 if expired else 2)
+
+
+def test_queue_logging_profiles_require_new_calibration():
+    from nanolab.config.one_shot import OneShotLogs
+
+    options = {"enabled": True, "endpoint": "http://10.0.0.1:3100/loki/api/v1/push"}
+    current = OneShotLogs(**options)
+    historical = OneShotLogs(queueLogger="execution", **options)
+    assert (
+        current.logger_name() == "it.unimib.datai.nanofaas.scheduler.QueueObservation"
+    )
+    assert (
+        historical.logger_name()
+        == "it.unimib.datai.nanofaas.execution.QueueObservation"
+    )
+    current_profile = current.fingerprint()
+    historical_profile = historical.fingerprint()
+    assert current_profile is not None
+    assert historical_profile is not None
+    assert current_profile != historical_profile
+    assert current_profile["queueTimeSemantics"] == "admission-monotonic-v1"
+    assert historical_profile["queueTimeSemantics"] == "historical-monotonic-v1"
+    assert OneShotLogs().fingerprint() is None
+    assert OneShotLogs(queueLogger="execution").fingerprint() is None
