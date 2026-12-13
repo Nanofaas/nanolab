@@ -185,12 +185,14 @@ def _install_workflow_helpers(
     environment_path: Path,
     workflow: object,
     scenario_kind: str = "offload-loadtest",
-    backend: str = "container",
+    backend: str = "k8s",
     provider: str = "local",
     calls: list[tuple[Any, ...]] | None = None,
 ) -> None:
     call_log = calls if calls is not None else []
-    scenario = SimpleNamespace(workflow=scenario_kind, backend=backend)
+    scenario = SimpleNamespace(
+        workflow=scenario_kind, backend=backend, recipe_profile=None
+    )
     environment = SimpleNamespace(provider=provider, roles=_OFFLOAD_ROLES)
 
     def load_scenario(path: Path) -> object:
@@ -575,6 +577,7 @@ def test_run_passes_phase_titles_and_exact_summary_to_live_controller(
         monkeypatch,
         environment_path=environment_path,
         workflow=workflow,
+        backend="container",
         calls=helper_calls,
     )
     monkeypatch.setattr(tui_app, "scenario_observers", lambda _scenario_path: observers)
@@ -694,6 +697,7 @@ def test_container_cli_rejects_non_local_environment(
         environment_path=environment_path,
         workflow=FakeSonataWorkflow(),
         scenario_kind="cli",
+        backend="container",
         provider="multipass",
         calls=helper_calls,
     )
@@ -714,9 +718,7 @@ def test_container_cli_rejects_non_local_environment(
 
     assert [call[0] for call in helper_calls] == ["scenario", "environment"]
     assert frame_calls[0]["title"] == "Configuration error"
-    assert str(frame_calls[0]["body"]) == (
-        "cli container scenario requires a local environment"
-    )
+    assert str(frame_calls[0]["body"]) == ("container cli runs on local, not multipass")
     assert controller.calls == []
 
 
@@ -730,6 +732,7 @@ def test_container_cli_rejects_keep(
         environment_path=environment_path,
         workflow=FakeSonataWorkflow(),
         scenario_kind="cli",
+        backend="container",
         calls=helper_calls,
     )
     frame_calls: list[dict[str, object]] = []
@@ -962,6 +965,7 @@ def test_nonlocal_loadtest_runs_provision_build_and_cleanup_inside_live_sink(
         environment_path=environment_path,
         workflow=preview,
         scenario_kind="loadtest",
+        backend="k8s",
         provider="multipass",
         calls=events,
     )
@@ -1153,7 +1157,9 @@ def test_remote_environment_runs_with_automatic_provisioning(
     monkeypatch.setattr(
         tui_app,
         "load_scenario",
-        lambda _path: SimpleNamespace(workflow="offload-loadtest"),
+        lambda _path: SimpleNamespace(
+            workflow="offload-loadtest", backend="k8s", recipe_profile=None
+        ),
     )
     monkeypatch.setattr(
         tui_app,

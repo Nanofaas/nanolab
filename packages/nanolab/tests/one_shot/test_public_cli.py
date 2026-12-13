@@ -1,4 +1,5 @@
 import json
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
@@ -176,7 +177,9 @@ def test_catalogue_classifies_one_shot_as_multipass_not_local_container(tmp_path
     (tmp_path / "one-shot.yaml").write_text(
         "workflow: one-shot-experiment\nbackend: container\n"
     )
-    assert workflow_catalog(tmp_path)["one-shot-experiment"][0] == ("multipass",)
+    assert workflow_catalog(tmp_path)["one-shot-experiment"] == (
+        ("one-shot.yaml", ("multipass",)),
+    )
 
 
 @pytest.mark.parametrize("explicit_defaults", [False, True])
@@ -313,9 +316,14 @@ def _run_one_shot(tmp_path, monkeypatch, *flags, fails=False):
     monkeypatch.setattr(product, "_run_selected_workflow", run)
     monkeypatch.setattr(product, "scenario_observers", lambda *args: ())
     monkeypatch.setattr("nanolab.one_shot.report.render_campaign", report)
+    # One-shot provisions its own nodes; nothing here may launch a VM.
+    monkeypatch.setattr(product, "provisioning_context", lambda *a: nullcontext())
     app = typer.Typer()
     product.install_product_commands(app)
-    result = CliRunner().invoke(app, ["run", "one-shot-experiment.yaml", *flags])
+    result = CliRunner().invoke(
+        app,
+        ["run", "one-shot-experiment.yaml", "--environment", "multipass.yaml", *flags],
+    )
     return result, seen
 
 

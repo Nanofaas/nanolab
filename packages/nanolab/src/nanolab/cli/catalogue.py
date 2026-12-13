@@ -5,9 +5,8 @@ from pathlib import Path
 import typer
 import yaml
 
+from nanolab.application.run_options import supported_providers
 from nanolab.workspace.paths import resolve_input_path
-
-_ENVIRONMENT_PROVIDERS = ("local", "multipass", "external", "azure", "proxmox")
 
 
 def scenario_input(value: Path) -> Path:
@@ -29,34 +28,24 @@ def _input(value: Path, directory: str) -> Path:
 
 def workflow_catalog(
     scenarios_dir: Path,
-) -> dict[str, tuple[tuple[str, ...], tuple[str, ...]]]:
-    """Map each workflow to the environments and scenarios that run it."""
-    workflows: dict[str, set[str]] = {}
-    scenarios: dict[str, list[str]] = {}
-    for path in scenarios_dir.glob("*.yaml"):
+) -> dict[str, tuple[tuple[str, tuple[str, ...]], ...]]:
+    """Map each entry point to its scenarios and the providers each runs on.
+
+    Per scenario, from the rule `plan` and `run` enforce: a union per workflow
+    advertised every provider for a container loadtest. A scenario whose only
+    entry point is `compare` is listed under it.
+    """
+    catalog: dict[str, list[tuple[str, tuple[str, ...]]]] = {}
+    for path in sorted(scenarios_dir.glob("*.yaml")):
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or not isinstance(data.get("workflow"), str):
             continue
-        workflow = data["workflow"]
-        environments = (
-            ("local",) if data.get("backend") == "container" else _ENVIRONMENT_PROVIDERS
+        backend = data.get("backend")
+        providers = supported_providers(
+            data["workflow"],
+            backend if isinstance(backend, str) else None,
+            recipe="recipeProfile" in data,
         )
-        if workflow.startswith("one-shot-"):
-            environments = ("multipass",)
-        if workflow == "idle-reactivation":
-            environments = tuple(p for p in _ENVIRONMENT_PROVIDERS if p != "local")
-        if workflow in ("release", "module-cost"):
-            environments = ("azure",)
-        workflows.setdefault(workflow, set()).update(environments)
-        scenarios.setdefault(workflow, []).append(path.name)
-    return {
-        workflow: (
-            tuple(
-                provider
-                for provider in _ENVIRONMENT_PROVIDERS
-                if provider in environments
-            ),
-            tuple(sorted(scenarios[workflow])),
-        )
-        for workflow, environments in sorted(workflows.items())
-    }
+        entry = "compare" if "experiment01" in data else data["workflow"]
+        catalog.setdefault(entry, []).append((path.name, providers))
+    return {entry: tuple(rows) for entry, rows in sorted(catalog.items())}
