@@ -428,8 +428,8 @@ def build_regression_phase(
         run_dir=run_dir,
         phase_inputs={"policy": asdict(regression_policy(benchmark_plan))},
         prerequisites=(aggregate.receipt,),
-        work=lambda _inputs: (
-            run_sonata_regression_gate(benchmark_plan, aggregate.receipt),
+        work=lambda _inputs: run_sonata_regression_gate(
+            benchmark_plan, aggregate.receipt
         ),
     )
     return aggregate, reg_gate
