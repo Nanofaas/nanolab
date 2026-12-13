@@ -415,9 +415,8 @@ def test_missing_effective_evidence_blocks_workload_and_writes_preflight(
         workflow.run()
     preflight = json.loads((value.evidence_dir / "preflight.json").read_text())
     assert any(item["status"] == "INCONCLUSIVE" for item in preflight["criteria"])
-    assert (
-        json.loads((tmp_path / "terminal.json").read_text())["status"] == "INCONCLUSIVE"
-    )
+    # Sealing is finalize_soak_terminal's, after every release, never the task's.
+    assert not (tmp_path / "terminal.json").exists()
     value.writer.close()
 
 
@@ -443,7 +442,6 @@ def test_real_deferred_lifecycle_preserves_evaluation_without_early_terminal(
         deployment=deployment,
         run_dir=tmp_path,
         transport=SimpleNamespace(),
-        defer_terminal=True,
     )
 
     class Clock:
@@ -725,9 +723,8 @@ def test_entire_measurement_runs_and_emits_manifest_without_inventing_pass(
         "observer-stop",
         "evaluate",
     ]
-    assert (
-        json.loads((tmp_path / "terminal.json").read_text())["status"] == "INCONCLUSIVE"
-    )
+    # The gate raised INCONCLUSIVE above; sealing it is the finalizer's job.
+    assert not (tmp_path / "terminal.json").exists()
     report = lifecycle.state.report
     assert report is not None and report.is_file()
     value.writer.close()
@@ -773,7 +770,6 @@ def test_public_terminal_is_published_only_after_cleanup(
             return TaskOutcome(value=self.state)
 
     def create(*args, **kwargs):
-        assert kwargs["defer_terminal"] is True
         return Measurement()
 
     monkeypatch.setattr(module, "create_soak_lifecycle", create)
