@@ -303,3 +303,62 @@ def test_kubernetes_recovery_waits_through_an_empty_or_overlapping_pod_list() ->
     ).run(TaskInputs.empty())
 
     assert executor.responses == []
+
+
+@pytest.mark.parametrize("changed", [False, True])
+def test_one_sequence_drives_every_backend_restart(changed: bool) -> None:
+    """Scale, wait, identity, restart, backend, wait, compare, invoke.
+
+    Backends differ only in how they restart and what identity they read.
+    """
+    module = _recovery_module()
+    steps: list[str] = []
+
+    class Recording(SequencedExecutor):
+        def run(self, task: CommandTaskSpec, *, dry_run: bool = False) -> TaskResult:
+            steps.append("http")
+            return super().run(task, dry_run=dry_run)
+
+    class Fake(module.PersistentRecoveryTask):
+        backend = "fake"
+
+        def _identity(self, inputs: TaskInputs) -> tuple[str, ...]:
+            steps.append("identity")
+            return ("after",) if changed and "restart" in steps else ("before",)
+
+        def _restart(self, inputs: TaskInputs) -> None:
+            steps.append("restart")
+
+    executor = Recording(
+        responses=[
+            '{"function":"fn","replicas":2}',
+            '{"desiredReplicas":2,"readyReplicas":2}',
+            '{"deploymentBackend":"fake"}',
+            '{"desiredReplicas":2,"readyReplicas":2}',
+            '{"status":"success","output":"ok"}',
+        ]
+    )
+    task = Fake(
+        name="fn",
+        payload="{}",
+        endpoint="http://127.0.0.1:8080",
+        executor=executor,
+        role="host",
+    )
+
+    if changed:
+        with pytest.raises(RuntimeError, match=r"fn: .* changed from"):
+            task.run(TaskInputs.empty())
+        assert steps[-1] == "identity"
+        return
+    task.run(TaskInputs.empty())
+    assert steps == [
+        "http",
+        "http",
+        "identity",
+        "restart",
+        "http",
+        "http",
+        "identity",
+        "http",
+    ]
