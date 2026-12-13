@@ -26,6 +26,7 @@ DigestReader = Callable[[str], str | None]
 RECEIPT_KINDS = frozenset(
     {
         "file-digest",
+        "regression-baseline",
         "local-image-digest",
         "local-registry-digest",
         "ghcr-digest",
@@ -254,6 +255,7 @@ def release_evidence_verifiers(
 
     return {
         "file-digest": file_digest_verifier,
+        "regression-baseline": file_digest_verifier,
         "cosign-attestation": authenticated_signature_verifier(
             provider, request, credentials
         ),

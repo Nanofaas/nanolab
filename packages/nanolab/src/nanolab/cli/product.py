@@ -1230,8 +1230,8 @@ def install_product_commands(
                     ),
                 ),
             )
-        except FileNotFoundError as error:
-            # A missing operator input, named; not a traceback.
+        except (FileNotFoundError, ValueError) as error:
+            # A missing or invalid operator input, named; not a traceback.
             raise typer.BadParameter(str(error)) from None
         sonata_workflow = cast(SonataWorkflow, planned)
         try:
@@ -1253,12 +1253,13 @@ def install_product_commands(
         scenarios_dir = discover_tool_root() / "scenarios"
         table = Table(title="Nanolab workflows")
         table.add_column("Workflow", style="cyan", no_wrap=True)
-        table.add_column("Environments", no_wrap=True)
         table.add_column("Scenarios", no_wrap=True)
-        for workflow, (environments, scenarios) in workflow_catalog(
-            scenarios_dir
-        ).items():
-            table.add_row(workflow, ", ".join(environments), "\n".join(scenarios))
+        table.add_column("Environments", no_wrap=True)
+        for workflow, rows in workflow_catalog(scenarios_dir).items():
+            for index, (scenario, environments) in enumerate(rows):
+                table.add_row(
+                    workflow if index == 0 else "", scenario, ", ".join(environments)
+                )
         Console(width=240).print(table)
 
     @app.command("inspect")
