@@ -20,7 +20,7 @@ from nanolab.application.execution import (
 )
 from nanolab.application.inputs import load_environment, load_scenario
 from nanolab.application.provisioning import provisioning_context
-from nanolab.application.run_options import validate_cli_container_options
+from nanolab.application.run_options import validate_scenario_environment
 from nanolab.cli import diagnostics
 from nanolab.cli.soak import check_soak_options, terminal_status
 from nanolab.plans.dispatch import build_scenario_workflow, scenario_observers
@@ -439,7 +439,7 @@ class NanofaasTUI:
         try:
             scenario = load_scenario(scenario_path)
             environment = load_environment(environment_path)
-            validate_cli_container_options(scenario, environment)
+            validate_scenario_environment(scenario, environment)
             return scenario, environment
         except Exception as exc:
             self._show_static(
@@ -480,7 +480,7 @@ class NanofaasTUI:
         keep: bool,
     ) -> bool:
         try:
-            validate_cli_container_options(scenario, environment, keep=keep)
+            validate_scenario_environment(scenario, environment, keep=keep)
             return True
         except Exception as exc:
             self._show_static(

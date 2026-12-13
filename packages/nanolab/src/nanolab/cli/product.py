@@ -42,8 +42,8 @@ from nanolab.application.inputs import load_environment, load_scenario
 from nanolab.application.provisioning import provisioning_context
 from nanolab.application.run_options import (
     require_cli_endpoint,
-    validate_cli_container_options,
     validate_contract_options,
+    validate_scenario_environment,
 )
 from nanolab.application.vm_provider import (
     vm_request_for_role,
@@ -944,7 +944,7 @@ def install_product_commands(
         if resume and not release:
             raise typer.BadParameter("--resume is only supported for release workflows")
         with _bad_parameter():
-            validate_cli_container_options(
+            validate_scenario_environment(
                 scenario_config,
                 environment_config,
                 keep=keep,
@@ -1134,7 +1134,7 @@ def install_product_commands(
                 release_config=release_config,
             )
         with _bad_parameter():
-            validate_cli_container_options(scenario_config, environment_config)
+            validate_scenario_environment(scenario_config, environment_config)
         if scenario_config.workflow in ("idle-reactivation", "module-cost"):
             from nanolab.config.module_cost import require_module_environment
             from nanolab.plans.idle_reactivation import require_idle_environment
