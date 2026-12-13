@@ -1,7 +1,7 @@
 """Resource ownership and isolation survive partial provisioning failure."""
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from sonata_engine import Task, TaskInputs, TaskOutcome, Workflow
@@ -524,21 +524,57 @@ def test_control_plane_namespace_and_compensated_cleanup(
     forecast_max_age_seconds,
     forecaster,
 ):
+    _assert_control_plane_launch(
+        tmp_path,
+        edge_count,
+        monkeypatch,
+        failure,
+        node_id,
+        terminal_queueing,
+        baseline,
+        scientific,
+        forecast_max_age_seconds,
+        forecaster,
+    )
+
+
+def _assert_control_plane_launch(
+    tmp_path,
+    edge_count,
+    monkeypatch,
+    failure,
+    node_id,
+    terminal_queueing,
+    baseline,
+    scientific,
+    forecast_max_age_seconds,
+    forecaster,
+    runtime="java",
+    category: Literal["scheduler", "execution"] = "scheduler",
+    expected_error=None,
+    rust_modules=None,
+):
     import json
     from pathlib import Path
-    from types import SimpleNamespace
 
     import httpx
     from sonata_engine import Resource, TaskInputs
     from sonata_tasks.ansible import AnsiblePlaybookTask
 
-    from nanolab.plans.one_shot_common import _control_plane
+    from nanolab.config.one_shot import OneShotLogs
+    from nanolab.plans.one_shot_common import REQUIRED_MODULES, _control_plane
+    from nanolab.tasks.recipes.workflow import (
+        RecipeComponent,
+        RecipeDistribution,
+        RecipeImage,
+    )
     from nanolab.tasks.vm.models import VmInfo
 
     environment = EnvironmentConfig.model_validate(
         {"provider": "multipass", "roles": {"stack": {"name": "one-shot"}}}
     )
     settings = config()
+    settings.observability.logs = OneShotLogs(queueLogger=category)
     settings.nodes.extend(
         settings.nodes[0].model_copy(update={"id": f"edge-{index}"})
         for index in range(2, edge_count)
@@ -581,14 +617,27 @@ def test_control_plane_namespace_and_compensated_cleanup(
         "distribution", lambda _: None, lambda *args: None
     )
     archive: Resource[Any] = resource_of("archive", lambda _: None, lambda *args: None)
-    image = SimpleNamespace(id="sha256:" + "a" * 64, reference="cp:tag")
+    image = RecipeImage("cp:tag", "sha256:" + "a" * 64, "built", None)
     monkeypatch.setattr(
         "nanolab.plans.one_shot_common.archive_image_ids",
         lambda *args: {"cp:tag": {image.id}},
     )
-    built = SimpleNamespace(
-        components=[SimpleNamespace(image=image)],
-        control_plane=lambda: SimpleNamespace(image=image),
+    component = RecipeComponent(
+        kind="control-plane",
+        name="control-plane",
+        sdk=runtime,
+        mode="jvm" if runtime == "java" else "rust",
+        image=image,
+        variant=None,
+        optimization=None,
+    )
+    built = RecipeDistribution(
+        tmp_path / "distribution.json",
+        "",
+        "tag",
+        None,
+        tuple(REQUIRED_MODULES) if rust_modules is None else rust_modules,
+        (component,),
     )
     values: dict[Resource[Any], Any] = {
         other.vm: VmInfo(
@@ -616,6 +665,7 @@ def test_control_plane_namespace_and_compensated_cleanup(
         run_dir=tmp_path,
         terminal_queueing=terminal_queueing,
         logs_enabled=terminal_queueing,
+        settings=settings,
         scientific=scientific,
         forecast_max_age_seconds=forecast_max_age_seconds,
         **(
@@ -630,6 +680,11 @@ def test_control_plane_namespace_and_compensated_cleanup(
     )
 
     inputs = TaskInputs._for_resources(values, set(values))
+    if expected_error:
+        with pytest.raises(ValueError, match=expected_error):
+            acquire_now(resource, inputs)
+        assert not calls
+        return
     if failure:
         with pytest.raises((RuntimeError, ValueError), match=r"transfer|image|socket"):
             acquire_now(resource, inputs)
@@ -655,19 +710,59 @@ def test_control_plane_namespace_and_compensated_cleanup(
         queued = terminal_queueing or (baseline and node_id != "cloud")
         assert f"--sync-queue.enabled={str(queued).lower()}" in launch
         assert "--nanofaas.admission.profile=SYNC_QUEUE" in launch
-        assert "--nanofaas.metrics.profile=advanced" in launch
-        queue_logger = (
-            "--logging.level.it.unimib.datai.nanofaas.execution.QueueObservation=INFO"
-        )
-        assert (queue_logger in launch) == terminal_queueing
+        if runtime == "rust":
+            assert "--metrics-profile=advanced" in launch
+            assert "--listen=0.0.0.0:8080" in launch
+            assert "--management-listen=0.0.0.0:9090" in launch
+            assert not any(
+                arg.startswith(
+                    (
+                        "--logging.",
+                        "--server.port=",
+                        "--management.server.port=",
+                        "--nanofaas.p2p.seeds[",
+                    )
+                )
+                for arg in launch
+            )
+            if node_id != "cloud":
+                assert [
+                    arg for arg in launch if arg.startswith("--nanofaas.p2p.seeds=")
+                ] == [
+                    "--nanofaas.p2p.seeds="
+                    + ",".join(["10.0.0.1:14200"] * (edge_count - 1))
+                ]
+            assert "--nanofaas.log.level=WARN" in launch
+            assert ("--nanofaas.queue-observation=true" in launch) == terminal_queueing
+        else:
+            assert "--nanofaas.metrics.profile=advanced" in launch
+            assert "--logging.level.root=WARN" in launch
+            logger = f"it.unimib.datai.nanofaas.{category}.QueueObservation"
+            assert (f"--logging.level.{logger}=INFO" in launch) == terminal_queueing
         ages = [
             argument
             for argument in launch
             if argument.startswith("--nanofaas.forecasting.max-age=")
         ]
-        assert ages == (
-            ["--nanofaas.forecasting.max-age=4110s"] if forecast_max_age_seconds else []
+        rust_edge = runtime == "rust" and node_id != "cloud"
+        expected_age = (
+            f"{forecast_max_age_seconds}s"
+            if forecast_max_age_seconds is not None
+            else "5m"
+            if rust_edge
+            else None
         )
+        assert ages == (
+            [f"--nanofaas.forecasting.max-age={expected_age}"] if expected_age else []
+        )
+        required = [
+            "--nanofaas.offload.one-shot.peer-timeout=500ms",
+            "--nanofaas.offload.one-shot.preparation-budget=5s",
+            "--nanofaas.offload.one-shot.clock-threshold=100ms",
+            "--nanofaas.offload.one-shot.clock-max-age=5m",
+        ]
+        for option in required:
+            assert launch.count(option) == int(rust_edge)
         forecasting = [
             argument
             for argument in launch
@@ -914,3 +1009,110 @@ def test_an_unreadable_supervisor_status_still_detaches():
     inputs = cast(Any, SimpleNamespace(resource=lambda _r: None))
     release_now(resource, inputs, None)
     assert unwatched == ["up.node.edge-1", "workbench"]
+
+
+def test_rust_edge_respects_explicit_forecast_age(tmp_path, monkeypatch):
+    _assert_control_plane_launch(
+        tmp_path,
+        3,
+        monkeypatch,
+        None,
+        "edge-0",
+        False,
+        False,
+        False,
+        4110,
+        None,
+        runtime="rust",
+    )
+
+
+@pytest.mark.parametrize(
+    ("runtime", "category", "enabled", "node_id", "edge_count", "modules", "error"),
+    [
+        ("java", "scheduler", True, "cloud", 2, None, None),
+        ("java", "execution", True, "cloud", 2, None, None),
+        ("rust", "scheduler", True, "edge-0", 3, None, None),
+        ("rust", "scheduler", False, "cloud", 2, None, None),
+        ("rust", "execution", True, "cloud", 2, None, "queue observation"),
+        ("unknown", "scheduler", True, "cloud", 2, None, "control plane"),
+        ("rust", "scheduler", True, "edge-0", 5, None, "p2p request limit"),
+        ("rust", "scheduler", True, "edge-0", 2, ("sync-queue",), "requires modules"),
+    ],
+)
+def test_queue_observation_launch_uses_distribution_metadata(
+    tmp_path,
+    monkeypatch,
+    runtime,
+    category,
+    enabled,
+    node_id,
+    edge_count,
+    modules,
+    error,
+):
+    _assert_control_plane_launch(
+        tmp_path,
+        edge_count,
+        monkeypatch,
+        None,
+        node_id,
+        enabled,
+        False,
+        False,
+        None,
+        None,
+        runtime,
+        category,
+        expected_error=error,
+        rust_modules=modules,
+    )
+
+
+def test_recipe_distribution_requires_explicit_rust_build_mode(tmp_path):
+    import hashlib
+    import json
+
+    from nanolab.tasks.recipes.workflow import read_distribution
+
+    recipe = tmp_path / "recipe.yml"
+    report = tmp_path / "distribution.json"
+    component = {
+        "kind": "control-plane",
+        "name": "control-plane",
+        "sdk": "rust",
+        "mode": "rust",
+        "image": {
+            "reference": "nanofaas/demo/control-plane:local",
+            "id": "sha256:" + "a" * 64,
+            "status": "built",
+        },
+    }
+
+    def read(build_mode):
+        recipe.write_text(
+            "schemaVersion: 2\nname: demo\ncontrolPlane:\n"
+            f"  build: {{mode: {build_mode}}}\n"
+            "  container: {image: control-plane}\n"
+        )
+        report.write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 2,
+                    "recipe": {
+                        "sha256": hashlib.sha256(recipe.read_bytes()).hexdigest()
+                    },
+                    "tag": "local",
+                    "modules": [],
+                    "components": [component],
+                }
+            )
+        )
+        return read_distribution(report, recipe=recipe, tag="local", published=False)
+
+    assert read("rust").control_plane().sdk == "rust"
+    with pytest.raises(ValueError, match="components differ from recipe"):
+        read("jvm")
+    component["sdk"] = "java"
+    with pytest.raises(ValueError, match="components differ from recipe"):
+        read("rust")

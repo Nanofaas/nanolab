@@ -251,6 +251,9 @@ class OneShotLogs(BaseModel):
 
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     enabled: bool = False
+    queue_logger: Literal["scheduler", "execution"] = Field(
+        default="scheduler", alias="queueLogger"
+    )
     endpoint: str | None = None
     image: str = "fluent/fluent-bit:5.1.3"
     cpu: float = Field(default=0.1, gt=0, le=2)
@@ -309,6 +312,10 @@ class OneShotLogs(BaseModel):
                 raise ValueError("collector image must be pinned")
         return self
 
+    def logger_name(self) -> str:
+        """Return the queue observation category selected for this run."""
+        return f"it.unimib.datai.nanofaas.{self.queue_logger}.QueueObservation"
+
     def fingerprint(self) -> dict[str, JsonValue] | None:
         """Keep volatile campaign/run identity out of calibration compatibility."""
         if not self.enabled:
@@ -316,6 +323,12 @@ class OneShotLogs(BaseModel):
         return {
             **self.model_dump(by_alias=True, exclude={"campaign_id"}),
             "format": "json",
+            "queueLoggerName": self.logger_name(),
+            "queueTimeSemantics": (
+                "admission-monotonic-v1"
+                if self.queue_logger == "scheduler"
+                else "historical-monotonic-v1"
+            ),
             "levels": {
                 "controlPlane": "WARN",
                 "queueObservations": "INFO",

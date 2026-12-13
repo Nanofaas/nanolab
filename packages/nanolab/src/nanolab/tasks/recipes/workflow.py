@@ -66,7 +66,18 @@ class RecipeDistribution:
 
     def control_plane(self) -> RecipeComponent:
         """Return the one control plane."""
-        return self._component("control-plane", "control-plane", "java")
+        matches = [
+            component
+            for component in self.components
+            if (component.kind, component.name) == ("control-plane", "control-plane")
+        ]
+        if len(matches) != 1 or (matches[0].sdk, matches[0].mode) not in (
+            ("java", "jvm"),
+            ("java", "native"),
+            ("rust", "rust"),
+        ):
+            raise ValueError("Recipe distribution expected one supported control plane")
+        return matches[0]
 
     def function(self, name: str, sdk: str) -> RecipeComponent:
         """Find a function, accepting catalog exec as the recipe Bash SDK."""
@@ -136,7 +147,16 @@ def verify_recipe_identity(
         image_name = require_string(container.get("image"), f"{name} image")
         expected[(kind, name, sdk)] = (mode, f"{prefix}/{image_name}:{image_tag}")
 
-    add("control-plane", control, "control-plane", "java")
+    build = require_object(control.get("build"), "profile controlPlane build")
+    build_mode = build.get("mode")
+    if build_mode not in ("jvm", "native", "rust"):
+        raise ValueError("Unsupported recipe control plane build mode")
+    add(
+        "control-plane",
+        control,
+        "control-plane",
+        "rust" if build_mode == "rust" else "java",
+    )
     for kind, field in (("function", "functions"), ("service", "services")):
         for item in profile.get(field, []):
             entry = require_object(item, f"profile {field} entry")
@@ -155,18 +175,15 @@ def verify_recipe_identity(
                 f"Recipe distribution {component.name} differs from recipe"
             )
 
-    build = require_object(control.get("build"), "profile controlPlane build")
     variant = build.get("variant")
     native = require_object(build.get("native", {}), "profile native build")
+    optimization = None
     if variant is not None or "optimization" in native:
-        if build.get("mode") == "native":
+        if build_mode == "native":
             optimization = str(native.get("optimization", "3"))
-        else:
+        elif build_mode == "jvm":
             jvm = require_object(control.get("jvm", {}), "profile controlPlane jvm")
-            args = jvm.get("args", [])
-            optimization = jvm_tier(args)
-    else:
-        optimization = None
+            optimization = jvm_tier(jvm.get("args", []))
     control_component = next(c for c in components if c.kind == "control-plane")
     if (
         control_component.variant != variant
