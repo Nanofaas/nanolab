@@ -172,10 +172,24 @@ def render_release_record(record: Mapping[str, Any]) -> str:
 def newest_comparable_record(
     records: Sequence[Mapping[str, Any]],
     profile: PerformanceProfile,
+    *,
+    before: str | None = None,
 ) -> Mapping[str, Any] | None:
-    """Return the latest record in the exact same performance series."""
+    """Return the latest record in the exact same performance series.
+
+    With `before`, only versions older than it: a release is judged against
+    its predecessor, also when it is re-evaluated after later releases.
+    """
     identity = _profile_dict(profile)
-    comparable = (record for record in records if record.get("profile") == identity)
+    comparable = (
+        record
+        for record in records
+        if record.get("profile") == identity
+        and (
+            before is None
+            or _version_key(str(record["version"])) < _version_key(before)
+        )
+    )
     return max(
         comparable,
         key=lambda record: _version_key(str(record["version"])),

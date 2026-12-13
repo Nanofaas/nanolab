@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from sonata_engine import Workflow
+from sonata_engine import Evidence, Workflow
 
 from nanolab.release import benchmark as release_benchmark
 from nanolab.release import tasks as release_tasks
@@ -274,7 +274,9 @@ def test_sonata_aggregate_and_passing_gate_return_digest_evidence(
         encoding="utf-8",
     )
 
-    decision = release_benchmark.run_sonata_regression_gate(plan, aggregate_receipt)
+    decision, *_baseline = release_benchmark.run_sonata_regression_gate(
+        plan, aggregate_receipt
+    )
 
     assert aggregate.kind == decision.kind == "file-digest"
     assert aggregate.digest == digest_path(Path(aggregate.reference))
@@ -327,7 +329,7 @@ def test_sonata_regression_gate_writes_failure_and_blocks_publication(
         identity=plan.identity,
         run_dir=plan.run_dir,
         phase_inputs={"policy": asdict(release_benchmark._regression_policy(plan))},
-        work=lambda _inputs: (release_benchmark.run_sonata_regression_gate(plan),),
+        work=lambda _inputs: release_benchmark.run_sonata_regression_gate(plan),
     )
     arm = source_test_task(
         identity=plan.identity,
@@ -355,6 +357,111 @@ def test_sonata_regression_gate_writes_failure_and_blocks_publication(
         )["passed"]
         is False
     )
+
+
+def _gate_history(plan, metrics_by_version: dict[str, dict[str, float]]):
+    """Write the current aggregate and one release record per version."""
+    profile = release_benchmark._performance_profile(plan)
+    current = release_benchmark.PerformanceAggregate(
+        profile=profile,
+        run_count=3,
+        metrics={
+            "throughputRps": 100.0,
+            "latencyP95Ms": 100.0,
+            "errorRate": 0.0,
+            "queueWaitMeanMs": 1.0,
+            "coldStarts": 1.0,
+            "peakReplicas": 5.0,
+            "cpuMax": 1.0,
+            "heapMaxBytes": 1.0,
+        },
+    )
+    plan.run_dir.mkdir(parents=True, exist_ok=True)
+    plan.run_dir.joinpath("aggregate.json").write_text(
+        json.dumps(asdict(current)), encoding="utf-8"
+    )
+    records = plan.performance_root / "releases"
+    records.mkdir(parents=True)
+    for version, metrics in metrics_by_version.items():
+        records.joinpath(f"{version}.json").write_text(
+            json.dumps(
+                build_release_record(
+                    version=version,
+                    source_commit="b" * 40,
+                    image_digests={},
+                    aggregate=replace(current, metrics={**current.metrics, **metrics}),
+                    policy=release_benchmark._regression_policy(plan),
+                )
+            ),
+            encoding="utf-8",
+        )
+    return records
+
+
+def test_the_regression_gate_compares_with_the_predecessor_not_a_later_release(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Re-evaluating an older release must not judge it against its successor."""
+    plan = _plan(tmp_path, monkeypatch)
+    _gate_history(
+        plan,
+        {
+            "0.0.1": {},
+            # Twice as fast: against either the current release would regress.
+            plan.version.removeprefix("v"): {"throughputRps": 200.0},
+            "999.0.0": {"throughputRps": 200.0, "latencyP95Ms": 50.0},
+        },
+    )
+
+    release_benchmark.run_sonata_regression_gate(plan)
+
+    decision = json.loads((plan.run_dir / "regression-decision.json").read_text())
+    assert decision["passed"] is True
+    assert decision["baseline"]["version"] == "0.0.1"
+
+
+def test_the_regression_gate_evidence_names_the_baseline_it_used(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A resumed gate reruns if its baseline record changed, not otherwise."""
+    plan = _plan(tmp_path, monkeypatch)
+    records = _gate_history(plan, {"0.0.1": {}})
+    baseline = records / "0.0.1.json"
+
+    evidence = release_benchmark.run_sonata_regression_gate(plan)
+
+    assert (
+        Evidence("regression-baseline", str(baseline), digest_path(baseline))
+        in evidence
+    )
+    decision = json.loads((plan.run_dir / "regression-decision.json").read_text())
+    assert decision["baseline"] == {
+        "version": "0.0.1",
+        "record": str(baseline),
+        "digest": digest_path(baseline),
+    }
+
+
+def test_a_gate_bound_to_a_baseline_still_clears_the_publication_barrier(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The barrier reads exactly one decision file from the gate's receipt."""
+    plan = _plan(tmp_path, monkeypatch)
+    _gate_history(plan, {"0.0.1": {}})
+    gate = release_tasks.regression_gate_task(
+        identity=plan.identity,
+        run_dir=plan.run_dir,
+        phase_inputs={"policy": asdict(release_benchmark._regression_policy(plan))},
+        work=lambda _inputs: release_benchmark.run_sonata_regression_gate(plan),
+    )
+    workflow = Workflow("gate")
+    workflow.add(gate)
+    workflow.run()
+
+    decision = release_tasks.verified_json_receipt(
+        gate.receipt, "regression-gate", plan.run_dir / "regression-decision.json"
+    )
+    assert decision["passed"] is True
 
 
 def test_release_does_not_require_jvm_heap_metrics_its_g1_build_cannot_publish(

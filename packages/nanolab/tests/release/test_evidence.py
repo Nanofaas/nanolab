@@ -299,3 +299,18 @@ def test_standalone_daemon_verifier_preserves_stack_default():
     verify = release_evidence_verifiers(provider, "stack")["local-image-digest"]
     assert verify(Evidence("local-image-digest", "docker-daemon:image:arm64", digest))
     assert [name for name, _argv in provider.calls] == ["stack"]
+
+
+def test_a_resumed_gate_reruns_only_when_its_baseline_record_changed(tmp_path):
+    from sonata_engine import Evidence
+
+    from nanolab.release.model import digest_path
+
+    record = tmp_path / "0.0.1.json"
+    record.write_text('{"version": "0.0.1"}', encoding="utf-8")
+    evidence = Evidence("regression-baseline", str(record), digest_path(record))
+    verify = release_evidence_verifiers(object(), object())["regression-baseline"]
+
+    assert verify(evidence)
+    record.write_text('{"version": "0.0.1", "edited": true}', encoding="utf-8")
+    assert not verify(evidence)

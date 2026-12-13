@@ -78,10 +78,10 @@ def _regression_policy(plan: ReleasePlanLike) -> RegressionPolicy:
     )
 
 
-def _release_records(directory: Path) -> tuple[Mapping[str, Any], ...]:
+def _release_records(directory: Path) -> dict[Path, dict[str, Any]]:
     if not directory.is_dir():
-        return ()
-    return tuple(_read_json_file(path) for path in sorted(directory.glob("*.json")))
+        return {}
+    return {path: _read_json_file(path) for path in sorted(directory.glob("*.json"))}
 
 
 def _aggregate_from_record(record: Mapping[str, Any]) -> PerformanceAggregate:
@@ -277,12 +277,14 @@ def run_sonata_aggregate(
 def run_sonata_regression_gate(
     plan: ReleasePlanLike,
     aggregate_receipt: Path | None = None,
-) -> Evidence:
-    """Evaluate the regression gate against the newest comparable baseline.
+) -> tuple[Evidence, ...]:
+    """Evaluate the regression gate against its comparable predecessor.
 
-    Writes `regression-decision.json` into the run directory and returns its
-    evidence, but raises when the decision fails so publication cannot proceed
-    on a regressed release.
+    Writes `regression-decision.json`, naming the baseline record it used, and
+    returns its evidence with that record's digest: a resumed gate reruns when
+    its baseline changed and stays bound to it when a later release appears.
+    Raises when the decision fails so publication cannot proceed on a
+    regressed release.
     """
     aggregate_path = plan.run_dir / "aggregate.json"
     if aggregate_receipt is not None:
@@ -294,28 +296,42 @@ def run_sonata_regression_gate(
         ):
             raise RuntimeError("aggregate evidence changed")
     aggregate = aggregate_from_payload(_read_json_file(aggregate_path))
+    records = _release_records(plan.performance_root / "releases")
     record = newest_comparable_record(
-        tuple(
-            item
-            for item in _release_records(plan.performance_root / "releases")
-            if str(item.get("version")).removeprefix("v")
-            != plan.version.removeprefix("v")
-        ),
-        aggregate.profile,
+        tuple(records.values()), aggregate.profile, before=plan.version
     )
-    baseline = _aggregate_from_record(record) if record is not None else None
+    path = next((p for p, item in records.items() if item is record), None)
+    used = (
+        {
+            "version": str(record["version"]),
+            "record": str(path),
+            "digest": digest_path(path),
+        }
+        if record is not None and path is not None
+        else None
+    )
     decision = evaluate_regression(
         aggregate,
-        baseline,
+        _aggregate_from_record(record) if record is not None else None,
         _regression_policy(plan),
         k6_passed=True,
         autoscaling_passed=True,
     )
     evidence = _file_evidence(
-        write_json_artifact(plan.run_dir / "regression-decision.json", asdict(decision))
+        write_json_artifact(
+            plan.run_dir / "regression-decision.json",
+            {**asdict(decision), "baseline": used},
+        )
     )
     if not decision.passed:
         raise RuntimeError(
             "release regression gate failed: " + "; ".join(decision.failures)
         )
-    return evidence
+    if used is None:
+        return (evidence,)
+    # Its own kind: the receipt's one file-digest stays the decision the
+    # publication barrier reads, and the baseline is verified the same way.
+    return (
+        evidence,
+        Evidence("regression-baseline", used["record"], used["digest"]),
+    )
