@@ -137,10 +137,10 @@ _INPUT_REASONS = (
     "--control-plane-url is required",
     "placement must name every node",
     "No such file or directory",
-    # Release and contract plans read the checkout's git metadata; under pytest
-    # NANOFAAS_ROOT is the conftest's `git archive` export, which has none.
-    "'git', 'rev-parse', 'HEAD'",
-    "'git', 'ls-files', '-z'",
+    # A failed command, raw or as a usage error, means the builder accepted the
+    # provider and then read the checkout: under pytest NANOFAAS_ROOT is the
+    # conftest's `git archive` export, with no git metadata.
+    "returned non-zero exit status",
 )
 _ONE_PER_PROVIDER = (
     "local.yaml",
