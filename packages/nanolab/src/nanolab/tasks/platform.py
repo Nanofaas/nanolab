@@ -246,15 +246,17 @@ def _helm_release_with_endpoint(
     Resolving inside the acquire is what makes a chart that installs but never
     exposes a ClusterIP fail the acquire — and therefore uninstall — instead of
     leaving a release behind for a later task to trip over.
-    """
-    if request.recipe is not None:
-        distribution = request.recipe.distribution
 
-        def resolved_spec(inputs: TaskInputs) -> HelmReleaseSpec:
+    One chain for both kinds of release: with a recipe, the spec takes the
+    control-plane image (and native limits) from the acquired distribution.
+    """
+    distribution = request.recipe.distribution if request.recipe else None
+
+    def spec(inputs: TaskInputs) -> HelmReleaseSpec:
+        values = list(request.helm_values)
+        if distribution is not None:
             component = inputs.resource(distribution).control_plane()
-            image = component.image.reference
-            repository, tag = image.rsplit(":", 1)
-            values = list(request.helm_values)
+            repository, tag = component.image.reference.rsplit(":", 1)
             for index, value in enumerate(values):
                 if value.startswith("controlPlane.image.repository="):
                     values[index] = f"controlPlane.image.repository={repository}"
@@ -272,22 +274,22 @@ def _helm_release_with_endpoint(
                             break
                     else:
                         values.extend(("--set", f"{key}={value}"))
-            return HelmReleaseSpec(
-                release=request.helm_release,
-                chart=request.helm_chart,
-                namespace=request.namespace,
-                values=tuple(values),
-            )
+        return HelmReleaseSpec(
+            release=request.helm_release,
+            chart=request.helm_chart,
+            namespace=request.namespace,
+            values=tuple(values),
+        )
 
-        def acquire_recipe(inputs: TaskInputs) -> str:
-            spec = resolved_spec(inputs)
-            HelmInstallTask(
-                spec,
-                executor=executor,
-                role=request.role,
-                options=CommandOptions(cwd=cwd),
-            ).run(inputs)
-            response = (
+    options = CommandOptions(cwd=cwd)
+
+    def acquire(inputs: TaskInputs) -> str:
+        steps = Steps(
+            title=title,
+            steps=(
+                HelmInstallTask(
+                    spec(inputs), executor=executor, role=request.role, options=options
+                ),
                 KubectlTask(
                     "get",
                     "service",
@@ -296,78 +298,28 @@ def _helm_release_with_endpoint(
                     executor=executor,
                     role=request.role,
                     namespace=request.namespace,
-                    options=CommandOptions(cwd=cwd),
-                )
-                .run(inputs)
-                .value
-            )
-            address = response.stdout.strip() if response is not None else ""
-            if not address:
-                raise RuntimeError("Recipe control-plane Service has no ClusterIP")
-            return f"http://{address}:{CONTROL_PLANE_PORT}"
-
-        title = request.titled(
-            f"Acquire Helm release {request.helm_release} from recipe"
+                    title=f"Read the {CONTROL_PLANE_SERVICE} address",
+                    options=options,
+                ),
+                ClusterIpEndpointTask(
+                    service=CONTROL_PLANE_SERVICE, port=CONTROL_PLANE_PORT
+                ),
+            ),
         )
-        return compensated_resource(
-            title=title,
-            acquire=call(title, acquire_recipe),
-            compensate=call(
-                f"Compensate {title}",
-                lambda inputs: HelmUninstallTask(
-                    resolved_spec(inputs),
-                    executor=executor,
-                    role=request.role,
-                    options=CommandOptions(cwd=cwd),
-                ).run(inputs),
-            ),
-            requires=(*requires, distribution),
-        )
+        return cast(str, steps.run(inputs).value)
 
-    spec = HelmReleaseSpec(
-        release=request.helm_release,
-        chart=request.helm_chart,
-        namespace=request.namespace,
-        values=request.helm_values,
-    )
-    uninstall = HelmUninstallTask(
-        spec,
-        executor=executor,
-        role=request.role,
-        options=CommandOptions(cwd=cwd),
-    )
-    acquire = Steps(
-        title=request.titled(f"Acquire Helm release {spec.release}"),
-        steps=(
-            HelmInstallTask(
-                spec,
-                executor=executor,
-                role=request.role,
-                options=CommandOptions(cwd=cwd),
-            ),
-            KubectlTask(
-                "get",
-                "service",
-                CONTROL_PLANE_SERVICE,
-                "-o=jsonpath={.spec.clusterIP}",
-                executor=executor,
-                role=request.role,
-                namespace=request.namespace,
-                title=f"Read the {CONTROL_PLANE_SERVICE} address",
-                options=CommandOptions(cwd=cwd),
-            ),
-            ClusterIpEndpointTask(
-                service=CONTROL_PLANE_SERVICE, port=CONTROL_PLANE_PORT
-            ),
-        ),
-    )
-
-    title = request.titled(f"Acquire Helm release {spec.release}")
+    suffix = " from recipe" if distribution is not None else ""
+    title = request.titled(f"Acquire Helm release {request.helm_release}{suffix}")
     return compensated_resource(
         title=title,
-        acquire=call(title, lambda inputs: cast(str, acquire.run(inputs).value)),
-        compensate=call(f"Compensate {title}", uninstall.run),
-        requires=requires,
+        acquire=call(title, acquire),
+        compensate=call(
+            f"Compensate {title}",
+            lambda inputs: HelmUninstallTask(
+                spec(inputs), executor=executor, role=request.role, options=options
+            ).run(inputs),
+        ),
+        requires=requires if distribution is None else (*requires, distribution),
     )
 
 

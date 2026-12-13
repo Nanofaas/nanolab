@@ -24,7 +24,7 @@ from nanolab.tasks.recipes.workflow import (
     RecipeDistribution,
     RecipeImage,
 )
-from nanolab.tasks.resource_tasks import acquire_now, resource_of
+from nanolab.tasks.resource_tasks import acquire_now, call, resource_of
 from nanolab.tasks.validation.workflow import (
     ValidateFunction,
     ValidateWorkflowRequest,
@@ -133,6 +133,18 @@ def distribution(tmp_path: Path) -> RecipeDistribution:
     )
 
 
+def acquire_in_workflow(resource):
+    """Acquire `resource` under the workflow runner, as a plan does."""
+    seen = []
+    workflow = Workflow("acquire")
+    workflow.add(
+        call("use", lambda inputs: seen.append(inputs.resource(resource))),
+        requires=(resource,),
+    )
+    workflow.run()
+    return seen[0]
+
+
 @pytest.mark.parametrize("mode", ["native", "jvm"])
 def test_helm_runtime_limits_follow_the_acquired_recipe(tmp_path, mode):
     from nanolab.tasks.platform import _helm_release_with_endpoint
@@ -176,9 +188,7 @@ def test_helm_runtime_limits_follow_the_acquired_recipe(tmp_path, mode):
 
     executor = HelmExecutor()
     release = _helm_release_with_endpoint(request, executor, tmp_path, ())
-    result = acquire_now(
-        release, TaskInputs._for_resources({resource: value}, {resource})
-    )
+    result = acquire_in_workflow(release)
     assert result == "http://10.1.2.3:8080"
     args = executor.specs[0].argv
     assert "controlPlane.image.repository=registry/control-plane" in args
@@ -191,6 +201,50 @@ def test_helm_runtime_limits_follow_the_acquired_recipe(tmp_path, mode):
     else:
         assert "controlPlane.resources.limits.cpu=4" in args
         assert "controlPlane.jvm.ioWorkerCount=4" in args
+
+
+@pytest.mark.parametrize("recipe", [False, True])
+def test_one_helm_chain_installs_resolves_and_uninstalls_the_same_release(
+    tmp_path, recipe
+):
+    from nanolab.tasks.platform import _helm_release_with_endpoint
+
+    value = distribution(tmp_path)
+    resource = resource_of("distribution", lambda _: value, lambda *_: None)
+    request = ValidateWorkflowRequest(
+        backend="k8s",
+        functions=(
+            PlatformFunction(
+                name="fn", image="image", payload="{}", build_argv=("true",)
+            ),
+        ),
+        recipe=(
+            RecipeBinding(distribution=resource, functions={}, run_dir=tmp_path)
+            if recipe
+            else None
+        ),
+        helm_values=("--set", "controlPlane.image.tag=static"),
+    )
+
+    class HelmExecutor(RecordingExecutor):
+        def run(self, task, *, dry_run=False):
+            self.specs.append(task)
+            return TaskResult(
+                task_id="",
+                status="passed",
+                return_code=0,
+                stdout="10.1.2.3" if task.argv[0] == "kubectl" else "ok",
+            )
+
+    executor = HelmExecutor()
+    release = _helm_release_with_endpoint(request, executor, tmp_path, ())
+
+    assert acquire_in_workflow(release) == "http://10.1.2.3:8080"
+    helm = [spec.argv for spec in executor.specs if spec.argv[0] == "helm"]
+    assert [argv[1] for argv in helm] == ["upgrade", "uninstall"]
+    tag = "controlPlane.image.tag=" + ("run-1" if recipe else "static")
+    assert tag in helm[0]
+    assert release.requires == ((resource,) if recipe else ())
 
 
 def test_recipe_registers_report_image(tmp_path: Path) -> None:
