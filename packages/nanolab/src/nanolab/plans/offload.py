@@ -18,10 +18,10 @@ from nanolab.core.deployment import (
     REGISTRY_CONTAINER_NAME,
 )
 from nanolab.tasks.offload import (
-    OffloadFunction,
     OffloadWorkflowRequest,
     build_offload_workflow,
 )
+from nanolab.tasks.platform import PlatformFunction
 
 JAR_PATH = "platform/control-plane/build/libs/app.jar"
 
@@ -116,7 +116,7 @@ def build_offload_plan(
     root = repo_root or Path.cwd()
     request = OffloadWorkflowRequest(
         functions=tuple(
-            OffloadFunction(
+            PlatformFunction(
                 name=resolved.name,
                 image=resolved.image,
                 payload=resolved.payload,
@@ -150,6 +150,5 @@ def build_offload_plan(
             "Acquire edge control plane", _edge_argv(built), EDGE_MANAGEMENT, built
         ),
         push_function_images=True,
-        push_requires=(registry,),
-        function_requires=(registry,),
+        requires=(registry,),
     )
