@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from nanolab.config import EnvironmentConfig, ScenarioConfig
+from nanolab.config.environment import require_offload_environment
 
 
 def require_cli_endpoint(
@@ -68,13 +69,19 @@ def validate_contract_options(
         )
 
 
-def validate_cli_container_options(
+def validate_scenario_environment(
     scenario: ScenarioConfig,
     environment: EnvironmentConfig,
     *,
     keep: bool = False,
 ) -> None:
-    """Refuse a cli container scenario outside a local environment, or kept."""
+    """Refuse an environment the scenario cannot run on, before provisioning.
+
+    Offload needs distinct edge and cloud machines; a cli container scenario
+    needs a local environment and cannot be kept.
+    """
+    if scenario.workflow == "offload-loadtest":
+        require_offload_environment(environment)
     if scenario.workflow != "cli" or scenario.backend != "container":
         return
     if environment.provider != "local":

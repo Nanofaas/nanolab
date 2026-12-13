@@ -172,6 +172,13 @@ def _install_paths(monkeypatch: pytest.MonkeyPatch, root: Path) -> Path:
     return environment_path
 
 
+# What a remote offload environment must declare: distinct edge and cloud.
+_OFFLOAD_ROLES = {
+    "stack": SimpleNamespace(name="edge", host=None),
+    "cloud": SimpleNamespace(name="cloud", host=None),
+}
+
+
 def _install_workflow_helpers(
     monkeypatch: pytest.MonkeyPatch,
     *,
@@ -184,7 +191,7 @@ def _install_workflow_helpers(
 ) -> None:
     call_log = calls if calls is not None else []
     scenario = SimpleNamespace(workflow=scenario_kind, backend=backend)
-    environment = SimpleNamespace(provider=provider)
+    environment = SimpleNamespace(provider=provider, roles=_OFFLOAD_ROLES)
 
     def load_scenario(path: Path) -> object:
         call_log.append(("scenario", path))
@@ -1152,7 +1159,8 @@ def test_remote_environment_runs_with_automatic_provisioning(
         tui_app,
         "load_environment",
         lambda path: SimpleNamespace(
-            provider="multipass" if path == remote_path else "local"
+            provider="multipass" if path == remote_path else "local",
+            roles=_OFFLOAD_ROLES,
         ),
     )
     monkeypatch.setattr(
