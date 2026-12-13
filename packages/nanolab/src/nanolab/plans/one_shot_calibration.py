@@ -7,7 +7,7 @@ from sonata_engine import Steps, Workflow
 from nanolab.config import EnvironmentConfig, ScenarioConfig
 from nanolab.plans.one_shot_common import (
     add_one_shot_platforms,
-    topology_preflight_inputs,
+    one_shot_preflight,
 )
 from nanolab.tasks.one_shot.calibration import (
     MeasureServiceTask,
@@ -16,8 +16,6 @@ from nanolab.tasks.one_shot.calibration import (
     ValidateTraceCapacityTask,
     WarmupTask,
 )
-from nanolab.tasks.one_shot.clock import clock_health_resource
-from nanolab.tasks.one_shot.preflight import CollectTopologyTask
 from nanolab.workspace.paths import default_tool_paths
 
 
@@ -39,36 +37,14 @@ def build_one_shot_calibration_plan(
         run_dir=run_dir,
         repo_root=repo_root or default_tool_paths().nanofaas_root,
     )
-    clock = clock_health_resource(
-        endpoints={
-            key: endpoint
-            for key, endpoint in topology.endpoints.items()
-            if config.one_shot.purpose == "scientific-experiment"
-            or topology.resources.nodes[key].config.kind == "edge"
-        },
-        reporting_nodes={
-            key
-            for key in topology.endpoints
-            if topology.resources.nodes[key].config.kind == "edge"
-        },
-        probes=topology.probes,
-        output=run_dir / "clock.jsonl",
-        protocol_version=config.one_shot.protocol_version,
-    )
+    clock, preflight = one_shot_preflight(topology, config.one_shot, run_dir)
     measure = MeasureServiceTask(topology, config.one_shot, run_dir, clock=clock)
     capacity = ValidateCapacityTask(topology, config.one_shot, run_dir, clock=clock)
     workflow.add(
         Steps(
             title="Independent one-shot service calibration",
             steps=(
-                CollectTopologyTask(
-                    topology.resources,
-                    **topology_preflight_inputs(topology, config.one_shot),
-                    purpose=config.one_shot.purpose,
-                    strict_memory=config.one_shot.strict_memory,
-                    protocol_version=config.one_shot.protocol_version,
-                    output=run_dir / "preflight.json",
-                ),
+                preflight,
                 WarmupTask(topology, config.one_shot, run_dir, clock=clock),
                 measure,
                 capacity,

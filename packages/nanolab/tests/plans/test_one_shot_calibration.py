@@ -70,7 +70,7 @@ def test_wrong_workflow_is_rejected_before_provisioning(tmp_path):
 def test_logical_calibration_wires_diagnostic_clock_into_monitor_and_preflight(
     tmp_path, monkeypatch
 ):
-    from nanolab.plans import one_shot_calibration as module
+    from nanolab.plans import one_shot_common as module
 
     config = scenario()
     assert config.one_shot is not None
@@ -213,7 +213,7 @@ def test_calibration_preflight_measures_each_node_against_its_own_inputs(
     tmp_path, monkeypatch
 ):
     """Reproduced: secondary nodes were checked against the primary images."""
-    from nanolab.plans import one_shot_calibration as module
+    from nanolab.plans import one_shot_common as module
 
     config = scenario()
     assert config.one_shot is not None
@@ -237,7 +237,29 @@ def test_calibration_preflight_measures_each_node_against_its_own_inputs(
     assert "node_distributions" in seen[0]
 
 
-def test_every_one_shot_preflight_uses_the_shared_topology_inputs():
+def test_calibration_clock_runs_under_the_configured_limits(tmp_path, monkeypatch):
+    """Reproduced: the clock monitor ignored the run's operational limits."""
+    from nanolab.plans import one_shot_common
+
+    config = scenario()
+    (tmp_path / "functions/rust/one-shot-workload").mkdir(parents=True)
+    monkeypatch.setenv("NANOFAAS_ROOT", str(tmp_path))
+    seen = []
+    original = one_shot_common.clock_health_resource
+
+    def clock(**kwargs):
+        seen.append(kwargs)
+        return original(**kwargs)
+
+    monkeypatch.setattr(one_shot_common, "clock_health_resource", clock)
+    build_one_shot_calibration_plan(
+        config, environment(), run_dir=tmp_path / "run", repo_root=tmp_path
+    ).compile()
+
+    assert [kwargs["settings"] for kwargs in seen] == [config.one_shot]
+
+
+def test_every_one_shot_plan_takes_clock_and_preflight_from_one_component():
     """Calibration, qualification, experiment and observation wire one way."""
     import ast
     import pkgutil
@@ -245,31 +267,91 @@ def test_every_one_shot_preflight_uses_the_shared_topology_inputs():
 
     import nanolab.plans as plans
 
-    calls = []
+    calls: dict[str, set[str]] = {}
     for info in pkgutil.iter_modules(plans.__path__):
         module = import_module(f"nanolab.plans.{info.name}")
         if module.__file__ is None:
             continue
-        tree = ast.parse(Path(module.__file__).read_text())
-        calls += [
-            (info.name, node)
-            for node in ast.walk(tree)
-            if isinstance(node, ast.Call)
-            and getattr(node.func, "id", None) == "CollectTopologyTask"
-        ]
+        for node in ast.walk(ast.parse(Path(module.__file__).read_text())):
+            name = getattr(getattr(node, "func", None), "id", None)
+            if isinstance(node, ast.Call) and name in {
+                "clock_health_resource",
+                "CollectTopologyTask",
+                "one_shot_preflight",
+            }:
+                calls.setdefault(name, set()).add(info.name)
 
-    assert {name for name, _ in calls} == {
-        "one_shot_calibration",
-        "one_shot_qualification",
-        "one_shot_experiment",
-        "one_shot_observation",
+    assert calls == {
+        "clock_health_resource": {"one_shot_common"},
+        "CollectTopologyTask": {"one_shot_common"},
+        "one_shot_preflight": {
+            "one_shot_calibration",
+            "one_shot_qualification",
+            "one_shot_experiment",
+            "one_shot_observation",
+        },
     }
-    for name, call in calls:
-        shared = [
-            keyword.value
-            for keyword in call.keywords
-            if keyword.arg is None
-            and isinstance(keyword.value, ast.Call)
-            and getattr(keyword.value.func, "id", None) == "topology_preflight_inputs"
-        ]
-        assert shared, name
+
+
+@pytest.mark.parametrize(
+    ("purpose", "overrides", "measured", "strict", "swap", "protocol"),
+    [
+        ("workflow-validation", {}, {"edge-0", "edge-1"}, False, True, 1),
+        ("scientific-experiment", {}, {"edge-0", "edge-1", "cloud"}, False, True, 1),
+        (
+            "workflow-validation",
+            {
+                "measured": ["edge-0", "cloud"],
+                "reporting": {"cloud"},
+                "strict_memory": True,
+                "require_no_swap": False,
+                "protocol_version": 2,
+            },
+            {"edge-0", "cloud"},
+            True,
+            False,
+            2,
+        ),
+    ],
+)
+def test_one_shot_preflight_scopes_the_clock_and_keeps_caller_choices(
+    tmp_path, monkeypatch, purpose, overrides, measured, strict, swap, protocol
+):
+    from types import SimpleNamespace
+
+    from nanolab.plans import one_shot_common
+
+    seen = []
+    monkeypatch.setattr(
+        one_shot_common, "clock_health_resource", lambda **kwargs: seen.append(kwargs)
+    )
+    settings = SimpleNamespace(
+        purpose=purpose,
+        protocol_version=1,
+        strict_memory=False,
+        nodes=[
+            SimpleNamespace(id="edge-0", kind="edge"),
+            SimpleNamespace(id="edge-1", kind="edge"),
+            SimpleNamespace(id="cloud", kind="cloud"),
+        ],
+    )
+    topology = SimpleNamespace(
+        resources=SimpleNamespace(nodes={}),
+        endpoints=dict.fromkeys(["edge-0", "edge-1", "cloud"], "endpoint"),
+        probes={},
+        distribution=None,
+        function_settings={},
+        platform=None,
+        neighbor_graph={},
+        node_function_settings={},
+    )
+    _, preflight = one_shot_common.one_shot_preflight(
+        topology, settings, tmp_path, **overrides
+    )
+
+    assert set(seen[0]["endpoints"]) == measured
+    assert set(seen[0]["reporting_nodes"]) == overrides.get(
+        "reporting", {"edge-0", "edge-1"}
+    )
+    assert seen[0]["protocol_version"] == preflight.protocol_version == protocol
+    assert (preflight.strict_memory, preflight.require_no_swap) == (strict, swap)

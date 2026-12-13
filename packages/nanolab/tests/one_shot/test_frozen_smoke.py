@@ -10,6 +10,7 @@ from sonata_engine import Steps, Workflow
 
 from nanolab.config import EnvironmentConfig, ScenarioConfig
 from nanolab.one_shot.supervision import check_background_worker
+from nanolab.plans import one_shot_common as common
 from nanolab.plans import one_shot_observation as builder
 
 EWMA = {"provider": "ewma", "windowSeconds": 60, "maxAgeSeconds": 600, "alpha": 0.5}
@@ -62,7 +63,7 @@ def test_smoke_is_the_observation_topology_stopped_after_preflight(
             return self
 
     monkeypatch.setattr(builder, "add_one_shot_platforms", add_platforms)
-    monkeypatch.setattr(builder, "clock_health_resource", lambda **_: "clock")
+    monkeypatch.setattr(common, "clock_health_resource", lambda **_: "clock")
     monkeypatch.setattr(builder, "loadgen_resource", no_load)
     monkeypatch.setattr(builder, "Workflow", Recording)
     supervision = SimpleNamespace(

@@ -17,6 +17,7 @@ from pydantic import JsonValue
 from nanolab.config import EnvironmentConfig, ScenarioConfig
 from nanolab.config.one_shot import OneShotConfig, OperationalLimits
 from nanolab.one_shot.supervision import CampaignSupervision
+from nanolab.plans import one_shot_common as common
 from nanolab.plans import one_shot_observation as builder
 from nanolab.tasks.one_shot import (
     calibration,
@@ -425,7 +426,7 @@ def run_observation_workflow(
     )
     monitor = SimpleNamespace(refresh=lambda: None, require_healthy=lambda: None)
     monkeypatch.setattr(
-        builder,
+        common,
         "clock_health_resource",
         lambda **k: resource("clock", monitor, tuple(probes.values())),
     )

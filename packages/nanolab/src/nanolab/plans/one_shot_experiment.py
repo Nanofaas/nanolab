@@ -14,9 +14,8 @@ from nanolab.one_shot.campaign import read_campaign_binding
 from nanolab.one_shot.profiles import CalibrationProfiles, validate_trace_capacity
 from nanolab.plans.one_shot_common import (
     add_one_shot_platforms,
-    topology_preflight_inputs,
+    one_shot_preflight,
 )
-from nanolab.tasks.one_shot.clock import clock_health_resource
 from nanolab.tasks.one_shot.experiment import (
     CollectEvidenceTask,
     EvaluateOneShotTask,
@@ -27,7 +26,6 @@ from nanolab.tasks.one_shot.experiment import (
     read_qualification,
     verify_qualified_load,
 )
-from nanolab.tasks.one_shot.preflight import CollectTopologyTask
 from nanolab.tasks.one_shot.qualification import read_profile
 from nanolab.tasks.one_shot.trace import experiment_trace
 from nanolab.workspace.paths import default_tool_paths
@@ -105,29 +103,17 @@ def build_one_shot_experiment_plan(
                 terminal_queueing=True,
                 baseline=mode == "baseline",
             )
-            clock = clock_health_resource(
-                endpoints={
-                    key: topology.endpoints[key]
-                    for key in (
-                        trace.nodes
-                        if settings.purpose == "scientific-experiment"
-                        else edges
-                    )
-                },
-                reporting_nodes=set(edges),
-                probes=topology.probes,
-                output=directory / "clock.jsonl",
-                protocol_version=settings.protocol_version,
+            clock, preflight = one_shot_preflight(
+                topology,
+                config.one_shot,
+                directory,
+                measured=(
+                    trace.nodes
+                    if settings.purpose == "scientific-experiment"
+                    else edges
+                ),
             )
             requires = (*topology.requires, clock)
-            preflight = CollectTopologyTask(
-                topology.resources,
-                **topology_preflight_inputs(topology, config.one_shot),
-                purpose=config.one_shot.purpose,
-                strict_memory=config.one_shot.strict_memory,
-                protocol_version=config.one_shot.protocol_version,
-                output=directory / "preflight.json",
-            )
             freeze = FreezeManifestTask(
                 topology,
                 settings,
