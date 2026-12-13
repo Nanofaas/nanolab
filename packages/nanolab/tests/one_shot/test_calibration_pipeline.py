@@ -277,8 +277,12 @@ def test_queue_logging_profiles_require_new_calibration():
         historical.logger_name()
         == "it.unimib.datai.nanofaas.execution.QueueObservation"
     )
-    assert current.fingerprint() != historical.fingerprint()
-    assert current.fingerprint()["queueTimeSemantics"] == "admission-monotonic-v1"
-    assert historical.fingerprint()["queueTimeSemantics"] == "historical-monotonic-v1"
+    current_profile = current.fingerprint()
+    historical_profile = historical.fingerprint()
+    assert current_profile is not None
+    assert historical_profile is not None
+    assert current_profile != historical_profile
+    assert current_profile["queueTimeSemantics"] == "admission-monotonic-v1"
+    assert historical_profile["queueTimeSemantics"] == "historical-monotonic-v1"
     assert OneShotLogs().fingerprint() is None
     assert OneShotLogs(queueLogger="execution").fingerprint() is None

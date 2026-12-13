@@ -1,7 +1,7 @@
 """Resource ownership and isolation survive partial provisioning failure."""
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from sonata_engine import Task, TaskInputs, TaskOutcome, Workflow
@@ -550,7 +550,7 @@ def _assert_control_plane_launch(
     forecast_max_age_seconds,
     forecaster,
     runtime="java",
-    category="scheduler",
+    category: Literal["scheduler", "execution"] = "scheduler",
     expected_error=None,
     rust_modules=None,
 ):
