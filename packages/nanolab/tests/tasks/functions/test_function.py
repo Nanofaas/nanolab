@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import pytest
 from sonata_engine import Resource, TaskInputs
@@ -105,6 +106,41 @@ def test_a_borrowed_function_is_left_registered_on_release() -> None:
 
     assert ownership == "borrowed"
     assert executor.titles == ["Register word-stats"]
+
+
+def test_a_resumed_run_deletes_the_function_its_crashed_attempt_registered(
+    tmp_path: Path,
+) -> None:
+    """The ledger marks the function this run registered, so a resume owns it.
+
+    A crashed attempt leaves its function registered; the rerun finds the same
+    manifest there and would call it borrowed, leaving it behind for good.
+    """
+    ledger = tmp_path / "owned-functions"
+    crashed = ScriptedExecutor()
+    acquire_now(_resource(crashed, ledger=ledger), TaskInputs.empty())
+
+    executor = ScriptedExecutor()
+    resource = _resource(executor, ownership="borrowed", ledger=ledger)
+    ownership = acquire_now(resource, TaskInputs.empty())
+    release_now(resource, TaskInputs.empty(), ownership)
+
+    assert ownership == "created"
+    assert executor.titles == ["Register word-stats", "Delete word-stats"]
+    assert not (ledger / "word-stats").exists()
+
+
+def test_a_ledger_does_not_claim_a_function_this_run_never_registered(
+    tmp_path: Path,
+) -> None:
+    ledger = tmp_path / "owned-functions"
+    resource = _resource(ScriptedExecutor(), ownership="borrowed", ledger=ledger)
+
+    ownership = acquire_now(resource, TaskInputs.empty())
+
+    assert ownership == "borrowed"
+    # Nor after a crash: a later resume must still find it borrowed.
+    assert not (ledger / "word-stats").exists()
 
 
 def test_a_journal_from_before_ownership_still_deletes() -> None:

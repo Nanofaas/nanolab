@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any, Literal, Protocol
 
 from sonata_engine import Resource, TaskInputs
@@ -63,6 +64,7 @@ def function_resource(
     readiness: tuple[CommandTask, ...] = (),
     requires: tuple[Resource[Any], ...] = (),
     always_release: bool = True,
+    ledger: Path | None = None,
 ) -> Resource[Ownership]:
     """Build a registered nanoFaaS function as an acquire/release pair.
 
@@ -85,13 +87,30 @@ def function_resource(
     `requires` is a real compiled edge (e.g. the Helm release whose control plane
     the function is registered against), not merely something every consumer also
     happens to list: a slice that keeps this function keeps its dependencies too.
+
+    A run that resumes passes `ledger`, a directory of its own, as
+    `provisioned_vm` does for VMs: a marker named after the function is written
+    before the register and removed after the delete. A crashed attempt leaves
+    its function registered and its marker behind, so the rerun that finds the
+    same manifest there knows it is its own, not borrowed.
     """
     title = f"Acquire {name}"
+    marker = ledger / name if ledger is not None else None
 
     def acquire(inputs: TaskInputs) -> Ownership:
         ownership: Ownership | None = None
+        owned = marker is not None and marker.is_file()
+        if marker is not None:
+            # ponytail: a compensated acquire leaves the marker; it only ever
+            # claims a function of this name for this run.
+            marker.parent.mkdir(parents=True, exist_ok=True)
+            marker.touch()
         try:
             ownership = register.register(inputs)
+            if ownership == "borrowed" and owned:
+                ownership = "created"
+            elif ownership == "borrowed" and marker is not None:
+                marker.unlink(missing_ok=True)
             for check in readiness:
                 _ = check.run(inputs)
         except RegistrationRefusedError:
@@ -111,6 +130,8 @@ def function_resource(
         # releases always deleted.
         if ownership != "borrowed":
             _ = delete.run(inputs)
+        if marker is not None:
+            marker.unlink(missing_ok=True)
 
     return resource_of(
         title,
