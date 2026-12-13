@@ -73,6 +73,11 @@ Rust one-shot deployments require the `offload`, `forecasting`, `p2p-discovery`,
 `container-deployment-provider` and `sync-queue` modules. A Rust edge can use
 the current settings with up to three edges in the topology. Larger topologies
 require a transport concurrency setting that this Rust runtime does not expose.
+For Rust edges, NanoLab passes the startup settings embedded in the Java
+one-shot-local recipes. Forecasts expire after five minutes unless the plan
+specifies another age. The peer timeout is 500 ms, the preparation budget
+is five seconds and the clock tolerance is 100 ms with a five-minute sample age.
+
 Select `queueLogger: execution` for Java releases using the historical
 category `it.unimib.datai.nanofaas.execution.QueueObservation`.
 

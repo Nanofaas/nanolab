@@ -352,6 +352,20 @@ def _control_plane(
                 + "\n"
             )
             peer_dir = f"{vm.home}/one-shot-p2p"
+        # Java embeds these startup bounds in the one-shot-local recipe.
+        # The Rust image takes them from its command line.
+        edge_arguments = []
+        if rust and edge:
+            if forecast_max_age_seconds is None:
+                edge_arguments.append("--nanofaas.forecasting.max-age=5m")
+            edge_arguments.extend(
+                [
+                    "--nanofaas.offload.one-shot.peer-timeout=500ms",
+                    "--nanofaas.offload.one-shot.preparation-budget=5s",
+                    "--nanofaas.offload.one-shot.clock-threshold=100ms",
+                    "--nanofaas.offload.one-shot.clock-max-age=5m",
+                ]
+            )
         boolean = str(edge).lower()
         args = [
             *(
@@ -398,6 +412,7 @@ def _control_plane(
                 else []
             ),
             f"--nanofaas.offload.one-shot.enabled={boolean}",
+            *edge_arguments,
             "--sync-queue.enabled="
             + str(terminal_queueing or (edge and baseline_depth is not None)).lower(),
         ]

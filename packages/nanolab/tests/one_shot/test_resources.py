@@ -744,9 +744,25 @@ def _assert_control_plane_launch(
             for argument in launch
             if argument.startswith("--nanofaas.forecasting.max-age=")
         ]
-        assert ages == (
-            ["--nanofaas.forecasting.max-age=4110s"] if forecast_max_age_seconds else []
+        rust_edge = runtime == "rust" and node_id != "cloud"
+        expected_age = (
+            f"{forecast_max_age_seconds}s"
+            if forecast_max_age_seconds is not None
+            else "5m"
+            if rust_edge
+            else None
         )
+        assert ages == (
+            [f"--nanofaas.forecasting.max-age={expected_age}"] if expected_age else []
+        )
+        required = [
+            "--nanofaas.offload.one-shot.peer-timeout=500ms",
+            "--nanofaas.offload.one-shot.preparation-budget=5s",
+            "--nanofaas.offload.one-shot.clock-threshold=100ms",
+            "--nanofaas.offload.one-shot.clock-max-age=5m",
+        ]
+        for option in required:
+            assert launch.count(option) == int(rust_edge)
         forecasting = [
             argument
             for argument in launch
@@ -993,6 +1009,22 @@ def test_an_unreadable_supervisor_status_still_detaches():
     inputs = cast(Any, SimpleNamespace(resource=lambda _r: None))
     release_now(resource, inputs, None)
     assert unwatched == ["up.node.edge-1", "workbench"]
+
+
+def test_rust_edge_respects_explicit_forecast_age(tmp_path, monkeypatch):
+    _assert_control_plane_launch(
+        tmp_path,
+        3,
+        monkeypatch,
+        None,
+        "edge-0",
+        False,
+        False,
+        False,
+        4110,
+        None,
+        runtime="rust",
+    )
 
 
 @pytest.mark.parametrize(
