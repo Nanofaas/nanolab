@@ -69,6 +69,41 @@ def validate_contract_options(
         )
 
 
+PROVIDERS = ("local", "multipass", "external", "azure", "proxmox")
+
+
+def supported_providers(
+    workflow: str, backend: str | None, *, recipe: bool
+) -> tuple[str, ...]:
+    """Name the environment providers a scenario of this shape can run on.
+
+    The one provider rule the catalogue, `plan`, `run` and the TUI share, read
+    from the builders' own guards. Those guards stay, with the inputs a
+    provider still needs (roles, a Maven repository, a feature gate); a shape
+    this table accepts is never refused by them for its provider alone.
+    """
+    if workflow.startswith("one-shot-"):
+        return ("multipass",)
+    if workflow in ("release", "module-cost"):
+        return ("azure",)
+    if workflow == "idle-reactivation":
+        return PROVIDERS[1:]
+    if workflow in ("contract", "heap-analysis"):
+        return ("local",)
+    if recipe:
+        if backend == "containerd":
+            return ("multipass",)
+        if backend == "k8s" and workflow != "cli":
+            return ("local", "multipass")
+        return ("local",)
+    if backend == "containerd":
+        # Its build needs a Maven repository, local or staged into Multipass.
+        return ("local", "multipass")
+    if backend == "container" and workflow != "validate":
+        return ("local",)
+    return PROVIDERS
+
+
 def validate_scenario_environment(
     scenario: ScenarioConfig,
     environment: EnvironmentConfig,
@@ -80,6 +115,22 @@ def validate_scenario_environment(
     Offload needs distinct edge and cloud machines; a cli container scenario
     needs a local environment and cannot be kept.
     """
+    providers = supported_providers(
+        scenario.workflow, scenario.backend, recipe=scenario.recipe_profile is not None
+    )
+    if environment.provider not in providers:
+        shape = " ".join(
+            part
+            for part in (
+                "recipe" if scenario.recipe_profile is not None else "",
+                scenario.backend or "",
+                scenario.workflow,
+            )
+            if part
+        )
+        raise ValueError(
+            f"{shape} runs on {', '.join(providers)}, not {environment.provider}"
+        )
     if scenario.workflow == "offload-loadtest":
         require_offload_environment(environment)
     if scenario.workflow != "cli" or scenario.backend != "container":

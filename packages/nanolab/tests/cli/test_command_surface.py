@@ -362,7 +362,7 @@ def test_run_container_cli_requires_local_environment(
     )
 
     assert result.exit_code != 0
-    assert "cli container scenario requires a local environment" in result.output
+    assert "container cli runs on local, not" in result.output
     assert "Traceback" not in result.output
     build.assert_not_called()
 
@@ -386,7 +386,7 @@ def test_run_container_cli_rejects_nonlocal_environment(
     )
 
     assert result.exit_code != 0
-    assert "cli container scenario requires a local environment" in result.output
+    assert "container cli runs on local, not" in result.output
     assert "Traceback" not in result.output
     build.assert_not_called()
 
@@ -698,8 +698,10 @@ def test_recipe_plan_rejects_external_ssh_environment(tmp_path: Path) -> None:
         ],
     )
 
-    assert result.exit_code != 0
-    assert "does not support provider external" in str(result.exception)
+    assert result.exit_code == 2
+    assert "recipe k8s validate runs on local, multipass, not external" in (
+        result.output
+    )
 
 
 @pytest.mark.nanofaas
