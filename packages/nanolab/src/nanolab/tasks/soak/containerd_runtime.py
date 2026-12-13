@@ -33,45 +33,9 @@ from nanolab.tasks.soak.runtime import (
 )
 from nanolab.tasks.soak.sources import capture_source_snapshot
 from nanolab.tasks.soak.workflow import (
-    publish_run_document,
+    write_measurement_verdict,
     write_policy_input,
-    write_terminal_receipt,
 )
-
-
-def finalize_containerd_terminal(run_dir: Path, error: BaseException | None) -> Path:
-    """Seal the measured verdict only after Sonata and provisioning cleanup finish."""
-    marker = run_dir / "measurement-verdict.json"
-    status = "INCONCLUSIVE"
-    report_path = None
-    try:
-        if marker.is_file() and not marker.is_symlink():
-            with marker.open("rb") as stream:
-                body = stream.read(1024 * 1024 + 1)
-            if len(body) <= 1024 * 1024:
-                data = json.loads(body)
-                if (
-                    isinstance(data, dict)
-                    and data.get("schema") == "nanolab-containerd-measurement-v1"
-                ):
-                    status = data.get("status", "INCONCLUSIVE")
-                    report = data.get("report_path")
-                    report_path = Path(report) if isinstance(report, str) else None
-    except (OSError, ValueError, TypeError):
-        pass
-    if status not in {"PASS", "FAIL", "INCONCLUSIVE", "ABORTED"}:
-        status = "INCONCLUSIVE"
-    if error is not None:
-        if not isinstance(error, Exception):
-            status = "ABORTED"
-        elif status == "PASS":
-            status = "INCONCLUSIVE"
-    return write_terminal_receipt(
-        run_dir,
-        status,
-        report_path=report_path,
-        reason=str(error) if error is not None else None,
-    )
 
 
 class BuildExecutionRecorder:
@@ -461,39 +425,25 @@ class ContainerdSoakRun(Task):
             )
             result = holder.run(inputs)
             evaluation = holder.state.evaluation
-            publish_run_document(
+            write_measurement_verdict(
                 self.run_dir,
-                "measurement-verdict.json",
-                {
-                    "schema": "nanolab-containerd-measurement-v1",
-                    "status": evaluation.get("status")
-                    if isinstance(evaluation, dict)
-                    else "INCONCLUSIVE",
-                    "report_path": str(holder.state.report)
-                    if holder.state.report
-                    else None,
-                },
+                evaluation.get("status")
+                if isinstance(evaluation, dict)
+                else "INCONCLUSIVE",
+                report_path=holder.state.report,
             )
             return result
         except BaseException as error:
             if not (self.run_dir / "measurement-verdict.json").exists():
                 evaluation = getattr(getattr(holder, "state", None), "evaluation", None)
-                publish_run_document(
+                write_measurement_verdict(
                     self.run_dir,
-                    "measurement-verdict.json",
-                    {
-                        "schema": "nanolab-containerd-measurement-v1",
-                        "status": (
-                            "ABORTED"
-                            if not isinstance(error, Exception)
-                            else evaluation.get("status")
-                            if isinstance(evaluation, dict)
-                            else "INCONCLUSIVE"
-                        ),
-                        "report_path": str(holder.state.report)
-                        if holder is not None and holder.state.report
-                        else None,
-                    },
+                    "ABORTED"
+                    if not isinstance(error, Exception)
+                    else evaluation.get("status")
+                    if isinstance(evaluation, dict)
+                    else "INCONCLUSIVE",
+                    report_path=holder.state.report if holder is not None else None,
                 )
             raise
         finally:

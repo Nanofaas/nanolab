@@ -480,3 +480,125 @@ def test_load_run_directories_are_unique_by_default(tmp_path, workflow):
     assert first is not None
     assert first.parent == tmp_path
     assert first.name.startswith(f"{workflow}-")
+
+
+@pytest.mark.parametrize("given", ["run", "run/evidence"])
+def test_offline_evaluation_of_the_evidence_directory_sees_an_aborted_run(
+    tmp_path, monkeypatch, given
+):
+    """The documented input is run/evidence; the terminal sits at the run root."""
+    from nanolab.cli import product, soak
+    from nanolab.tasks.soak.models import CriterionResult
+    from nanolab.tasks.soak.workflow import write_terminal_receipt
+
+    evidence = tmp_path / "run" / "evidence"
+    evidence.mkdir(parents=True)
+    write_terminal_receipt(tmp_path / "run", "ABORTED", reason="operator stop")
+    monkeypatch.setattr(
+        soak,
+        "evaluate_run",
+        lambda *args: (CriterionResult("coverage", "PASS", "complete", ()),),
+    )
+    seen: list[bool] = []
+
+    def report(run_dir, results, aborted):
+        seen.append(aborted)
+        path = run_dir / "report.json"
+        path.write_text('{"status": "ABORTED"}')
+        return path
+
+    monkeypatch.setattr(soak, "write_report", report)
+    app = typer.Typer()
+    product.install_product_commands(app)
+    result = CliRunner().invoke(app, ["soak-evaluate", str(tmp_path / given)])
+    assert seen == [True]
+    assert result.output.startswith("ABORTED")
+    assert result.exit_code == soak.soak_exit_code("ABORTED")
+
+
+def test_offline_evaluation_prints_the_status_its_report_records(tmp_path, monkeypatch):
+    """The report can downgrade PASS when provenance is unavailable."""
+    from nanolab.cli import product, soak
+    from nanolab.tasks.soak.models import CriterionResult
+
+    monkeypatch.setattr(
+        soak,
+        "evaluate_run",
+        lambda *args: (CriterionResult("coverage", "PASS", "complete", ()),),
+    )
+    report = tmp_path / "report.json"
+    report.write_text('{"schema": "nanolab-soak-v1", "status": "INCONCLUSIVE"}')
+    monkeypatch.setattr(soak, "write_report", lambda *args: report)
+    app = typer.Typer()
+    product.install_product_commands(app)
+    result = CliRunner().invoke(app, ["soak-evaluate", str(tmp_path)])
+    assert result.output.startswith("INCONCLUSIVE")
+    assert result.exit_code == soak.soak_exit_code("INCONCLUSIVE")
+
+
+def test_offline_evaluation_never_passes_on_an_unreadable_report(tmp_path, monkeypatch):
+    from nanolab.cli import product, soak
+    from nanolab.tasks.soak.models import CriterionResult
+
+    monkeypatch.setattr(
+        soak,
+        "evaluate_run",
+        lambda *args: (CriterionResult("coverage", "PASS", "complete", ()),),
+    )
+    report = tmp_path / "report.json"
+    report.write_text("not json")
+    monkeypatch.setattr(soak, "write_report", lambda *args: report)
+    app = typer.Typer()
+    product.install_product_commands(app)
+    result = CliRunner().invoke(app, ["soak-evaluate", str(tmp_path)])
+    assert result.output.startswith("INCONCLUSIVE")
+
+
+def test_a_heap_pass_followed_by_a_failed_outer_release_is_not_a_pass(
+    tmp_path, monkeypatch
+):
+    """Reproduces #87: the CLI printed PASS, recorded passed and exited 0."""
+    import json
+
+    from sonata_engine import Workflow
+
+    from nanolab.cli import diagnostics, product
+    from nanolab.tasks.resource_tasks import resource_of
+    from tests.heap_analysis.test_runtime import FakeSession, build, evidence
+
+    scenario = _heap_analysis_scenario_yaml(tmp_path)
+    monkeypatch.setattr(diagnostics, "missing_executables", lambda tools=(): ())
+    monkeypatch.setattr(product, "git_provenance", lambda root: {})
+    monkeypatch.setattr(
+        product,
+        "default_tool_paths",
+        lambda: SimpleNamespace(
+            nanofaas_root=tmp_path, tool_root=tmp_path, runs_dir=tmp_path / "runs"
+        ),
+    )
+
+    def failing_release(_inputs, _value):
+        raise RuntimeError("registry release failed")
+
+    def execute(**kwargs):
+        task, _, run_dir = build(tmp_path, FakeSession([], evidence(tmp_path)))
+        assert run_dir == kwargs["effective_run_dir"]
+        outer = Workflow(workflow_id="heap-analysis")
+        registry = resource_of("Own registry", lambda _i: "r", failing_release)
+        outer.add(task, requires=(registry,))
+        outer.run()
+
+    monkeypatch.setattr(product, "execute_workflow", execute)
+    app = typer.Typer()
+    product.install_product_commands(app)
+    result = CliRunner().invoke(
+        app, ["run", str(scenario), "--run-dir", str(tmp_path / "run")]
+    )
+
+    terminal = json.loads((tmp_path / "run" / "terminal.json").read_text())
+    assert terminal["status"] == "INCONCLUSIVE"
+    assert "registry release failed" in terminal["reason"]
+    assert result.output.startswith("INCONCLUSIVE")
+    assert result.exit_code == 2
+    metadata = json.loads((tmp_path / "run" / "run-metadata.json").read_text())
+    assert metadata["status"] == "inconclusive"

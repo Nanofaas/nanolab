@@ -107,8 +107,8 @@ from nanolab.tasks.soak.workflow import (
     make_workload_driver_factory,
     observer_startup_timeout,
     run_prerequisite_gate,
+    write_measurement_verdict,
     write_policy_input,
-    write_terminal_receipt,
 )
 from nanolab.tasks.soak.workload import allocate_vus, constant_arrival_options
 from nanolab.workspace.paths import bundled_assets_root
@@ -2395,7 +2395,9 @@ class RunSingleVersionSoak(Task):
             state = holder["measurement"].state
             writer_close_attempted = True
             prepared.writer.close()
-            write_terminal_receipt(self.run_dir, "PASS", report_path=state.report)
+            # The outer builder/registry release is still ahead; the CLI or
+            # TUI seals terminal.json after it (finalize_soak_terminal).
+            write_measurement_verdict(self.run_dir, "PASS", report_path=state.report)
             return TaskOutcome(value=result)
         except BaseException as error:
             if prepared is not None and not writer_close_attempted:
@@ -2404,7 +2406,7 @@ class RunSingleVersionSoak(Task):
                     prepared.writer.close()
                 except BaseException as close_error:
                     error.add_note(f"evidence writer close failed: {close_error}")
-            if not (self.run_dir / "terminal.json").exists():
+            if not (self.run_dir / "measurement-verdict.json").exists():
                 state = getattr(holder.get("measurement"), "state", None)
                 evaluation = getattr(state, "evaluation", None)
                 status = (
@@ -2415,7 +2417,7 @@ class RunSingleVersionSoak(Task):
                     and evaluation.get("status") == "FAIL"
                     else "INCONCLUSIVE"
                 )
-                write_terminal_receipt(
+                write_measurement_verdict(
                     self.run_dir,
                     status,
                     report_path=getattr(state, "report", None),

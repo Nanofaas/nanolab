@@ -31,6 +31,7 @@ from nanolab.tasks.soak.runtime import (
 )
 from nanolab.tasks.soak.scheduler_switch import SwitchReceipt
 from nanolab.tasks.soak.sources import SourceSnapshot
+from nanolab.tasks.soak.workflow import finalize_soak_terminal
 from nanolab.workspace.paths import discover_tool_root
 
 
@@ -343,13 +344,14 @@ def test_public_task_is_inert_and_failure_persists_terminal(tmp_path, monkeypatc
     assert called == []
     workflow = Workflow("test")
     workflow.add(task)
-    with pytest.raises(ValueError, match="actual pre-build prerequisite missing"):
+    with pytest.raises(
+        ValueError, match="actual pre-build prerequisite missing"
+    ) as caught:
         workflow.run()
     assert called == ["prepare"]
-    assert (
-        json.loads((tmp_path / "run/terminal.json").read_text())["status"]
-        == "INCONCLUSIVE"
-    )
+    assert not (tmp_path / "run/terminal.json").exists()
+    terminal = finalize_soak_terminal(tmp_path / "run", caught.value)
+    assert json.loads(terminal.read_text())["status"] == "INCONCLUSIVE"
     with pytest.raises(RuntimeError, match=r"single-version soak cannot resume or"):
         workflow.run()
 
@@ -372,9 +374,8 @@ def test_cancelled_preparation_persists_aborted(tmp_path, monkeypatch):
     workflow.add(task)
     with pytest.raises(KeyboardInterrupt, match="cancelled"):
         workflow.run()
-    assert (
-        json.loads((tmp_path / "run/terminal.json").read_text())["status"] == "ABORTED"
-    )
+    terminal = finalize_soak_terminal(tmp_path / "run", None)
+    assert json.loads(terminal.read_text())["status"] == "ABORTED"
 
 
 def test_missing_effective_evidence_blocks_workload_and_writes_preflight(
@@ -812,13 +813,17 @@ def test_public_terminal_is_published_only_after_cleanup(
     )
     workflow = Workflow("public")
     workflow.add(task)
+    error: BaseException | None = None
     if cleanup_fails or writer_close_fails:
-        with pytest.raises(Exception, match=r"cleanup|writer"):
+        with pytest.raises(Exception, match=r"cleanup|writer") as caught:
             workflow.run()
+        error = caught.value
     else:
         workflow.run()
     assert events == ["measurement", "cleanup", "writer-close"]
-    assert json.loads((tmp_path / "terminal.json").read_text())["status"] == (
+    assert not (tmp_path / "terminal.json").exists()
+    terminal = finalize_soak_terminal(tmp_path, error)
+    assert json.loads(terminal.read_text())["status"] == (
         "INCONCLUSIVE" if cleanup_fails or writer_close_fails else "PASS"
     )
 

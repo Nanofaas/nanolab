@@ -32,6 +32,7 @@ from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.soak.artifacts import ArtifactWriter
 from nanolab.tasks.soak.models import Target
 from nanolab.tasks.soak.preparation import PreparedSoak
+from nanolab.tasks.soak.workflow import finalize_soak_terminal
 
 SAFETY_ORDER = [
     "deploy",
@@ -326,6 +327,11 @@ def measure(task: RunControlPlaneHeapAnalysis) -> HeapAnalysisResult:
     return result
 
 
+def sealed(run_dir: Path) -> dict[str, Any]:
+    """Seal terminal.json the way the CLI does once the outer workflow ended."""
+    return json.loads(finalize_soak_terminal(run_dir, None).read_text())
+
+
 def evidence(tmp_path: Path) -> Path:
     directory = tmp_path / "session"
     directory.mkdir()
@@ -345,7 +351,7 @@ def test_lifecycle_follows_the_ordered_safety_sequence(tmp_path: Path) -> None:
     assert result.final_dump is not None
     assert result.analysis_manifest is not None
     assert harness.mat_saw_deployment_held is False
-    assert json.loads((run_dir / "terminal.json").read_text())["status"] == "PASS"
+    assert sealed(run_dir)["status"] == "PASS"
 
 
 def test_natural_drain_reading_precedes_the_final_gc(tmp_path: Path) -> None:
@@ -383,9 +389,7 @@ def test_report_states_that_pass_means_complete_diagnostics(
     # the journal and terminal.json, not inside the bounded evidence tree.
     assert result.report == run_dir / "report.json"
     assert not (run_dir / "evidence" / "report.json").exists()
-    assert json.loads((run_dir / "terminal.json").read_text())["report_path"] == str(
-        run_dir / "report.json"
-    )
+    assert sealed(run_dir)["report_path"] == str(run_dir / "report.json")
     assert report["status"] == "PASS"
     assert report["sensitive"] is True
     meaning = report["meaning"].lower()
@@ -410,7 +414,7 @@ def test_interrupted_load_stops_the_generator_and_releases_the_deployment(
     assert events[-1] == "cleanup-helper"
     assert "mat" not in events
     assert harness.held is False
-    assert json.loads((run_dir / "terminal.json").read_text())["status"] == "ABORTED"
+    assert sealed(run_dir)["status"] == "ABORTED"
 
 
 @pytest.mark.parametrize(
@@ -432,9 +436,7 @@ def test_diagnostic_infrastructure_failure_is_inconclusive(
     assert "mat" not in events
     assert events[-1] == "cleanup-helper"
     assert harness.held is False
-    assert json.loads((run_dir / "terminal.json").read_text())["status"] == (
-        "INCONCLUSIVE"
-    )
+    assert sealed(run_dir)["status"] == ("INCONCLUSIVE")
     assert any(failure in reason for reason in result.reasons)
 
 
@@ -486,7 +488,7 @@ def test_workload_contract_violation_fails_after_capturing_evidence(
     assert result.final_dump is not None
     assert result.analysis_manifest is not None
     assert any("request failures" in reason for reason in result.reasons)
-    assert json.loads((run_dir / "terminal.json").read_text())["status"] == "FAIL"
+    assert sealed(run_dir)["status"] == "FAIL"
 
 
 def test_mat_request_is_bounded_by_the_configured_budgets(tmp_path: Path) -> None:
@@ -621,7 +623,7 @@ def test_a_run_that_cannot_be_wired_records_an_inconclusive_receipt(
     with pytest.raises(RuntimeError, match="docker socket is unavailable"):
         task.run(TaskInputs.empty())
 
-    terminal = json.loads((run_dir / "terminal.json").read_text())
+    terminal = sealed(run_dir)
     assert terminal["status"] == "INCONCLUSIVE"
 
 
@@ -1099,9 +1101,7 @@ def test_unconfirmed_helper_cleanup_downgrades_an_otherwise_complete_run(
     assert events == SAFETY_ORDER
     assert result.status == "INCONCLUSIVE"
     assert any("helper cleanup unconfirmed" in reason for reason in result.reasons)
-    assert json.loads((run_dir / "terminal.json").read_text())["status"] == (
-        "INCONCLUSIVE"
-    )
+    assert sealed(run_dir)["status"] == ("INCONCLUSIVE")
 
 
 def test_failed_report_publication_still_closes_evidence_and_writes_terminal(
@@ -1121,7 +1121,7 @@ def test_failed_report_publication_still_closes_evidence_and_writes_terminal(
     monkeypatch.setattr(runtime_module, "publish_run_document", publish)
     with pytest.raises(OSError, match="no space left"):
         task.run(TaskInputs.empty())
-    terminal = json.loads((run_dir / "terminal.json").read_text())
+    terminal = sealed(run_dir)
     assert terminal["status"] == "INCONCLUSIVE"
     assert harness.writer_closed
 
@@ -1256,7 +1256,7 @@ def test_cleanup_note_survives_cancellation_receipt(tmp_path):
     task, _, run_dir = build(tmp_path, Interrupted([], evidence(tmp_path)))
     with pytest.raises(KeyboardInterrupt):
         measure(task)
-    terminal = json.loads((run_dir / "terminal.json").read_text())
+    terminal = sealed(run_dir)
     report = json.loads((run_dir / "report.json").read_text())
     assert terminal["status"] == "ABORTED"
     assert "cleanup unconfirmed" in json.dumps(terminal)

@@ -69,7 +69,7 @@ from nanolab.tasks.soak.teardown import cleanup_timeout_s
 from nanolab.tasks.soak.workflow import (
     make_workload_driver_factory,
     publish_run_document,
-    write_terminal_receipt,
+    write_measurement_verdict,
 )
 from nanolab.workspace.paths import bundled_assets_root
 
@@ -684,7 +684,7 @@ class RunControlPlaneHeapAnalysis(Task[HeapAnalysisResult]):
                 except BaseException as cleanup_error:
                     reasons.append(f"helper cleanup unconfirmed: {cleanup_error}")
         if wiring is None:
-            write_terminal_receipt(
+            write_measurement_verdict(
                 self.run_dir, "INCONCLUSIVE", reason="; ".join(reasons)
             )
             raise RuntimeError("; ".join(reasons) or "heap analysis could not start")
@@ -722,15 +722,15 @@ class RunControlPlaneHeapAnalysis(Task[HeapAnalysisResult]):
         *,
         aborted: bool,
     ) -> HeapAnalysisResult:
-        """Publish report.json at the run root, then the frozen CLI receipt.
+        """Publish report.json at the run root, then the measurement verdict.
 
         The design's stable artifact set puts report.json beside the run's
         journal, not inside evidence/, so it uses the same run-root publisher
         terminal.json does. The evidence/ tree keeps its bounded writer and its
         budget untouched; the writer is closed here because this is the last
-        thing the run writes - in a `finally`, together with terminal.json, so
-        that a failed report.json still leaves the CLI something to read
-        instead of an unclosed writer and no terminal verdict.
+        thing the run writes - in a `finally`, together with the measurement
+        verdict, so that a failed report.json still leaves the CLI something
+        to seal into terminal.json once the outer releases have run.
         """
         measurement: _Measurement | None = holder.get("measurement")
         manifest = holder.get("manifest")
@@ -784,7 +784,9 @@ class RunControlPlaneHeapAnalysis(Task[HeapAnalysisResult]):
                 wiring.writer.close()
             except Exception as error:  # evidence close must not lose the receipt
                 combined.append(f"evidence writer close failed: {error}")
-            write_terminal_receipt(
+            # terminal.json waits for the outer builder/registry release; the
+            # CLI seals it with finalize_soak_terminal.
+            write_measurement_verdict(
                 self.run_dir,
                 "ABORTED"
                 if aborted

@@ -22,9 +22,10 @@ from nanolab.application.inputs import load_environment, load_scenario
 from nanolab.application.provisioning import provisioning_context
 from nanolab.application.run_options import validate_cli_container_options
 from nanolab.cli import diagnostics
-from nanolab.cli.soak import terminal_status
+from nanolab.cli.soak import check_soak_options, terminal_status
 from nanolab.plans.dispatch import build_scenario_workflow, scenario_observers
 from nanolab.plans.soak import unique_soak_run_dir
+from nanolab.tasks.soak.workflow import finalize_soak_terminal
 from nanolab.tui.workflow_controller import TuiWorkflowController
 from nanolab.workspace.paths import (
     default_tool_paths,
@@ -560,15 +561,40 @@ class NanofaasTUI:
                     "module-cost requires a complete uninterrupted owned run"
                 )
         if scenario.workflow == "soak":
-            if environment.provider != "local":
-                raise ValueError(
-                    "soak currently requires a local container environment"
-                )
-            run_dir = unique_soak_run_dir(default_tool_paths().runs_dir)
-            workflow = build_scenario_workflow(scenario, environment, run_dir=run_dir)
-            workflow.keep = keep
-            observers = scenario_observers(scenario_path)
-            result = workflow.run(observers=observers) if observers else workflow.run()
+            # The CLI's rules, provisioning and terminal seal, in its order.
+            check_soak_options(
+                scenario,
+                environment,
+                resume=False,
+                only=None,
+                start=None,
+                until=None,
+                keep=keep,
+                teardown=False,
+                external_urls=False,
+            )
+            paths = default_tool_paths()
+            run_dir = unique_soak_run_dir(paths.runs_dir)
+            try:
+                with provisioning_context(scenario, environment, paths, keep):
+                    workflow = build_scenario_workflow(
+                        scenario, environment, run_dir=run_dir
+                    )
+                    workflow.keep = keep
+                    observers = scenario_observers(scenario_path)
+                    result = (
+                        workflow.run(observers=observers)
+                        if observers
+                        else workflow.run()
+                    )
+            except BaseException as error:
+                finalize_soak_terminal(run_dir, error)
+                if not isinstance(error, Exception):
+                    raise
+                raise RuntimeError(
+                    f"Soak {terminal_status(run_dir)}: {run_dir}"
+                ) from error
+            finalize_soak_terminal(run_dir, None)
             status = terminal_status(run_dir)
             if status != "PASS":
                 raise RuntimeError(f"Soak {status}: {run_dir}")
