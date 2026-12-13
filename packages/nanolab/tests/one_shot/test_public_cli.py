@@ -386,6 +386,8 @@ def test_a_one_shot_plan_compiles_offline_and_leaves_no_run_files(
 
 @pytest.mark.nanofaas
 def test_a_qualified_one_shot_plan_names_its_missing_input(tmp_path, monkeypatch):
+    # Keep Rich from splitting the filename across the borders of the error panel.
+    monkeypatch.setenv("COLUMNS", "180")
     result, _workspace = _plan(tmp_path, monkeypatch, "one-shot-experiment.yaml")
     assert result.exit_code == 2, repr(result.exception)
     assert "input artifact not found" in result.output
