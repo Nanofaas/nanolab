@@ -81,12 +81,14 @@ class PlatformFunction:
     max_retries: int = 3
     env: dict[str, str] | None = None
     runtime_mode: str | None = None
+    execution_mode: str = "DEPLOYMENT"
 
     def manifest(self) -> FunctionManifest:
         """Build the manifest this function is registered with."""
         return FunctionManifest(
             name=self.name,
             image=self.image,
+            execution_mode=self.execution_mode,
             timeout_ms=self.timeout_ms,
             concurrency=self.concurrency,
             queue_size=self.queue_size,

@@ -11,10 +11,11 @@ from nanolab.tasks.http_function import HttpFunctionInvokeTask, HttpStatusCheckT
 from nanolab.tasks.manifest import FunctionManifest
 from nanolab.tasks.metrics import PrometheusScrapeCheckTask
 from nanolab.tasks.offload import (
-    OffloadFunction,
     OffloadWorkflowRequest,
     build_offload_workflow,
+    edge_copy,
 )
+from nanolab.tasks.platform import PlatformFunction
 from nanolab.tasks.resource_tasks import resource_of
 from tests.cli_responses import registration_stdout
 
@@ -224,7 +225,7 @@ def test_a_working_offload_fails_the_no_fallback_check() -> None:
         task.run(TaskInputs.empty())
 
 
-FUNCTION = OffloadFunction(
+FUNCTION = PlatformFunction(
     name="word-stats-java",
     image="localhost:5000/nanofaas/java-word-stats:e2e",
     payload='{"text":"a b"}',
@@ -291,8 +292,8 @@ def test_it_compiles_two_control_planes_two_registrations_and_three_checks() -> 
     ids = [task.task_id for task in _workflow(ScriptedExecutor()).compile().tasks]
 
     assert ids == [
-        "001.build-control-plane",
-        "002.build-image-word-stats-java",
+        "001.build-control-plane-on-the-cloud",
+        "002.build-image-word-stats-java-on-the-cloud",
         "003.acquire-cloud-control-plane",
         "004.acquire-edge-control-plane",
         "005.acquire-word-stats-java-on-the-cloud",
@@ -322,9 +323,9 @@ def test_it_pushes_function_images_when_requested() -> None:
     ]
 
     assert ids[:3] == [
-        "001.build-control-plane",
-        "002.build-image-word-stats-java",
-        "003.push-image-localhost-5000-nanofaas-java-word-stats-e2e",
+        "001.build-control-plane-on-the-cloud",
+        "002.build-image-word-stats-java-on-the-cloud",
+        "003.push-image-localhost-5000-nanofaas-java-word-stats-e2e-on-the-cloud",
     ]
 
 
@@ -344,8 +345,8 @@ def test_the_no_fallback_check_runs_before_the_registrations_are_released() -> N
 
 def test_the_two_sides_register_the_same_function_differently() -> None:
     """The cloud runs it; the edge holds no implementation and must proxy."""
-    cloud = FUNCTION.cloud_manifest().body()
-    edge = FUNCTION.edge_manifest().body()
+    cloud = FUNCTION.manifest().body()
+    edge = edge_copy(FUNCTION).manifest().body()
 
     assert cloud["executionMode"] == "DEPLOYMENT"
     assert "offload" not in cloud
@@ -363,7 +364,7 @@ def test_the_build_selects_the_modules_the_hop_needs() -> None:
         for spec in executor.seen
         if "gradlew" in " ".join(spec.argv)
     )
-    assert "-PcontrolPlaneModules=offload,container-deployment-provider" in build
+    assert "-PcontrolPlaneModules=container-deployment-provider,offload" in build
 
 
 def test_it_refuses_a_request_with_no_functions() -> None:
@@ -419,3 +420,34 @@ def test_a_failed_check_still_deregisters_both_sides_and_stops_both_planes() -> 
     assert any("18080" in command for command in deletes)  # edge
     # Releases run in reverse, so the edge stops before the cloud it proxied to.
     assert stopped == ["edge", "cloud"]
+
+
+def test_both_sides_are_the_shared_platform(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Build, register and release through `add_platform`, as offload-load does.
+
+    The cloud builds and registers the DEPLOYMENT copy; the edge builds
+    nothing and registers the LOCAL copy that must proxy.
+    """
+    import nanolab.tasks.offload as offload
+    from nanolab.tasks.platform import add_platform
+
+    seen: list[tuple[str, str, list[str], bool]] = []
+
+    def spy(workflow, request, **kwargs):  # pyright: ignore[reportMissingParameterType]
+        seen.append(
+            (
+                request.label,
+                request.backend,
+                [f.manifest().body()["executionMode"] for f in request.functions],
+                request.build_images,
+            )
+        )
+        return add_platform(workflow, request, **kwargs)
+
+    monkeypatch.setattr(offload, "add_platform", spy, raising=False)
+    _workflow(ScriptedExecutor())
+
+    assert seen == [
+        ("cloud", "container", ["DEPLOYMENT"], True),
+        ("edge", "container", ["LOCAL"], False),
+    ]

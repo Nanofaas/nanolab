@@ -3,68 +3,32 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from sonata_engine import Resource, Steps, Workflow
-from sonata_tasks.command import CommandTask
-from sonata_tasks.docker import DockerPushTask
 from sonata_tasks.execution.bindings import (
     CommandTaskExecutor,
     RoleBindings,
     RoleBoundCommandTaskExecutor,
 )
-from sonata_tasks.execution.models import CommandOptions
-from sonata_tasks.gradle import GradleTask
 
-from nanolab.tasks.function import Ownership, function_resource
+from nanolab.tasks.function import Ownership
 from nanolab.tasks.http_function import (
     HttpFunctionDeleteTask,
     HttpFunctionInvokeTask,
-    HttpFunctionRegisterTask,
     HttpStatusCheckTask,
 )
-from nanolab.tasks.manifest import FunctionManifest
 from nanolab.tasks.metrics import PrometheusScrapeCheckTask
+from nanolab.tasks.platform import PlatformFunction, PlatformRequest, add_platform
 
 OFFLOAD_HEADER = "X-NanoFaaS-Offloaded"
 
 
-@dataclass(frozen=True, slots=True)
-class OffloadFunction:
-    """One function registered on both sides of the hop."""
-
-    name: str
-    image: str
-    payload: str
-    build_argv: tuple[str, ...]
-    timeout_ms: int = 5000
-    concurrency: int = 2
-    queue_size: int = 20
-    max_retries: int = 3
-
-    def _manifest(
-        self, *, execution_mode: str, offload: dict[str, Any] | None
-    ) -> FunctionManifest:
-        return FunctionManifest(
-            name=self.name,
-            image=self.image,
-            execution_mode=execution_mode,
-            timeout_ms=self.timeout_ms,
-            concurrency=self.concurrency,
-            queue_size=self.queue_size,
-            max_retries=self.max_retries,
-            offload=offload,
-        )
-
-    def cloud_manifest(self) -> FunctionManifest:
-        """Describe the cloud copy: a DEPLOYMENT run by the container-local backend."""
-        return self._manifest(execution_mode="DEPLOYMENT", offload=None)
-
-    def edge_manifest(self) -> FunctionManifest:
-        """Describe the edge copy: a LOCAL function whose every invocation proxies."""
-        return self._manifest(execution_mode="LOCAL", offload={"mode": "always"})
+def edge_copy(function: PlatformFunction) -> PlatformFunction:
+    """Return the edge's copy: a LOCAL function whose every invocation proxies."""
+    return replace(function, execution_mode="LOCAL", offload={"mode": "always"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,11 +40,10 @@ class OffloadWorkflowRequest:
     Helm release whose address exists only once its Service does.
     """
 
-    functions: tuple[OffloadFunction, ...]
+    functions: tuple[PlatformFunction, ...]
     cloud_endpoint: str
     edge_endpoint: str
     edge_management: str
-    modules: tuple[str, ...] = ("offload", "container-deployment-provider")
 
     def __post_init__(self) -> None:
         """Reject a request with no functions to offload."""
@@ -88,30 +51,8 @@ class OffloadWorkflowRequest:
             raise ValueError("offload workflow requires at least one function")
 
 
-def _side(
-    function: OffloadFunction,
-    *,
-    manifest: FunctionManifest,
-    endpoint: str,
-    side: str,
-    executor: CommandTaskExecutor,
-    cwd: Path | None,
-    requires: tuple[Resource[Any], ...],
-) -> Resource[Ownership]:
-    return function_resource(
-        name=f"{function.name} on the {side}",
-        register=HttpFunctionRegisterTask(
-            manifest, endpoint=endpoint, executor=executor, role="host", cwd=cwd
-        ),
-        delete=HttpFunctionDeleteTask(
-            function.name, endpoint=endpoint, executor=executor, role="host", cwd=cwd
-        ),
-        requires=requires,
-    )
-
-
 def _no_local_fallback(
-    function: OffloadFunction,
+    function: PlatformFunction,
     request: OffloadWorkflowRequest,
     executor: CommandTaskExecutor,
     cwd: Path | None,
@@ -155,8 +96,7 @@ def build_offload_workflow(
     workflow_id: str = "offload",
     cwd: Path | None = None,
     push_function_images: bool = False,
-    push_requires: tuple[Resource[Any], ...] = (),
-    function_requires: tuple[Resource[Any], ...] = (),
+    requires: tuple[Resource[Any], ...] = (),
 ) -> Workflow:
     """Build the offload workflow: two control planes, one hop, three assertions.
 
@@ -172,55 +112,42 @@ def build_offload_workflow(
     """
     executor = RoleBoundCommandTaskExecutor(bindings)
     workflow = Workflow(workflow_id=workflow_id)
-    workflow.add(
-        GradleTask(
-            ":control-plane:bootJar",
-            title="Build control plane",
-            executor=executor,
-            role="host",
-            properties={"controlPlaneModules": ",".join(request.modules)},
-            options=CommandOptions(cwd=cwd),
-        )
+    # The same platform offload-loadtest and B4 use, once per side: the cloud
+    # builds the jar and the images and runs the function; the edge reuses the
+    # jar and registers the copy that must proxy.
+    cloud_side = add_platform(
+        workflow,
+        PlatformRequest(
+            backend="container",
+            functions=request.functions,
+            additional_modules=("offload",),
+            push_function_images=push_function_images,
+            label="cloud",
+        ),
+        executor=executor,
+        cwd=cwd,
+        control_plane_process=cloud,
+        local_endpoint=request.cloud_endpoint,
+        requires=requires,
     )
-    for function in request.functions:
-        workflow.add(
-            CommandTask(
-                title=f"Build image {function.name}",
-                argv=function.build_argv,
-                executor=executor,
-                role="host",
-                options=CommandOptions(cwd=cwd),
-            )
-        )
-        if push_function_images:
-            workflow.add(
-                DockerPushTask(
-                    image=function.image,
-                    executor=executor,
-                    role="host",
-                    options=CommandOptions(cwd=cwd),
-                ),
-                requires=push_requires,
-            )
-
-    planes = (cloud(), edge())
+    edge_side = add_platform(
+        workflow,
+        PlatformRequest(
+            backend="container",
+            functions=tuple(edge_copy(function) for function in request.functions),
+            build_images=False,
+            label="edge",
+        ),
+        executor=executor,
+        cwd=cwd,
+        control_plane_process=edge,
+        local_endpoint=request.edge_endpoint,
+    )
+    planes = (*cloud_side.resources, *edge_side.resources)
     sides: dict[str, tuple[Resource[Ownership], ...]] = {}
-    for function in request.functions:
-        registered = tuple(
-            _side(
-                function,
-                manifest=manifest,
-                endpoint=endpoint,
-                side=side,
-                executor=executor,
-                cwd=cwd,
-                requires=(*planes, *function_requires),
-            )
-            for manifest, endpoint, side in (
-                (function.cloud_manifest(), request.cloud_endpoint, "cloud"),
-                (function.edge_manifest(), request.edge_endpoint, "edge"),
-            )
-        )
+    for function, *registered in zip(
+        request.functions, cloud_side.functions, edge_side.functions, strict=True
+    ):
         workflow.add(
             HttpFunctionInvokeTask(
                 function.name,
@@ -247,7 +174,7 @@ def build_offload_workflow(
             ),
             requires=(*planes, *registered),
         )
-        sides[function.name] = registered
+        sides[function.name] = tuple(registered)
 
     # Last, and only for the first function: it deletes the remote copy, so
     # nothing after it could still be offloaded. It declares that function's
