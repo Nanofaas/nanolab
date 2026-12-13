@@ -8,10 +8,8 @@ from nanolab.config import EnvironmentConfig, ScenarioConfig
 from nanolab.one_shot.profiles import CalibrationProfiles, synchronized_timing_trace
 from nanolab.plans.one_shot_common import (
     add_one_shot_platforms,
-    topology_preflight_inputs,
+    one_shot_preflight,
 )
-from nanolab.tasks.one_shot.clock import clock_health_resource
-from nanolab.tasks.one_shot.preflight import CollectTopologyTask
 from nanolab.tasks.one_shot.qualification import QualifyTimingTask, read_profile
 from nanolab.workspace.paths import default_tool_paths
 
@@ -45,34 +43,12 @@ def build_one_shot_qualification_plan(
         run_dir=run_dir,
         repo_root=repo_root or default_tool_paths().nanofaas_root,
     )
-    clock = clock_health_resource(
-        endpoints={
-            key: endpoint
-            for key, endpoint in topology.endpoints.items()
-            if config.one_shot.purpose == "scientific-experiment"
-            or topology.resources.nodes[key].config.kind == "edge"
-        },
-        reporting_nodes={
-            key
-            for key in topology.endpoints
-            if topology.resources.nodes[key].config.kind == "edge"
-        },
-        probes=topology.probes,
-        output=run_dir / "clock.jsonl",
-        protocol_version=config.one_shot.protocol_version,
-    )
+    clock, preflight = one_shot_preflight(topology, config.one_shot, run_dir)
     workflow.add(
         Steps(
             title="Independent one-shot timing qualification",
             steps=(
-                CollectTopologyTask(
-                    topology.resources,
-                    **topology_preflight_inputs(topology, config.one_shot),
-                    purpose=config.one_shot.purpose,
-                    strict_memory=config.one_shot.strict_memory,
-                    protocol_version=config.one_shot.protocol_version,
-                    output=run_dir / "preflight.json",
-                ),
+                preflight,
                 QualifyTimingTask(
                     topology, config.one_shot, profile, clock=clock, run_dir=run_dir
                 ),

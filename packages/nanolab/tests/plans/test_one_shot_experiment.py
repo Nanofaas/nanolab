@@ -88,7 +88,8 @@ def test_plan_passes_preflight_and_evidence_through_explicit_step_scopes(
             platform=SimpleNamespace(loadgen=lambda **_: resource),
         ),
     )
-    monkeypatch.setattr(target + "clock_health_resource", lambda **_: resource)
+    common = "nanolab.plans.one_shot_common."
+    monkeypatch.setattr(common + "clock_health_resource", lambda **_: resource)
     monkeypatch.setattr(target + "evidence_collector_resource", lambda *_: resource)
 
     class Preflight(Task):
@@ -134,7 +135,6 @@ def test_plan_passes_preflight_and_evidence_through_explicit_step_scopes(
             return TaskOutcome()
 
     for name, task in [
-        ("CollectTopologyTask", Preflight),
         ("FreezeManifestTask", Freeze),
         ("UploadForecastTask", Empty),
         ("RunOneShotLoadTask", Empty),
@@ -142,6 +142,7 @@ def test_plan_passes_preflight_and_evidence_through_explicit_step_scopes(
         ("EvaluateOneShotTask", Evaluate),
     ]:
         monkeypatch.setattr(target + name, task)
+    monkeypatch.setattr(common + "CollectTopologyTask", Preflight)
     topology = SimpleNamespace(resources=SimpleNamespace())
 
     def platforms(*_args, **kwargs):

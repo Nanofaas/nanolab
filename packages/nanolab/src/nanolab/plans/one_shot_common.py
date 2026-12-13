@@ -7,11 +7,11 @@ import hashlib
 import json
 import subprocess
 import time
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, replace
 from importlib.resources import files
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from sonata_engine import Resource, TaskInputs, Workflow
@@ -49,8 +49,10 @@ from nanolab.one_shot.topology import (
 from nanolab.one_shot.vm_resources import require_resource_overhead
 from nanolab.tasks.components.bootstrap import base_provision_vars
 from nanolab.tasks.infra.ansible import bundled_ansible_root, playbook_task
+from nanolab.tasks.one_shot.clock import ClockMonitor, clock_health_resource
 from nanolab.tasks.one_shot.images import archive_image_ids
 from nanolab.tasks.one_shot.operator_logging import log_routes
+from nanolab.tasks.one_shot.preflight import CollectTopologyTask
 from nanolab.tasks.one_shot.resources import node_probe_resource
 from nanolab.tasks.one_shot.workload import WORKLOAD_NAMES
 from nanolab.tasks.platform import (
@@ -123,24 +125,61 @@ class OneShotTopology:
         )
 
 
-def topology_preflight_inputs(topology: Any, settings: Any) -> dict[str, Any]:
-    """Return what every one-shot preflight measures the topology against.
+def one_shot_preflight(
+    topology: Any,
+    settings: Any,
+    output_dir: Path,
+    *,
+    measured: Collection[str] | None = None,
+    reporting: Collection[str] | None = None,
+    strict_memory: bool | None = None,
+    require_no_swap: bool = True,
+    protocol_version: Literal[1, 2] | None = None,
+) -> tuple[Resource[ClockMonitor], CollectTopologyTask]:
+    """Return the run's clock monitor and the topology preflight it is checked by.
 
-    Each node is checked against its own pinned distribution and the run's
-    configured operational limits; strictness, swap and clock protocol stay
-    explicit at each caller.
+    Both run under the run's operational limits, and each node is checked
+    against its own pinned distribution. By default edges report the clock,
+    and a scientific experiment also measures every other node.
     """
-    return {
-        "endpoints": topology.endpoints,
-        "probes": topology.probes,
-        "distribution": topology.distribution,
-        "node_distributions": getattr(topology, "node_distributions", {}),
-        "function_settings": topology.function_settings,
-        "platform": topology.platform,
-        "neighbor_graph": topology.neighbor_graph,
-        "node_function_settings": topology.node_function_settings,
-        "settings": settings,
-    }
+
+    def edges() -> set[str]:
+        return {node.id for node in settings.nodes if node.kind == "edge"}
+
+    if measured is None:
+        scientific = settings.purpose == "scientific-experiment"
+        measured = [key for key in topology.endpoints if scientific or key in edges()]
+    protocol = (
+        settings.protocol_version if protocol_version is None else protocol_version
+    )
+    clock = clock_health_resource(
+        endpoints={key: topology.endpoints[key] for key in measured},
+        reporting_nodes=edges() if reporting is None else reporting,
+        probes=topology.probes,
+        output=output_dir / "clock.jsonl",
+        protocol_version=protocol,
+        settings=settings,
+    )
+    preflight = CollectTopologyTask(
+        topology.resources,
+        endpoints=topology.endpoints,
+        probes=topology.probes,
+        distribution=topology.distribution,
+        node_distributions=getattr(topology, "node_distributions", {}),
+        function_settings=topology.function_settings,
+        platform=topology.platform,
+        neighbor_graph=topology.neighbor_graph,
+        node_function_settings=topology.node_function_settings,
+        settings=settings,
+        purpose=settings.purpose,
+        strict_memory=(
+            settings.strict_memory if strict_memory is None else strict_memory
+        ),
+        require_no_swap=require_no_swap,
+        protocol_version=protocol,
+        output=output_dir / "preflight.json",
+    )
+    return clock, preflight
 
 
 # The supervisor runs on the operator's loopback: unreachable this long, it is

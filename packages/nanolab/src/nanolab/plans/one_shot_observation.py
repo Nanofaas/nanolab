@@ -15,11 +15,10 @@ from nanolab.one_shot.supervision import (
 )
 from nanolab.plans.one_shot_common import (
     add_one_shot_platforms,
-    topology_preflight_inputs,
+    one_shot_preflight,
 )
 from nanolab.tasks.one_shot.arrivals import read_frozen_arrival_profile
 from nanolab.tasks.one_shot.artifacts import write_immutable_artifact
-from nanolab.tasks.one_shot.clock import clock_health_resource
 from nanolab.tasks.one_shot.experiment import (
     RunOneShotLoadTask,
     evidence_collector_resource,
@@ -36,9 +35,6 @@ from nanolab.tasks.one_shot.observation import (
     observation_forecast,
     observation_purpose,
     oracle_lifetime_seconds,
-)
-from nanolab.tasks.one_shot.preflight import (
-    CollectTopologyTask,
 )
 from nanolab.tasks.one_shot.trace import (
     TraceArtifact,
@@ -120,24 +116,17 @@ def build_one_shot_observation_plan(
             else {}
         ),
     )
-    clock = clock_health_resource(
-        endpoints=topology.endpoints,
-        probes=topology.probes,
-        reporting_nodes=set(topology.neighbor_graph),
-        output=run_dir / "clock.jsonl",
-        protocol_version=2,
-        settings=settings,
-    )
-    clock = supervision.resource(clock, "clock", check_background_worker)
-    preflight = CollectTopologyTask(
-        topology.resources,
-        **topology_preflight_inputs(topology, settings),
-        purpose=settings.purpose,
+    clock, preflight = one_shot_preflight(
+        topology,
+        settings,
+        run_dir,
+        measured=topology.endpoints,
+        reporting=set(topology.neighbor_graph),
         strict_memory=True,
         require_no_swap=False,
         protocol_version=2,
-        output=run_dir / "preflight.json",
     )
+    clock = supervision.resource(clock, "clock", check_background_worker)
     if smoke_hold_seconds is not None:
         hold = (HoldTask(smoke_hold_seconds),) if smoke_hold_seconds else ()
         workflow.add(
