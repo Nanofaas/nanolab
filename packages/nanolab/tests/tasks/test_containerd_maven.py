@@ -59,6 +59,16 @@ def test_stage_snapshot_repository_requires_complete_coordinate(tmp_path: Path) 
         stage_snapshot_repository(source, tmp_path / "staged")
 
 
+def test_stage_snapshot_repository_refuses_a_stage_over_64_mib(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    _repository(source)
+    jar = source / "io/github/nanofaas/libcni-java/0.24.0/libcni-java-0.24.0.jar"
+    with jar.open("wb") as stream:
+        stream.truncate(64 * 1024 * 1024)
+    with pytest.raises(ValueError, match="exceeds 64 MiB"):
+        stage_snapshot_repository(source, tmp_path / "staged")
+
+
 def test_remote_repository_path_is_owned_per_environment(tmp_path: Path) -> None:
     env = EnvironmentConfig.model_validate(
         {
