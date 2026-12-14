@@ -472,6 +472,34 @@ def execute(name, command, output):
     return result
 
 
+def solve_case(python, runner, reference, directory, identity, case):
+    """Solve one case in the reference interpreter with a recorded `execute`.
+
+    `runner` is a saved copy of this script; tuning, the multi-site design and
+    rewindow all solve their cases through it.
+    """
+    source = directory / (identity + ".input.json")
+    destination = directory / (identity + ".result.json")
+    write_json(source, case)
+    execute(
+        identity,
+        [
+            str(python),
+            "-B",
+            str(runner),
+            "case",
+            "--input",
+            str(source),
+            "--reference",
+            str(reference),
+            "--output",
+            str(destination),
+        ],
+        directory,
+    )
+    return json.loads(destination.read_text())
+
+
 def tune(args):
     """Save all candidates, select nine windows and validate the shared trace."""
     import yaml
@@ -564,13 +592,12 @@ def tune(args):
             phase["index"] = index
             candidates = []
             for factor in FACTORS:
-                identity = phase["id"] + "-" + str(factor)
-                source, destination = (
-                    args.output / (identity + ".input.json"),
-                    args.output / (identity + ".result.json"),
-                )
-                write_json(
-                    source,
+                result = solve_case(
+                    args.reference_python,
+                    source_snapshot,
+                    args.reference,
+                    args.output,
+                    phase["id"] + "-" + str(factor),
                     {
                         "id": phase["id"],
                         "factor": factor,
@@ -578,22 +605,6 @@ def tune(args):
                         "rates": candidate_rates(context, phase, factor),
                     },
                 )
-                execute(
-                    identity,
-                    [
-                        str(args.reference_python),
-                        str(source_snapshot),
-                        "case",
-                        "--input",
-                        str(source),
-                        "--reference",
-                        str(args.reference),
-                        "--output",
-                        str(destination),
-                    ],
-                    args.output,
-                )
-                result = json.loads(destination.read_text())
                 candidates.append(result)
                 summaries.append(
                     {"phase": phase["id"], "factor": factor, **result["summary"]}

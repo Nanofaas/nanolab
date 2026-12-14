@@ -184,3 +184,22 @@ def test_a_saved_snapshot_loads_its_own_companion(tmp_path):
     )
     replay = runpy.run_path(str(saved))
     assert replay["FACTORS"] == tune.FACTORS
+
+
+def test_a_candidate_is_solved_by_the_saved_original_tuner(tmp_path):
+    import json
+    from types import SimpleNamespace
+
+    python = tmp_path / "reference-python"
+    python.write_text(
+        "#!/bin/sh\n"
+        'while [ $# -gt 0 ]; do [ "$1" = --output ] && echo \'{"ok": 1}\' > "$2";'
+        " shift; done\n"
+    )
+    python.chmod(0o755)
+    args = SimpleNamespace(
+        output=tmp_path, reference_python=python, reference=tmp_path / "reference"
+    )
+    assert tune.solve_case(args, {}, "p-2", "p", 2, {"edge": {}}) == {"ok": 1}
+    record = json.loads((tmp_path / "p-2.command.json").read_text())
+    assert record["command"][2] == str(tmp_path / "original-source-used.py")

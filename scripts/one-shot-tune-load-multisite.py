@@ -38,11 +38,7 @@ COMPANION = Path(__file__).with_name(
     else "one-shot-tune-load.py"
 )
 ORIGINAL = runpy.run_path(str(COMPANION))
-digest, write_json, execute = (
-    ORIGINAL["digest"],
-    ORIGINAL["write_json"],
-    ORIGINAL["execute"],
-)
+digest, write_json = ORIGINAL["digest"], ORIGINAL["write_json"]
 FACTORS, OPTIONS = ORIGINAL["FACTORS"], ORIGINAL["OPTIONS"]
 # Original relative function pressure; the per-node base comes from the design.
 WEIGHTS = {
@@ -413,28 +409,14 @@ class RampSearchError(ValueError):
 
 def solve_case(args, context, identity, phase_id, factor, rates):
     """Solve one candidate with the pinned original helpers."""
-    source = args.output / (identity + ".input.json")
-    destination = args.output / (identity + ".result.json")
-    write_json(
-        source,
+    return ORIGINAL["solve_case"](
+        args.reference_python,
+        args.output / "original-source-used.py",
+        args.reference,
+        args.output,
+        identity,
         {"id": phase_id, "factor": factor, "context": context, "rates": rates},
     )
-    execute(
-        identity,
-        [
-            str(args.reference_python),
-            str(args.output / "original-source-used.py"),
-            "case",
-            "--input",
-            str(source),
-            "--reference",
-            str(args.reference),
-            "--output",
-            str(destination),
-        ],
-        args.output,
-    )
-    return json.loads(destination.read_text())
 
 
 def report(output, selected, context, sites):
