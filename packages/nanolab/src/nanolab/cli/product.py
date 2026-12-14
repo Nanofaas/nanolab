@@ -12,11 +12,10 @@ import json
 import subprocess
 import tempfile
 from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager, nullcontext, suppress
+from contextlib import ExitStack, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypedDict, cast
-from uuid import uuid4
 
 import typer
 from rich.console import Console
@@ -26,20 +25,16 @@ from sonata_engine import (
     Selection,
     SelectionError,
     UnknownRetainedResourceError,
-    WorkflowObserver,
     release_retained,
 )
 from sonata_engine import Workflow as SonataWorkflow
 from sonata_engine.journal import JournalConfig
-from sonata_engine.workflow.context import bind_workflow_sink
 
 from nanolab.application.execution import (
     build_role_bindings,
-    forward_run_urls,
     resolve_loadtest_urls,
 )
 from nanolab.application.inputs import load_environment, load_scenario
-from nanolab.application.provisioning import provisioning_context
 from nanolab.application.run_options import (
     require_cli_endpoint,
     validate_contract_options,
@@ -54,35 +49,17 @@ from nanolab.cli.catalogue import (
     workflow_catalog as workflow_catalog,
 )
 from nanolab.cli.progress import ConsoleProgressSink
-from nanolab.cli.soak import (
-    check_soak_options,
-    install_soak_commands,
-    require_unused_run_dir,
-    soak_exit_code,
-    soak_metadata_status,
-    terminal_status,
-)
-from nanolab.comparison.profiles import PreparedComparison
+from nanolab.cli.soak import install_soak_commands, soak_exit_code
 from nanolab.config import EnvironmentConfig, ScenarioConfig
-from nanolab.functions.catalog import require_supported_runtimes
 from nanolab.plans.dispatch import (
     LOCAL_PROMETHEUS_URL,
     build_scenario_workflow,
-    scenario_observers,
-)
-from nanolab.plans.offload_loadtest import (
-    format_offload_summary,
 )
 from nanolab.plans.release import (
     ReleaseRequest,
     build_release_request,
     build_release_workflow,
     release_journal_config,
-    release_verifiers,
-)
-from nanolab.plans.soak import unique_soak_run_dir
-from nanolab.plans.validate import (
-    require_recipe_environment,
 )
 from nanolab.release.environment import (
     ReleaseRunInProgressError,
@@ -92,36 +69,23 @@ from nanolab.release.environment import (
 from nanolab.release.resources import build_release_resources
 from nanolab.release.tasks import versioned_release_run_dir
 from nanolab.release.versioning import normalize_version
+from nanolab.runner import (
+    SEALED_WORKFLOWS,
+    RunInputError,
+    check_run,
+    run_and_record,
+    run_directory,
+)
+from nanolab.runner.soak import check_soak_options, terminal_status
 from nanolab.tasks.provisioning.providers import provider_for
-from nanolab.tasks.recipes.multiarch import is_multiarch_recipe
-from nanolab.tasks.soak.workflow import finalize_soak_terminal
-from nanolab.workspace.paths import ToolPaths, default_tool_paths, discover_tool_root
-from nanolab.workspace.provenance import git_provenance
+from nanolab.workspace.paths import default_tool_paths, discover_tool_root
 
 _JOURNAL_FILENAME = "sonata.jsonl"
 _ENVIRONMENT_PROVIDERS = ("local", "multipass", "external", "azure", "proxmox")
 
 
-def _print_offload_summary(run_dir: Path) -> None:
-    path = run_dir / "offload-report.json"
-    if not path.is_file():
-        return
-    report = json.loads(path.read_text(encoding="utf-8"))
-    numbers = report.get("numbers")
-    if isinstance(numbers, dict):
-        typer.echo(
-            format_offload_summary(
-                {key: float(value) for key, value in numbers.items()}
-            )
-        )
-
-
 class _WorkflowArguments(TypedDict, total=False):
     scenario_path: Path | None
-
-
-class _ComparisonArguments(TypedDict, total=False):
-    prepared_comparison: PreparedComparison
 
 
 def _teardown_release(
@@ -264,133 +228,9 @@ def _require_direct_entry(scenario_config: ScenarioConfig, scenario: Path) -> No
         )
 
 
-def _check_multiarch_run(
-    scenario: ScenarioConfig, environment: EnvironmentConfig, *, owned_cleanup: bool
-) -> None:
-    """Require a multiarch recipe's environment and its automatic cleanup."""
-    if (
-        scenario.workflow != "soak"
-        and scenario.recipe_profile is not None
-        and is_multiarch_recipe(scenario.recipe_profile)
-    ):
-        require_recipe_environment(scenario, environment)
-        if not owned_cleanup:
-            raise ValueError(
-                "Multiarch validation requires automatic owned cleanup; "
-                "--resume, --keep and --teardown are unsupported"
-            )
-
-
-def _check_heap_analysis_run(
-    environment: EnvironmentConfig,
-    *,
-    selection: bool,
-    external_urls: bool,
-    teardown: bool,
-    keep: bool,
-) -> None:
-    """Refuse what a heap-analysis run cannot do, and require its tools."""
-    if selection:
-        raise ValueError(
-            "heap analysis requires its complete uninterrupted "
-            "lifecycle; partial selection or resume is unsupported"
-        )
-    if environment.provider != "local":
-        raise ValueError(
-            "heap analysis currently requires a local container environment"
-        )
-    if external_urls:
-        raise ValueError(
-            "heap analysis owns its endpoints; external URL overrides are unsupported"
-        )
-    if teardown:
-        raise ValueError("heap analysis does not support --teardown")
-    if keep:
-        raise ValueError(
-            "--keep is not supported for heap analysis; MAT "
-            "requires the deployment to be released"
-        )
-    missing = diagnostics.missing_executables(("docker", "k6"))
-    if missing:
-        raise ValueError(
-            "heap analysis requires local executables: " + ", ".join(missing)
-        )
-
-
-def _require_local_loadtest_tools(
-    scenario: ScenarioConfig, environment: EnvironmentConfig
-) -> None:
-    if scenario.workflow != "loadtest" or scenario.backend != "container":
-        return
-    if environment.provider != "local":
-        return
-    if diagnostics.missing_executables(("k6",)):
-        raise typer.BadParameter("container load-test requires k6 on the host")
-
-
 def _render_compiled(compiled: CompiledWorkflow) -> None:
     for compiled_task in compiled.tasks:
         typer.echo(f"{compiled_task.task_id}  {compiled_task.task.title}")
-
-
-def _write_run_metadata(
-    run_dir: Path,
-    *,
-    status: str,
-    error: str | None,
-    started_at: datetime,
-    scenario_path: Path,
-    scenario: ScenarioConfig,
-    environment_path: Path | None,
-    environment: EnvironmentConfig,
-    sink: ConsoleProgressSink,
-    provenance: dict[str, object],
-) -> None:
-    run_dir.mkdir(parents=True, exist_ok=True)
-    metadata = {
-        "schema_version": 1,
-        "status": status,
-        "error": error,
-        "started_at": started_at.isoformat(),
-        "ended_at": datetime.now(UTC).isoformat(),
-        **provenance,
-        "scenario": {
-            "source": str(scenario_path),
-            "config": scenario.model_dump(mode="json", by_alias=True),
-        },
-        "environment": {
-            "source": str(environment_path) if environment_path else None,
-            "config": environment.model_dump(mode="json", by_alias=True),
-        },
-        "tasks": sink.records,
-    }
-    (run_dir / "run-metadata.json").write_text(
-        json.dumps(metadata, indent=2), encoding="utf-8"
-    )
-
-
-def _default_run_dir(
-    run_dir: Path | None, workflow: str, runs_dir: Path, *, recipe: bool = False
-) -> Path | None:
-    if run_dir is None and workflow == "module-cost":
-        return Path("/data/module-cost") / f"run-{uuid4().hex}"
-    if run_dir is None and workflow == "idle-reactivation":
-        return runs_dir / f"idle-reactivation-{uuid4().hex}"
-    if run_dir is None and workflow == "contract":
-        return runs_dir / f"contract-{uuid4().hex}"
-    if run_dir is None and workflow.startswith("one-shot-"):
-        return runs_dir / f"one-shot-{uuid4().hex}"
-    if run_dir is None and workflow == "soak":
-        return unique_soak_run_dir(runs_dir)
-    if run_dir is None and workflow == "heap-analysis":
-        from nanolab.plans.heap_analysis import unique_heap_analysis_run_dir
-
-        return unique_heap_analysis_run_dir(runs_dir)
-    if run_dir is None and recipe and workflow in ("validate", "loadtest", "cli"):
-        return runs_dir / f"recipe-{uuid4().hex}"
-    if run_dir is None and workflow in ("loadtest", "offload-loadtest"):
-        return runs_dir / f"{workflow}-{uuid4().hex}"
-    return run_dir
 
 
 def _run_teardown(
@@ -428,18 +268,15 @@ def prepare_run(
     run_dir: Path | None,
     resume: bool,
     environment_config: EnvironmentConfig,
-    paths: ToolPaths,
     effective_run_dir: Path | None,
 ) -> tuple[
     ConsoleProgressSink,
-    datetime,
-    dict[str, object],
     Path | None,
     ReleaseRequest | None,
     object | None,
     JournalConfig | None,
 ]:
-    """Enter the release lock and scratch tree, then start the run clock.
+    """Enter the release lock and scratch tree, and make the console sink.
 
     Everything acquired here lives on `lifetime`; the caller closes it on every
     exit path, so a preflight rejection cannot leak the extracted tree.
@@ -475,296 +312,13 @@ def prepare_run(
             superseded = _supersede_release_run(effective_run_dir)
             if superseded is not None:
                 typer.echo(f"previous release run moved aside: {superseded}")
-    sink = ConsoleProgressSink()
-    started_at = datetime.now(UTC)
-    provenance = git_provenance(paths.nanofaas_root)
     return (
-        sink,
-        started_at,
-        provenance,
+        ConsoleProgressSink(),
         effective_run_dir,
         release_request,
         release_provider,
         release_journal,
     )
-
-
-def _build_run_workflow(
-    *,
-    release_request: ReleaseRequest | None,
-    release_provider: object | None,
-    scenario_config: ScenarioConfig,
-    environment_config: EnvironmentConfig,
-    control_plane_url: str | None,
-    prometheus_url: str | None,
-    effective_run_dir: Path | None,
-    prepared_comparison: PreparedComparison | None = None,
-    scenario_path: Path | None = None,
-) -> SonataWorkflow:
-    if release_request is not None:
-        return build_release_workflow(release_request, provider=release_provider)
-    if prepared_comparison is not None:
-        return cast(
-            SonataWorkflow,
-            build_scenario_workflow(
-                scenario_config,
-                environment_config,
-                paths=default_tool_paths(),
-                control_plane_url=control_plane_url,
-                prometheus_url=prometheus_url or LOCAL_PROMETHEUS_URL,
-                run_dir=effective_run_dir,
-                prepared_comparison=prepared_comparison,
-            ),
-        )
-    return cast(
-        SonataWorkflow,
-        build_scenario_workflow(
-            scenario_config,
-            environment_config,
-            paths=default_tool_paths(),
-            control_plane_url=control_plane_url,
-            prometheus_url=prometheus_url or LOCAL_PROMETHEUS_URL,
-            run_dir=effective_run_dir,
-            **cast(
-                _WorkflowArguments,
-                (
-                    {"scenario_path": scenario_path}
-                    if scenario_config.workflow == "contract"
-                    else {}
-                ),
-            ),
-        ),
-    )
-
-
-def _run_selected_workflow(
-    sonata_workflow: SonataWorkflow,
-    *,
-    release_request: ReleaseRequest | None,
-    release_provider: object | None,
-    release_journal: JournalConfig | None,
-    resume: bool,
-    selection: Selection,
-    observers: tuple[WorkflowObserver, ...],
-) -> None:
-    if release_request is not None:
-        verifiers = release_verifiers(release_request, release_provider)
-        if observers:
-            sonata_workflow.run(
-                journal=release_journal,
-                resume=resume,
-                verifiers=verifiers,
-                select=selection,
-                observers=observers,
-            )
-        else:
-            sonata_workflow.run(
-                journal=release_journal,
-                resume=resume,
-                verifiers=verifiers,
-                select=selection,
-            )
-    elif observers:
-        sonata_workflow.run(select=selection, observers=observers)
-    else:
-        sonata_workflow.run(select=selection)
-
-
-def execute_workflow(
-    *,  # NOSONAR (S107): keyword-only execution context
-    sink: ConsoleProgressSink,
-    scenario_config: ScenarioConfig,
-    environment_config: EnvironmentConfig,
-    paths: ToolPaths,
-    keep: bool,
-    control_plane_url: str | None,
-    prometheus_url: str | None,
-    effective_run_dir: Path | None,
-    only: str | None,
-    start: str | None,
-    until: str | None,
-    scenario: Path,
-    release_request: ReleaseRequest | None,
-    release_provider: object | None,
-    release_journal: JournalConfig | None,
-    resume: bool,
-    prepared_comparison: PreparedComparison | None = None,
-    provision: bool = True,
-) -> None:
-    """Provision what the scenario needs, then build and run its workflow.
-
-    `run` and every comparison cell go through here; a comparison passes
-    `provision=False` and reuses the machines it already holds.
-    """
-    # Command output routing (SubprocessShell._emit_output) reads the
-    # same contextvar, so one bind covers the whole execution layer.
-    with bind_workflow_sink(sink):
-        try:
-            require_supported_runtimes(
-                tuple(scenario_config.functions), paths.nanofaas_root
-            )
-        except ValueError as error:
-            raise typer.BadParameter(str(error)) from None
-        require_recipe_environment(scenario_config, environment_config)
-        if scenario_config.workflow == "module-cost":
-            from nanolab.plans.module_cost import require_module_inputs
-
-            require_module_inputs(paths.nanofaas_root, effective_run_dir)
-        provisioning = (
-            provisioning_context(scenario_config, environment_config, paths, keep)
-            if provision and scenario_config.workflow != "contract"
-            else nullcontext()
-        )
-        with provisioning, ExitStack() as forwarding:
-            control_plane_url, prometheus_url = forward_run_urls(
-                scenario_config,
-                environment_config,
-                control_plane_url,
-                prometheus_url,
-                forwarding,
-            )
-            sonata_workflow = _build_run_workflow(
-                release_request=release_request,
-                release_provider=release_provider,
-                scenario_config=scenario_config,
-                environment_config=environment_config,
-                control_plane_url=control_plane_url,
-                prometheus_url=prometheus_url,
-                effective_run_dir=effective_run_dir,
-                **cast(
-                    _WorkflowArguments,
-                    (
-                        {"scenario_path": scenario}
-                        if scenario_config.workflow == "contract"
-                        else {}
-                    ),
-                ),
-                **cast(
-                    _ComparisonArguments,
-                    (
-                        {"prepared_comparison": prepared_comparison}
-                        if prepared_comparison is not None
-                        else {}
-                    ),
-                ),
-            )
-            sonata_workflow.keep = keep
-            selection = Selection(only=only, start=start, until=until)
-            observers = scenario_observers(scenario)
-            one_shot_workflow_completed = False
-            try:
-                _run_selected_workflow(
-                    sonata_workflow,
-                    release_request=release_request,
-                    release_provider=release_provider,
-                    release_journal=release_journal,
-                    resume=resume,
-                    selection=selection,
-                    observers=observers,
-                )
-                if scenario_config.workflow == "contract":
-                    from sonata_tasks.execution.bindings import (
-                        RoleBoundCommandTaskExecutor,
-                    )
-
-                    from nanolab.plans.contract import finalize_contract_run
-
-                    if effective_run_dir is None:
-                        raise ValueError("contract requires a fresh run directory")
-                    bindings, _ = build_role_bindings(environment_config)
-                    marker = finalize_contract_run(
-                        effective_run_dir,
-                        executor=RoleBoundCommandTaskExecutor(bindings),
-                    )
-                    typer.echo(f"qualified contracts: {marker}")
-                if (
-                    scenario_config.workflow == "offload-loadtest"
-                    and effective_run_dir is not None
-                ):
-                    _print_offload_summary(effective_run_dir)
-                one_shot_workflow_completed = True
-            except SelectionError as error:
-                raise typer.BadParameter(str(error)) from None
-            finally:
-                if (
-                    scenario_config.workflow == "one-shot-experiment"
-                    and effective_run_dir is not None
-                ):
-                    from nanolab.one_shot.report import render_campaign
-
-                    # Report failures must not mask the original workflow error.
-                    try:
-                        render_campaign(
-                            effective_run_dir,
-                            workflow_completed=one_shot_workflow_completed,
-                        )
-                    except Exception as error:
-                        typer.echo(f"one-shot report unavailable: {error}", err=True)
-
-
-def _write_failure_metadata(
-    effective_run_dir: Path | None,
-    exc: BaseException,
-    *,
-    started_at: datetime,
-    scenario_path: Path,
-    scenario: ScenarioConfig,
-    environment_path: Path | None,
-    environment: EnvironmentConfig,
-    sink: ConsoleProgressSink,
-    provenance: dict[str, object],
-) -> None:
-    if effective_run_dir is not None:
-        # Best effort: a metadata write that fails must not mask the run's error.
-        with suppress(OSError):
-            _write_run_metadata(
-                effective_run_dir,
-                status=(
-                    soak_metadata_status(
-                        effective_run_dir, aborted=isinstance(exc, KeyboardInterrupt)
-                    )
-                    if scenario.workflow in ("soak", "heap-analysis")
-                    else "failed"
-                ),
-                error=str(exc),
-                started_at=started_at,
-                scenario_path=scenario_path,
-                scenario=scenario,
-                environment_path=environment_path,
-                environment=environment,
-                sink=sink,
-                provenance=provenance,
-            )
-
-
-def _write_success_metadata(
-    effective_run_dir: Path | None,
-    *,
-    started_at: datetime,
-    scenario_path: Path,
-    scenario: ScenarioConfig,
-    environment_path: Path | None,
-    environment: EnvironmentConfig,
-    sink: ConsoleProgressSink,
-    provenance: dict[str, object],
-) -> None:
-    if effective_run_dir is not None:
-        _write_run_metadata(
-            effective_run_dir,
-            status=(
-                soak_metadata_status(effective_run_dir)
-                if scenario.workflow in ("soak", "heap-analysis")
-                else "passed"
-            ),
-            error=None,
-            started_at=started_at,
-            scenario_path=scenario_path,
-            scenario=scenario,
-            environment_path=environment_path,
-            environment=environment,
-            sink=sink,
-            provenance=provenance,
-        )
 
 
 def install_product_commands(
@@ -824,18 +378,13 @@ def install_product_commands(
         ),
     ) -> None:
         scenario_config = load_scenario(scenario)
-        _require_direct_entry(scenario_config, scenario)
         environment_config = load_environment(environment)
         with _bad_parameter():
-            _check_multiarch_run(
+            check_run(
                 scenario_config,
                 environment_config,
-                owned_cleanup=not (resume or keep or teardown),
-            )
-        with _bad_parameter():
-            validate_contract_options(
-                scenario_config,
-                environment_config,
+                scenario_path=scenario,
+                environment_path=environment,
                 keep=keep,
                 resume=resume,
                 teardown=teardown,
@@ -844,90 +393,23 @@ def install_product_commands(
                 until=until,
                 control_plane_url=control_plane_url,
                 prometheus_url=prometheus_url,
+                run_dir=run_dir,
                 release_config=release_config,
             )
-        if scenario_config.workflow in ("idle-reactivation", "module-cost"):
-            from nanolab.config.module_cost import require_module_environment
-            from nanolab.plans.idle_reactivation import require_idle_environment
+        if teardown and scenario_config.workflow == "soak":
+            from nanolab.plans.soak import teardown_soak_run
 
-            with _bad_parameter():
-                if scenario_config.workflow == "module-cost":
-                    require_module_environment(environment_config)
-                    if control_plane_url is not None or prometheus_url is not None:
-                        raise ValueError("module-cost owns its endpoints")
-                else:
-                    require_idle_environment(environment_config)
-                if resume or keep or only or start or until or teardown:
-                    raise ValueError(
-                        f"{scenario_config.workflow} requires a complete uninterrupted "
-                        "paired run"
-                    )
-                if run_dir is not None:
-                    require_unused_run_dir(run_dir)
-        if scenario_config.workflow.startswith("one-shot-") and keep:
-            # Sonata releases the run-owned topology; nothing could release it later.
-            raise typer.BadParameter(
-                "one-shot releases its run-owned topology; --keep is unsupported"
-            )
-        release = scenario_config.workflow == "release"
-        if scenario_config.workflow == "soak":
-            try:
-                check_soak_options(
-                    scenario_config,
-                    environment_config,
-                    resume=resume,
-                    only=only,
-                    start=start,
-                    until=until,
-                    keep=keep,
-                    teardown=teardown,
-                    external_urls=control_plane_url is not None
-                    or prometheus_url is not None,
-                )
-                if teardown:
-                    if keep or run_dir is None:
-                        raise ValueError(
-                            "soak teardown requires --run-dir and cannot use --keep"
-                        )
-                    from nanolab.plans.soak import teardown_soak_run
-
-                    paths = default_tool_paths()
-                    bindings, _fetcher = build_role_bindings(environment_config)
-                    cleanup = teardown_soak_run(
-                        scenario_config,
-                        environment_config,
-                        bindings,
-                        run_dir=run_dir,
-                        repo_root=paths.nanofaas_root,
-                        tool_root=paths.tool_root,
-                    )
-                    cleanup.run()
-                    return
-                if run_dir is not None:
-                    require_unused_run_dir(run_dir)
-                missing = diagnostics.missing_executables(
-                    ("docker", "k6")
-                    if scenario_config.backend == "container"
-                    else ("k6",)
-                )
-                if missing:
-                    raise ValueError(
-                        "soak requires local executables: " + ", ".join(missing)
-                    )
-            except ValueError as error:
-                raise typer.BadParameter(str(error)) from None
-        if scenario_config.workflow == "heap-analysis":
-            with _bad_parameter():
-                _check_heap_analysis_run(
-                    environment_config,
-                    selection=bool(resume or only or start or until),
-                    external_urls=control_plane_url is not None
-                    or prometheus_url is not None,
-                    teardown=teardown,
-                    keep=keep,
-                )
-        if release and environment is None:
-            raise typer.BadParameter("release workflow requires --environment")
+            assert run_dir is not None  # nosec B101 - check_run requires it
+            bindings, _fetcher = build_role_bindings(environment_config)
+            teardown_soak_run(
+                scenario_config,
+                environment_config,
+                bindings,
+                run_dir=run_dir,
+                repo_root=default_tool_paths().nanofaas_root,
+                tool_root=default_tool_paths().tool_root,
+            ).run()
+            return
         if teardown:
             _run_teardown(
                 scenario_config,
@@ -941,61 +423,28 @@ def install_product_commands(
                 release_config=release_config,
             )
             return
-        if resume and not release:
-            raise typer.BadParameter("--resume is only supported for release workflows")
-        with _bad_parameter():
-            validate_scenario_environment(
-                scenario_config,
-                environment_config,
-                keep=keep,
-            )
-        _require_local_loadtest_tools(scenario_config, environment_config)
-        with _bad_parameter():
-            require_cli_endpoint(scenario_config, environment_config, control_plane_url)
         paths = default_tool_paths()
-        effective_run_dir = _default_run_dir(
-            run_dir,
-            scenario_config.workflow,
-            paths.runs_dir,
-            recipe=scenario_config.recipe_profile is not None,
-        )
-        if (
-            scenario_config.workflow in ("soak", "heap-analysis", "contract")
-            and effective_run_dir is not None
-        ):
-            try:
-                require_unused_run_dir(effective_run_dir)
-            except ValueError as error:
-                raise typer.BadParameter(str(error)) from None
-        # The extracted tree is throwaway, but the `finally` below only closes
-        # it once the whole release run finishes, so it is held (~15 MB) for
-        # the run's entire duration, not just through workflow compilation.
-        # A dedicated guard covers the preflight plus the setup that follows
-        # it (sink/started_at/provenance, the latter shelling out to git): it
-        # must not route through the workflow-execution try/except below,
-        # which would write a failure run-metadata file for a plain preflight
-        # rejection. This guard, plus the `finally` on the workflow-execution
-        # try below, together close the stack on every exit path from here on.
+        with _bad_parameter():
+            effective_run_dir = run_directory(scenario_config, run_dir, paths)
+        # The extracted tree is throwaway but held for the whole release run.
+        # A preflight rejection here closes it without writing run metadata.
         lifetime = ExitStack()
         try:
             (
                 sink,
-                started_at,
-                provenance,
                 effective_run_dir,
                 release_request,
                 release_provider,
                 release_journal,
             ) = prepare_run(
                 lifetime,
-                release=release,
+                release=scenario_config.workflow == "release",
                 scenario=scenario,
                 environment=environment,
                 release_config=release_config,
                 run_dir=run_dir,
                 resume=resume,
                 environment_config=environment_config,
-                paths=paths,
                 effective_run_dir=effective_run_dir,
             )
         except ReleaseRunInProgressError as error:
@@ -1004,50 +453,32 @@ def install_product_commands(
         except BaseException:
             lifetime.close()
             raise
+        sealed = scenario_config.workflow in SEALED_WORKFLOWS
         try:
-            execute_workflow(
+            run_and_record(
                 sink=sink,
                 scenario_config=scenario_config,
                 environment_config=environment_config,
+                scenario_path=scenario,
+                environment_path=environment,
                 paths=paths,
                 keep=keep,
+                run_dir=effective_run_dir,
                 control_plane_url=control_plane_url,
                 prometheus_url=prometheus_url,
-                effective_run_dir=effective_run_dir,
                 only=only,
                 start=start,
                 until=until,
-                scenario=scenario,
                 release_request=release_request,
                 release_provider=release_provider,
                 release_journal=release_journal,
                 resume=resume,
+                say=typer.echo,
             )
-        except ReleaseRunInProgressError as error:
+        except (ReleaseRunInProgressError, RunInputError) as error:
             raise typer.BadParameter(str(error)) from None
         except BaseException as exc:
-            if (
-                scenario_config.workflow in ("soak", "heap-analysis")
-                and effective_run_dir is not None
-            ):
-                # Sealed only now, after every release: a measured PASS whose
-                # builder or registry release then failed is not a PASS.
-                try:
-                    finalize_soak_terminal(effective_run_dir, exc)
-                except Exception as terminal_error:
-                    exc.add_note(f"terminal receipt unavailable: {terminal_error}")
-            _write_failure_metadata(
-                effective_run_dir,
-                exc,
-                started_at=started_at,
-                scenario_path=scenario,
-                scenario=scenario_config,
-                environment_path=environment,
-                environment=environment_config,
-                sink=sink,
-                provenance=provenance,
-            )
-            if scenario_config.workflow in ("soak", "heap-analysis"):
+            if sealed:
                 status = (
                     "ABORTED"
                     if isinstance(exc, KeyboardInterrupt)
@@ -1057,22 +488,7 @@ def install_product_commands(
                 raise typer.Exit(soak_exit_code(status)) from exc
             raise
         else:
-            if (
-                scenario_config.workflow in ("soak", "heap-analysis")
-                and effective_run_dir is not None
-            ):
-                finalize_soak_terminal(effective_run_dir, None)
-            _write_success_metadata(
-                effective_run_dir,
-                started_at=started_at,
-                scenario_path=scenario,
-                scenario=scenario_config,
-                environment_path=environment,
-                environment=environment_config,
-                sink=sink,
-                provenance=provenance,
-            )
-            if scenario_config.workflow in ("soak", "heap-analysis"):
+            if sealed:
                 status = terminal_status(effective_run_dir)
                 typer.echo(f"{status}: {effective_run_dir}")
                 if status != "PASS":

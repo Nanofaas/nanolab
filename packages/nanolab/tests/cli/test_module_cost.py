@@ -60,7 +60,7 @@ def test_module_cost_cli_resolves_remote_urls_and_owns_tunnel(tmp_path, monkeypa
         seen.append((kwargs["control_plane_url"], kwargs["prometheus_url"]))
         return workflow
 
-    monkeypatch.setattr("nanolab.cli.product.build_scenario_workflow", build)
+    monkeypatch.setattr("nanolab.runner.build_scenario_workflow", build)
     monkeypatch.setattr(workflow, "run", lambda **kwargs: None)
     result = CliRunner().invoke(app, inputs(tmp_path))
     assert result.exit_code == 0, (result.output, result.exception)

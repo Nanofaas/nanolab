@@ -12,11 +12,13 @@ from unittest.mock import MagicMock
 import pytest
 from rich.console import Console
 from rich.table import Table
+from sonata_engine import Selection
 from sonata_engine.workflow.context import active_sink, bind_workflow_sink
 from sonata_engine.workflow.event_builders import build_task_event
 from sonata_engine.workflow.events import WorkflowEvent
 from sonata_engine.workflow.reporting import workflow_log
 
+import nanolab.runner as runner_module
 import nanolab.tui.app as tui_app
 import nanolab.tui.workflow_controller as workflow_controller_module
 from nanolab.tui import NanofaasTUI
@@ -59,6 +61,28 @@ def _no_real_provisioning_or_tunnels(monkeypatch: pytest.MonkeyPatch) -> None:
         "nanolab.application.execution.prometheus_over_ssh",
         lambda _environment, url, **_kwargs: nullcontext(url),
     )
+
+
+@pytest.fixture(autouse=True)
+def _runner_without_host_checks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Skip the runner's host reads: checkout, git and executables."""
+    monkeypatch.setattr(runner_module, "require_supported_runtimes", lambda *_a: None)
+    monkeypatch.setattr(runner_module, "git_provenance", lambda _root: {})
+    monkeypatch.setattr(runner_module, "missing_executables", lambda _names: [])
+    # Menu tests use minimal fake configs; the real rules and record are
+    # exercised by the tests that restore them.
+    monkeypatch.setattr(runner_module, "check_run", lambda *_a, **_k: None)
+    monkeypatch.setattr(runner_module, "_write_run_metadata", lambda *_a, **_k: None)
+
+
+_CHECK_RUN = runner_module.check_run
+_WRITE_RUN_METADATA = runner_module._write_run_metadata
+
+
+def _patch_both(monkeypatch: pytest.MonkeyPatch, name: str, value: Any) -> None:
+    """Patch a name in the TUI, which previews, and in the runner, which runs."""
+    monkeypatch.setattr(tui_app, name, value)
+    monkeypatch.setattr(runner_module, name, value)
 
 
 class FakeSonataWorkflow:
@@ -164,10 +188,12 @@ def _install_paths(monkeypatch: pytest.MonkeyPatch, root: Path) -> Path:
     environment_path.write_text("provider: local\n", encoding="utf-8")
     (root / "scenarios").mkdir()
     monkeypatch.setattr(tui_app, "discover_tool_root", lambda: root)
-    monkeypatch.setattr(
-        tui_app,
+    _patch_both(
+        monkeypatch,
         "default_tool_paths",
-        lambda: SimpleNamespace(tool_root=root, nanofaas_root=root),
+        lambda: SimpleNamespace(
+            tool_root=root, nanofaas_root=root, runs_dir=root / "runs"
+        ),
     )
     return environment_path
 
@@ -191,7 +217,7 @@ def _install_workflow_helpers(
 ) -> None:
     call_log = calls if calls is not None else []
     scenario = SimpleNamespace(
-        workflow=scenario_kind, backend=backend, recipe_profile=None
+        workflow=scenario_kind, backend=backend, recipe_profile=None, functions=()
     )
     environment = SimpleNamespace(provider=provider, roles=_OFFLOAD_ROLES)
 
@@ -214,7 +240,7 @@ def _install_workflow_helpers(
 
     monkeypatch.setattr(tui_app, "load_scenario", load_scenario)
     monkeypatch.setattr(tui_app, "load_environment", load_environment)
-    monkeypatch.setattr(tui_app, "build_scenario_workflow", build_workflow)
+    _patch_both(monkeypatch, "build_scenario_workflow", build_workflow)
 
 
 def test_tui_exits_from_the_main_menu() -> None:
@@ -255,8 +281,8 @@ def test_tools_inspect_selects_only_stable_scenarios_and_renders_validated_json(
     _install_paths(monkeypatch, tmp_path)
     monkeypatch.delenv("NANOFAAS_ROOT", raising=False)
     monkeypatch.setattr(tui_app, "discover_tool_root", lambda: tmp_path)
-    monkeypatch.setattr(
-        tui_app,
+    _patch_both(
+        monkeypatch,
         "default_tool_paths",
         lambda: (_ for _ in ()).throw(AssertionError("source root must stay deferred")),
     )
@@ -338,8 +364,8 @@ def test_tool_navigation_does_not_require_nanofaas_root(
     )
     monkeypatch.delenv("NANOFAAS_ROOT", raising=False)
     monkeypatch.setattr(tui_app, "discover_tool_root", lambda: tmp_path)
-    monkeypatch.setattr(
-        tui_app,
+    _patch_both(
+        monkeypatch,
         "default_tool_paths",
         lambda: (_ for _ in ()).throw(AssertionError("source root must stay deferred")),
     )
@@ -538,8 +564,8 @@ def test_run_preview_error_uses_static_view_without_starting_live_dashboard(
         environment_path=environment_path,
         workflow=FakeSonataWorkflow(),
     )
-    monkeypatch.setattr(
-        tui_app,
+    _patch_both(
+        monkeypatch,
         "build_scenario_workflow",
         lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("preview failed")),
     )
@@ -580,7 +606,9 @@ def test_run_passes_phase_titles_and_exact_summary_to_live_controller(
         backend="container",
         calls=helper_calls,
     )
-    monkeypatch.setattr(tui_app, "scenario_observers", lambda _scenario_path: observers)
+    monkeypatch.setattr(
+        runner_module, "scenario_observers", lambda _scenario_path: observers
+    )
     controller = RecordingController()
 
     NanofaasTUI(
@@ -599,7 +627,7 @@ def test_run_passes_phase_titles_and_exact_summary_to_live_controller(
         "Cleanup: cleanup",
     ]
     assert workflow.run_calls == 1
-    assert workflow.run_kwargs == {"observers": observers}
+    assert workflow.run_kwargs == {"select": Selection(), "observers": observers}
     loaded_scenario = next(call[1] for call in helper_calls if call[0] == "workflow")
     assert loaded_scenario.backend == "container"
 
@@ -862,8 +890,8 @@ def test_kubernetes_provisioned_keep_sets_keep_without_entering_legacy_provision
         provider="multipass",
     )
     workflows = iter([preview, workflow])
-    monkeypatch.setattr(
-        tui_app, "build_scenario_workflow", lambda *args, **kwargs: next(workflows)
+    _patch_both(
+        monkeypatch, "build_scenario_workflow", lambda *args, **kwargs: next(workflows)
     )
     provision_calls: list[tuple[Any, ...]] = []
     monkeypatch.setattr(
@@ -1012,7 +1040,7 @@ def test_nonlocal_loadtest_runs_provision_build_and_cleanup_inside_live_sink(
     controller = OrderingController()
     monkeypatch.setattr(tui_app, "resolve_loadtest_urls", resolve)
     monkeypatch.setattr("nanolab.application.execution.resolve_loadtest_urls", resolve)
-    monkeypatch.setattr(tui_app, "build_scenario_workflow", build)
+    _patch_both(monkeypatch, "build_scenario_workflow", build)
     monkeypatch.setattr(
         "nanolab.application.provisioning.provision_environment", provision
     )
@@ -1121,8 +1149,8 @@ def test_keep_applies_to_provisioning_and_workflow_cleanup(
         provider="multipass",
     )
     workflows = iter([preview, workflow])
-    monkeypatch.setattr(
-        tui_app, "build_scenario_workflow", lambda *args, **kwargs: next(workflows)
+    _patch_both(
+        monkeypatch, "build_scenario_workflow", lambda *args, **kwargs: next(workflows)
     )
     provision_kwargs: list[dict[str, object]] = []
 
@@ -1158,7 +1186,10 @@ def test_remote_environment_runs_with_automatic_provisioning(
         tui_app,
         "load_scenario",
         lambda _path: SimpleNamespace(
-            workflow="offload-loadtest", backend="k8s", recipe_profile=None
+            workflow="offload-loadtest",
+            backend="k8s",
+            recipe_profile=None,
+            functions=(),
         ),
     )
     monkeypatch.setattr(
@@ -1169,8 +1200,8 @@ def test_remote_environment_runs_with_automatic_provisioning(
             roles=_OFFLOAD_ROLES,
         ),
     )
-    monkeypatch.setattr(
-        tui_app, "build_scenario_workflow", lambda *args, **kwargs: workflow
+    _patch_both(
+        monkeypatch, "build_scenario_workflow", lambda *args, **kwargs: workflow
     )
     provision_calls: list[tuple[tuple[object, ...], dict[str, object]]] = []
     monkeypatch.setattr(
@@ -1632,13 +1663,15 @@ def _tui_live_run(
     monkeypatch.setattr("nanolab.application.execution.prometheus_over_ssh", tunnel)
     monkeypatch.setattr("nanolab.application.execution.resolve_loadtest_urls", resolve)
     monkeypatch.setattr(tui_app, "resolve_loadtest_urls", resolve)
-    monkeypatch.setattr(tui_app, "build_scenario_workflow", build)
-    monkeypatch.setattr(tui_app, "scenario_observers", lambda *_args: ())
+    _patch_both(monkeypatch, "build_scenario_workflow", build)
+    monkeypatch.setattr(runner_module, "scenario_observers", lambda *_args: ())
     # Pure test: no NanoFaaS checkout is needed, so none is required.
-    monkeypatch.setattr(
-        tui_app,
+    _patch_both(
+        monkeypatch,
         "default_tool_paths",
-        lambda: SimpleNamespace(nanofaas_root=Path("/unused")),
+        lambda: SimpleNamespace(
+            nanofaas_root=Path("/unused"), runs_dir=Path("/unused/runs")
+        ),
     )
     environment = EnvironmentConfig.model_validate(
         {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
@@ -1703,10 +1736,10 @@ def test_a_tui_containerd_soak_provisions_and_seals_the_terminal_after_cleanup(
     monkeypatch.setattr(
         "nanolab.application.provisioning.provision_environment", provision
     )
-    monkeypatch.setattr(tui_app, "build_scenario_workflow", build)
-    monkeypatch.setattr(tui_app, "scenario_observers", lambda *_args: ())
-    monkeypatch.setattr(
-        tui_app,
+    _patch_both(monkeypatch, "build_scenario_workflow", build)
+    monkeypatch.setattr(runner_module, "scenario_observers", lambda *_args: ())
+    _patch_both(
+        monkeypatch,
         "default_tool_paths",
         lambda: SimpleNamespace(nanofaas_root=Path("/unused"), runs_dir=tmp_path),
     )
@@ -1724,3 +1757,113 @@ def test_a_tui_containerd_soak_provisions_and_seals_the_terminal_after_cleanup(
     terminal = json.loads((run_dirs[0] / "terminal.json").read_text())
     assert terminal["status"] == "INCONCLUSIVE"
     assert "owned task release failed" in terminal["reason"]
+
+
+def test_a_tui_soak_that_measures_fail_is_sealed_and_reported(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A clean run is sealed with the measured verdict, and FAIL is not a pass."""
+    import json
+
+    from nanolab.application.inputs import load_scenario
+    from nanolab.config import EnvironmentConfig
+    from nanolab.tasks.soak.workflow import write_measurement_verdict
+
+    def build(_scenario: object, _environment: object, **kwargs: Any) -> Any:
+        run_dir = kwargs["run_dir"]
+
+        def measured_fail() -> None:
+            write_measurement_verdict(run_dir, "FAIL")
+
+        return FakeSonataWorkflow(on_run=measured_fail)
+
+    monkeypatch.setattr(
+        "nanolab.application.provisioning.provision_environment",
+        lambda *_a, **_k: nullcontext(),
+    )
+    _patch_both(monkeypatch, "build_scenario_workflow", build)
+    monkeypatch.setattr(runner_module, "scenario_observers", lambda *_args: ())
+    _patch_both(
+        monkeypatch,
+        "default_tool_paths",
+        lambda: SimpleNamespace(nanofaas_root=Path("/unused"), runs_dir=tmp_path),
+    )
+    environment = EnvironmentConfig.model_validate(
+        {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
+    )
+    scenario = Path("memory-soak-smoke-containerd.yaml")
+
+    with pytest.raises(RuntimeError, match="Soak FAIL"):
+        NanofaasTUI(controller=RecordingController())._run_current_workflow(
+            load_scenario(scenario), environment, scenario, False
+        )
+
+    (terminal,) = tmp_path.glob("*/terminal.json")
+    assert json.loads(terminal.read_text())["status"] == "FAIL"
+
+
+def test_a_tui_run_is_the_cli_run_with_its_directory_and_metadata(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Reproduced: the TUI kept its own run path, with no run directory or record."""
+    import json
+
+    from nanolab.application.inputs import load_scenario
+    from nanolab.config import EnvironmentConfig
+
+    built: list[dict[str, Any]] = []
+
+    def build(_scenario: object, _environment: object, **kwargs: Any) -> Any:
+        built.append(kwargs)
+        return FakeSonataWorkflow()
+
+    runner = "nanolab.runner."
+    monkeypatch.setattr(runner + "check_run", _CHECK_RUN)
+    monkeypatch.setattr(runner + "_write_run_metadata", _WRITE_RUN_METADATA)
+    monkeypatch.setattr(runner + "provisioning_context", lambda *_a: nullcontext())
+    monkeypatch.setattr(
+        runner + "forward_run_urls",
+        lambda _s, _e, control, prometheus, _stack: (control, prometheus),
+    )
+    monkeypatch.setattr(runner + "build_scenario_workflow", build)
+    monkeypatch.setattr(runner + "scenario_observers", lambda *_args: ())
+    monkeypatch.setattr(runner + "require_supported_runtimes", lambda *_args: None)
+    monkeypatch.setattr(runner + "git_provenance", lambda _root: {})
+    paths = SimpleNamespace(nanofaas_root=Path("/unused"), runs_dir=tmp_path)
+    monkeypatch.setattr(runner + "default_tool_paths", lambda: paths)
+    _patch_both(monkeypatch, "default_tool_paths", lambda: paths)
+    environment = EnvironmentConfig.model_validate(
+        {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
+    )
+    scenario = Path("autoscaling-cycle-k8s.yaml")
+    NanofaasTUI(controller=RecordingController())._run_current_workflow(
+        load_scenario(scenario), environment, scenario, False
+    )
+
+    [run_dir] = tmp_path.glob("loadtest-*")
+    assert built[0]["run_dir"] == run_dir
+    metadata = json.loads((run_dir / "run-metadata.json").read_text())
+    assert metadata["status"] == "passed"
+    assert metadata["scenario"]["source"] == str(scenario)
+
+
+def test_a_tui_run_is_refused_by_the_cli_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Reproduced: the TUI ran a one-shot with --keep, which the CLI refuses."""
+    from nanolab.application.inputs import load_scenario
+    from nanolab.config import EnvironmentConfig
+    from nanolab.runner import RunInputError
+
+    monkeypatch.setattr(runner_module, "check_run", _CHECK_RUN)
+    monkeypatch.setattr(
+        runner_module,
+        "execute_workflow",
+        lambda **_kwargs: pytest.fail("a refused run must not start"),
+    )
+    environment = EnvironmentConfig.model_validate(
+        {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
+    )
+    scenario = Path("one-shot-experiment.yaml")
+    with pytest.raises(RunInputError, match="--keep is unsupported"):
+        NanofaasTUI(controller=RecordingController())._run_current_workflow(
+            load_scenario(scenario), environment, scenario, True
+        )

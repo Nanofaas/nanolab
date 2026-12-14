@@ -4,28 +4,23 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Callable
-from contextlib import ExitStack
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 from rich.table import Table
 from rich.text import Text
 from tui_toolkit import Choice, render_screen_frame, select
 from tui_toolkit.console import console as default_console
 
+from nanolab import runner
 from nanolab.application.execution import (
-    FORWARDED_WORKFLOWS,
-    forward_run_urls,
     resolve_loadtest_urls,
 )
 from nanolab.application.inputs import load_environment, load_scenario
-from nanolab.application.provisioning import provisioning_context
 from nanolab.application.run_options import validate_scenario_environment
 from nanolab.cli import diagnostics
-from nanolab.cli.soak import check_soak_options, terminal_status
-from nanolab.plans.dispatch import build_scenario_workflow, scenario_observers
-from nanolab.plans.soak import unique_soak_run_dir
-from nanolab.tasks.soak.workflow import finalize_soak_terminal
+from nanolab.plans.dispatch import build_scenario_workflow
+from nanolab.runner.soak import terminal_status
 from nanolab.tui.workflow_controller import TuiWorkflowController
 from nanolab.workspace.paths import (
     default_tool_paths,
@@ -536,6 +531,7 @@ class NanofaasTUI:
                     environment,
                     scenario_path,
                     keep,
+                    environment_path,
                 ),
             )
         except Exception:
@@ -549,77 +545,43 @@ class NanofaasTUI:
         environment: Any,
         scenario_path: Path,
         keep: bool,
-    ) -> Any:
-        if scenario.workflow == "module-cost":
-            from nanolab.config.module_cost import require_module_environment
-            from nanolab.plans.module_cost import require_module_inputs
+        environment_path: Path | None = None,
+    ) -> None:
+        """Run it as `nanolab run` does: its checks, directory, record and seal.
 
-            require_module_environment(environment)
-            require_module_inputs(default_tool_paths().nanofaas_root, None)
-            if keep:
-                raise ValueError(
-                    "module-cost requires a complete uninterrupted owned run"
-                )
-        if scenario.workflow == "soak":
-            # The CLI's rules, provisioning and terminal seal, in its order.
-            check_soak_options(
-                scenario,
-                environment,
-                resume=False,
-                only=None,
-                start=None,
-                until=None,
+        The controller has bound the dashboard's sink, so the runner binds none.
+        """
+        runner.check_run(
+            scenario,
+            environment,
+            scenario_path=scenario_path,
+            environment_path=environment_path,
+            keep=keep,
+        )
+        paths = default_tool_paths()
+        run_dir = runner.run_directory(scenario, None, paths)
+        sealed = scenario.workflow in runner.SEALED_WORKFLOWS
+        try:
+            runner.run_and_record(
+                sink=None,
+                scenario_config=scenario,
+                environment_config=environment,
+                scenario_path=scenario_path,
+                environment_path=environment_path,
+                paths=paths,
                 keep=keep,
-                teardown=False,
-                external_urls=False,
+                run_dir=run_dir,
+                # The live dashboard owns the terminal; nothing prints over it.
+                say=lambda _line: None,
             )
-            paths = default_tool_paths()
-            run_dir = unique_soak_run_dir(paths.runs_dir)
-            try:
-                with provisioning_context(scenario, environment, paths, keep):
-                    workflow = build_scenario_workflow(
-                        scenario, environment, run_dir=run_dir
-                    )
-                    workflow.keep = keep
-                    observers = scenario_observers(scenario_path)
-                    result = (
-                        workflow.run(observers=observers)
-                        if observers
-                        else workflow.run()
-                    )
-            except BaseException as error:
-                finalize_soak_terminal(run_dir, error)
-                if not isinstance(error, Exception):
-                    raise
+        except Exception as error:
+            if sealed:
                 raise RuntimeError(
                     f"Soak {terminal_status(run_dir)}: {run_dir}"
                 ) from error
-            finalize_soak_terminal(run_dir, None)
-            status = terminal_status(run_dir)
-            if status != "PASS":
-                raise RuntimeError(f"Soak {status}: {run_dir}")
-            return result
-        # The CLI's provisioning and endpoint forwarding, in the same order.
-        with (
-            provisioning_context(scenario, environment, default_tool_paths(), keep),
-            ExitStack() as forwarding,
-        ):
-            if scenario.workflow in FORWARDED_WORKFLOWS:
-                control_plane_url, prometheus_url = forward_run_urls(
-                    scenario, environment, None, None, forwarding
-                )
-                workflow = build_scenario_workflow(
-                    scenario,
-                    environment,
-                    control_plane_url=control_plane_url,
-                    # A forwarded workflow always resolves both endpoints.
-                    prometheus_url=cast(str, prometheus_url),
-                )
-            else:
-                workflow = self._build_workflow(scenario, environment, dry_run=False)
-            workflow.keep = keep
-            observers = scenario_observers(scenario_path)
-            return workflow.run(observers=observers) if observers else workflow.run()
+            raise
+        if sealed and (status := terminal_status(run_dir)) != "PASS":
+            raise RuntimeError(f"Soak {status}: {run_dir}")
 
     @staticmethod
     def _build_workflow(

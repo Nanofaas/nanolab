@@ -14,6 +14,7 @@ forbidden_modules =
     nanolab.config
     nanolab.functions
     nanolab.plans
+    nanolab.runner
     nanolab.tui
     nanolab.workspace
 
@@ -30,6 +31,7 @@ source_modules =
     nanolab.tasks
     nanolab.release
     nanolab.comparison
+    nanolab.runner
     nanolab.workspace
 forbidden_modules = nanolab.tui
 
@@ -43,6 +45,7 @@ source_modules =
     nanolab.release
     nanolab.comparison
     nanolab.plans
+    nanolab.runner
 forbidden_modules =
     nanolab.app
     nanolab.cli
@@ -58,6 +61,18 @@ source_modules =
     nanolab.comparison
     nanolab.application
 forbidden_modules = nanolab.plans
+
+[importlinter:contract:runtime_below_runner]
+name = runtime, application and plan builders must not import the runner
+type = forbidden
+source_modules =
+    nanolab.application
+    nanolab.comparison
+    nanolab.plans
+    nanolab.release
+    nanolab.tasks
+    nanolab.workbench
+forbidden_modules = nanolab.runner
 
 [importlinter:contract:sonata_tasks_is_independent]
 name = sonata_tasks must not depend on nanolab
