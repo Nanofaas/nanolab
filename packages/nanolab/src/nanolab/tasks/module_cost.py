@@ -19,6 +19,7 @@ from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_ar
 from nanolab.tasks.diagnostics import collect_control_plane_log
 from nanolab.tasks.idle_reactivation_runtime import LifecycleWatcher
 from nanolab.tasks.k6 import K6Task
+from nanolab.tasks.loadtest import RunK6Task
 from nanolab.tasks.loadtest.models import K6Config, PrometheusQuery, TimeWindow
 from nanolab.tasks.loadtest.ports import PrometheusClient, RemoteFileFetcher
 from nanolab.tasks.loadtest.tasks import CapturePrometheusSnapshot, FetchVmResults
@@ -266,42 +267,43 @@ class MeasureModuleArm(Task[None]):
                 "remote": float(result.stdout),
             }
 
+        if self.fetcher is None:
+            raise ValueError("module-cost needs a fetcher for its load generator")
+        fetcher = self.fetcher
         anchors = [sample_clock()]
         write_json_atomically(destination / "clock.json", anchors)
+
+        def close_clock() -> None:
+            anchors.append(sample_clock())
+            write_json_atomically(destination / "clock.json", anchors)
+
         try:
-            result = K6Task(
-                config, executor=self.executor, role="loadgen", require_pass=True
+            outcome = RunK6Task(
+                run_k6=K6Task(
+                    config, executor=self.executor, role="loadgen", require_pass=True
+                ),
+                evidence=tuple(
+                    FetchVmResults(
+                        "",
+                        "Recover module-cost load",
+                        fetcher,
+                        str(remote / name),
+                        destination,
+                    )
+                    for name in ("events.jsonl", "summary.json")
+                ),
             ).run(inputs)
-            write_json_atomically(
-                destination / "runner.json", {"result": str(result.value)}
-            )
-        finally:
-            errors = []
+        except BaseException as error:
             try:
-                anchors.append(sample_clock())
-                write_json_atomically(destination / "clock.json", anchors)
-            except Exception as error:
-                errors.append(f"clock: {error}")
-            for name in ("events.jsonl", "summary.json"):
-                try:
-                    if self.fetcher:
-                        FetchVmResults(
-                            "",
-                            "Recover module-cost load",
-                            self.fetcher,
-                            str(remote / name),
-                            destination,
-                        ).run()
-                    else:
-                        (destination / name).write_text(
-                            command(
-                                self.executor, "loadgen", ("cat", str(remote / name))
-                            ).stdout
-                        )
-                except Exception as error:
-                    errors.append(f"{name}: {error}")
-            if errors:
-                (destination / "collection-errors.txt").write_text("\n".join(errors))
+                close_clock()
+            except Exception as clock_error:
+                error.add_note(f"clock: {clock_error}")
+            raise
+        close_clock()
+        assert outcome.value is not None  # nosec B101 - RunK6Task always sets it
+        write_json_atomically(
+            destination / "runner.json", {"result": str(outcome.value.k6)}
+        )
         from nanolab.tasks.module_cost_report import cohort_window, read_load
 
         load = read_load(destination, self.block / "inputs", seconds, phase)

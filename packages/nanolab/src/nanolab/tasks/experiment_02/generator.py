@@ -19,8 +19,12 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Literal
 
-from sonata_tasks.k6 import k6_argv
+from sonata_engine import TaskInputs
+from sonata_tasks.execution.adapters import VmCommandTaskExecutor
+from sonata_tasks.execution.models import CommandOptions
+from sonata_tasks.k6 import K6Task
 from sonata_tasks.k6_models import K6Config
+from sonata_tasks.transfer import RemoteOperationResult
 
 from nanolab.comparison.cells import (
     EVENTS,
@@ -29,7 +33,9 @@ from nanolab.comparison.cells import (
 from nanolab.comparison.prepare import comparison_remote_command, comparison_transfer_to
 from nanolab.config.experiment_01 import k6_protocol
 from nanolab.config.experiment_02 import Experiment02Protocol
-from nanolab.tasks.experiment_02.vm import Vm, fetch_if_present
+from nanolab.tasks.experiment_02.vm import Vm
+from nanolab.tasks.loadtest import RunK6Task
+from nanolab.tasks.loadtest.tasks import FetchVmResults
 
 Extractor = Literal["nanofaas-envelope", "json-base64", "json-string-base64", "raw-png"]
 
@@ -84,6 +90,32 @@ def generator_environment(
     }
 
 
+@dataclass(frozen=True)
+class _Generator:
+    """The loadgen as k6's runner, keeping k6's stderr beside its ledger."""
+
+    vm: Vm
+    stderr: Path
+
+    def run_vm_command(
+        self,
+        argv: tuple[str, ...],
+        *,
+        env: dict[str, str],
+        remote_dir: str | None,
+        dry_run: bool,
+    ) -> RemoteOperationResult:
+        result = self.vm.provider.exec_argv(
+            self.vm.request,
+            argv,
+            env=env or None,
+            remote_dir=remote_dir,
+            dry_run=dry_run,
+        )
+        self.stderr.write_text(result.stderr)
+        return result
+
+
 def run_generator(
     loadgen: Vm,
     *,
@@ -91,11 +123,12 @@ def run_generator(
     env: Mapping[str, str],
     remote_dir: PurePosixPath,
     local_dir: Path,
-) -> int:
-    """Run the calendar on the loadgen and fetch its ledger; return k6's exit code.
+) -> None:
+    """Run the calendar on the loadgen through the shared k6 run and evidence fetch.
 
-    The events are fetched even when k6 fails. The summary is fetched when k6
-    wrote one; a missing summary is left missing, never replaced.
+    The ledger and summary are fetched whether k6 passed or failed. When k6
+    failed, its error stands and a file that could not be fetched becomes a
+    note: a missing summary is left missing, never replaced.
     """
     remote_script = remote_dir / script.name
     events = remote_dir / EVENTS
@@ -106,18 +139,21 @@ def run_generator(
         provider, request, ("rm", "-f", str(events), str(summary))
     )
     comparison_transfer_to(provider, request, script, remote_script)
-    argv = k6_argv(
-        K6Config(Path(str(remote_script)), Path(str(summary)), (), dict(env))
-    )
-    result = provider.exec_argv(
-        request,
-        argv,
-        env={"K6_CONSOLE_OUTPUT": str(events)},
-        remote_dir=None,
-        dry_run=False,
-    )
     local_dir.mkdir(parents=True, exist_ok=True)
-    (local_dir / "k6-stderr.txt").write_text(result.stderr)
-    _ = fetch_if_present(loadgen, events, local_dir / EVENTS)
-    _ = fetch_if_present(loadgen, summary, local_dir / SUMMARY)
-    return result.return_code
+    runner = _Generator(loadgen, local_dir / "k6-stderr.txt")
+    run_k6 = K6Task(
+        K6Config(Path(str(remote_script)), Path(str(summary)), (), dict(env)),
+        executor=VmCommandTaskExecutor(
+            runner, target_key=f"experiment-02:{request.name or request.host}"
+        ),
+        role="loadgen",
+        options=CommandOptions(env={"K6_CONSOLE_OUTPUT": str(events)}),
+        require_pass=True,
+    )
+    _ = RunK6Task(
+        run_k6=run_k6,
+        evidence=tuple(
+            FetchVmResults("", f"Fetch {path.name}", loadgen, str(path), local_dir)
+            for path in (events, summary)
+        ),
+    ).run(TaskInputs.empty())

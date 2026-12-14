@@ -329,7 +329,7 @@ def run_cell(
                 )
             platform.record(stack, run_dir)
             mark_load_started(run_dir)
-            code = run_generator(
+            run_generator(
                 loadgen,
                 script=script,
                 env=generator_environment(
@@ -342,8 +342,6 @@ def run_cell(
                 remote_dir=remote_root,
                 local_dir=run_dir,
             )
-            if code:
-                raise RuntimeError(f"k6 exited {code}")
     except BaseException as caught:  # classified below, after the evidence
         error = caught
     cleanup_errors: list[dict[str, str]] = []
