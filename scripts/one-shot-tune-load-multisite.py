@@ -38,11 +38,7 @@ COMPANION = Path(__file__).with_name(
     else "one-shot-tune-load.py"
 )
 ORIGINAL = runpy.run_path(str(COMPANION))
-digest, write_json, execute = (
-    ORIGINAL["digest"],
-    ORIGINAL["write_json"],
-    ORIGINAL["execute"],
-)
+digest, write_json = ORIGINAL["digest"], ORIGINAL["write_json"]
 FACTORS, OPTIONS = ORIGINAL["FACTORS"], ORIGINAL["OPTIONS"]
 # Original relative function pressure; the per-node base comes from the design.
 WEIGHTS = {
@@ -413,28 +409,14 @@ class RampSearchError(ValueError):
 
 def solve_case(args, context, identity, phase_id, factor, rates):
     """Solve one candidate with the pinned original helpers."""
-    source = args.output / (identity + ".input.json")
-    destination = args.output / (identity + ".result.json")
-    write_json(
-        source,
+    return ORIGINAL["solve_case"](
+        args.reference_python,
+        args.output / "original-source-used.py",
+        args.reference,
+        args.output,
+        identity,
         {"id": phase_id, "factor": factor, "context": context, "rates": rates},
     )
-    execute(
-        identity,
-        [
-            str(args.reference_python),
-            str(args.output / "original-source-used.py"),
-            "case",
-            "--input",
-            str(source),
-            "--reference",
-            str(args.reference),
-            "--output",
-            str(destination),
-        ],
-        args.output,
-    )
-    return json.loads(destination.read_text())
 
 
 def report(output, selected, context, sites):
@@ -469,8 +451,6 @@ def report(output, selected, context, sites):
 
 def tune(args):
     """Expand, solve every candidate, select, and write the shared trace."""
-    from nanolab.tasks.one_shot.trace import TraceArtifact
-
     design = json.loads(args.design.read_text())
     ramp = "hotspots" in design
     intervals = design["intervals"] if ramp else len(design["phases"])
@@ -533,38 +513,9 @@ def tune(args):
         write_json(
             args.output / "offload-coverage.json", coverage(selected, design, sites)
         )
-        trace = TraceArtifact(
-            nodes=[*context["edges"], context["cloud"]],
-            functions=context["functions"],
-            period_seconds=period,
-            flow_quantum=context["flowQuantum"],
-            seed=7,
-            payloads={
-                name: context["parameters"][context["cloud"]][name]["input"]
-                for name in context["functions"]
-            },
-            windows=[row["rates"] for row in selected],
-            phase_ids=[row["id"] for row in selected],
-            node_roles={
-                node: "cloud-direct" if node == context["cloud"] else "edge"
-                for node in context["parameters"]
-            },
+        ORIGINAL["write_selected_load"](
+            args.output, scenario, context, selected, period
         )
-        write_json(args.output / "trace.json", trace.model_dump())
-        updated = copy.deepcopy(scenario)
-        updated["oneShot"]["timing"]["matrix"] = [
-            {
-                "id": row["id"],
-                "network": "observed-local",
-                "rates": {
-                    node: {name + "-rust": rate for name, rate in functions.items()}
-                    for node, functions in row["rates"].items()
-                },
-            }
-            for row in selected
-        ]
-        with (args.output / "load-scenario.yaml").open("x") as stream:
-            yaml.safe_dump(updated, stream, sort_keys=False)
         report(args.output, selected, context, sites)
         write_json(
             args.output / "manifest.json",

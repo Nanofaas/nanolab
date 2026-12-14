@@ -17,8 +17,11 @@ uv run --script scripts/one-shot-rewindow.py \
 ```
 
 `--reference` and `--reference-python` are supplied together. Omitting both
-produces the trace/calendar/means only. An existing output directory is rejected;
-a failed simulation retains its input and log without retry. Historical source
+produces the trace/calendar/means only. An existing output directory is rejected.
+Each epoch is solved like a tuning case, through the saved
+`tools/one-shot-tune-load.py`: a simulation that fails or exceeds 300 s keeps
+`python/NN.input.json` and `python/NN.command.json` (command, stdout, stderr),
+without retry. Historical source
 inventories and all pinned reference Python files are checked, and results keep
 a hash inventory. No sampler, generator, VM or container is launched.
 

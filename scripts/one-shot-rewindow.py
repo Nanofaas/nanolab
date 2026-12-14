@@ -10,7 +10,6 @@ import csv
 import hashlib
 import json
 import math
-import os
 import runpy
 import shutil
 import subprocess
@@ -61,6 +60,41 @@ def reference_environment(python: Path, packages: list[str]) -> dict:
     return json.loads(
         subprocess.check_output([str(python), "-B", "-c", code, *packages], text=True)
     )
+
+
+def solve_epochs(tools, python, reference, cases, context, phase_ids, windows):
+    """Solve each epoch with the tuner's recorded case execution, in order."""
+    runner = tools / "one-shot-tune-load.py"
+    solve_case = runpy.run_path(str(runner))["solve_case"]
+    selected = []
+    for epoch, rates in enumerate(windows):
+        selected.append(
+            solve_case(
+                python,
+                runner,
+                reference,
+                cases,
+                f"{epoch:02d}",
+                {
+                    "id": phase_ids[epoch],
+                    "factor": 1,
+                    "context": context,
+                    "rates": rates,
+                },
+            )
+        )
+        print(
+            json.dumps(
+                {
+                    "atUtc": datetime.now(UTC).isoformat(),
+                    "kind": "oracle.epoch-completed",
+                    "epoch": epoch,
+                    "epochs": len(windows),
+                }
+            ),
+            flush=True,
+        )
+    return selected
 
 
 def prepare(args):
@@ -219,51 +253,15 @@ def prepare(args):
                 raise ValueError("Python reference hash mismatch: " + name)
         cases = args.output / "python"
         cases.mkdir()
-        selected = []
-        for epoch, rates in enumerate(windows):
-            case = {
-                "id": trace["phase_ids"][epoch],
-                "factor": 1,
-                "context": context["context"],
-                "rates": rates,
-            }
-            source, target = (
-                cases / f"{epoch:02d}-input.json",
-                cases / f"{epoch:02d}-result.json",
-            )
-            write(source, case)
-            with (cases / f"{epoch:02d}.log").open("x") as stream:
-                subprocess.run(
-                    [
-                        str(args.reference_python),
-                        "-B",
-                        str(tools / runner.name),
-                        "case",
-                        "--input",
-                        str(source),
-                        "--reference",
-                        str(args.reference),
-                        "--output",
-                        str(target),
-                    ],
-                    stdout=stream,
-                    stderr=subprocess.STDOUT,
-                    env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
-                    check=True,
-                )
-            result = json.loads(target.read_text())
-            selected.append(result)
-            print(
-                json.dumps(
-                    {
-                        "atUtc": datetime.now(UTC).isoformat(),
-                        "kind": "oracle.epoch-completed",
-                        "epoch": epoch,
-                        "epochs": len(means),
-                    }
-                ),
-                flush=True,
-            )
+        selected = solve_epochs(
+            tools,
+            args.reference_python,
+            args.reference,
+            cases,
+            context["context"],
+            trace["phase_ids"],
+            windows,
+        )
         write(args.output / "selected.json", selected)
         verification["pythonOracleCases"] = len(selected)
         verification["pythonReferenceCommit"] = reference["commit"]

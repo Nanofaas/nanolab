@@ -472,10 +472,79 @@ def execute(name, command, output):
     return result
 
 
+def solve_case(python, runner, reference, directory, identity, case):
+    """Solve one case in the reference interpreter with a recorded `execute`.
+
+    `runner` is a saved copy of this script; tuning, the multi-site design and
+    rewindow all solve their cases through it.
+    """
+    source = directory / (identity + ".input.json")
+    destination = directory / (identity + ".result.json")
+    write_json(source, case)
+    execute(
+        identity,
+        [
+            str(python),
+            "-B",
+            str(runner),
+            "case",
+            "--input",
+            str(source),
+            "--reference",
+            str(reference),
+            "--output",
+            str(destination),
+        ],
+        directory,
+    )
+    return json.loads(destination.read_text())
+
+
+def write_selected_load(output, scenario, context, selected, period):
+    """Write the selected windows as the shared trace and as a load scenario.
+
+    Tuning and the multi-site design both publish their selection this way.
+    """
+    import yaml
+    from nanolab.tasks.one_shot.trace import TraceArtifact
+
+    trace = TraceArtifact(
+        nodes=[*context["edges"], context["cloud"]],
+        functions=context["functions"],
+        period_seconds=period,
+        flow_quantum=context["flowQuantum"],
+        seed=7,
+        payloads={
+            name: context["parameters"][context["cloud"]][name]["input"]
+            for name in context["functions"]
+        },
+        windows=[row["rates"] for row in selected],
+        phase_ids=[row["id"] for row in selected],
+        node_roles={
+            node: "cloud-direct" if node == context["cloud"] else "edge"
+            for node in context["parameters"]
+        },
+    )
+    write_json(output / "trace.json", trace.model_dump())
+    updated = copy.deepcopy(scenario)
+    updated["oneShot"]["timing"]["matrix"] = [
+        {
+            "id": row["id"],
+            "network": "observed-local",
+            "rates": {
+                node: {name + "-rust": rate for name, rate in functions.items()}
+                for node, functions in row["rates"].items()
+            },
+        }
+        for row in selected
+    ]
+    with (output / "load-scenario.yaml").open("x") as stream:
+        yaml.safe_dump(updated, stream, sort_keys=False)
+
+
 def tune(args):
     """Save all candidates, select nine windows and validate the shared trace."""
     import yaml
-    from nanolab.tasks.one_shot.trace import TraceArtifact
 
     args.output.mkdir(parents=True, exist_ok=False)
     try:
@@ -564,13 +633,12 @@ def tune(args):
             phase["index"] = index
             candidates = []
             for factor in FACTORS:
-                identity = phase["id"] + "-" + str(factor)
-                source, destination = (
-                    args.output / (identity + ".input.json"),
-                    args.output / (identity + ".result.json"),
-                )
-                write_json(
-                    source,
+                result = solve_case(
+                    args.reference_python,
+                    source_snapshot,
+                    args.reference,
+                    args.output,
+                    phase["id"] + "-" + str(factor),
                     {
                         "id": phase["id"],
                         "factor": factor,
@@ -578,22 +646,6 @@ def tune(args):
                         "rates": candidate_rates(context, phase, factor),
                     },
                 )
-                execute(
-                    identity,
-                    [
-                        str(args.reference_python),
-                        str(source_snapshot),
-                        "case",
-                        "--input",
-                        str(source),
-                        "--reference",
-                        str(args.reference),
-                        "--output",
-                        str(destination),
-                    ],
-                    args.output,
-                )
-                result = json.loads(destination.read_text())
                 candidates.append(result)
                 summaries.append(
                     {"phase": phase["id"], "factor": factor, **result["summary"]}
@@ -602,39 +654,7 @@ def tune(args):
         write_json(args.output / "candidate-summaries.json", summaries)
         write_json(args.output / "selected.json", selected)
         write_json(args.output / "offload-coverage.json", offload_coverage(selected))
-        trace = TraceArtifact(
-            nodes=[*context["edges"], context["cloud"]],
-            functions=context["functions"],
-            period_seconds=360,
-            flow_quantum=context["flowQuantum"],
-            seed=7,
-            payloads={
-                name: context["parameters"][context["cloud"]][name]["input"]
-                for name in context["functions"]
-            },
-            windows=[row["rates"] for row in selected],
-            phase_ids=[row["id"] for row in selected],
-            node_roles={
-                node: "cloud-direct" if node == context["cloud"] else "edge"
-                for node in context["parameters"]
-            },
-        )
-        write_json(args.output / "trace.json", trace.model_dump())
-        updated = copy.deepcopy(scenario)
-        windows = [
-            {
-                "id": row["id"],
-                "network": "observed-local",
-                "rates": {
-                    node: {name + "-rust": rate for name, rate in functions.items()}
-                    for node, functions in row["rates"].items()
-                },
-            }
-            for row in selected
-        ]
-        updated["oneShot"]["timing"]["matrix"] = windows
-        with (args.output / "load-scenario.yaml").open("x") as output:
-            yaml.safe_dump(updated, output, sort_keys=False)
+        write_selected_load(args.output, scenario, context, selected, 360)
         report(args.output, selected, context)
         execute(
             "plot",

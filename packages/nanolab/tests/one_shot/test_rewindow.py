@@ -273,3 +273,58 @@ def test_records_actual_reference_interpreter_and_packages():
     assert environment["executable"] == python
     assert environment["packages"] == {"numpy": "2.2.6", "scipy": "1.15.3"}
     assert environment["python"].startswith("3.12.")
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_oracle_epochs_run_through_the_tuner_recorded_solver(tmp_path, fails):
+    """Reproduced: rewindow ran its cases without a timeout or a command record."""
+    import json
+    import runpy
+    import shutil
+    from pathlib import Path
+
+    scripts = Path(__file__).parents[4] / "scripts"
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    shutil.copyfile(scripts / "one-shot-tune-load.py", tools / "one-shot-tune-load.py")
+    python = tmp_path / "reference-python"
+    python.write_text(
+        "#!/bin/sh\n"
+        + ("echo boom >&2; exit 3\n" if fails else "")
+        + 'while [ $# -gt 0 ]; do [ "$1" = --output ] && echo \'{"ok": 1}\' > "$2";'
+        + " shift; done\n"
+    )
+    python.chmod(0o755)
+    cases = tmp_path / "python"
+    cases.mkdir()
+    solve = runpy.run_path(str(scripts / "one-shot-rewindow.py"))["solve_epochs"]
+
+    def run():
+        return solve(
+            tools,
+            python,
+            tmp_path / "reference",
+            cases,
+            {"flowQuantum": 0.05},
+            ["minute-01"],
+            [{"edge": {"f": 0.1}}],
+        )
+
+    if fails:
+        with pytest.raises(RuntimeError, match="diagnostics preserved"):
+            run()
+    else:
+        assert run() == [{"ok": 1}]
+    record = json.loads((cases / "00.command.json").read_text())
+    assert record["command"][:3] == [
+        str(python),
+        "-B",
+        str(tools / "one-shot-tune-load.py"),
+    ]
+    assert record["returncode"] == (3 if fails else 0)
+    assert json.loads((cases / "00.input.json").read_text()) == {
+        "id": "minute-01",
+        "factor": 1,
+        "context": {"flowQuantum": 0.05},
+        "rates": {"edge": {"f": 0.1}},
+    }
