@@ -16,6 +16,7 @@ from multipass_vm_sdk import find_ssh_public_key
 from sonata_tasks.execution.local import LocalCommandTaskExecutor
 from sonata_tasks.terraform import TerraformSpec, terraform_stack_resource
 
+from nanolab.one_shot.infrastructure import PLANNING
 from nanolab.one_shot.sites import SiteHost
 from nanolab.tasks.one_shot.artifacts import canonical_bytes, write_immutable_artifact
 from nanolab.tasks.resource_tasks import resource_of
@@ -146,7 +147,8 @@ def prepare_fleet(
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     owner = directory / ".sonata-terraform" / "owner.json"
     options = environment.opentofu
-    if not owner.exists():
+    # A plan composes the stack without probing VMs or storage.
+    if not owner.exists() and not PLANNING.get():
         for request in requests.values():
             if provider.vm_exists(request):
                 raise RuntimeError(f"refusing to adopt existing VM {request.name}")

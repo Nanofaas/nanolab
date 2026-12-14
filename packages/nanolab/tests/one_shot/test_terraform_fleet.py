@@ -259,3 +259,31 @@ def test_a_relocated_storage_path_is_measured_as_configured(monkeypatch, tmp_pat
         {"vm": SimpleNamespace(disk="10G")}, None, str(tmp_path)
     )
     assert measured == [tmp_path]
+
+
+def test_a_plan_composes_the_fleet_without_probing_vms_or_disks(tmp_path, monkeypatch):
+    """Reproduced: `nanolab plan` ran `multipass info` and measured the disk."""
+    from nanolab.one_shot.infrastructure import PLANNING
+
+    def probe(*_args):
+        raise AssertionError("a plan probes no host")
+
+    monkeypatch.setattr(terraform, "check_disk_capacity", probe)
+    monkeypatch.setattr(
+        terraform, "find_ssh_public_key", lambda: "ssh-ed25519 AAAA test"
+    )
+    planning = PLANNING.set(True)
+    try:
+        bindings = terraform.prepare_fleet(
+            config=config(),
+            environment=environment(provisioning="opentofu"),
+            namespace="run",
+            name="local",
+            requests={"edge": VmRequest(lifecycle="multipass", name="run-edge")},
+            provider=SimpleNamespace(vm_exists=probe),
+            run_dir=tmp_path,
+            resources={},
+        )
+    finally:
+        PLANNING.reset(planning)
+    assert set(bindings) == {"edge"}
