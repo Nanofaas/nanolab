@@ -53,7 +53,7 @@ from nanolab.runner.soak import (
 )
 from nanolab.tasks.recipes.multiarch import is_multiarch_recipe
 from nanolab.tasks.soak.workflow import finalize_soak_terminal
-from nanolab.workspace.paths import ToolPaths, default_tool_paths
+from nanolab.workspace.paths import ToolPaths
 from nanolab.workspace.provenance import git_provenance
 
 # A soak or heap analysis seals its verdict after every release.
@@ -323,6 +323,7 @@ def _build_run_workflow(
     control_plane_url: str | None,
     prometheus_url: str | None,
     effective_run_dir: Path | None,
+    paths: ToolPaths,
     prepared_comparison: PreparedComparison | None = None,
     scenario_path: Path | None = None,
 ) -> SonataWorkflow:
@@ -334,7 +335,7 @@ def _build_run_workflow(
             build_scenario_workflow(
                 scenario_config,
                 environment_config,
-                paths=default_tool_paths(),
+                paths=paths,
                 control_plane_url=control_plane_url,
                 prometheus_url=prometheus_url or LOCAL_PROMETHEUS_URL,
                 run_dir=effective_run_dir,
@@ -346,7 +347,7 @@ def _build_run_workflow(
         build_scenario_workflow(
             scenario_config,
             environment_config,
-            paths=default_tool_paths(),
+            paths=paths,
             control_plane_url=control_plane_url,
             prometheus_url=prometheus_url or LOCAL_PROMETHEUS_URL,
             run_dir=effective_run_dir,
@@ -471,6 +472,7 @@ def execute_workflow(
                 control_plane_url=control_plane_url,
                 prometheus_url=prometheus_url,
                 effective_run_dir=effective_run_dir,
+                paths=paths,
                 **cast(
                     _WorkflowArguments,
                     (

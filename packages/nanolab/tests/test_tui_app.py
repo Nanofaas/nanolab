@@ -188,8 +188,8 @@ def _install_paths(monkeypatch: pytest.MonkeyPatch, root: Path) -> Path:
     environment_path.write_text("provider: local\n", encoding="utf-8")
     (root / "scenarios").mkdir()
     monkeypatch.setattr(tui_app, "discover_tool_root", lambda: root)
-    _patch_both(
-        monkeypatch,
+    monkeypatch.setattr(
+        tui_app,
         "default_tool_paths",
         lambda: SimpleNamespace(
             tool_root=root, nanofaas_root=root, runs_dir=root / "runs"
@@ -281,8 +281,8 @@ def test_tools_inspect_selects_only_stable_scenarios_and_renders_validated_json(
     _install_paths(monkeypatch, tmp_path)
     monkeypatch.delenv("NANOFAAS_ROOT", raising=False)
     monkeypatch.setattr(tui_app, "discover_tool_root", lambda: tmp_path)
-    _patch_both(
-        monkeypatch,
+    monkeypatch.setattr(
+        tui_app,
         "default_tool_paths",
         lambda: (_ for _ in ()).throw(AssertionError("source root must stay deferred")),
     )
@@ -364,8 +364,8 @@ def test_tool_navigation_does_not_require_nanofaas_root(
     )
     monkeypatch.delenv("NANOFAAS_ROOT", raising=False)
     monkeypatch.setattr(tui_app, "discover_tool_root", lambda: tmp_path)
-    _patch_both(
-        monkeypatch,
+    monkeypatch.setattr(
+        tui_app,
         "default_tool_paths",
         lambda: (_ for _ in ()).throw(AssertionError("source root must stay deferred")),
     )
@@ -1666,8 +1666,8 @@ def _tui_live_run(
     _patch_both(monkeypatch, "build_scenario_workflow", build)
     monkeypatch.setattr(runner_module, "scenario_observers", lambda *_args: ())
     # Pure test: no NanoFaaS checkout is needed, so none is required.
-    _patch_both(
-        monkeypatch,
+    monkeypatch.setattr(
+        tui_app,
         "default_tool_paths",
         lambda: SimpleNamespace(
             nanofaas_root=Path("/unused"), runs_dir=Path("/unused/runs")
@@ -1738,8 +1738,8 @@ def test_a_tui_containerd_soak_provisions_and_seals_the_terminal_after_cleanup(
     )
     _patch_both(monkeypatch, "build_scenario_workflow", build)
     monkeypatch.setattr(runner_module, "scenario_observers", lambda *_args: ())
-    _patch_both(
-        monkeypatch,
+    monkeypatch.setattr(
+        tui_app,
         "default_tool_paths",
         lambda: SimpleNamespace(nanofaas_root=Path("/unused"), runs_dir=tmp_path),
     )
@@ -1783,8 +1783,8 @@ def test_a_tui_soak_that_measures_fail_is_sealed_and_reported(
     )
     _patch_both(monkeypatch, "build_scenario_workflow", build)
     monkeypatch.setattr(runner_module, "scenario_observers", lambda *_args: ())
-    _patch_both(
-        monkeypatch,
+    monkeypatch.setattr(
+        tui_app,
         "default_tool_paths",
         lambda: SimpleNamespace(nanofaas_root=Path("/unused"), runs_dir=tmp_path),
     )
@@ -1830,8 +1830,7 @@ def test_a_tui_run_is_the_cli_run_with_its_directory_and_metadata(
     monkeypatch.setattr(runner + "require_supported_runtimes", lambda *_args: None)
     monkeypatch.setattr(runner + "git_provenance", lambda _root: {})
     paths = SimpleNamespace(nanofaas_root=Path("/unused"), runs_dir=tmp_path)
-    monkeypatch.setattr(runner + "default_tool_paths", lambda: paths)
-    _patch_both(monkeypatch, "default_tool_paths", lambda: paths)
+    monkeypatch.setattr(tui_app, "default_tool_paths", lambda: paths)
     environment = EnvironmentConfig.model_validate(
         {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
     )

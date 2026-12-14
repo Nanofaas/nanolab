@@ -424,9 +424,7 @@ def test_p24_recipe_saved_evidence_is_not_resumed_or_republished(
         raise AssertionError("saved soak evidence reached workflow/build execution")
 
     monkeypatch.setattr(runner_module, "build_scenario_workflow", forbidden)
-    monkeypatch.setattr(
-        "nanolab.cli.diagnostics.missing_executables", lambda tools=(): ("k6",)
-    )
+    monkeypatch.setattr("nanolab.runner.missing_executables", lambda tools=(): ("k6",))
     # Empty selection still rejects an already used directory.
     (tmp_path / "original-evidence.json").write_text('{"legacy":true}')
     app = typer.Typer()
@@ -567,12 +565,12 @@ def test_a_heap_pass_followed_by_a_failed_outer_release_is_not_a_pass(
 
     from sonata_engine import Workflow
 
-    from nanolab.cli import diagnostics, product
+    from nanolab.cli import product
     from nanolab.tasks.resource_tasks import resource_of
     from tests.heap_analysis.test_runtime import FakeSession, build, evidence
 
     scenario = _heap_analysis_scenario_yaml(tmp_path)
-    monkeypatch.setattr(diagnostics, "missing_executables", lambda tools=(): ())
+    monkeypatch.setattr(runner_module, "missing_executables", lambda tools=(): ())
     monkeypatch.setattr(runner_module, "git_provenance", lambda root: {})
     monkeypatch.setattr(
         product,
