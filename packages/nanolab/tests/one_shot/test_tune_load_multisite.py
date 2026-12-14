@@ -203,3 +203,38 @@ def test_a_candidate_is_solved_by_the_saved_original_tuner(tmp_path):
     assert tune.solve_case(args, {}, "p-2", "p", 2, {"edge": {}}) == {"ok": 1}
     record = json.loads((tmp_path / "p-2.command.json").read_text())
     assert record["command"][2] == str(tmp_path / "original-source-used.py")
+
+
+def test_tuning_and_the_multisite_design_write_one_selected_load(tmp_path):
+    import json
+
+    import yaml
+
+    context = {
+        "edges": ["edge-1"],
+        "cloud": "cloud",
+        "functions": ["one-shot-sort"],
+        "flowQuantum": 0.05,
+        "parameters": {
+            node: {"one-shot-sort": {"input": {"n": 1}}} for node in ("edge-1", "cloud")
+        },
+    }
+    rates = {"edge-1": {"one-shot-sort": 0.5}, "cloud": {"one-shot-sort": 0.0}}
+    selected = [{"id": "i0", "rates": rates}]
+    scenario = {"oneShot": {"timing": {"matrix": []}}}
+    tune.ORIGINAL["write_selected_load"](tmp_path, scenario, context, selected, 60)
+    trace = json.loads((tmp_path / "trace.json").read_text())
+    assert (trace["period_seconds"], trace["phase_ids"]) == (60, ["i0"])
+    assert trace["node_roles"] == {"edge-1": "edge", "cloud": "cloud-direct"}
+    load = yaml.safe_load((tmp_path / "load-scenario.yaml").read_text())
+    assert load["oneShot"]["timing"]["matrix"] == [
+        {
+            "id": "i0",
+            "network": "observed-local",
+            "rates": {
+                "edge-1": {"one-shot-sort-rust": 0.5},
+                "cloud": {"one-shot-sort-rust": 0.0},
+            },
+        }
+    ]
+    assert scenario["oneShot"]["timing"]["matrix"] == []
