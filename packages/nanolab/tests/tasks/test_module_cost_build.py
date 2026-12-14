@@ -1,4 +1,5 @@
 import subprocess
+from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
 
@@ -88,7 +89,10 @@ def test_native_recipe_does_not_replace_explicit_cpu_limit(tmp_path):
 
 
 def test_load_window_excludes_slow_staging_and_fetch(tmp_path, monkeypatch):
+    from datetime import UTC, datetime
+
     from sonata_engine import TaskInputs, TaskOutcome
+    from sonata_tasks.k6_models import K6RunResult
 
     import nanolab.tasks.module_cost as module
     import nanolab.tasks.module_cost_report as report
@@ -111,7 +115,8 @@ def test_load_window_excludes_slow_staging_and_fetch(tmp_path, monkeypatch):
 
         def run(self, inputs):
             current[0] += 185
-            return TaskOutcome(value=None)
+            now = datetime.now(UTC)
+            return TaskOutcome(value=K6RunResult(Path("summary.json"), now, now, True))
 
     class Fetcher:
         def fetch_from(self, remote, local):
@@ -139,3 +144,106 @@ def test_load_window_excludes_slow_staging_and_fetch(tmp_path, monkeypatch):
     )
     assert task.load("measurement", 180, TaskInputs.empty()) == (75, 255)
     assert current[0] == 455
+
+
+def test_a_passed_load_whose_summary_stays_remote_fails_naming_it(
+    tmp_path, monkeypatch
+):
+    """Fail a passed load whose summary stayed remote, naming where it is.
+
+    Reproduced: the fetch error went to a file nobody reads, and the arm failed
+    later, reading a load that was not there.
+    """
+    from datetime import UTC, datetime
+
+    from sonata_engine import TaskInputs, TaskOutcome
+    from sonata_tasks.k6_models import K6RunResult
+
+    import nanolab.tasks.module_cost as module
+    import nanolab.tasks.module_cost_report as report
+    from tests.plans.test_loadtest import NoopPrometheus
+
+    monkeypatch.setattr(module, "command", lambda *_args: SimpleNamespace(stdout="1.0"))
+    monkeypatch.setattr(module, "stage_bytes", lambda *_args: None)
+
+    class Passed:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def run(self, inputs):
+            now = datetime.now(UTC)
+            return TaskOutcome(value=K6RunResult(Path("summary.json"), now, now, True))
+
+    class SummaryUnreachable:
+        def fetch_from(self, remote, local):
+            if remote.endswith("summary.json"):
+                raise RuntimeError("connection reset")
+
+    def unreachable(*_args):
+        raise AssertionError("a load whose evidence stayed remote was read")
+
+    monkeypatch.setattr(module, "K6Task", Passed)
+    monkeypatch.setattr(report, "read_load", unreachable)
+    (tmp_path / "inputs").mkdir()
+    for name in ("performance-medium.json", "runtime-contract.json"):
+        (tmp_path / "inputs" / name).write_text("{}")
+    task = module.MeasureModuleArm(
+        tmp_path,
+        tmp_path,
+        tmp_path,
+        "http://unused",
+        cast(CommandTaskExecutor, SimpleNamespace()),
+        NoopPrometheus(),
+        SummaryUnreachable(),
+    )
+    with pytest.raises(RuntimeError, match="connection reset") as raised:
+        task.load("measurement", 180, TaskInputs.empty())
+    assert any(
+        "remains on the load generator" in note and "summary.json" in note
+        for note in raised.value.__notes__
+    )
+
+
+def test_a_failed_load_closes_its_clock_and_keeps_the_k6_error(tmp_path, monkeypatch):
+    """Close the clock window and fetch the evidence when k6 fails."""
+    import json
+
+    from sonata_engine import TaskInputs
+
+    import nanolab.tasks.module_cost as module
+    from tests.plans.test_loadtest import NoopPrometheus
+
+    monkeypatch.setattr(module, "command", lambda *_args: SimpleNamespace(stdout="1.0"))
+    monkeypatch.setattr(module, "stage_bytes", lambda *_args: None)
+
+    class Killed:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def run(self, inputs):
+            raise RuntimeError("k6 killed")
+
+    fetched = []
+
+    class Fetcher:
+        def fetch_from(self, remote, local):
+            fetched.append(Path(remote).name)
+
+    monkeypatch.setattr(module, "K6Task", Killed)
+    (tmp_path / "inputs").mkdir()
+    for name in ("performance-medium.json", "runtime-contract.json"):
+        (tmp_path / "inputs" / name).write_text("{}")
+    task = module.MeasureModuleArm(
+        tmp_path,
+        tmp_path,
+        tmp_path,
+        "http://unused",
+        cast(CommandTaskExecutor, SimpleNamespace()),
+        NoopPrometheus(),
+        Fetcher(),
+    )
+    with pytest.raises(RuntimeError, match="k6 killed"):
+        task.load("measurement", 180, TaskInputs.empty())
+    assert fetched == ["events.jsonl", "summary.json"]
+    clock = json.loads((tmp_path / "measurement" / "clock.json").read_text())
+    assert len(clock) == 2

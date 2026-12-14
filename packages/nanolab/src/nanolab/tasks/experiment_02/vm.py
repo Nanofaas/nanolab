@@ -26,6 +26,13 @@ class Vm:
     provider: VmCommandProvider
     request: VmRequest
 
+    def fetch_from(self, remote: str, local: Path) -> None:
+        """Download `remote` into the directory `local`, keeping its name."""
+        source = PurePosixPath(remote)
+        comparison_transfer_from(
+            self.provider, self.request, source, local / source.name
+        )
+
 
 def exec_status(vm: Vm, argv: tuple[str, ...]) -> RemoteOperationResult:
     """Run `argv` and return the provider's result, whatever its exit status."""

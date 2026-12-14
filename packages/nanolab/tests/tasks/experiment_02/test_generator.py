@@ -87,14 +87,15 @@ def test_run_generator_fetches_events_even_when_k6_fails(tmp_path: Path):
         return None
 
     provider = RecordingProvider(handler=k6)
-    code = run_generator(
-        vm(provider, "loadgen"),
-        script=SCRIPT,
-        env={"E01_PAYLOAD": "{}"},
-        remote_dir=REMOTE,
-        local_dir=tmp_path,
-    )
-    assert code == 99
+    with pytest.raises(RuntimeError, match="thresholds failed") as raised:
+        run_generator(
+            vm(provider, "loadgen"),
+            script=SCRIPT,
+            env={"E01_PAYLOAD": "{}"},
+            remote_dir=REMOTE,
+            local_dir=tmp_path,
+        )
+    assert any("k6-summary.json" in note for note in raised.value.__notes__)
     assert (tmp_path / "k6-events.jsonl").read_text() == '{"t":"origin","ts":1}\n'
     assert not (tmp_path / "k6-summary.json").exists()
     assert (tmp_path / "k6-stderr.txt").read_text() == "thresholds crossed"
@@ -120,3 +121,41 @@ def test_run_generator_refuses_a_script_that_arrived_changed(tmp_path: Path):
             local_dir=tmp_path,
         )
     assert not any(argv[:2] == ("k6", "run") for argv in provider.commands())
+
+
+def test_a_failed_k6_keeps_its_error_when_its_ledger_cannot_be_fetched(
+    tmp_path: Path,
+):
+    """Keep k6's error when its ledger cannot be fetched, and fetch the rest.
+
+    Reproduced: the ledger's transfer error replaced k6's, and the summary was
+    never fetched.
+    """
+    events, summary = str(REMOTE / "k6-events.jsonl"), str(REMOTE / "k6-summary.json")
+
+    def k6(argv: tuple[str, ...], env: dict[str, str] | None) -> Result | None:
+        if argv[:2] == ("k6", "run"):
+            provider.files[events] = b'{"t":"origin","ts":1}\n'
+            provider.files[summary] = b'{"metrics":{}}'
+            return Result(107, "", "killed")
+        return None
+
+    provider = RecordingProvider(handler=k6)
+    real_transfer = provider.transfer_from
+
+    def ledger_unreachable(request, *, source, destination):
+        if source == events:
+            return Result(1, "", "connection reset")
+        return real_transfer(request, source=source, destination=destination)
+
+    provider.transfer_from = ledger_unreachable  # type: ignore[method-assign]
+    with pytest.raises(RuntimeError, match="exit 107") as raised:
+        run_generator(
+            vm(provider, "loadgen"),
+            script=SCRIPT,
+            env={},
+            remote_dir=REMOTE,
+            local_dir=tmp_path,
+        )
+    assert any(events in note for note in raised.value.__notes__)
+    assert (tmp_path / "k6-summary.json").read_text() == '{"metrics":{}}'

@@ -383,7 +383,7 @@ def test_a_sampler_left_running_refuses_the_cell(tmp_path):
     ("failure", "code", "error"),
     [
         (RuntimeError("deploy failed"), 0, "deploy failed"),
-        (None, 105, "k6 exited 105"),
+        (None, 105, "exit 105"),
     ],
 )
 def test_sampler_stop_and_fetch_run_after_each_failure(tmp_path, failure, code, error):
@@ -397,7 +397,7 @@ def test_sampler_stop_and_fetch_run_after_each_failure(tmp_path, failure, code, 
 
 def test_nonzero_k6_without_oom_never_produces_measured(tmp_path):
     # k6 interrupted after writing a summary: the ledger may be truncated.
-    with pytest.raises(RuntimeError, match="k6 exited 105"):
+    with pytest.raises(RuntimeError, match="exit 105"):
         _run(_stack(), _loadgen(code=105, summary=True), FakePlatform(), tmp_path)
 
 
@@ -412,7 +412,7 @@ def test_cleanup_errors_preserve_the_original_exception(tmp_path):
 
     stack.transfer_from = flaky  # type: ignore[method-assign]
     platform = FakePlatform()
-    with pytest.raises(RuntimeError, match="k6 exited 99"):
+    with pytest.raises(RuntimeError, match="thresholds failed"):
         _run(stack, _loadgen(code=99), platform, tmp_path)
     assert platform.calls[-1] == "teardown"
     errors = json.loads((tmp_path / DIAGNOSTICS / CLEANUP_ERRORS).read_text())
