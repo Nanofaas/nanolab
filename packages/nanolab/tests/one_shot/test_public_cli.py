@@ -8,6 +8,7 @@ import pytest
 import yaml
 from sonata_engine import Workflow
 
+import nanolab.runner as runner_module
 from nanolab.application.inputs import load_scenario
 from nanolab.plans.dispatch import build_scenario_workflow
 
@@ -120,20 +121,20 @@ def test_public_cli_load_failure_still_reports_and_preserves_original_error(
 ):
     from unittest.mock import MagicMock
 
-    import nanolab.cli.product as product
-
     preset = (
         Path(__file__).parents[2]
         / "src/nanolab/assets/presets/scenarios/one-shot-experiment.yaml"
     )
     scenario = load_scenario(preset)
     calls = []
-    monkeypatch.setattr(product, "require_supported_runtimes", lambda *args: None)
-    monkeypatch.setattr(product, "require_recipe_environment", lambda *args: None)
+    monkeypatch.setattr(runner_module, "require_supported_runtimes", lambda *args: None)
+    monkeypatch.setattr(runner_module, "require_recipe_environment", lambda *args: None)
     monkeypatch.setattr(
-        product, "_build_run_workflow", lambda **kwargs: SimpleNamespace(keep=False)
+        runner_module,
+        "_build_run_workflow",
+        lambda **kwargs: SimpleNamespace(keep=False),
     )
-    monkeypatch.setattr(product, "scenario_observers", lambda *args: ())
+    monkeypatch.setattr(runner_module, "scenario_observers", lambda *args: ())
 
     def fail_load(*args, **kwargs):
         raise RuntimeError("load aborted")
@@ -144,10 +145,10 @@ def test_public_cli_load_failure_still_reports_and_preserves_original_error(
         if report_fails:
             raise ValueError("invalid report data")
 
-    monkeypatch.setattr(product, "_run_selected_workflow", fail_load)
+    monkeypatch.setattr(runner_module, "_run_selected_workflow", fail_load)
     monkeypatch.setattr("nanolab.one_shot.report.render_campaign", report)
     with pytest.raises(RuntimeError, match="load aborted"):
-        product.execute_workflow(
+        runner_module.execute_workflow(
             sink=MagicMock(),
             scenario_config=scenario,
             environment_config=cast(Any, object()),
@@ -313,11 +314,11 @@ def _run_one_shot(tmp_path, monkeypatch, *flags, fails=False):
     monkeypatch.setattr(
         "nanolab.plans.one_shot_experiment.build_one_shot_experiment_plan", build
     )
-    monkeypatch.setattr(product, "_run_selected_workflow", run)
-    monkeypatch.setattr(product, "scenario_observers", lambda *args: ())
+    monkeypatch.setattr(runner_module, "_run_selected_workflow", run)
+    monkeypatch.setattr(runner_module, "scenario_observers", lambda *args: ())
     monkeypatch.setattr("nanolab.one_shot.report.render_campaign", report)
     # One-shot provisions its own nodes; nothing here may launch a VM.
-    monkeypatch.setattr(product, "provisioning_context", lambda *a: nullcontext())
+    monkeypatch.setattr(runner_module, "provisioning_context", lambda *a: nullcontext())
     app = typer.Typer()
     product.install_product_commands(app)
     result = CliRunner().invoke(

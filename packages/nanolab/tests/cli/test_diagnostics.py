@@ -10,7 +10,7 @@ def test_missing_executables_checks_the_shared_product_prerequisites(
         checked.append(name)
         return "/usr/bin/ssh" if name == "ssh" else None
 
-    monkeypatch.setattr("nanolab.cli.diagnostics.shutil.which", which)
+    monkeypatch.setattr("nanolab.runner.shutil.which", which)
 
     assert REQUIRED_EXECUTABLES == ("docker", "ssh")
     assert missing_executables() == ["docker"]

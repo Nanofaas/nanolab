@@ -19,6 +19,7 @@ from typer.testing import CliRunner
 import nanolab.cli.product as product_module
 import nanolab.cli.release as release_cli
 import nanolab.plans.release as release_plan
+import nanolab.runner as runner_module
 from nanolab.app.main import app
 from nanolab.release.environment import release_lock_path, release_run_lock
 from nanolab.release.evidence import RECEIPT_KINDS
@@ -206,7 +207,7 @@ def release_cli_harness(
         state.workflows.append(workflow)
         return workflow
 
-    monkeypatch.setattr(product_module, "build_release_workflow", build)
+    monkeypatch.setattr(runner_module, "build_release_workflow", build)
 
     def invoke(*extra: str, run_dir: Path | None = tmp_path / "run"):
         args = [

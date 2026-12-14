@@ -8,6 +8,8 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
+import nanolab.runner as runner_module
+
 
 def _heap_analysis_scenario_yaml(tmp_path: Path) -> Path:
     """Build a minimal, fully valid heap-analysis scenario file for CLI tests.
@@ -91,7 +93,7 @@ def test_exit_codes_preserve_verdict(status, code):
     [{"resume": True}, {"only": "steady"}, {"start": "drain"}, {"until": "steady"}],
 )
 def test_soak_cannot_resume_or_select_partial_lifetime(selection):
-    from nanolab.cli.soak import validate_soak_selection
+    from nanolab.runner.soak import validate_soak_selection
 
     options = {"resume": False, "only": None, "start": None, "until": None}
     options.update(selection)
@@ -100,7 +102,7 @@ def test_soak_cannot_resume_or_select_partial_lifetime(selection):
 
 
 def test_whole_run_selection_is_allowed():
-    from nanolab.cli.soak import validate_soak_selection
+    from nanolab.runner.soak import validate_soak_selection
 
     validate_soak_selection(resume=False, only=None, start=None, until=None)
 
@@ -205,7 +207,7 @@ def test_soak_routes_before_comparison_and_plan_has_no_side_effects(
 
 
 def test_soak_default_run_directories_are_unique(tmp_path):
-    from nanolab.cli.product import _default_run_dir
+    from nanolab.runner import default_run_dir as _default_run_dir
 
     assert _default_run_dir(None, "soak", tmp_path) != _default_run_dir(
         None, "soak", tmp_path
@@ -255,24 +257,27 @@ def test_offline_command_is_registered_and_preserves_inconclusive(
 
 
 def test_soak_success_metadata_uses_terminal_status(tmp_path, monkeypatch):
-    from nanolab.cli import product
-
     (tmp_path / "terminal.json").write_text(
         '{"schema":"nanolab-soak-v1","status":"INCONCLUSIVE"}'
     )
     calls = []
     monkeypatch.setattr(
-        product, "_write_run_metadata", lambda *args, **kwargs: calls.append(kwargs)
+        runner_module,
+        "_write_run_metadata",
+        lambda *args, **kwargs: calls.append(kwargs),
     )
-    product._write_success_metadata(
-        tmp_path,
-        started_at=None,  # pyright: ignore[reportArgumentType]
+    monkeypatch.setattr(runner_module, "execute_workflow", lambda **_kwargs: None)
+    monkeypatch.setattr(runner_module, "finalize_soak_terminal", lambda *_args: None)
+    monkeypatch.setattr(runner_module, "git_provenance", lambda _root: {})
+    runner_module.run_and_record(
+        sink=None,
+        scenario_config=SimpleNamespace(workflow="soak"),  # pyright: ignore[reportArgumentType]
+        environment_config=None,  # pyright: ignore[reportArgumentType]
         scenario_path=Path("scenario.yaml"),
-        scenario=SimpleNamespace(workflow="soak"),  # pyright: ignore[reportArgumentType]
         environment_path=None,
-        environment=None,  # pyright: ignore[reportArgumentType]
-        sink=None,  # pyright: ignore[reportArgumentType]
-        provenance={},
+        paths=SimpleNamespace(nanofaas_root=tmp_path),  # pyright: ignore[reportArgumentType]
+        keep=False,
+        run_dir=tmp_path,
     )
     assert calls[0]["status"] == "inconclusive"
 
@@ -340,7 +345,7 @@ def test_heap_analysis_rejects_non_local_environment(monkeypatch):
 
 
 def test_heap_analysis_default_run_directories_are_unique(tmp_path):
-    from nanolab.cli.product import _default_run_dir
+    from nanolab.runner import default_run_dir as _default_run_dir
 
     first = _default_run_dir(None, "heap-analysis", tmp_path)
     second = _default_run_dir(None, "heap-analysis", tmp_path)
@@ -373,11 +378,11 @@ def test_run_rejects_keep_for_heap_analysis(tmp_path):
 
 
 def test_run_requires_docker_and_k6_for_heap_analysis(tmp_path, monkeypatch):
-    from nanolab.cli import diagnostics, product
+    from nanolab.cli import product
 
     scenario = _heap_analysis_scenario_yaml(tmp_path)
     monkeypatch.setattr(
-        diagnostics, "missing_executables", lambda tools=(): ("docker",)
+        runner_module, "missing_executables", lambda tools=(): ("docker",)
     )
     app = typer.Typer()
     product.install_product_commands(app)
@@ -418,7 +423,7 @@ def test_p24_recipe_saved_evidence_is_not_resumed_or_republished(
     def forbidden(*args, **kwargs):
         raise AssertionError("saved soak evidence reached workflow/build execution")
 
-    monkeypatch.setattr(product, "build_scenario_workflow", forbidden)
+    monkeypatch.setattr(runner_module, "build_scenario_workflow", forbidden)
     monkeypatch.setattr(
         "nanolab.cli.diagnostics.missing_executables", lambda tools=(): ("k6",)
     )
@@ -471,7 +476,7 @@ def test_p24_recipe_offline_evaluation_never_builds(tmp_path, monkeypatch):
 @pytest.mark.parametrize("workflow", ["loadtest", "offload-loadtest"])
 def test_load_run_directories_are_unique_by_default(tmp_path, workflow):
     """Reproduced: both used runs/latest, so a second run overwrote the first."""
-    from nanolab.cli.product import _default_run_dir
+    from nanolab.runner import default_run_dir as _default_run_dir
 
     first = _default_run_dir(None, workflow, tmp_path)
     second = _default_run_dir(None, workflow, tmp_path)
@@ -568,7 +573,7 @@ def test_a_heap_pass_followed_by_a_failed_outer_release_is_not_a_pass(
 
     scenario = _heap_analysis_scenario_yaml(tmp_path)
     monkeypatch.setattr(diagnostics, "missing_executables", lambda tools=(): ())
-    monkeypatch.setattr(product, "git_provenance", lambda root: {})
+    monkeypatch.setattr(runner_module, "git_provenance", lambda root: {})
     monkeypatch.setattr(
         product,
         "default_tool_paths",
@@ -588,7 +593,7 @@ def test_a_heap_pass_followed_by_a_failed_outer_release_is_not_a_pass(
         outer.add(task, requires=(registry,))
         outer.run()
 
-    monkeypatch.setattr(product, "execute_workflow", execute)
+    monkeypatch.setattr(runner_module, "execute_workflow", execute)
     app = typer.Typer()
     product.install_product_commands(app)
     result = CliRunner().invoke(

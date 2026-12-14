@@ -11,6 +11,7 @@ from sonata_engine import Workflow as SonataWorkflow
 from typer.testing import CliRunner
 
 import nanolab.cli.product as product_module
+import nanolab.runner as runner_module
 from nanolab.app.main import app
 from nanolab.workspace.paths import discover_tool_root
 from nanolab.workspace.provenance import git_provenance
@@ -36,7 +37,7 @@ def test_multiarch_rejects_incomplete_cleanup_or_resume_before_provisioning(
     def unexpected(*args, **kwargs):
         pytest.fail("Must reject unsupported selection before provisioning")
 
-    monkeypatch.setattr(product_module, "provisioning_context", unexpected)
+    monkeypatch.setattr(runner_module, "provisioning_context", unexpected)
     monkeypatch.setattr(product_module, "_run_teardown", unexpected)
     result = CliRunner().invoke(app, ["run", str(scenario), option])
     assert result.exit_code == 2
@@ -101,14 +102,14 @@ def test_top_level_exposes_only_the_intended_product_commands() -> None:
 def test_recipe_workflows_get_unique_default_run_directory(
     tmp_path: Path, workflow: str
 ) -> None:
-    first = product_module._default_run_dir(None, workflow, tmp_path, recipe=True)
-    second = product_module._default_run_dir(None, workflow, tmp_path, recipe=True)
+    first = runner_module.default_run_dir(None, workflow, tmp_path, recipe=True)
+    second = runner_module.default_run_dir(None, workflow, tmp_path, recipe=True)
 
     assert first is not None and second is not None
     assert first != second
     assert first.parent == second.parent == tmp_path
     assert first.name.startswith("recipe-")
-    plain = product_module._default_run_dir(None, workflow, tmp_path)
+    plain = runner_module.default_run_dir(None, workflow, tmp_path)
     if workflow == "loadtest":
         assert plain is not None and plain.name.startswith("loadtest-")
     else:
@@ -237,7 +238,7 @@ def test_plan_builds_shared_validate_workflow() -> None:
 @pytest.mark.nanofaas
 def test_run_renders_normalized_task_progress(monkeypatch) -> None:
     monkeypatch.setattr(
-        "nanolab.cli.product.build_scenario_workflow",
+        "nanolab.runner.build_scenario_workflow",
         lambda *args, **kwargs: _sonata_workflow(),
     )
 
@@ -253,9 +254,9 @@ def test_run_container_loadtest_requires_k6_before_building_the_workflow(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     build = MagicMock(side_effect=AssertionError("workflow must not be built"))
-    monkeypatch.setattr(product_module, "build_scenario_workflow", build)
+    monkeypatch.setattr(runner_module, "build_scenario_workflow", build)
     monkeypatch.setattr(
-        product_module.diagnostics,
+        runner_module,
         "missing_executables",
         lambda required=(): ["k6"] if required == ("k6",) else [],
     )
@@ -275,7 +276,7 @@ def test_generic_release_run_requires_an_environment_and_never_provisions(
     monkeypatch.setattr(
         "nanolab.application.provisioning.provision_environment", provision
     )
-    monkeypatch.setattr(product_module, "build_release_workflow", build)
+    monkeypatch.setattr(runner_module, "build_release_workflow", build)
 
     result = CliRunner().invoke(
         app,
@@ -300,7 +301,7 @@ def test_generic_run_rejects_resume_for_non_release_workflows(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     build = MagicMock()
-    monkeypatch.setattr(product_module, "build_scenario_workflow", build)
+    monkeypatch.setattr(runner_module, "build_scenario_workflow", build)
 
     result = CliRunner().invoke(
         app,
@@ -317,7 +318,7 @@ def test_run_requires_an_explicit_url_for_k8s_cli(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     build = MagicMock()
-    monkeypatch.setattr(product_module, "build_scenario_workflow", build)
+    monkeypatch.setattr(runner_module, "build_scenario_workflow", build)
 
     result = CliRunner().invoke(app, ["run", "cli-contract-k8s.yaml"])
 
@@ -333,7 +334,7 @@ def test_run_container_cli_builds_and_runs_without_an_endpoint(
 ) -> None:
     workflow = MagicMock()
     build = MagicMock(return_value=workflow)
-    monkeypatch.setattr(product_module, "build_scenario_workflow", build)
+    monkeypatch.setattr(runner_module, "build_scenario_workflow", build)
 
     result = CliRunner().invoke(
         app,
@@ -349,7 +350,7 @@ def test_run_container_cli_requires_local_environment(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     build = MagicMock()
-    monkeypatch.setattr(product_module, "build_scenario_workflow", build)
+    monkeypatch.setattr(runner_module, "build_scenario_workflow", build)
 
     result = CliRunner().invoke(
         app,
@@ -373,7 +374,7 @@ def test_run_container_cli_rejects_nonlocal_environment(
     # A local environment is rejected generically; using Multipass here proves
     # the container workflow rejects the non-local case on its own terms.
     build = MagicMock()
-    monkeypatch.setattr(product_module, "build_scenario_workflow", build)
+    monkeypatch.setattr(runner_module, "build_scenario_workflow", build)
 
     result = CliRunner().invoke(
         app,
@@ -395,7 +396,7 @@ def test_run_container_cli_rejects_keep(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     build = MagicMock()
-    monkeypatch.setattr(product_module, "build_scenario_workflow", build)
+    monkeypatch.setattr(runner_module, "build_scenario_workflow", build)
 
     result = CliRunner().invoke(
         app,
@@ -510,7 +511,7 @@ def test_run_provisions_before_executing_workflow(monkeypatch, tmp_path: Path) -
         "nanolab.application.provisioning.provision_environment", provision
     )
     monkeypatch.setattr(
-        "nanolab.cli.product.build_scenario_workflow",
+        "nanolab.runner.build_scenario_workflow",
         lambda *args, **kwargs: (
             actions.append(
                 f"build:{kwargs['control_plane_url']}:{kwargs['prometheus_url']}"
@@ -534,7 +535,7 @@ def test_run_provisions_before_executing_workflow(monkeypatch, tmp_path: Path) -
     # around it, not what it runs.
     monkeypatch.setattr(workflow, "run", lambda **_kwargs: actions.append("run"))
     monkeypatch.setattr(
-        "nanolab.cli.product.git_provenance",
+        "nanolab.runner.git_provenance",
         lambda *args: (
             actions.append("provenance")
             or {
@@ -612,7 +613,7 @@ def test_git_provenance_fingerprints_tracked_and_untracked_content(
 @pytest.mark.nanofaas
 def test_failed_loadtest_writes_failure_metadata(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setattr(
-        "nanolab.cli.product.build_scenario_workflow",
+        "nanolab.runner.build_scenario_workflow",
         lambda *args, **kwargs: _sonata_workflow(fails="load exploded"),
     )
     monkeypatch.setattr(
@@ -757,10 +758,10 @@ def test_run_passes_the_requested_selection_to_sonata(
     workflow = MagicMock()
     observers = (object(),)
     monkeypatch.setattr(
-        product_module, "build_scenario_workflow", MagicMock(return_value=workflow)
+        runner_module, "build_scenario_workflow", MagicMock(return_value=workflow)
     )
     monkeypatch.setattr(
-        product_module,
+        runner_module,
         "scenario_observers",
         lambda _scenario_path: observers,
     )
@@ -816,16 +817,14 @@ def test_containerd_recipe_run_hands_keep_to_the_workflow(
         }
     )
     workflow = MagicMock()
+    monkeypatch.setattr(runner_module, "provisioning_context", lambda *_: nullcontext())
+    monkeypatch.setattr(runner_module, "_build_run_workflow", lambda **_: workflow)
     monkeypatch.setattr(
-        product_module, "provisioning_context", lambda *_: nullcontext()
+        runner_module, "_run_selected_workflow", lambda *_args, **_kwargs: None
     )
-    monkeypatch.setattr(product_module, "_build_run_workflow", lambda **_: workflow)
-    monkeypatch.setattr(
-        product_module, "_run_selected_workflow", lambda *_args, **_kwargs: None
-    )
-    monkeypatch.setattr(product_module, "scenario_observers", lambda _: ())
+    monkeypatch.setattr(runner_module, "scenario_observers", lambda _: ())
 
-    product_module.execute_workflow(
+    runner_module.execute_workflow(
         sink=MagicMock(),
         scenario_config=scenario,
         environment_config=environment,
@@ -853,7 +852,7 @@ def test_recipe_soak_reaches_own_preflight(monkeypatch, extra):
         discover_tool_root() / "scenarios/memory-soak-smoke-recipe-container.yaml"
     )
     monkeypatch.setattr(
-        product_module.diagnostics,
+        runner_module,
         "missing_executables",
         lambda commands: ["controlled-missing-k6"],
     )

@@ -38,7 +38,7 @@ from nanolab.application.vm_provider import (
     vm_request_for_role,
 )
 from nanolab.cli.catalogue import environment_input, scenario_input
-from nanolab.cli.product import execute_workflow, prepare_run
+from nanolab.cli.product import prepare_run
 from nanolab.cli.progress import ConsoleProgressSink
 from nanolab.comparison.cells import (
     DIAGNOSTICS,
@@ -107,6 +107,7 @@ from nanolab.images.control_plane_variants import (
     resolve_variants,
 )
 from nanolab.plans.runtime_comparison import EXPERIMENT_01_SCRIPT_NAME
+from nanolab.runner import execute_workflow
 from nanolab.tasks.loadtest.comparison_report import WriteComparisonReport
 from nanolab.tasks.recipes.remote import remote_recipe_root
 from nanolab.tasks.vm.models import VmRequest
@@ -277,7 +278,6 @@ def _run_attempt(
             run_dir=cell_dir,
             resume=False,
             environment_config=environment_config,
-            paths=paths,  # type: ignore[arg-type]
             effective_run_dir=cell_dir,
         )
         execute_workflow(
@@ -299,6 +299,7 @@ def _run_attempt(
             resume=False,
             prepared_comparison=prepared,
             provision=False,
+            say=typer.echo,
         )
     finally:
         lifetime.close()
