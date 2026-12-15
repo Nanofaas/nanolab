@@ -553,8 +553,9 @@ def queue_category(checkout: Path) -> Literal["scheduler", "execution"]:
     """Return the package the checkout's runtime logs queue observations under.
 
     NanoFaaS moved QueueObservation from `execution` to `scheduler` in
-    01f9e85ed (2026-12-13): the CI pin and the October-November experiments
-    use `execution`, later revisions `scheduler`.
+    01f9e85ed (2026-12-13): the CI pin and revisions from c0d15e3d
+    (2026-10-29) use `execution`, later revisions `scheduler`; earlier ones
+    have none.
     """
     found = {
         path.parent.name
@@ -566,8 +567,14 @@ def queue_category(checkout: Path) -> Literal["scheduler", "execution"]:
         return "scheduler"
     if found == {"execution"}:
         return "execution"
+    if not found:
+        raise ValueError(
+            f"NanoFaaS at {checkout} has no QueueObservation (added in c0d15e3d, "
+            "2026-10-29), so it cannot report queue timings; disable logs or use "
+            "a later revision"
+        )
     raise ValueError(
         f"cannot tell where {checkout} logs queue observations "
-        f"({sorted(found) or 'no QueueObservation'}); "
+        f"({sorted(found)}); "
         "set observability.logs.queueLogger"
     )
