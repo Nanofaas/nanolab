@@ -143,6 +143,43 @@ def test_a_ledger_does_not_claim_a_function_this_run_never_registered(
     assert not (ledger / "word-stats").exists()
 
 
+def test_a_refused_register_leaves_no_claim_for_a_resume(tmp_path: Path) -> None:
+    """Claim nothing after a refused register.
+
+    Reproduced: the refused attempt's marker made a resume call another
+    operator's identical function its own, and delete it on release.
+    """
+    ledger = tmp_path / "owned-functions"
+    refused = _resource(
+        ScriptedExecutor(), error=RegistrationRefusedError("taken"), ledger=ledger
+    )
+    with pytest.raises(RegistrationRefusedError):
+        acquire_now(refused, TaskInputs.empty())
+
+    executor = ScriptedExecutor()
+    resource = _resource(executor, ownership="borrowed", ledger=ledger)
+    ownership = acquire_now(resource, TaskInputs.empty())
+    release_now(resource, TaskInputs.empty(), ownership)
+
+    assert ownership == "borrowed"
+    assert executor.titles == ["Register word-stats"]
+
+
+def test_a_refused_resume_keeps_the_claim_of_an_earlier_attempt(
+    tmp_path: Path,
+) -> None:
+    """A function an earlier attempt registered stays this run's to delete."""
+    ledger = tmp_path / "owned-functions"
+    acquire_now(_resource(ScriptedExecutor(), ledger=ledger), TaskInputs.empty())
+    refused = _resource(
+        ScriptedExecutor(), error=RegistrationRefusedError("taken"), ledger=ledger
+    )
+    with pytest.raises(RegistrationRefusedError):
+        acquire_now(refused, TaskInputs.empty())
+
+    assert (ledger / "word-stats").is_file()
+
+
 def test_a_journal_from_before_ownership_still_deletes() -> None:
     """A run journalled before ownership was recorded released with None."""
     executor = ScriptedExecutor()
