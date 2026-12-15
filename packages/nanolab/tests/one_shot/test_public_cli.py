@@ -32,7 +32,7 @@ def test_cli_routes_one_shot_to_dedicated_builder_with_run_directory(
         lambda: SimpleNamespace(nanofaas_root=tmp_path, runs_dir=tmp_path / "runs"),
     )
     workflow = build_scenario_workflow(
-        cast(Any, SimpleNamespace(workflow="one-shot-" + name)),
+        cast(Any, SimpleNamespace(workflow="one-shot-" + name, one_shot=None)),
         cast(Any, object()),
         run_dir=tmp_path / "run",
     )

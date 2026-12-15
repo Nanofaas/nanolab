@@ -114,6 +114,9 @@ def function_resource(
             for check in readiness:
                 _ = check.run(inputs)
         except RegistrationRefusedError:
+            # Refused means nothing was registered: claim nothing for a resume.
+            if marker is not None and not owned:
+                marker.unlink(missing_ok=True)
             raise
         except BaseException as error:
             if ownership != "borrowed":

@@ -251,8 +251,9 @@ class OneShotLogs(BaseModel):
 
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     enabled: bool = False
-    queue_logger: Literal["scheduler", "execution"] = Field(
-        default="scheduler", alias="queueLogger"
+    # None until resolved: by default the checkout being run decides.
+    queue_logger: Literal["scheduler", "execution"] | None = Field(
+        default=None, alias="queueLogger"
     )
     endpoint: str | None = None
     image: str = "fluent/fluent-bit:5.1.3"
@@ -314,6 +315,8 @@ class OneShotLogs(BaseModel):
 
     def logger_name(self) -> str:
         """Return the queue observation category selected for this run."""
+        if self.queue_logger is None:
+            raise ValueError("queueLogger is resolved from the checkout before use")
         return f"it.unimib.datai.nanofaas.{self.queue_logger}.QueueObservation"
 
     def fingerprint(self) -> dict[str, JsonValue] | None:
@@ -544,3 +547,27 @@ def resolve_node_functions(
         else function.model_copy(deep=True)
         for name, function in settings.functions.items()
     }
+
+
+def queue_category(checkout: Path) -> Literal["scheduler", "execution"]:
+    """Return the package the checkout's runtime logs queue observations under.
+
+    NanoFaaS moved QueueObservation from `execution` to `scheduler` in
+    01f9e85ed (2026-12-13): the CI pin and the October-November experiments
+    use `execution`, later revisions `scheduler`.
+    """
+    found = {
+        path.parent.name
+        for path in checkout.glob(
+            "platform/*/*/src/main/java/it/unimib/datai/nanofaas/*/QueueObservation.java"
+        )
+    }
+    if found == {"scheduler"}:
+        return "scheduler"
+    if found == {"execution"}:
+        return "execution"
+    raise ValueError(
+        f"cannot tell where {checkout} logs queue observations "
+        f"({sorted(found) or 'no QueueObservation'}); "
+        "set observability.logs.queueLogger"
+    )

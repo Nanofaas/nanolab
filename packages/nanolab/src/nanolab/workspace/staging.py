@@ -2,18 +2,21 @@
 
 NanoLab only reads the operator's checkout. Every command the host would run
 there -- Gradle, Compose, Helm, Docker build contexts -- runs instead in a
-copy staged under the run root: HEAD plus the tracked edits, without untracked
-files, the same inputs a recipe stages. Outputs therefore stay under the run.
+copy staged beside the runs (`runs/staged-source`): HEAD plus the tracked
+edits, without untracked files, the same inputs a recipe stages. Outputs
+therefore stay there, never in the checkout.
 """
 
 from __future__ import annotations
 
+import fcntl
 import hashlib
 import json
 import re
 import shutil
 from dataclasses import replace
 from pathlib import Path
+from typing import TextIO
 
 from sonata_tasks.execution.models import CommandTaskSpec, TaskResult
 from sonata_tasks.execution.ports import CommandTaskExecutor
@@ -24,44 +27,84 @@ from nanolab.workspace.recipe import (
     verify_stage,
 )
 
+# ponytail: held until the process exits, which is when its run ends.
+_HELD: dict[Path, TextIO] = {}
+
 
 def stage_checkout(source: Path, destination: Path) -> Path:
     """Stage `source` at `destination`, reusing a stage of the same inputs.
 
     A stage of the same HEAD and tracked edits is reused with its build
     outputs, so builds stay incremental. One of other inputs is replaced, but
-    only when nanolab's record beside it shows that nanolab staged it.
+    only when nanolab's record beside it shows that nanolab staged it, and
+    only when no other run is using it: each run holds a shared lock on the
+    stage for its whole life, and replacing needs the lock alone.
     """
     source = source.resolve()
     destination = destination.absolute()
     if destination.resolve().is_relative_to(source):
         raise ValueError("the stage must be outside the NanoFaaS checkout")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    lock = _HELD.get(destination) or destination.with_name(
+        destination.name + ".lock"
+    ).open("a")
+    _HELD[destination] = lock
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        # Another run uses it: wait out any staging, then reuse it or refuse.
+        fcntl.flock(lock, fcntl.LOCK_SH)
+        if not _matches(source, destination):
+            raise RuntimeError(
+                f"the stage {destination} is in use by a run of other NanoFaaS "
+                "inputs; wait for it to end"
+            ) from None
+        return destination
+    try:
+        if not _matches(source, destination):
+            _replace(source, destination)
+    finally:
+        fcntl.flock(lock, fcntl.LOCK_SH)
+    return destination
+
+
+def _identity(source: Path) -> tuple[dict[str, str], str, bytes]:
     revision, patch = tracked_state(source)
     identity = {
         "source": str(source),
         "revision": revision,
         "patchSha256": hashlib.sha256(patch).hexdigest(),
     }
+    return identity, revision, patch
+
+
+def _matches(source: Path, destination: Path) -> bool:
+    identity, revision, _patch = _identity(source)
     record = destination.with_name(destination.name + ".json")
+    if not (destination.exists() or destination.is_symlink()):
+        return False
+    if not record.is_file():
+        raise FileExistsError(
+            f"refusing to replace {destination}: nanolab did not stage it"
+        )
+    if json.loads(record.read_text()) != identity:
+        return False
+    try:
+        verify_stage(source, destination, revision)
+    except ValueError:
+        return False
+    return True
+
+
+def _replace(source: Path, destination: Path) -> None:
+    identity, revision, patch = _identity(source)
     if destination.exists() or destination.is_symlink():
-        if not record.is_file():
-            raise FileExistsError(
-                f"refusing to replace {destination}: nanolab did not stage it"
-            )
-        if json.loads(record.read_text()) == identity:
-            try:
-                verify_stage(source, destination, revision)
-            except ValueError:
-                pass
-            else:
-                return destination
         shutil.rmtree(destination)
-    destination.parent.mkdir(parents=True, exist_ok=True)
     # Written first: it is the claim that lets a later run replace a stage
     # this one left half-made.
+    record = destination.with_name(destination.name + ".json")
     record.write_text(json.dumps(identity, indent=2) + "\n")
     clone_with_edits(source, destination, revision, patch)
-    return destination
 
 
 class StagedCheckoutExecutor:

@@ -83,6 +83,29 @@ def test_a_directory_nanolab_did_not_stage_is_left_alone(tmp_path: Path) -> None
     assert (foreign / "keep").read_text() == "operator data"
 
 
+def test_a_stage_in_use_is_never_replaced_under_its_run(tmp_path: Path) -> None:
+    """Refuse other inputs while another run uses the stage, and keep it.
+
+    Reproduced: a second run with other inputs deleted the shared stage while
+    the first was still building in it.
+    """
+    import fcntl
+
+    source = _checkout(tmp_path)
+    stage = stage_checkout(source, tmp_path / "runs/staged-source")
+    (stage / "build").mkdir()
+    in_use = (tmp_path / "runs/staged-source.lock").open("a")
+    fcntl.flock(in_use, fcntl.LOCK_SH)
+    (source / "tracked").write_text("edited again")
+
+    with pytest.raises(RuntimeError, match="in use"):
+        stage_checkout(source, tmp_path / "runs/staged-source")
+
+    assert (stage / "build").is_dir()
+    assert (stage / "tracked").read_text() == "edited"
+    in_use.close()
+
+
 @dataclass
 class _Recording:
     seen: list[CommandTaskSpec] = field(default_factory=list)

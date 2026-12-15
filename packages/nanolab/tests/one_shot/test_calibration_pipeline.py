@@ -268,7 +268,7 @@ def test_queue_logging_profiles_require_new_calibration():
     from nanolab.config.one_shot import OneShotLogs
 
     options = {"enabled": True, "endpoint": "http://10.0.0.1:3100/loki/api/v1/push"}
-    current = OneShotLogs(**options)
+    current = OneShotLogs(queueLogger="scheduler", **options)
     historical = OneShotLogs(queueLogger="execution", **options)
     assert (
         current.logger_name() == "it.unimib.datai.nanofaas.scheduler.QueueObservation"

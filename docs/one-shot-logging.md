@@ -9,7 +9,6 @@ oneShot:
   observability:
     logs:
       enabled: true
-      queueLogger: scheduler
       endpoint: http://10.83.80.1:3100/loki/api/v1/push
       cpu: 0.10
       memoryMiB: 64
@@ -64,9 +63,16 @@ error accounting. The per-node query cap is 5000 entries, so
 large runs need external retention/query export as well. This is not a complete
 archive promise.
 
-The default `queueLogger: scheduler` selects
-`it.unimib.datai.nanofaas.scheduler.QueueObservation` for current runtimes.
-NanoLab uses it for the Java logger setting and the per-node Loki query. A
+By default NanoLab reads the queue category from the NanoFaaS checkout it runs:
+the package that holds `QueueObservation.java`. NanoFaaS moved it from
+`execution` to `scheduler` in 01f9e85ed (2026-12-13), so the CI pin and the
+October-November experiments resolve to
+`it.unimib.datai.nanofaas.execution.QueueObservation`, later revisions to
+`it.unimib.datai.nanofaas.scheduler.QueueObservation`. Set `queueLogger:
+scheduler` or `queueLogger: execution` to choose it explicitly. The resolved
+name is part of the logging fingerprint, so a calibration made with one
+category is never reused for the other. NanoLab uses the name for the Java
+logger setting and the per-node Loki query. A
 Rust control plane identified by the verified recipe distribution (SDK and
 build mode both `rust`) receives `--nanofaas.queue-observation=true`.
 Rust one-shot deployments require the `offload`, `forecasting`, `p2p-discovery`,
@@ -77,9 +83,6 @@ For Rust edges, NanoLab passes the startup settings embedded in the Java
 one-shot-local recipes. Forecasts expire after five minutes unless the plan
 specifies another age. The peer timeout is 500 ms, the preparation budget
 is five seconds and the clock tolerance is 100 ms with a five-minute sample age.
-
-Select `queueLogger: execution` for Java releases using the historical
-category `it.unimib.datai.nanofaas.execution.QueueObservation`.
 
 Each node export retains its raw events and derives `queue-timings.jsonl`
 by correlating process ID, execution ID and attempt. Queue wait is the
