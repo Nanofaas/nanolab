@@ -7,23 +7,22 @@ from typing import Any
 
 from sonata_engine import Resource, Workflow
 from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskExecutor
-from sonata_tasks.process import managed_process_resource
 from sonata_tasks.registry import docker_registry_resource
 
 from nanolab.application.functions import resolve_function
 from nanolab.config.scenario import ScenarioConfig
+from nanolab.core.control_plane import control_plane_jar
 from nanolab.core.deployment import (
     LOCAL_CONTROL_PLANE_API_PORT,
     LOCAL_CONTROL_PLANE_MANAGEMENT_PORT,
     REGISTRY_CONTAINER_NAME,
 )
+from nanolab.tasks.control_plane_process import control_plane_process
 from nanolab.tasks.offload import (
     OffloadWorkflowRequest,
     build_offload_workflow,
 )
 from nanolab.tasks.platform import PlatformFunction
-
-JAR_PATH = "platform/control-plane/build/libs/app.jar"
 
 # Two control planes on one machine, so the ports are split rather than
 # discovered. The edge reuses validate's pair because a container-backed
@@ -51,12 +50,12 @@ def _health_probe(management_url: str) -> Callable[[], bool]:
     return ready
 
 
-def _cloud_argv(repo_root: Path) -> tuple[str, ...]:
+def _cloud_argv(jar: Path) -> tuple[str, ...]:
     """Return the argv for the cloud instance, which runs the function itself."""
     return (
         "java",
         "-jar",
-        str(repo_root / JAR_PATH),
+        str(jar),
         "--server.port=19090",
         "--management.server.port=19091",
         "--sync-queue.enabled=false",
@@ -66,12 +65,12 @@ def _cloud_argv(repo_root: Path) -> tuple[str, ...]:
     )
 
 
-def _edge_argv(repo_root: Path) -> tuple[str, ...]:
+def _edge_argv(jar: Path) -> tuple[str, ...]:
     """Return the argv for the edge instance, which proxies to the cloud."""
     return (
         "java",
         "-jar",
-        str(repo_root / JAR_PATH),
+        str(jar),
         f"--server.port={LOCAL_CONTROL_PLANE_API_PORT}",
         f"--management.server.port={LOCAL_CONTROL_PLANE_MANAGEMENT_PORT}",
         "--sync-queue.enabled=false",
@@ -83,7 +82,7 @@ def _plane(
     title: str, argv: tuple[str, ...], management_url: str, repo_root: Path
 ) -> Callable[[], Resource[Any]]:
     def factory() -> Resource[Any]:
-        return managed_process_resource(
+        return control_plane_process(
             title=title,
             argv=argv,
             cwd=repo_root,
@@ -139,15 +138,16 @@ def build_offload_plan(
         container=REGISTRY_CONTAINER_NAME,
     )
     built = build_root or root
+    jar = control_plane_jar(root, build_root=built)
     return build_offload_workflow(
         request,
         bindings,
         cwd=root,
         cloud=_plane(
-            "Acquire cloud control plane", _cloud_argv(built), CLOUD_MANAGEMENT, built
+            "Acquire cloud control plane", _cloud_argv(jar), CLOUD_MANAGEMENT, built
         ),
         edge=_plane(
-            "Acquire edge control plane", _edge_argv(built), EDGE_MANAGEMENT, built
+            "Acquire edge control plane", _edge_argv(jar), EDGE_MANAGEMENT, built
         ),
         push_function_images=True,
         requires=(registry,),

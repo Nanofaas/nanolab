@@ -877,7 +877,10 @@ def test_recipe_cli_build_only_slice_never_acquires_cluster(tmp_path):
 
 @pytest.mark.nanofaas
 def test_the_local_control_plane_runs_the_jar_built_in_the_stage(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    nanofaas_root: Path,
+    control_plane_dir: Path,
 ) -> None:
     """The host builds in the stage, so the process it starts runs from there."""
     spawned = {}
@@ -888,14 +891,16 @@ def test_the_local_control_plane_runs_the_jar_built_in_the_stage(
             "Acquire local control plane", lambda _i: None, lambda _i, _v: None
         )
 
-    monkeypatch.setattr(cli, "managed_process_resource", process)
+    monkeypatch.setattr(cli, "control_plane_process", process)
     stage = tmp_path / "run/staged-source"
+    expected = stage / control_plane_dir / "build/libs/app.jar"
 
     build_cli_plan(
         _scenario(backend="container"),
         RoleBindings({"host": RecordingExecutor(), "stack": RecordingExecutor()}),
+        repo_root=nanofaas_root,
         build_root=stage,
     )
 
     assert spawned["cwd"] == stage
-    assert str(stage / "platform/control-plane/build/libs/app.jar") in spawned["argv"]
+    assert str(expected) in spawned["argv"]

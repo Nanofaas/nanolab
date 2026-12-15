@@ -141,7 +141,9 @@ def test_generated_json_roundtrips_through_buildx_print(tmp_path: Path) -> None:
     assert len(json.loads(rendered.stdout)["target"]) == len(plan.cells)
 
 
-def test_native_cells_render_with_root_context_and_build_args() -> None:
+def test_native_cells_render_with_root_context_and_build_args(
+    control_plane_dir: Path,
+) -> None:
     rendered = render_bake(_plan())
     target = rendered["target"]["control-plane-amd64-native"]
     assert target["context"] == "."
@@ -152,8 +154,8 @@ def test_native_cells_render_with_root_context_and_build_args() -> None:
     )
     assert target["args"] == {
         "NATIVE_TASK": ":control-plane:nativeCompile",
-        "NATIVE_BINARY": (
-            "platform/control-plane/build/native/nativeCompile/control-plane"
+        "NATIVE_BINARY": str(
+            control_plane_dir / "build/native/nativeCompile/control-plane"
         ),
         "GRADLE_ARGS": (
             "-PcontrolPlaneModules=all -PnativeOptimization=3 -PnativeGc=G1 "

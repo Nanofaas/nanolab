@@ -197,7 +197,19 @@ def test_the_plan_acquires_a_builder_that_can_reach_the_local_registry(
 
 
 @pytest.mark.nanofaas
-def test_containerd_soak_plan_uses_stack_runtime_without_compose(tmp_path):
+def test_containerd_soak_plan_uses_stack_runtime_without_compose(
+    tmp_path, monkeypatch, control_plane_dir
+):
+    from nanolab.plans import containerd_soak
+
+    original = containerd_soak.control_plane_resource
+    artifacts = []
+
+    def capture(run, **kwargs):
+        artifacts.append(kwargs["artifact"])
+        return original(run, **kwargs)
+
+    monkeypatch.setattr(containerd_soak, "control_plane_resource", capture)
     scenario = discover_tool_root() / "scenarios/memory-soak-smoke-containerd.yaml"
     config = ScenarioConfig.model_validate(yaml.safe_load(scenario.read_text()))
     environment = EnvironmentConfig.model_validate(
@@ -216,6 +228,12 @@ def test_containerd_soak_plan_uses_stack_runtime_without_compose(tmp_path):
         tool_root=discover_tool_root(),
     )
     titles = [task.task.title for task in workflow.compile().tasks]
+    assert artifacts == [
+        Path(environment.target("stack").remote_home)
+        / "nanofaas"
+        / control_plane_dir
+        / "build/libs/app.jar"
+    ]
     assert any("rootless containerd test registry" in title for title in titles)
     assert any("rootless containerd test runtime" in title for title in titles)
     assert any("soak measurement" in title for title in titles)

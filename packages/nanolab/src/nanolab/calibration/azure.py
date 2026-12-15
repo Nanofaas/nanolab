@@ -21,6 +21,7 @@ from nanolab.application.vm_provider import (
 from nanolab.calibration.runner import command, write_json
 from nanolab.calibration.rust import RustCalibrationConfig
 from nanolab.config.environment import EnvironmentConfig
+from nanolab.core.control_plane import find_control_plane_project
 from nanolab.release.environment import resolve_operator_source
 from nanolab.tasks.provisioning.resources import provisioned_vm
 from nanolab.tasks.resource_tasks import call, release_call
@@ -88,6 +89,10 @@ def run_azure(
     command(
         "git", "-C", str(root), "archive", "--format=tar", "-o", str(archive), commit
     )
+    # The remote build gets HEAD, even when the operator's checkout is dirty.
+    with tarfile.open(archive) as source:
+        members = {member.name for member in source if member.isfile()}
+    project = find_control_plane_project(lambda path: str(path) in members)
     package = run_dir / "nanolab-source.tar.gz"
     with tarfile.open(package, "w:gz") as tar:
         tar.add(
@@ -297,7 +302,7 @@ def run_azure(
         for name, dockerfile, args in (
             (
                 "cp",
-                "platform/control-plane/Dockerfile.from-source",
+                str(project / "Dockerfile.from-source"),
                 [
                     "--build-arg",
                     "NANOFAAS_CONTROL_PLANE_MODULES=sync-queue,autoscaler,container-deployment-provider,build-metadata",

@@ -102,9 +102,16 @@ def test_workflow_compensates_partial_acquire_and_preserves_unretrieved_data(
             ssh_updates.append(args[args.index("--nsg-name") + 1])
             return '["192.0.2.3/32"]'
         if "archive" in args:
-            from pathlib import Path
+            import tarfile
 
-            Path(args[args.index("-o") + 1]).write_bytes(b"source archive")
+            # The archive, unlike this working tree, has the nested project.
+            with tarfile.open(args[args.index("-o") + 1], "w") as archive:
+                archive.addfile(
+                    tarfile.TarInfo("platform/control-plane/app/build.gradle")
+                )
+                archive.addfile(
+                    tarfile.TarInfo("platform/control-plane/app/Dockerfile.from-source")
+                )
             return ""
         return "revision"
 
@@ -138,6 +145,10 @@ def test_workflow_compensates_partial_acquire_and_preserves_unretrieved_data(
             return AzureVmFacts("westeurope", "test", 30, "pinned")
 
         def exec_argv(self, request, argv):
+            if "nanolab-calibration-cp" in argv and "-f" in argv:
+                assert argv[argv.index("-f") + 1] == (
+                    "/opt/nanofaas/platform/control-plane/app/Dockerfile.from-source"
+                )
             return SimpleNamespace(
                 return_code=0,
                 stderr="",
