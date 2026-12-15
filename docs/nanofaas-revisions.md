@@ -48,6 +48,23 @@ history. NanoLab's checkout contracts ran against it while it was current.
 
 `9cb4b94c` is still the pin as of 2026-12-15.
 
+## Workbench collection
+
+The one-shot workflows also run the `nanofaas.workbench` collection, which did
+not exist before 2026-11-09. nanolab's pin in
+`tasks/infra/ansible_assets/requirements.yml`, from git history:
+
+| Pinned on | Workbench |
+| --- | --- |
+| 2026-11-09 | `v0.1.0` |
+| 2026-11-10 | `v0.1.1`, then `v0.2.0`, then `v0.3.0` |
+| 2026-11-11 | `v0.4.0` |
+| 2026-12-15 | `v0.4.0` by commit `f24abab28c90874813dcd11fcd8653886c85e1a8` |
+
+Until 2026-12-15 the pin was a tag, which can be moved; since then it is a
+commit, and each one-shot run records it with the supervisor image digest in
+`workbench/collection.json`.
+
 ## Experiments
 
 | Work | Date | NanoFaaS revision | Queue category | Source |
