@@ -1340,6 +1340,12 @@ def test_supervision_wrappers_keep_the_wrapped_resource_shape(tmp_path, kind):
     assert wrapped.release.title == base.release.title
 
 
+def _checked(seconds_ago: float) -> str:
+    from datetime import UTC, datetime, timedelta
+
+    return (datetime.now(UTC) - timedelta(seconds=seconds_ago)).isoformat()
+
+
 class FakeSupervisor:
     """Stands in for SupervisorClient; `status_value` is what GET /status says."""
 
@@ -1350,7 +1356,7 @@ class FakeSupervisor:
             "state": "healthy",
             "targets": {},
             "anomalies": [],
-            "checkedAt": None,
+            "checkedAt": _checked(0),
         }
         self.puts, self.deletes = [], []
         self.error: Exception | None = None
@@ -1399,7 +1405,7 @@ def test_fault_becomes_operational_failure(tmp_path):
         "anomalies": [
             {"target": "node-1", "kind": "scrape_up", "detail": "up==0", "since": 1}
         ],
-        "checkedAt": 2,
+        "checkedAt": _checked(0),
     }
     workflow = Workflow("remote-fault")
     workflow.add(Action(lambda _inputs: time.sleep(2)))
@@ -1513,7 +1519,7 @@ def _fault(*targets):
             {"target": t, "kind": "scrape_up", "detail": "x", "since": 1}
             for t in targets
         ],
-        "checkedAt": 1,
+        "checkedAt": _checked(0),
     }
 
 
@@ -1575,3 +1581,40 @@ def test_rewatched_name_is_not_deleted_by_a_pending_retry(tmp_path):
     fake.deletes.clear()
     supervisor._poll_workbench()
     assert fake.deletes == []
+
+
+@pytest.mark.parametrize(
+    "checked_at", [_checked(60), None, "not a time", _checked(0)[:19]]
+)
+def test_a_supervisor_that_stopped_checking_counts_as_unreachable(tmp_path, checked_at):
+    """Answer `GET /status` is not enough: its checks must be recent.
+
+    Reproduced: a stalled check thread kept reporting the last state,
+    healthy, and only the final status was checked for `checkedAt`.
+    """
+    fake = FakeSupervisor()
+    now = [100.0]
+    supervisor = json_supervision(tmp_path, cadence=0.01)
+    supervisor.attach(fake, tolerated_seconds=10, clock=lambda: now[0])
+    fake.status_value["checkedAt"] = checked_at
+    supervisor._poll_workbench()
+    assert _liveness(tmp_path)[-1]["outcome"] == "stalled"
+    now[0] = 111.0
+    with pytest.raises(RuntimeError, match=r"127.0.0.1:9999.*stopped checking"):
+        supervisor._poll_workbench()
+
+
+def test_recent_checks_end_a_stall(tmp_path):
+    fake = FakeSupervisor()
+    now = [100.0]
+    supervisor = json_supervision(tmp_path, cadence=0.01)
+    supervisor.attach(fake, tolerated_seconds=10, clock=lambda: now[0])
+    fake.status_value["checkedAt"] = _checked(60)
+    supervisor._poll_workbench()
+    fake.status_value["checkedAt"] = _checked(1)
+    now[0] = 109.0
+    supervisor._poll_workbench()
+    fake.status_value["checkedAt"] = _checked(60)
+    now[0] = 115.0
+    supervisor._poll_workbench()  # the stall restarted at 115: still tolerated
+    assert _liveness(tmp_path)[-1]["outcome"] == "stalled"
