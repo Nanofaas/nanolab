@@ -709,9 +709,9 @@ def test_the_queue_category_comes_from_the_checkout_being_run(
 ):
     """Name the queue category the checkout being run uses.
 
-    Reproduced: the default named `scheduler`, which the CI-pinned and the
-    October-November NanoFaaS revisions do not have, so their queue logger
-    stayed OFF.
+    Reproduced: the default named `scheduler`, which the CI-pinned revision
+    and the November experiments' revisions do not have, so their queue
+    logger stayed OFF.
     """
     from types import SimpleNamespace
 
@@ -757,3 +757,10 @@ def test_an_explicit_queue_category_overrides_the_checkout(tmp_path, monkeypatch
     dispatch.build_scenario_workflow(scenario, object(), paths=paths)  # type: ignore[arg-type]
 
     assert seen[0].one_shot.observability.logs.queue_logger == "scheduler"
+
+
+def test_a_checkout_without_queue_observation_is_refused(tmp_path):
+    from nanolab.config.one_shot import queue_category
+
+    with pytest.raises(ValueError, match="no QueueObservation"):
+        queue_category(tmp_path)

@@ -66,9 +66,12 @@ archive promise.
 By default NanoLab reads the queue category from the NanoFaaS checkout it runs:
 the package that holds `QueueObservation.java`. NanoFaaS moved it from
 `execution` to `scheduler` in 01f9e85ed (2026-12-13), so the CI pin and the
-October-November experiments resolve to
+revisions from c0d15e3d (2026-10-29) resolve to
 `it.unimib.datai.nanofaas.execution.QueueObservation`, later revisions to
-`it.unimib.datai.nanofaas.scheduler.QueueObservation`. Set `queueLogger:
+`it.unimib.datai.nanofaas.scheduler.QueueObservation`. Revisions before
+c0d15e3d (2026-10-29) have no queue observation, and a log-enabled run on them
+is refused. [nanofaas-revisions.md](nanofaas-revisions.md) lists the revisions
+the October-November experiments used. Set `queueLogger:
 scheduler` or `queueLogger: execution` to choose it explicitly. The resolved
 name is part of the logging fingerprint, so a calibration made with one
 category is never reused for the other. NanoLab uses the name for the Java
