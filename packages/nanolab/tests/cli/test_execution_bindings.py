@@ -629,7 +629,7 @@ def test_a_stage_moves_every_local_role_off_the_checkout(tmp_path) -> None:
         },
     ],
 )
-def test_every_dispatched_workflow_binds_a_stage_under_its_run(
+def test_every_dispatched_workflow_binds_the_stage_beside_the_runs(
     tmp_path, monkeypatch, scenario
 ) -> None:
     from nanolab.config.scenario import ScenarioConfig
@@ -661,5 +661,6 @@ def test_every_dispatched_workflow_binds_a_stage_under_its_run(
             run_dir=tmp_path / "run",
         )
 
-    assert seen["stage"] == tmp_path / "run/staged-source"
+    # Beside the runs, never in the run root, whose budget would count it.
+    assert seen["stage"] == tmp_path / "staged-source"
     assert seen["repo_root"] == tmp_path / "nanofaas"

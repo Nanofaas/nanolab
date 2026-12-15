@@ -159,10 +159,12 @@ def build_scenario_workflow(  # NOSONAR (S3776): one branch per workflow
                 )
                 / "source"
             )
-    # The host builds in a copy of the checkout staged under the run, never
-    # in the checkout itself; VMs build in the copy synced to them.
+    # The host builds in a copy of the checkout, never in the checkout itself;
+    # VMs build in the copy synced to them. One copy beside the runs, never in
+    # a run root, whose artifact budget would count it; runs of the same
+    # inputs reuse it, so builds stay incremental.
     stage = (
-        (run_dir or paths.runs_dir) / "staged-source"
+        paths.runs_dir / "staged-source"
         if scenario.workflow in _STAGED_WORKFLOWS
         else None
     )

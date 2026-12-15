@@ -605,3 +605,38 @@ def test_a_heap_pass_followed_by_a_failed_outer_release_is_not_a_pass(
     assert result.exit_code == 2
     metadata = json.loads((tmp_path / "run" / "run-metadata.json").read_text())
     assert metadata["status"] == "inconclusive"
+
+
+@pytest.mark.parametrize("workflow", ["soak", "heap-analysis"])
+def test_a_run_directory_never_holds_the_staged_checkout(
+    tmp_path, monkeypatch, workflow
+):
+    """Keep the staged checkout out of the run root and its artifact budget.
+
+    Reproduced: a soak with its own directory cloned the checkout into it, and
+    the artifact budget counted the clone.
+    """
+    from nanolab.plans import dispatch
+
+    module = ModuleType(f"nanolab.plans.{workflow.replace('-', '_')}")
+    for name in ("build_soak_plan", "build_heap_analysis_plan"):
+        setattr(module, name, lambda *args, **kwargs: "plan")
+    module.unique_heap_analysis_run_dir = lambda runs: runs / "heap"  # pyright: ignore[reportAttributeAccessIssue]
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    bound = {}
+    monkeypatch.setattr(
+        dispatch,
+        "build_role_bindings",
+        lambda environment, **kwargs: bound.update(kwargs) or ("bindings", "fetcher"),
+    )
+    paths = SimpleNamespace(
+        nanofaas_root=tmp_path, tool_root=tmp_path, runs_dir=tmp_path / "runs"
+    )
+    dispatch.build_scenario_workflow(
+        cast(Any, SimpleNamespace(workflow=workflow, backend="container")),
+        cast(Any, SimpleNamespace(provider="local")),
+        paths=cast(Any, paths),
+        run_dir=tmp_path / "runs/my-soak",
+        dry_run=True,
+    )
+    assert bound["stage"] == tmp_path / "runs/staged-source"
