@@ -140,6 +140,14 @@ meaning. So a bump moves **both** numbers and the engine pin inside
    two in `packages/nanolab/pyproject.toml`) and re-lock.
 
 Updating the pins here before the version exists on PyPI fails in `uv lock`, not
-in CI. `grep -c 'git+' uv.lock` returning `0` is the invariant to keep: these
+in CI.
+
+The `nanofaas.workbench` Ansible collection (the one-shot workflows' Prometheus,
+Loki, log collector, k6 and supervisor) is the other external pin, in two places
+that move together: the commit in
+`packages/nanolab/src/nanolab/tasks/infra/ansible_assets/requirements.yml` (a
+commit, not the tag, which can be moved) and `SUPERVISOR_IMAGE` in
+`packages/nanolab/src/nanolab/workbench/install.py` (the digest from that
+release's notes). A one-shot run records both in `workbench/collection.json`. `grep -c 'git+' uv.lock` returning `0` is the invariant to keep: these
 used to be pinned to git revisions on two different branches, and a lock with a
 git URL in it means something has reverted to that.

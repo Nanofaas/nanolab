@@ -19,27 +19,48 @@ from nanolab.tasks.infra.ansible import bundled_ansible_root, workbench_collecti
 from nanolab.tasks.resource_tasks import release_call
 
 _REQUIREMENTS = "requirements.yml"
+# The supervisor image of the pinned release, by digest (its release notes
+# give it): the collection names it by a tag only. Moves with requirements.yml.
+SUPERVISOR_IMAGE = (
+    "ghcr.io/nanofaas/workbench-supervisor:0.4.1"
+    "@sha256:38577a490b6dc473c3ba067bd34ea75ea9affb2d0bc69fa8a1fac7c7a64ffb37"
+)
+# Written after an install: the commit it installed, which MANIFEST.json's
+# version cannot tell apart from another commit of the same version.
+_MARKER = ".nanolab-workbench-ref"
 
 
-def _pinned_version() -> str:
+def _pinned_ref() -> str:
     data: dict[str, Any] = yaml.safe_load(
         (bundled_ansible_root() / _REQUIREMENTS).read_text()
     )
-    return str(data["collections"][0]["version"]).removeprefix("v")
+    return str(data["collections"][0]["version"])
 
 
-def _installed_version(collections: Path) -> str | None:
+def _installed(collections: Path) -> bool:
     manifest = collections / "ansible_collections/nanofaas/workbench/MANIFEST.json"
+    return manifest.is_file()
+
+
+def _installed_ref(collections: Path) -> str | None:
     try:
-        return json.loads(manifest.read_text())["collection_info"]["version"]
-    except (OSError, KeyError, ValueError):
+        return (collections / _MARKER).read_text().strip()
+    except OSError:
         return None
+
+
+def record_collection(path: Path) -> None:
+    """Record in a run which workbench it used."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps({"ref": _pinned_ref(), "supervisorImage": SUPERVISOR_IMAGE}) + "\n"
+    )
 
 
 def ensure_installed() -> Path:
     """Install the pinned collection unless it is already there; return its path."""
     collections = workbench_collections_path()
-    if _installed_version(collections) == _pinned_version():
+    if _installed(collections) and _installed_ref(collections) == _pinned_ref():
         return collections
     _ansible_python()  # galaxy on the wrong ansible fails less legibly
     done = subprocess.run(
@@ -61,11 +82,12 @@ def ensure_installed() -> Path:
         timeout=600,
     )
     # galaxy exits 0 when no candidate fits (a requires_ansible conflict).
-    if done.returncode != 0 or _installed_version(collections) != _pinned_version():
+    if done.returncode != 0 or not _installed(collections):
         raise RuntimeError(
             f"installing the workbench collection failed: "
             f"{(done.stderr or done.stdout).strip()[-500:]}"
         )
+    (collections / _MARKER).write_text(_pinned_ref())
     return collections
 
 

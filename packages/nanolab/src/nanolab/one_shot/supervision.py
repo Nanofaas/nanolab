@@ -46,6 +46,26 @@ class CampaignInterruptedError(RuntimeError):
         self.exit_code = 128 + signum
 
 
+# A supervisor whose last check round is older than this has stopped checking:
+# three of its default 5 s intervals.
+SUPERVISOR_STALE_SECONDS = 15
+
+_OUTCOME_TEXT = {"transport": "unreachable", "stalled": "stopped checking"}
+
+
+def _recent(checked: object) -> bool:
+    """Whether the supervisor's `checkedAt` is a recent ISO 8601 time."""
+    if not isinstance(checked, str):
+        return False
+    try:
+        at = datetime.fromisoformat(checked)
+    except ValueError:
+        return False
+    if at.tzinfo is None:
+        return False
+    return (datetime.now(UTC) - at).total_seconds() <= SUPERVISOR_STALE_SECONDS
+
+
 class CampaignSupervision:
     """Supervise acquired resources without changing Sonata dependency semantics."""
 
@@ -335,19 +355,29 @@ class CampaignSupervision:
         with (self.output / "liveness.jsonl").open("a") as stream:
             stream.write(json.dumps(row) + "\n")
 
+    def _remote_unavailable(self, started, outcome, detail, error=None):
+        """Count an unreachable or stalled supervisor against the tolerance."""
+        since = started if self._remote_down is None else self._remote_down
+        self._remote_down = since
+        down = self._remote_clock() - since
+        self._liveness_row("workbench", started, outcome, detail, down)
+        if down >= self._remote_tolerated:
+            raise RuntimeError(
+                f"supervisor {self.remote.url} {_OUTCOME_TEXT[outcome]} for "
+                f"{down:.0f} s: {detail}"
+            ) from error
+
     def _poll_workbench(self):
         client, started = self.remote, self._remote_clock()
         try:
             status = client.status()
         except Exception as error:
-            if self._remote_down is None:
-                self._remote_down = started
-            down = self._remote_clock() - self._remote_down
-            self._liveness_row("workbench", started, "transport", str(error), down)
-            if down >= self._remote_tolerated:
-                raise RuntimeError(
-                    f"supervisor {client.url} unreachable for {down:.0f} s: {error}"
-                ) from error
+            self._remote_unavailable(started, "transport", str(error), error)
+            return
+        checked = status.get("checkedAt") if isinstance(status, dict) else None
+        if not _recent(checked):
+            # It answers, but its check thread no longer runs: its state is stale.
+            self._remote_unavailable(started, "stalled", f"last checked {checked}")
             return
         self._remote_down = None
         self._liveness_row("workbench", started, "running")

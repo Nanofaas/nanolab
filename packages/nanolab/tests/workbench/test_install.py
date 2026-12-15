@@ -14,12 +14,25 @@ from nanolab.workbench import install
 INPUTS = cast("Any", None)  # InstallWorkbench ignores its inputs
 
 
-def test_requirements_pin_the_tag():
+def test_requirements_pin_a_commit():
+    """Pin a commit: a tag can be moved, and the pinned workbench with it."""
     data = yaml.safe_load((bundled_ansible_root() / "requirements.yml").read_text())
     (entry,) = data["collections"]
     assert entry["name"] == "git+https://github.com/Nanofaas/nanofaas-workbench.git"
     assert entry["type"] == "git"
-    assert entry["version"] == "v0.4.0"
+    assert re.fullmatch(r"[0-9a-f]{40}", entry["version"])
+
+
+def test_the_supervisor_image_is_pinned_by_digest():
+    assert re.fullmatch(
+        r"ghcr\.io/nanofaas/workbench-supervisor:[0-9.]+@sha256:[0-9a-f]{64}",
+        install.SUPERVISOR_IMAGE,
+    )
+
+
+def _pinned():
+    data = yaml.safe_load((bundled_ansible_root() / "requirements.yml").read_text())
+    return data["collections"][0]["version"]
 
 
 def _manifest(path, version):
@@ -65,9 +78,10 @@ def test_install_refuses_the_wrong_ansible_before_galaxy(tmp_path, monkeypatch):
     assert "ansible-galaxy" not in seen
 
 
-def test_install_skipped_when_version_present(tmp_path, monkeypatch):
+def test_install_skipped_when_the_pinned_commit_is_present(tmp_path, monkeypatch):
     monkeypatch.setenv("NANOLAB_WORKSPACE", str(tmp_path))
     _manifest(tmp_path / ".ansible/collections", "0.4.0")
+    (tmp_path / ".ansible/collections/.nanolab-workbench-ref").write_text(_pinned())
     monkeypatch.setattr(
         install.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(AssertionError)
     )
@@ -251,3 +265,26 @@ def test_preflight_passes_platform_ports_before_install(monkeypatch):
     )
     install.OperatorPreflight((("127.0.0.1", 9090),)).run(INPUTS)
     assert seen == [(("127.0.0.1", 9090),), "install"]
+
+
+@pytest.mark.parametrize("marker", [None, "0" * 40])
+def test_a_collection_of_another_or_unknown_commit_is_reinstalled(
+    tmp_path, monkeypatch, ansible_ok, marker
+):
+    """The version in MANIFEST.json cannot tell two commits of one version apart."""
+    monkeypatch.setenv("NANOLAB_WORKSPACE", str(tmp_path))
+    collections = tmp_path / ".ansible/collections"
+    _manifest(collections, "0.4.0")
+    if marker is not None:
+        (collections / ".nanolab-workbench-ref").write_text(marker)
+    seen = []
+    monkeypatch.setattr(install.subprocess, "run", _galaxy(seen))
+    install.InstallWorkbench().run(INPUTS)
+    assert len(seen) == 1
+    assert (collections / ".nanolab-workbench-ref").read_text() == _pinned()
+
+
+def test_the_run_records_the_workbench_it_used(tmp_path):
+    install.record_collection(tmp_path / "workbench/collection.json")
+    recorded = json.loads((tmp_path / "workbench/collection.json").read_text())
+    assert recorded == {"ref": _pinned(), "supervisorImage": install.SUPERVISOR_IMAGE}
