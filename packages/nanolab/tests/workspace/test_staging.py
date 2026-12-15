@@ -178,3 +178,72 @@ def test_a_build_succeeds_against_a_read_only_checkout(tmp_path: Path) -> None:
     assert result.return_code == 0, result.stderr
     assert (run_root / "staged-source/build/out").read_text() == "jar\n"
     assert not (source / "build").exists()
+
+
+def test_a_run_frees_the_stage_when_it_ends(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Free the stage when the run ends, not when its process does.
+
+    Reproduced: the TUI runs workflows in its own process, so after one run
+    the stage stayed in use until the TUI closed, and a run of other inputs
+    from another process was refused.
+    """
+    import fcntl
+    from contextlib import nullcontext
+    from unittest.mock import MagicMock
+
+    import nanolab.cli.product as product_module
+    import nanolab.runner as runner_module
+    from nanolab.workspace.paths import ToolPaths, discover_tool_root
+
+    source = _checkout(tmp_path)
+    stage = tmp_path / "runs/staged-source"
+    scenario_path = (
+        discover_tool_root() / "scenarios/deployment-lifecycle-containerd.yaml"
+    )
+    monkeypatch.setattr(runner_module, "provisioning_context", lambda *_: nullcontext())
+    monkeypatch.setattr(runner_module, "_build_run_workflow", lambda **_: MagicMock())
+    monkeypatch.setattr(
+        runner_module,
+        "_run_selected_workflow",
+        lambda *_args, **_kwargs: stage_checkout(source, stage),
+    )
+    monkeypatch.setattr(runner_module, "scenario_observers", lambda _: ())
+    monkeypatch.setattr(runner_module, "require_supported_runtimes", lambda *_: None)
+    paths = ToolPaths(
+        nanofaas_root=source,
+        tool_root=discover_tool_root(),
+        profiles_dir=tmp_path,
+        runs_dir=tmp_path / "runs",
+        scenarios_dir=tmp_path,
+        scenario_payloads_dir=tmp_path,
+    )
+
+    runner_module.execute_workflow(
+        sink=MagicMock(),
+        scenario_config=product_module.load_scenario(scenario_path),
+        environment_config=product_module.EnvironmentConfig.model_validate(
+            {
+                "provider": "multipass",
+                "roles": {"stack": {"name": "rootless-stack"}},
+                "containerdMavenRepository": str(tmp_path),
+            }
+        ),
+        paths=paths,
+        keep=False,
+        control_plane_url=None,
+        prometheus_url=None,
+        effective_run_dir=tmp_path / "run",
+        only=None,
+        start=None,
+        until=None,
+        scenario=scenario_path,
+        release_request=None,
+        release_provider=None,
+        release_journal=None,
+        resume=False,
+    )
+
+    with (tmp_path / "runs/staged-source.lock").open("a") as other_process:
+        fcntl.flock(other_process, fcntl.LOCK_EX | fcntl.LOCK_NB)
