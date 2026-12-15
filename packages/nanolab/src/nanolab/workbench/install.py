@@ -22,8 +22,8 @@ _REQUIREMENTS = "requirements.yml"
 # The supervisor image of the pinned release, by digest (its release notes
 # give it): the collection names it by a tag only. Moves with requirements.yml.
 SUPERVISOR_IMAGE = (
-    "ghcr.io/nanofaas/workbench-supervisor:0.4.0"
-    "@sha256:dc6b7da7cfcb512e51c3b403b3976e114f126eab714a4b78a409c671359ab669"
+    "ghcr.io/nanofaas/workbench-supervisor:0.4.1"
+    "@sha256:38577a490b6dc473c3ba067bd34ea75ea9affb2d0bc69fa8a1fac7c7a64ffb37"
 )
 # Written after an install: the commit it installed, which MANIFEST.json's
 # version cannot tell apart from another commit of the same version.

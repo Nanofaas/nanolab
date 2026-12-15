@@ -59,7 +59,7 @@ not exist before 2026-11-09. nanolab's pin in
 | 2026-11-09 | `v0.1.0` |
 | 2026-11-10 | `v0.1.1`, then `v0.2.0`, then `v0.3.0` |
 | 2026-11-11 | `v0.4.0` |
-| 2026-12-15 | `v0.4.0` by commit `f24abab28c90874813dcd11fcd8653886c85e1a8` |
+| 2026-12-15 | `v0.4.1` by commit `e5462157c6d1c977a509ee13e83d0c42fc6293bd` |
 
 Until 2026-12-15 the pin was a tag, which can be moved; since then it is a
 commit, and each one-shot run records it with the supervisor image digest in
