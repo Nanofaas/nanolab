@@ -14,6 +14,8 @@ import hashlib
 import json
 import re
 import shutil
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import TextIO
@@ -27,8 +29,19 @@ from nanolab.workspace.recipe import (
     verify_stage,
 )
 
-# ponytail: held until the process exits, which is when its run ends.
+# Held until the run ends (see `stages_held`), or else until the process exits.
+# ponytail: one run per process at a time; a lock per run if runs overlap.
 _HELD: dict[Path, TextIO] = {}
+
+
+@contextmanager
+def stages_held() -> Iterator[None]:
+    """Free the stages a run staged when the run ends."""
+    try:
+        yield
+    finally:
+        while _HELD:
+            _HELD.popitem()[1].close()
 
 
 def stage_checkout(source: Path, destination: Path) -> Path:

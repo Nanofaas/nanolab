@@ -55,6 +55,7 @@ from nanolab.tasks.recipes.multiarch import is_multiarch_recipe
 from nanolab.tasks.soak.workflow import finalize_soak_terminal
 from nanolab.workspace.paths import ToolPaths
 from nanolab.workspace.provenance import git_provenance
+from nanolab.workspace.staging import stages_held
 
 # A soak or heap analysis seals its verdict after every release.
 SEALED_WORKFLOWS = ("soak", "heap-analysis")
@@ -439,7 +440,10 @@ def execute_workflow(
     """
     # Command output routing (SubprocessShell._emit_output) reads the
     # same contextvar, so one bind covers the whole execution layer.
-    with bind_workflow_sink(sink) if sink is not None else nullcontext():
+    with (
+        bind_workflow_sink(sink) if sink is not None else nullcontext(),
+        stages_held(),
+    ):
         try:
             require_supported_runtimes(
                 tuple(scenario_config.functions), paths.nanofaas_root
