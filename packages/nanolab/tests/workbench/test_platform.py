@@ -27,7 +27,7 @@ from nanolab.one_shot.infrastructure import NodeResource
 from nanolab.tasks.one_shot import logging as one_shot_logging
 from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.vm.models import VmInfo, VmRequest
-from nanolab.workbench import components, evidence, platform
+from nanolab.workbench import components, evidence, install, platform
 from nanolab.workbench.components import Deployed
 from nanolab.workbench.platform import one_shot_platform
 from tests.workbench.playbook_fakes import action_of, host_of
@@ -363,6 +363,7 @@ def test_supervisor_targets_cover_every_node(tmp_path, monkeypatch):
     built = _build(tmp_path, monkeypatch, events)
     _run(built, events)
     config = SEEN[_op(tmp_path, "supervisor")]["config"]
+    assert config["image"] == install.SUPERVISOR_IMAGE
     assert config["port"] == 8099
     assert config["prometheus_url"] == "http://127.0.0.1:9090"
     targets = built.targets
@@ -913,6 +914,8 @@ def test_the_operator_prerequisites_are_checked_first(tmp_path, monkeypatch):
     assert events.index(preflight[0]) < next(
         i for i, e in enumerate(events) if e[1] in ("pull", "deploy")
     )
+    recorded = json.loads((tmp_path / "run/workbench/collection.json").read_text())
+    assert recorded["supervisorImage"] == install.SUPERVISOR_IMAGE
 
 
 def test_the_loki_log_reads_the_run_container(tmp_path, monkeypatch):

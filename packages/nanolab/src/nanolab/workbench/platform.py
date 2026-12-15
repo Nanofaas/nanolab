@@ -36,8 +36,10 @@ from nanolab.tasks.resource_tasks import call, resource_of
 from nanolab.workbench.components import Deployed, collect_deployed, component_resource
 from nanolab.workbench.evidence import CollectorEvidence, container_identity
 from nanolab.workbench.install import (
+    SUPERVISOR_IMAGE,
     check_operator,
     ensure_installed,
+    record_collection,
     workbench_resource,
 )
 from nanolab.workbench.inventory import Instance
@@ -555,6 +557,7 @@ def one_shot_platform(
         OPERATOR,
         "supervisor",
         {
+            "image": SUPERVISOR_IMAGE,
             "port": SUPERVISOR_PORT,
             "prometheus_url": prometheus_url,
             "targets": {
@@ -567,8 +570,13 @@ def one_shot_platform(
         requires=(prometheus,),
     )
     members += [tsdb_store, prometheus, supervisor]
+
+    def _preflight() -> None:
+        check_operator(operator_ports)
+        record_collection(workbench_dir / "collection.json")
+
     preflight = resource_of(
-        PREFLIGHT, lambda _inputs: check_operator(operator_ports), lambda _i, _v: None
+        PREFLIGHT, lambda _inputs: _preflight(), lambda _i, _v: None
     )
     members.insert(0, preflight)
 
