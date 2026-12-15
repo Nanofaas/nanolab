@@ -1,5 +1,6 @@
 """Optional collector lifecycle must preserve legacy runs and external resources."""
 
+from pathlib import Path
 from typing import cast
 
 import pytest
@@ -22,7 +23,8 @@ def settings(logs=None):
         "functions": {"f": {"input": {}, "cpu": 0.5, "maxReplicas": 2}},
     }
     if logs is not None:
-        data["observability"] = {"logs": logs}
+        # A run resolves the category from its checkout; these use the newer one.
+        data["observability"] = {"logs": {"queueLogger": "scheduler", **logs}}
     return OneShotConfig.model_validate(data)
 
 
@@ -686,3 +688,72 @@ def test_queue_export_uses_selected_logger_and_marks_empty_active_queue(
     if has_events:
         timing = json.loads((directory / "queue-timings.jsonl").read_text())
         assert timing["queueWaitSeconds"] == 10 / 1e9
+
+
+_QUEUE_CLASS = "src/main/java/it/unimib/datai/nanofaas/{}/QueueObservation.java"
+
+
+def _checkout(root, module, package):
+    source = root / "platform" / "libs" / module / _QUEUE_CLASS.format(package)
+    source.parent.mkdir(parents=True)
+    source.write_text("final class QueueObservation {}\n")
+    return root
+
+
+@pytest.mark.parametrize(
+    ("module", "package"),
+    [("execution-runtime", "execution"), ("scheduler", "scheduler")],
+)
+def test_the_queue_category_comes_from_the_checkout_being_run(
+    tmp_path, monkeypatch, module, package
+):
+    """Name the queue category the checkout being run uses.
+
+    Reproduced: the default named `scheduler`, which the CI-pinned and the
+    October-November NanoFaaS revisions do not have, so their queue logger
+    stayed OFF.
+    """
+    from types import SimpleNamespace
+
+    from nanolab.application.inputs import load_scenario
+    from nanolab.plans import dispatch
+
+    seen = []
+    monkeypatch.setattr(
+        "nanolab.plans.one_shot_calibration.build_one_shot_calibration_plan",
+        lambda scenario, *_a, **_k: seen.append(scenario) or "plan",
+    )
+    scenario = load_scenario(Path("one-shot-multifunction-calibration.yaml"))
+    assert scenario.one_shot is not None
+    assert scenario.one_shot.observability.logs.enabled
+    checkout = _checkout(tmp_path / "nanofaas", module, package)
+    paths = SimpleNamespace(nanofaas_root=checkout, runs_dir=tmp_path / "runs")
+
+    dispatch.build_scenario_workflow(scenario, object(), paths=paths)  # type: ignore[arg-type]
+
+    (resolved,) = seen
+    logs = resolved.one_shot.observability.logs
+    assert logs.logger_name() == f"it.unimib.datai.nanofaas.{package}.QueueObservation"
+    assert logs.fingerprint()["queueLoggerName"] == logs.logger_name()
+
+
+def test_an_explicit_queue_category_overrides_the_checkout(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from nanolab.application.inputs import load_scenario
+    from nanolab.plans import dispatch
+
+    seen = []
+    monkeypatch.setattr(
+        "nanolab.plans.one_shot_calibration.build_one_shot_calibration_plan",
+        lambda scenario, *_a, **_k: seen.append(scenario) or "plan",
+    )
+    scenario = load_scenario(Path("one-shot-multifunction-calibration.yaml"))
+    assert scenario.one_shot is not None
+    scenario.one_shot.observability.logs.queue_logger = "scheduler"
+    checkout = _checkout(tmp_path / "nanofaas", "execution-runtime", "execution")
+    paths = SimpleNamespace(nanofaas_root=checkout, runs_dir=tmp_path / "runs")
+
+    dispatch.build_scenario_workflow(scenario, object(), paths=paths)  # type: ignore[arg-type]
+
+    assert seen[0].one_shot.observability.logs.queue_logger == "scheduler"

@@ -19,6 +19,7 @@ from nanolab.application.execution import build_role_bindings
 from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.comparison.profiles import PreparedComparison
 from nanolab.config import EnvironmentConfig, ScenarioConfig
+from nanolab.config.one_shot import queue_category
 from nanolab.one_shot.infrastructure import PLANNING
 from nanolab.plans.cli import build_cli_plan
 from nanolab.plans.loadtest import build_loadtest_plan
@@ -83,6 +84,13 @@ def build_scenario_workflow(  # NOSONAR (S3776): one branch per workflow
     """
     paths = paths or default_tool_paths()
     if scenario.workflow.startswith("one-shot-"):
+        logs = scenario.one_shot.observability.logs if scenario.one_shot else None
+        if logs is not None and logs.enabled and logs.queue_logger is None:
+            scenario = scenario.model_copy(deep=True)
+            assert scenario.one_shot is not None  # nosec B101 - copied above
+            scenario.one_shot.observability.logs.queue_logger = queue_category(
+                paths.nanofaas_root
+            )
         from nanolab.plans.one_shot_calibration import build_one_shot_calibration_plan
         from nanolab.plans.one_shot_experiment import build_one_shot_experiment_plan
         from nanolab.plans.one_shot_qualification import (
