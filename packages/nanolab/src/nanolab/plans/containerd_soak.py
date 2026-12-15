@@ -9,6 +9,7 @@ from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskEx
 from nanolab.application.functions import resolve_function, sonata_function
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
+from nanolab.core.control_plane import control_plane_jar
 from nanolab.tasks.containerd_maven import repository_for_build
 from nanolab.tasks.containerd_rootless import (
     control_plane_resource,
@@ -93,7 +94,7 @@ def build_containerd_soak_plan(
         role="stack",
         requires=(registry,),
         mode=config.soak.roles["control-plane"].runtime,
-        artifact=run.repo_root / "platform/control-plane/build/libs/app.jar",
+        artifact=control_plane_jar(repo_root, build_root=run.repo_root),
         cpu=config.soak.roles["control-plane"].expected_cpu,
         memory_bytes=config.soak.roles["control-plane"].memory_limit_bytes,
     )

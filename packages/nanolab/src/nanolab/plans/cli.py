@@ -18,7 +18,6 @@ from sonata_tasks.command import CommandTask
 from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskExecutor
 from sonata_tasks.execution.models import CommandOptions
 from sonata_tasks.helm import HelmReleaseSpec, helm_release_resource
-from sonata_tasks.process import managed_process_resource
 from sonata_tasks.registry import docker_registry_resource
 from sonata_tasks.vm.ssh import find_ssh_private_key_path, ssh_command
 
@@ -67,6 +66,7 @@ from nanolab.tasks.containerd_rootless import (
     registry_resource,
     run_for_environment,
 )
+from nanolab.tasks.control_plane_process import control_plane_process
 from nanolab.tasks.provisioning.resources import provisioned_vm
 from nanolab.tasks.vm.models import VmInfo, VmRequest
 
@@ -121,7 +121,10 @@ _BOOTSTRAP_STEPS: tuple[
 
 
 def _local_control_plane_resource(
-    repo_root: Path, *, requires: tuple[Resource[Any], ...] = ()
+    repo_root: Path,
+    *,
+    build_root: Path | None = None,
+    requires: tuple[Resource[Any], ...] = (),
 ) -> Resource:
     """Build the resource for the control plane this machine runs under Docker.
 
@@ -129,10 +132,12 @@ def _local_control_plane_resource(
     `nanofaas control-plane config` against it.
     """
     return replace(
-        managed_process_resource(
+        control_plane_process(
             title="Acquire local control plane",
-            argv=_local_control_plane.argv(repo_root, admin_runtime_config=True),
-            cwd=repo_root,
+            argv=_local_control_plane.argv(
+                repo_root, build_root=build_root, admin_runtime_config=True
+            ),
+            cwd=build_root or repo_root,
             ready=_local_control_plane.ready,
         ),
         requires=requires,
@@ -556,7 +561,9 @@ def build_cli_plan(  # NOSONAR (S3776): selects one complete deployment graph
     requires = (
         (
             registry,
-            _local_control_plane_resource(build_root or root, requires=(registry,)),
+            _local_control_plane_resource(
+                root, build_root=build_root, requires=(registry,)
+            ),
         )
         if registry is not None
         else ()

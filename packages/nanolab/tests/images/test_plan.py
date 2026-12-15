@@ -269,7 +269,9 @@ def test_java_native_cells_build_from_the_shared_native_dockerfile() -> None:
         }
 
 
-def test_control_plane_native_cell_carries_the_script_build_args() -> None:
+def test_control_plane_native_cell_carries_the_script_build_args(
+    control_plane_dir: Path,
+) -> None:
     plan = _plan(architectures=("amd64",))
     cell = next(
         cell
@@ -278,8 +280,8 @@ def test_control_plane_native_cell_carries_the_script_build_args() -> None:
     )
     assert cell.build_args == {
         "NATIVE_TASK": ":control-plane:nativeCompile",
-        "NATIVE_BINARY": (
-            "platform/control-plane/build/native/nativeCompile/control-plane"
+        "NATIVE_BINARY": str(
+            control_plane_dir / "build/native/nativeCompile/control-plane"
         ),
         "GRADLE_ARGS": (
             "-PcontrolPlaneModules=all -PnativeOptimization=3 -PnativeGc=G1 "
@@ -405,13 +407,14 @@ def test_each_plan_keeps_its_native_path_after_another_root_is_planned(tmp_path)
     from nanolab.images.bake import render_bake
 
     plans = []
-    for layout, native_path in [
-        ("legacy", "deploy/native-java/Dockerfile"),
-        ("current", "tools/native-java/Dockerfile"),
+    for layout, native_path, project in [
+        ("legacy", "deploy/native-java/Dockerfile", "platform/control-plane"),
+        ("current", "tools/native-java/Dockerfile", "platform/control-plane/app"),
     ]:
         root = tmp_path / layout
         for relative in [
-            "platform/control-plane/Dockerfile",
+            f"{project}/build.gradle",
+            f"{project}/Dockerfile",
             "services/java/warm-echo/Dockerfile",
             "runtimes/watchdog/Dockerfile",
             native_path,
@@ -419,13 +422,11 @@ def test_each_plan_keeps_its_native_path_after_another_root_is_planned(tmp_path)
             path = root / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.touch()
-        plans.append(build_image_plan(root, "v0.0.1", registry=REGISTRY))
+        plans.append(
+            (build_image_plan(root, "v0.0.1", registry=REGISTRY), native_path, project)
+        )
 
-    for plan, expected in zip(
-        plans,
-        ["deploy/native-java/Dockerfile", "tools/native-java/Dockerfile"],
-        strict=True,
-    ):
+    for plan, expected, project in plans:
         rendered = render_bake(plan)["target"]
         for cell in plan.cells:
             if cell.native_build is not None:
@@ -434,6 +435,7 @@ def test_each_plan_keeps_its_native_path_after_another_root_is_planned(tmp_path)
         assert rendered["control-plane-amd64-native"]["dockerfile"] == expected
         assert rendered["control-plane-amd64-native"]["context"] == "."
         assert rendered["control-plane-amd64-jvm"]["dockerfile"] == "Dockerfile"
-        assert (
-            rendered["control-plane-amd64-jvm"]["context"] == "platform/control-plane"
+        assert rendered["control-plane-amd64-jvm"]["context"] == project
+        assert rendered["control-plane-amd64-native"]["args"]["NATIVE_BINARY"] == (
+            f"{project}/build/native/nativeCompile/control-plane"
         )

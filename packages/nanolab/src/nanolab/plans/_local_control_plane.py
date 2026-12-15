@@ -18,6 +18,7 @@ from __future__ import annotations
 import urllib.request
 from pathlib import Path
 
+from nanolab.core.control_plane import control_plane_jar as jar_path
 from nanolab.core.deployment import (
     LOCAL_CONTROL_PLANE_API_PORT,
     LOCAL_CONTROL_PLANE_MANAGEMENT_PORT,
@@ -29,11 +30,12 @@ ENDPOINT = f"http://127.0.0.1:{API_PORT}"
 HEALTH_URL = f"http://127.0.0.1:{MANAGEMENT_PORT}/actuator/health"
 
 
-def jar_path(repo_root: Path) -> Path:
-    return repo_root / "platform/control-plane/build/libs/app.jar"
-
-
-def argv(repo_root: Path, *, admin_runtime_config: bool = False) -> tuple[str, ...]:
+def argv(
+    repo_root: Path,
+    *,
+    build_root: Path | None = None,
+    admin_runtime_config: bool = False,
+) -> tuple[str, ...]:
     """Return the control-plane command line.
 
     `admin_runtime_config` turns on `/v1/admin/runtime-config`, which the `cli`
@@ -48,7 +50,7 @@ def argv(repo_root: Path, *, admin_runtime_config: bool = False) -> tuple[str, .
     return (
         "java",
         "-jar",
-        str(jar_path(repo_root)),
+        str(jar_path(repo_root, build_root=build_root)),
         f"--server.port={API_PORT}",
         f"--management.server.port={MANAGEMENT_PORT}",
         "--sync-queue.enabled=false",

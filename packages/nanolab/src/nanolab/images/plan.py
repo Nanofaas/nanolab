@@ -14,6 +14,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Literal
 
+from nanolab.core.control_plane import control_plane_project
 from nanolab.core.deployment import LOCAL_REGISTRY
 from nanolab.functions.catalog import FunctionDefinition, list_functions
 from nanolab.images.control_plane_variants import VARIANTS_BY_KEY, jvm_optimization
@@ -232,17 +233,16 @@ def _native_java_dockerfile(repo_root: Path) -> Path:
 
 
 def _all_targets(repo_root: Path) -> tuple[ImageTarget, ...]:
+    project = control_plane_project(repo_root)
     targets = [
         ImageTarget(
             name="control-plane",
             flavors=("jvm", "native"),
-            dockerfile=Path("platform/control-plane/Dockerfile"),
-            context=Path("platform/control-plane"),
+            dockerfile=project / "Dockerfile",
+            context=project,
             native_build=NativeBuild(
                 task=":control-plane:nativeCompile",
-                binary=Path(
-                    "platform/control-plane/build/native/nativeCompile/control-plane"
-                ),
+                binary=project / "build/native/nativeCompile/control-plane",
                 gradle_args=("-PcontrolPlaneModules=all",),
             ),
             jvm_prerequisite_arguments=(

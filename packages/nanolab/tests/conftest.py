@@ -216,6 +216,14 @@ def nanofaas_root() -> Path:
 
 
 @pytest.fixture(scope="session")
+def control_plane_dir(nanofaas_root: Path) -> Path:
+    """Check the planned Gradle outputs against the project's JVM Dockerfile."""
+    base = nanofaas_root / "platform/control-plane"
+    (project,) = [p for p in (base, base / "app") if (p / "Dockerfile").is_file()]
+    return project.relative_to(nanofaas_root)
+
+
+@pytest.fixture(scope="session")
 def nanofaas_checkout() -> Path:
     """Return the real git repository, for the few tests that need git itself."""
     if _CHECKOUT is None:

@@ -19,6 +19,7 @@ from sonata_tasks.execution.models import CommandOptions, TaskResult
 from sonata_tasks.gradle import GradleTask
 from sonata_tasks.helm import HelmInstallTask, HelmReleaseSpec, HelmUninstallTask
 
+from nanolab.core.control_plane import control_plane_project
 from nanolab.core.deployment import (
     DEFAULT_NAMESPACE,
     LOCAL_CONTROL_PLANE_API_PORT,
@@ -425,11 +426,12 @@ def _add_build_tasks(
             repository = (
                 image.rsplit(":", 1)[0] if ":" in image.rsplit("/", 1)[-1] else image
             )
+            project = control_plane_project(cwd or Path.cwd())
             workflow.add(
                 DockerBuildTask(
                     image=image,
-                    dockerfile="platform/control-plane/Dockerfile",
-                    context="platform/control-plane",
+                    dockerfile=str(project / "Dockerfile"),
+                    context=str(project),
                     executor=executor,
                     role=request.role,
                     title=request.titled(f"Build image {repository}"),
