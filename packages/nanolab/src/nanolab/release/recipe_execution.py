@@ -79,9 +79,14 @@ for name in ("settings.gradle", "settings.gradle.kts"):
         if any(plugin in text for plugin in plugins):
             for path in entries:
                 parts = Path(path).parts
-                if len(parts) == 4 and parts[:2] == ("platform", "modules"):
-                    if parts[-1] == "module.properties":
-                        projects.add(str(Path(path).parent))
+                if parts[:2] != ("platform", "modules"):
+                    continue
+                provider = len(parts) == 5 and parts[2] == "deployment-provider"
+                if (len(parts) == 4 or provider) and parts[-1] == "module.properties":
+                    module = Path(path).parent
+                    projects.add(str(module))
+                    if str(module / "api/build.gradle") in entries:
+                        projects.add(str(module / "api"))
         expression = r"includeBuild\s*\(\s*['\"]([^'\"]+)['\"]\s*\)"
         for path in re.findall(expression, text):
             included = Path(path)

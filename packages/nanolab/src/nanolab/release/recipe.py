@@ -52,17 +52,28 @@ class _ProfileLoader(yaml.SafeLoader):
 def release_modules(source_tree: Path) -> tuple[str, ...]:
     """Resolve the guarded catalog's legacy all selection, including conflicts."""
     descriptors: dict[str, dict[str, str]] = {}
-    for file in sorted((source_tree / "platform/modules").glob("*/module.properties")):
+    root = source_tree / "platform/modules"
+    files = [
+        *root.glob("*/module.properties"),
+        *root.glob("deployment-provider/*/module.properties"),
+    ]
+    for file in sorted(files):
         properties = dict(
             line.split("=", 1)
             for line in file.read_text().splitlines()
             if line.strip() and not line.startswith("#") and "=" in line
         )
-        if properties.get("id") != file.parent.name or properties.get(
-            "defaultEnabled"
-        ) not in {"true", "false"}:
+        name = file.parent.name
+        if file.parent.parent != root:
+            name = f"{name}-deployment-provider"
+        if properties.get("id") != name or properties.get("defaultEnabled") not in {
+            "true",
+            "false",
+        }:
             raise ValueError("Invalid guarded release module descriptor")
-        descriptors[file.parent.name] = properties
+        if name in descriptors:
+            raise ValueError(f"Duplicate guarded release module: {name}")
+        descriptors[name] = properties
     if not descriptors:
         raise ValueError("Missing guarded release modules")
 
