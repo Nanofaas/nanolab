@@ -17,7 +17,7 @@ from nanolab.workspace.recipe import RecipeRun
 JVM = Path("clients/cli/build/install/nanofaas-cli/bin/nanofaas-cli")
 NATIVE = Path("clients/cli/build/native/nativeCompile/nanofaas-cli")
 LIB = JVM.parent.parent / "lib/cli.jar"
-ARCH = "arm64" if platform.machine() == "aarch64" else "amd64"
+ARCH = "arm64" if platform.machine() in {"aarch64", "arm64"} else "amd64"
 
 
 def _source(root: Path, mode: str) -> Path:

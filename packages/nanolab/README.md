@@ -431,3 +431,32 @@ Workbench collected evidence uses stable inventory aliases:
 `workbench/<node-key>/<instance>/...` for VM collector metrics and archives.
 Node keys remain distinct even when sites reuse private IP addresses. Readers
 of new runs require this format; historical archives are not rewritten.
+
+## Prebuilt local CLI contract
+
+Use a trusted, clean platform checkout at the exact revision recorded in
+the distribution reports. Set `NANOFAAS_ROOT` to that checkout. Its BOM
+and the two `recipes/cli-contract-*.yaml` files are the independent inputs
+for validation. The reports may be in a separate directory alongside their
+artifacts. Treat those artifacts as executable code.
+
+```sh
+java_report="$NANOFAAS_ROOT/build/recipes/cli-contract-java/distribution.json"
+rust_report="$NANOFAAS_ROOT/build/recipes/cli-contract-rust/distribution.json"
+nanolab plan cli-contract-container.yaml --distribution "$java_report"
+nanolab plan cli-contract-container.yaml --distribution "$rust_report" \
+  --cli-distribution "$java_report"
+```
+
+The same options apply to `run`. Each command selects one workflow.
+The default client comes from the primary report. An explicit reference
+selects the Java CLI, while the server always comes from the primary
+report. Both reports must describe the same platform revision, modules,
+and local Java word-stats image ID. For a separate Rust CLI check, omit
+`--cli-distribution` on the Rust command.
+
+This mode uses the host Docker CLI to inspect the exact local image ID,
+so there is no registry lifecycle or build step. Sonata owns the staged
+files, server and registered function. The Java server and CLI need JDK
+25, and native Rust executables must match the host. A failed validation
+stops the workflow. Omitting both options preserves the source build.

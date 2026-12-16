@@ -458,6 +458,12 @@ def test_provisioned_k8s_uses_the_published_release_images() -> None:
         (product_root / "deploy/helm/nanofaas/values.yaml").read_text(encoding="utf-8")
     )
     control_plane = values["controlPlane"]["image"]
+    # Empty overrides select the Java defaults in nanofaas.controlPlane.image.
+    chart = yaml.safe_load(
+        (product_root / "deploy/helm/nanofaas/Chart.yaml").read_text(encoding="utf-8")
+    )
+    repository = control_plane["repository"] or f"{GHCR_REPOSITORY}/control-plane"
+    tag = control_plane["tag"] or f"v{chart['appVersion']}"
     function_image = next(
         function["image"]
         for function in values["demos"]["functions"]
@@ -469,8 +475,8 @@ def test_provisioned_k8s_uses_the_published_release_images() -> None:
 
     helm = next(spec for spec in stack.seen if spec.summary.startswith("Install Helm"))
     apply = next(spec for spec in stack.seen if spec.summary.startswith("Apply"))
-    assert f"controlPlane.image.repository={control_plane['repository']}" in helm.argv
-    assert f"controlPlane.image.tag={control_plane['tag']}" in helm.argv
+    assert f"controlPlane.image.repository={repository}" in helm.argv
+    assert f"controlPlane.image.tag={tag}" in helm.argv
     assert function_image in apply.argv[-1]
     assert "localhost:5000/nanofaas" not in " ".join((*helm.argv, *apply.argv))
 

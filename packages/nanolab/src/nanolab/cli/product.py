@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypedDict, cast
@@ -321,6 +322,25 @@ def prepare_run(
     )
 
 
+def validate_distribution_options(
+    config: ScenarioConfig,
+    environment: EnvironmentConfig,
+    distribution: Path | None,
+    cli_distribution: Path | None,
+) -> None:
+    """Reject invalid combinations before running or preparing resources."""
+    if cli_distribution is not None and distribution is None:
+        raise typer.BadParameter("--cli-distribution requires --distribution")
+    if distribution is not None and (
+        config.workflow != "cli"
+        or config.backend != "container"
+        or environment.provider != "local"
+    ):
+        raise typer.BadParameter(
+            "--distribution requires a local container CLI scenario"
+        )
+
+
 def install_product_commands(
     app: typer.Typer,
 ) -> None:  # NOSONAR (S3776): nested typer commands own their teardown/error lifecycle
@@ -373,12 +393,21 @@ def install_product_commands(
                 "writes each run under releases/<version>/."
             ),
         ),
+        distribution: Path | None = typer.Option(  # noqa: B008
+            None, "--distribution", exists=True, dir_okay=False, resolve_path=True
+        ),
+        cli_distribution: Path | None = typer.Option(  # noqa: B008
+            None, "--cli-distribution", exists=True, dir_okay=False, resolve_path=True
+        ),
         release_config: Path | None = typer.Option(  # noqa: B008
             None, "--release-config", exists=True
         ),
     ) -> None:
         scenario_config = load_scenario(scenario)
         environment_config = load_environment(environment)
+        validate_distribution_options(
+            scenario_config, environment_config, distribution, cli_distribution
+        )
         with _bad_parameter():
             check_run(
                 scenario_config,
@@ -424,6 +453,10 @@ def install_product_commands(
             )
             return
         paths = default_tool_paths()
+        if distribution is not None:
+            paths = replace(
+                paths, distribution=distribution, cli_distribution=cli_distribution
+            )
         with _bad_parameter():
             effective_run_dir = run_directory(scenario_config, run_dir, paths)
         # The extracted tree is throwaway but held for the whole release run.
@@ -531,6 +564,12 @@ def install_product_commands(
                 "writes each run under releases/<version>/."
             ),
         ),
+        distribution: Path | None = typer.Option(  # noqa: B008
+            None, "--distribution", exists=True, dir_okay=False, resolve_path=True
+        ),
+        cli_distribution: Path | None = typer.Option(  # noqa: B008
+            None, "--cli-distribution", exists=True, dir_okay=False, resolve_path=True
+        ),
         release_config: Path | None = typer.Option(  # noqa: B008
             None, "--release-config", exists=True
         ),
@@ -538,6 +577,9 @@ def install_product_commands(
         scenario_config = load_scenario(scenario)
         _require_direct_entry(scenario_config, scenario)
         environment_config = load_environment(environment)
+        validate_distribution_options(
+            scenario_config, environment_config, distribution, cli_distribution
+        )
         with _bad_parameter():
             validate_contract_options(
                 scenario_config,
@@ -632,7 +674,13 @@ def install_product_commands(
             planned = build_scenario_workflow(
                 scenario_config,
                 environment_config,
-                paths=default_tool_paths(),
+                paths=replace(
+                    default_tool_paths(),
+                    distribution=distribution,
+                    cli_distribution=cli_distribution,
+                )
+                if distribution
+                else default_tool_paths(),
                 control_plane_url=control_plane_url,
                 prometheus_url=prometheus_url or LOCAL_PROMETHEUS_URL,
                 run_dir=run_dir,

@@ -413,7 +413,7 @@ def cli_gate(tmp_path):
         ),
     ):
         subprocess.run(("git", *args), cwd=source, check=True)
-    architecture = "arm64" if platform.machine() == "aarch64" else "amd64"
+    architecture = "arm64" if platform.machine() in {"aarch64", "arm64"} else "amd64"
     artifacts = []
     evidence = tmp_path / "artifacts"
     evidence.mkdir()

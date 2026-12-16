@@ -19,6 +19,8 @@ class ToolPaths:
     runs_dir: Path
     scenarios_dir: Path
     scenario_payloads_dir: Path
+    distribution: Path | None = None
+    cli_distribution: Path | None = None
 
     @classmethod
     def from_roots(

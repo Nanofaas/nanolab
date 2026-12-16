@@ -87,7 +87,20 @@ def normalize_version(value: str) -> tuple[str, str]:
 def read_project_version(repo_root: Path) -> str:
     """Read the root Gradle project version without rewriting its source."""
     build_gradle = repo_root / "build.gradle"
-    matches = _GRADLE_VERSION_PATTERN.findall(build_gradle.read_text(encoding="utf-8"))
+    script = build_gradle.read_text(encoding="utf-8")
+    matches = _GRADLE_VERSION_PATTERN.findall(script)
+    provider = re.findall(
+        r"(?m)^\s*version\s*=\s*providers\.gradleProperty\('nanofaasCoreVersion'\)\.get\(\)\s*$",
+        script,
+    )
+    if provider:
+        properties = repo_root / "gradle.properties"
+        if matches or len(provider) != 1 or not properties.is_file():
+            raise ValueError(f"expected exactly one project version in {build_gradle}")
+        matches = re.findall(
+            r"(?m)^[ \t]*nanofaasCoreVersion[ \t]*=[ \t]*([^\r\n]*)$",
+            properties.read_text(encoding="utf-8"),
+        )
     if len(matches) != 1:
         raise ValueError(f"expected exactly one project version in {build_gradle}")
     return normalize_version(matches[0])[0]
