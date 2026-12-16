@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shlex
 from dataclasses import replace
 from pathlib import Path
@@ -431,10 +432,20 @@ def control_plane_contract_tasks(
             raise RuntimeError(f"control plane does not advertise {', '.join(missing)}")
 
     def verify_contract(result: TaskResult) -> None:
-        if "openapi:" not in result.stdout or "/v1/functions" not in result.stdout:
+        try:
+            document = yaml.safe_load(result.stdout)
+        except yaml.YAMLError:
             raise RuntimeError(
-                f"contract is not an OpenAPI document: {result.stdout[:200]!r}"
-            )
+                "Cannot parse OpenAPI contract as JSON or YAML"
+            ) from None
+        if (
+            not isinstance(document, dict)
+            or not isinstance(version := document.get("openapi"), str)
+            or not re.fullmatch(r"3\.\d+\.\d+", version)
+            or not isinstance(paths := document.get("paths"), dict)
+            or not isinstance(paths.get("/v1/functions"), dict)
+        ):
+            raise RuntimeError("Expected OpenAPI 3 contract with /v1/functions")
 
     return (
         CommandTask(
@@ -452,7 +463,7 @@ def control_plane_contract_tasks(
             executor=executor,
             role=role,
             options=CommandOptions(cwd=cwd),
-            semantic_key="nanolab.cli-function.contract:v1",
+            semantic_key="nanolab.cli-function.contract:v2",
             verify=verify_contract,
         ),
     )

@@ -15,6 +15,7 @@ from sonata_tasks.execution.local import LocalCommandTaskExecutor
 from sonata_tasks.execution.models import CommandTaskSpec, TaskResult
 
 from nanolab.tasks.cli_function import (
+    control_plane_contract_tasks,
     function_replace_tasks,
     function_replicas_tasks,
     runtime_config_tasks,
@@ -60,6 +61,40 @@ class ReplyExecutor:
             stdout=self.stdout,
             stderr=self.stderr,
         )
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        "openapi: 3.0.3\npaths:\n  /v1/functions: {}\n",
+        '{"components": {}, "openapi": "3.1.0", "paths": {"/v1/functions": {}}}',
+    ],
+)
+def test_control_plane_contract_accepts_yaml_and_json(document):
+    _, task = control_plane_contract_tasks(
+        cli_argv=("cli",), executor=ReplyExecutor(document), role="host"
+    )
+    task.run(TaskInputs.empty())
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        'description: "openapi: 3.0.3 /v1/functions"',
+        "openapi: 3.0.3\npaths:\n  /v1/functions/other: {}\n",
+        "openapi: 3.0.3\npaths: [/v1/functions]",
+        "openapi: 3.0.3\npaths:\n  /v1/functions: null",
+        "openapi: false\npaths:\n  /v1/functions: {}",
+        "openapi: 3.0.3\npaths: [",
+        "[]",
+    ],
+)
+def test_control_plane_contract_rejects_missing_or_malformed_paths(document):
+    _, task = control_plane_contract_tasks(
+        cli_argv=("cli",), executor=ReplyExecutor(document), role="host"
+    )
+    with pytest.raises(RuntimeError, match="OpenAPI"):
+        task.run(TaskInputs.empty())
 
 
 @pytest.mark.parametrize("cpu", [0.1, 0.2])
