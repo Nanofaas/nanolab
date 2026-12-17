@@ -629,8 +629,9 @@ def test_a_stage_moves_every_local_role_off_the_checkout(tmp_path) -> None:
         },
     ],
 )
+@pytest.mark.parametrize("prebuilt", [False, True])
 def test_every_dispatched_workflow_binds_the_stage_beside_the_runs(
-    tmp_path, monkeypatch, scenario
+    tmp_path, monkeypatch, scenario, prebuilt
 ) -> None:
     from nanolab.config.scenario import ScenarioConfig
     from nanolab.plans import dispatch
@@ -650,6 +651,7 @@ def test_every_dispatched_workflow_binds_the_stage_beside_the_runs(
         runs_dir=tmp_path,
         scenarios_dir=tmp_path,
         scenario_payloads_dir=tmp_path,
+        distribution=tmp_path / "distribution.json" if prebuilt else None,
     )
     with pytest.raises(RuntimeError, match="stop after binding"):
         dispatch.build_scenario_workflow(
@@ -662,5 +664,8 @@ def test_every_dispatched_workflow_binds_the_stage_beside_the_runs(
         )
 
     # Beside the runs, never in the run root, whose budget would count it.
-    assert seen["stage"] == tmp_path / "staged-source"
+    if prebuilt and scenario["workflow"] == "cli":
+        assert seen["stage"] is None
+    else:
+        assert seen["stage"] == tmp_path / "staged-source"
     assert seen["repo_root"] == tmp_path / "nanofaas"

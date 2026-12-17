@@ -519,13 +519,19 @@ def test_inventory_allows_guarded_included_build_cache(staged):
     "plugin",
     ["it.unimib.datai.nanofaas.control-plane-modules", "io.github.nanofaas.build"],
 )
-def test_inventory_allows_control_plane_module_build_outputs(staged, plugin):
+@pytest.mark.parametrize("module_path", ["async-queue", "deployment-provider/k8s"])
+def test_inventory_allows_control_plane_module_build_outputs(
+    staged, plugin, module_path
+):
     source, inventory = staged
     (source / "settings.gradle").write_text(f"plugins {{\n    id '{plugin}'\n}}\n")
-    module = source / "platform/modules/async-queue"
+    module = source / "platform/modules" / module_path
     module.mkdir(parents=True)
-    (module / "module.properties").write_text("id=async-queue\n")
+    (module / "module.properties").write_text(f"id={module.name}\n")
+    (module / "api").mkdir()
+    (module / "api/build.gradle").touch()
     execution.capture_release_inventory(source, inventory)
+    (module / "api/build/libs").mkdir(parents=True)
     (module / "build/libs").mkdir(parents=True)
     (module / "build/libs/async-queue.jar").write_text("jar")
     execution.verify_release_source(

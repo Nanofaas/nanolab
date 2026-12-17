@@ -464,6 +464,8 @@ def build_cli_plan(  # NOSONAR (S3776): selects one complete deployment graph
     orchestrator_factory: Callable[[Path], Any] | None = None,
     run_dir: Path | None = None,
     build_root: Path | None = None,
+    distribution: Path | None = None,
+    cli_distribution: Path | None = None,
 ) -> Workflow:
     """Compile the CLI scenario into a Sonata workflow.
 
@@ -478,6 +480,27 @@ def build_cli_plan(  # NOSONAR (S3776): selects one complete deployment graph
     if config.workflow != "cli":
         raise ValueError("CLI plan requires a cli scenario")
     root = repo_root or Path.cwd()
+
+    if cli_distribution is not None and distribution is None:
+        raise ValueError("--cli-distribution requires --distribution")
+    if distribution is not None:
+        from nanolab.plans.cli_distribution import build_distribution_plan
+
+        if (
+            config.backend != "container"
+            or config.functions != ["word-stats-java"]
+            or config.recipe_profile is not None
+            or config.cli_runtime != "jvm"
+            or endpoint is not None
+            or cli_role != "host"
+            or (environment is not None and environment.provider != "local")
+        ):
+            raise ValueError(
+                "--distribution requires the local cli-contract-container scenario"
+            )
+        return build_distribution_plan(
+            root, distribution, cli_distribution, bindings, run_dir
+        )
 
     cli_modes(config.cli_runtime)
     if config.recipe_profile is not None:

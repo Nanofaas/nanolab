@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypedDict, cast
@@ -78,7 +79,7 @@ from nanolab.runner import (
 )
 from nanolab.runner.soak import check_soak_options, terminal_status
 from nanolab.tasks.provisioning.providers import provider_for
-from nanolab.workspace.paths import default_tool_paths, discover_tool_root
+from nanolab.workspace.paths import ToolPaths, default_tool_paths, discover_tool_root
 
 _JOURNAL_FILENAME = "sonata.jsonl"
 _ENVIRONMENT_PROVIDERS = ("local", "multipass", "external", "azure", "proxmox")
@@ -321,6 +322,63 @@ def prepare_run(
     )
 
 
+def _supports_distribution(
+    config: ScenarioConfig, environment: EnvironmentConfig
+) -> bool:
+    return (
+        config.workflow == "cli"
+        and config.backend == "container"
+        and environment.provider == "local"
+    )
+
+
+def validate_distribution_options(
+    config: ScenarioConfig,
+    environment: EnvironmentConfig,
+    distribution: Path | None,
+    cli_distribution: Path | None,
+) -> None:
+    """Reject invalid combinations before running or preparing resources."""
+    if cli_distribution is not None and distribution is None:
+        raise typer.BadParameter("--cli-distribution requires --distribution")
+    if distribution is not None and not _supports_distribution(config, environment):
+        raise typer.BadParameter(
+            "--distribution requires a local container CLI scenario"
+        )
+
+
+def _scenario_paths(
+    config: ScenarioConfig,
+    environment: EnvironmentConfig,
+    distribution: Path | None,
+    cli_distribution: Path | None,
+) -> ToolPaths:
+    """Resolve operator inputs before preparing a run or compiling a plan."""
+    try:
+        paths = default_tool_paths()
+    except RuntimeError as error:
+        message = str(error)
+        if _supports_distribution(config, environment):
+            message += (
+                ". For prebuilt Java or Rust, set NANOFAAS_ROOT to the platform "
+                "checkout and pass --distribution PATH."
+            )
+        raise typer.BadParameter(message) from None
+    if distribution is None:
+        root = paths.nanofaas_root
+        if (
+            _supports_distribution(config, environment)
+            and (root / "bom.yaml").is_file()
+            and (root / "recipes/cli-contract-java.yaml").is_file()
+        ):
+            raise typer.BadParameter(
+                "NANOFAAS_ROOT points to the platform checkout. "
+                "Pass --distribution PATH to select a built CLI profile."
+            )
+        return paths
+    return replace(paths, distribution=distribution, cli_distribution=cli_distribution)
+
+
 def install_product_commands(
     app: typer.Typer,
 ) -> None:  # NOSONAR (S3776): nested typer commands own their teardown/error lifecycle
@@ -373,12 +431,21 @@ def install_product_commands(
                 "writes each run under releases/<version>/."
             ),
         ),
+        distribution: Path | None = typer.Option(  # noqa: B008
+            None, "--distribution", exists=True, dir_okay=False, resolve_path=True
+        ),
+        cli_distribution: Path | None = typer.Option(  # noqa: B008
+            None, "--cli-distribution", exists=True, dir_okay=False, resolve_path=True
+        ),
         release_config: Path | None = typer.Option(  # noqa: B008
             None, "--release-config", exists=True
         ),
     ) -> None:
         scenario_config = load_scenario(scenario)
         environment_config = load_environment(environment)
+        validate_distribution_options(
+            scenario_config, environment_config, distribution, cli_distribution
+        )
         with _bad_parameter():
             check_run(
                 scenario_config,
@@ -423,7 +490,9 @@ def install_product_commands(
                 release_config=release_config,
             )
             return
-        paths = default_tool_paths()
+        paths = _scenario_paths(
+            scenario_config, environment_config, distribution, cli_distribution
+        )
         with _bad_parameter():
             effective_run_dir = run_directory(scenario_config, run_dir, paths)
         # The extracted tree is throwaway but held for the whole release run.
@@ -531,6 +600,12 @@ def install_product_commands(
                 "writes each run under releases/<version>/."
             ),
         ),
+        distribution: Path | None = typer.Option(  # noqa: B008
+            None, "--distribution", exists=True, dir_okay=False, resolve_path=True
+        ),
+        cli_distribution: Path | None = typer.Option(  # noqa: B008
+            None, "--cli-distribution", exists=True, dir_okay=False, resolve_path=True
+        ),
         release_config: Path | None = typer.Option(  # noqa: B008
             None, "--release-config", exists=True
         ),
@@ -538,6 +613,9 @@ def install_product_commands(
         scenario_config = load_scenario(scenario)
         _require_direct_entry(scenario_config, scenario)
         environment_config = load_environment(environment)
+        validate_distribution_options(
+            scenario_config, environment_config, distribution, cli_distribution
+        )
         with _bad_parameter():
             validate_contract_options(
                 scenario_config,
@@ -632,7 +710,9 @@ def install_product_commands(
             planned = build_scenario_workflow(
                 scenario_config,
                 environment_config,
-                paths=default_tool_paths(),
+                paths=_scenario_paths(
+                    scenario_config, environment_config, distribution, cli_distribution
+                ),
                 control_plane_url=control_plane_url,
                 prometheus_url=prometheus_url or LOCAL_PROMETHEUS_URL,
                 run_dir=run_dir,

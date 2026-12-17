@@ -21,6 +21,35 @@ from nanolab.workspace.provenance import git_provenance
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
+@pytest.mark.parametrize("command", ["plan", "run"])
+@pytest.mark.parametrize("checkout", ["rust", "empty", "platform"])
+def test_invalid_source_checkout_stops_before_preparation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, command: str, checkout: str
+) -> None:
+    if checkout == "rust":
+        for marker in ("Cargo.toml", "build.gradle", "settings.gradle.kts"):
+            (tmp_path / marker).touch()
+    elif checkout == "platform":
+        for marker in ("build.gradle", "settings.gradle", "bom.yaml"):
+            (tmp_path / marker).touch()
+        (tmp_path / "recipes").mkdir()
+        (tmp_path / "recipes/cli-contract-java.yaml").touch()
+    monkeypatch.setenv("NANOFAAS_ROOT", str(tmp_path))
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("Invalid checkout must fail before workflow preparation")
+
+    monkeypatch.setattr(product_module, "prepare_run", unexpected)
+    monkeypatch.setattr(product_module, "build_scenario_workflow", unexpected)
+    result = CliRunner().invoke(
+        app, [command, "cli-contract-container.yaml", "--environment", "local.yaml"]
+    )
+    assert result.exit_code == 2, result.exception
+    assert "NANOFAAS_ROOT" in result.output
+    assert "--distribution" in result.output
+    assert "Traceback" not in result.output
+
+
 @pytest.mark.parametrize("option", ["--resume", "--keep", "--teardown"])
 def test_multiarch_rejects_incomplete_cleanup_or_resume_before_provisioning(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, option: str

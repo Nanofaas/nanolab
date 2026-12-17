@@ -7,13 +7,14 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import TYPE_CHECKING, Any, Literal, override
+from typing import TYPE_CHECKING, Any, Generic, Literal, overload, override
 
 import yaml
 from sonata_engine import Resource, Task, TaskInputs, TaskOutcome
 from sonata_tasks.command import CommandTask
 from sonata_tasks.execution.models import CommandOptions
 from sonata_tasks.execution.ports import CommandTaskExecutor
+from typing_extensions import TypeVar
 
 from nanolab.core.deployment import LOCAL_REGISTRY
 from nanolab.images.control_plane_variants import jvm_tier
@@ -40,21 +41,39 @@ class RecipeImage:
 
 
 @dataclass(frozen=True, slots=True)
-class RecipeComponent:
+class RecipeFile:
+    """An artifact path relative to the distribution report."""
+
+    path: str
+    sha256: str
+
+
+_Image = TypeVar(
+    "_Image", bound=RecipeImage | None, default=RecipeImage, covariant=True
+)
+
+
+@dataclass(frozen=True, slots=True)
+class RecipeComponent(Generic[_Image]):
     """One component selected by a recipe."""
 
     kind: str
     name: str
     sdk: str
     mode: str | None
-    image: RecipeImage
+    image: _Image
     variant: str | None
     optimization: str | None
     native: dict[str, object] | None = None
+    files: tuple[RecipeFile, ...] = ()
+    source: dict[str, object] | None = None
+    sdk_source: dict[str, object] | None = None
+    rust: dict[str, object] | None = None
+    artifact: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
-class RecipeDistribution:
+class RecipeDistribution(Generic[_Image]):
     """Validated single-platform distribution written by NanoFaaS."""
 
     report: Path
@@ -62,9 +81,9 @@ class RecipeDistribution:
     tag: str
     source: dict[str, object] | None
     modules: tuple[str, ...]
-    components: tuple[RecipeComponent, ...]
+    components: tuple[RecipeComponent[_Image], ...]
 
-    def control_plane(self) -> RecipeComponent:
+    def control_plane(self) -> RecipeComponent[_Image]:
         """Return the one control plane."""
         matches = [
             component
@@ -79,15 +98,15 @@ class RecipeDistribution:
             raise ValueError("Recipe distribution expected one supported control plane")
         return matches[0]
 
-    def function(self, name: str, sdk: str) -> RecipeComponent:
+    def function(self, name: str, sdk: str) -> RecipeComponent[_Image]:
         """Find a function, accepting catalog exec as the recipe Bash SDK."""
         return self._component("function", name, "bash" if sdk == "exec" else sdk)
 
-    def service(self, name: str, sdk: str) -> RecipeComponent:
+    def service(self, name: str, sdk: str) -> RecipeComponent[_Image]:
         """Find a service without confusing it with a same-named function."""
         return self._component("service", name, sdk)
 
-    def _component(self, kind: str, name: str, sdk: str) -> RecipeComponent:
+    def _component(self, kind: str, name: str, sdk: str) -> RecipeComponent[_Image]:
         matches = [
             c for c in self.components if (c.kind, c.name, c.sdk) == (kind, name, sdk)
         ]
@@ -114,7 +133,7 @@ def verify_recipe_identity(
     recipe: Path,
     tag: str,
     modules: list[str],
-    components: Sequence[RecipeComponent | MultiarchComponent],
+    components: Sequence[RecipeComponent[RecipeImage | None] | MultiarchComponent],
 ) -> None:
     """Compare the report's build selection to the actual profile inputs."""
     profile = require_object(
@@ -134,7 +153,7 @@ def verify_recipe_identity(
         )
         image_tag = tag
 
-    expected: dict[tuple[str, str, str], tuple[str | None, str]] = {}
+    expected: dict[tuple[str, str, str], tuple[str | None, str | None]] = {}
 
     def add(kind: str, item: dict[str, Any], name: str, sdk: str) -> None:
         build = item.get("build")
@@ -143,6 +162,11 @@ def verify_recipe_identity(
             if build is not None
             else "container"
         )
+        if (kind, name, sdk) in expected:
+            raise ValueError(f"Duplicate profile component {name}/{sdk}")
+        if kind in ("cli", "control-plane") and "container" not in item:
+            expected[(kind, name, sdk)] = (mode, None)
+            return
         container = require_object(item.get("container"), f"{name} container")
         image_name = require_string(container.get("image"), f"{name} image")
         expected[(kind, name, sdk)] = (mode, f"{prefix}/{image_name}:{image_tag}")
@@ -157,6 +181,12 @@ def verify_recipe_identity(
         "control-plane",
         "rust" if build_mode == "rust" else "java",
     )
+    if "cli" in profile:
+        cli = require_object(profile["cli"], "cli")
+        cli_mode = require_object(cli.get("build"), "cli build").get("mode")
+        if cli_mode not in ("jvm", "native", "rust"):
+            raise ValueError("Unsupported CLI build mode")
+        add("cli", cli, "nanofaas-cli", "rust" if cli_mode == "rust" else "java")
     for kind, field in (("function", "functions"), ("service", "services")):
         for item in profile.get(field, []):
             entry = require_object(item, f"profile {field} entry")
@@ -170,7 +200,8 @@ def verify_recipe_identity(
         raise ValueError("Recipe distribution components differ from recipe")
     for component in components:
         mode, reference = expected[(component.kind, component.name, component.sdk)]
-        if component.mode != mode or component.image.reference != reference:
+        actual = component.image.reference if component.image is not None else None
+        if component.mode != mode or actual != reference:
             raise ValueError(
                 f"Recipe distribution {component.name} differs from recipe"
             )
@@ -204,6 +235,7 @@ def require_source(source: object, expected: Mapping[str, object]) -> None:
         raise ValueError("Recipe source differs from captured inputs")
 
 
+@overload
 def read_distribution(
     report: Path,
     *,
@@ -211,7 +243,31 @@ def read_distribution(
     tag: str,
     published: bool,
     expected_source: Mapping[str, object] | None = None,
-) -> RecipeDistribution:
+    allow_files: Literal[False] = False,
+) -> RecipeDistribution: ...
+
+
+@overload
+def read_distribution(
+    report: Path,
+    *,
+    recipe: Path,
+    tag: str,
+    published: bool,
+    expected_source: Mapping[str, object] | None = None,
+    allow_files: Literal[True],
+) -> RecipeDistribution[RecipeImage | None]: ...
+
+
+def read_distribution(
+    report: Path,
+    *,
+    recipe: Path,
+    tag: str,
+    published: bool,
+    expected_source: Mapping[str, object] | None = None,
+    allow_files: bool = False,
+) -> RecipeDistribution[RecipeImage | None]:
     """Reject stale, partial or incompatible reports before any deployment.
 
     With `expected_source`, the report must also name the source its run
@@ -235,7 +291,7 @@ def read_distribution(
     rows = data.get("components")
     if not isinstance(rows, list):
         raise ValueError("Recipe distribution components are invalid")
-    components: list[RecipeComponent] = []
+    components: list[RecipeComponent[RecipeImage | None]] = []
     keys: set[tuple[str, str, str]] = set()
     references: set[str] = set()
     for index, row in enumerate(rows):
@@ -247,34 +303,49 @@ def read_distribution(
         if key in keys:
             raise ValueError(f"Duplicate recipe component {key}")
         keys.add(key)
-        image = require_object(item.get("image"), f"{name} image")
-        if "platforms" in image:
-            raise ValueError("Multi-platform recipe distributions are not supported")
-        reference = require_string(image.get("reference"), f"{name} image reference")
-        if reference in references:
-            raise ValueError(f"Duplicate recipe image {reference}")
-        references.add(reference)
-        image_id = require_string(image.get("id"), f"{name} image id")
-        status = "published" if published else "built"
-        if image.get("status") != status:
-            raise ValueError(f"{name} image status must be {status}")
-        digest = image.get("digest")
-        if published:
-            digest = require_string(digest, f"{name} image digest")
-        elif digest is not None:
-            raise ValueError(f"{name} built image cannot have a published digest")
+        files: tuple[RecipeFile, ...] = ()
+        if allow_files:
+            if published:
+                raise ValueError("Published distributions require images")
+            records = item.get("files", [])
+            if not isinstance(records, list):
+                raise ValueError("Invalid component files")
+            files = tuple(
+                RecipeFile(
+                    require_string(
+                        require_object(record, "file").get("path"), "artifact path"
+                    ),
+                    require_string(record.get("sha256"), "artifact checksum"),
+                )
+                for record in records
+            )
+        local_file = allow_files and files and kind in ("control-plane", "cli")
+        image_record = None
+        if not (local_file and item.get("image") is None):
+            image_record = _read_image(item, name, references, published)
         components.append(
             RecipeComponent(
                 kind=kind,
                 name=name,
                 sdk=sdk,
                 mode=item.get("mode"),
-                image=RecipeImage(reference, image_id, status, digest),
+                image=image_record,
                 variant=item.get("variant"),
                 optimization=item.get("optimization"),
                 native=require_object(item["native"], "native")
                 if "native" in item
                 else None,
+                files=files,
+                source=require_object(item.get("source"), "component source")
+                if allow_files
+                else None,
+                sdk_source=require_object(item.get("sdkSource"), "SDK source")
+                if allow_files and kind == "function"
+                else None,
+                rust=require_object(item.get("rust"), "Rust metadata")
+                if allow_files and sdk == "rust" and local_file
+                else None,
+                artifact=item.get("artifact"),
             )
         )
     source = data.get("source")
@@ -291,6 +362,28 @@ def read_distribution(
         modules=tuple(modules),
         components=tuple(components),
     )
+
+
+def _read_image(
+    item: dict[str, Any], name: str, references: set[str], published: bool
+) -> RecipeImage:
+    image = require_object(item.get("image"), f"{name} image")
+    if "platforms" in image:
+        raise ValueError("Multi-platform recipe distributions are not supported")
+    reference = require_string(image.get("reference"), f"{name} image reference")
+    if reference in references:
+        raise ValueError(f"Duplicate recipe image {reference}")
+    references.add(reference)
+    image_id = require_string(image.get("id"), f"{name} image id")
+    status = "published" if published else "built"
+    if image.get("status") != status:
+        raise ValueError(f"{name} image status must be {status}")
+    digest = image.get("digest")
+    if published:
+        digest = require_string(digest, f"{name} image digest")
+    elif digest is not None:
+        raise ValueError(f"{name} built image cannot have a published digest")
+    return RecipeImage(reference, image_id, status, digest)
 
 
 class _RecipeTask(Task[RecipeDistribution]):

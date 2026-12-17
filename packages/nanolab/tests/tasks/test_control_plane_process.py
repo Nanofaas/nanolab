@@ -1,5 +1,6 @@
 """Exercise Sonata's actual acquire and release with small local children."""
 
+import os
 import sys
 import time
 from pathlib import Path
@@ -69,6 +70,36 @@ time.sleep(8)
     finally:
         release_now(resource, inputs, process)
     assert process[1].poll() is not None
+
+
+def test_checkout_path_stays_in_nanolab(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("NANOFAAS_ROOT", str(tmp_path))
+    monkeypatch.setenv("DOCKER_CONTEXT", "local-test")
+    monkeypatch.setenv("NANOFAAS_REGISTRY_PATH", "catalog.json")
+    script = """
+import os
+import time
+from pathlib import Path
+assert "NANOFAAS_ROOT" not in os.environ
+assert os.environ["DOCKER_CONTEXT"] == "local-test"
+assert os.environ["NANOFAAS_REGISTRY_PATH"] == "catalog.json"
+Path("ready").touch()
+time.sleep(10)
+"""
+    resource = control_plane_process(
+        title="Acquire local control plane",
+        argv=(sys.executable, "-c", script),
+        cwd=tmp_path,
+        ready=(tmp_path / "ready").exists,
+    )
+    inputs = TaskInputs.empty()
+    owned = acquire_now(resource, inputs)
+    try:
+        assert os.environ["NANOFAAS_ROOT"] == str(tmp_path)
+    finally:
+        release_now(resource, inputs, owned)
 
 
 def test_preexisting_listener_is_left_alone(tmp_path: Path) -> None:

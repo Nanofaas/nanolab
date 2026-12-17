@@ -34,6 +34,20 @@ MODULES = (
 )
 
 
+def test_nested_provider_uses_logical_id_and_rejects_duplicate(tmp_path: Path):
+    root = tmp_path / "platform/modules"
+    provider = root / "deployment-provider/k8s"
+    provider.mkdir(parents=True)
+    descriptor = "id=k8s-deployment-provider\ndefaultEnabled=true\n"
+    (provider / "module.properties").write_text(descriptor)
+    assert recipe.release_modules(tmp_path) == ("k8s-deployment-provider",)
+    legacy = root / "k8s-deployment-provider"
+    legacy.mkdir()
+    (legacy / "module.properties").write_text(descriptor)
+    with pytest.raises(ValueError, match="Duplicate"):
+        recipe.release_modules(tmp_path)
+
+
 def _groups(profiles: Path = PROFILES, architecture: ImageArchitecture = "amd64"):
     plan = build_image_plan(
         source_contract_root(), "v9.9.9", architectures=(architecture,)

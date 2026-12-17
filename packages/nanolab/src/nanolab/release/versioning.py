@@ -13,12 +13,19 @@ import re
 import subprocess
 from pathlib import Path
 
+import yaml
+
 _VERSION_PATTERN = re.compile(r"v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)\Z")
 _GRADLE_VERSION_PATTERN = re.compile(r"(?m)^\s*version\s*=\s*'([^']+)'\s*$")
-_CURATED_COUNTS = {
-    Path("build.gradle"): 1,
+_PROVIDER = re.compile(
+    r"(?m)^\s*version\s*=\s*providers\.gradleProperty\('nanofaasCoreVersion'\)\.get\(\)\s*$"
+)
+_CORE_PROPERTY = re.compile(r"(?m)^([ \t]*nanofaasCoreVersion[ \t]*=[ \t]*)([^\r\n]*)$")
+_PROPERTIES = Path("gradle.properties")
+_VALUES = Path("deploy/helm/nanofaas/values.yaml")
+_COMMON_COUNTS = {
     Path("deploy/helm/nanofaas/Chart.yaml"): 2,
-    Path("deploy/helm/nanofaas/values.yaml"): 11,
+    _VALUES: 10,  # Function images. The server may inherit Chart.appVersion.
     Path("deploy/k8s/control-plane-deployment.yaml"): 1,
     Path("runtimes/watchdog/Cargo.toml"): 1,
     Path("runtimes/watchdog/Cargo.lock"): 1,
@@ -53,11 +60,6 @@ _LOCKFILE_PACKAGES = {
     Path("functions/python/roman-numeral/uv.lock"): "nanofaas-sdk",
 }
 _LOCKFILES = frozenset(_LOCKFILE_PACKAGES)
-_PRIMARY_COUNTS = {
-    relative_path: count
-    for relative_path, count in _CURATED_COUNTS.items()
-    if relative_path not in _LOCKFILES
-}
 _SNAPSHOT_EXCLUDED_DIRS = frozenset(
     {
         ".git",
@@ -87,10 +89,38 @@ def normalize_version(value: str) -> tuple[str, str]:
 def read_project_version(repo_root: Path) -> str:
     """Read the root Gradle project version without rewriting its source."""
     build_gradle = repo_root / "build.gradle"
-    matches = _GRADLE_VERSION_PATTERN.findall(build_gradle.read_text(encoding="utf-8"))
+    script = build_gradle.read_text(encoding="utf-8")
+    matches = _GRADLE_VERSION_PATTERN.findall(script)
+    provider = _PROVIDER.findall(script)
+    if provider:
+        properties = repo_root / _PROPERTIES
+        if matches or len(provider) != 1 or not properties.is_file():
+            raise ValueError(f"expected exactly one project version in {build_gradle}")
+        matches = [
+            value
+            for _, value in _CORE_PROPERTY.findall(
+                properties.read_text(encoding="utf-8")
+            )
+        ]
     if len(matches) != 1:
         raise ValueError(f"expected exactly one project version in {build_gradle}")
     return normalize_version(matches[0])[0]
+
+
+def _release_counts(repo_root: Path, version: str) -> dict[Path, int]:
+    script = (repo_root / "build.gradle").read_text(encoding="utf-8")
+    source = _PROPERTIES if _PROVIDER.search(script) else Path("build.gradle")
+    counts = {source: 1, **_COMMON_COUNTS}
+    try:
+        values = yaml.safe_load((repo_root / _VALUES).read_text(encoding="utf-8"))
+        tag = values["controlPlane"]["image"]["tag"]
+    except (yaml.YAMLError, KeyError, TypeError) as error:
+        raise ValueError(f"invalid controlPlane.image.tag in {_VALUES}") from error
+    if tag == f"v{version}":
+        counts[_VALUES] += 1
+    elif tag != "":
+        raise ValueError(f"unexpected controlPlane.image.tag in {_VALUES}")
+    return counts
 
 
 def verify_version_consistency(repo_root: Path) -> str:
@@ -101,7 +131,9 @@ def verify_version_consistency(repo_root: Path) -> str:
     a mismatch means preparation would rewrite the wrong number of tags.
     """
     current = read_project_version(repo_root)
-    _validate_replacement_counts(repo_root, current)
+    _validate_replacement_counts(
+        repo_root, current, _release_counts(repo_root, current)
+    )
     return current
 
 
@@ -117,12 +149,11 @@ def prepare_version(repo_root: Path, requested: str) -> tuple[Path, ...]:
     before = _snapshot_regular_files(repo_root)
     # Restored on failure, so a failed lock generation leaves a checkout the
     # same command can retry instead of half-bumped version files.
-    originals = {path: (repo_root / path).read_bytes() for path in _CURATED_COUNTS}
+    counts = _release_counts(repo_root, current)
+    originals = {path: (repo_root / path).read_bytes() for path in counts}
     operation_error: BaseException | None = None
     try:
-        updates = _prepared_updates(
-            repo_root, current, requested_plain, _PRIMARY_COUNTS
-        )
+        updates = _prepared_updates(repo_root, current, requested_plain, counts)
         for path, content in updates:
             path.write_text(content, encoding="utf-8")
         for command, relative_cwd in _LOCKFILE_COMMANDS:
@@ -136,13 +167,13 @@ def prepare_version(repo_root: Path, requested: str) -> tuple[Path, ...]:
     finally:
         try:
             _ensure_only_curated_files_changed(
-                before, _snapshot_regular_files(repo_root)
+                before, _snapshot_regular_files(repo_root), counts
             )
         except ValueError as scope_error:
             if operation_error is not None:
                 raise scope_error from operation_error
             raise
-    return tuple(repo_root / relative_path for relative_path in _CURATED_COUNTS)
+    return tuple(repo_root / relative_path for relative_path in counts)
 
 
 def _version_pattern(version: str) -> re.Pattern[str]:
@@ -179,6 +210,11 @@ def _lockfile_pattern(package: str, version: str) -> re.Pattern[str]:
 
 
 def _count_version(relative_path: Path, text: str, version: str) -> int:
+    if relative_path == _PROPERTIES:
+        return sum(
+            value in (version, f"v{version}")
+            for _, value in _CORE_PROPERTY.findall(text)
+        )
     package = _LOCKFILE_PACKAGES.get(relative_path)
     pattern = (
         _version_pattern(version)
@@ -188,8 +224,10 @@ def _count_version(relative_path: Path, text: str, version: str) -> int:
     return len(pattern.findall(text))
 
 
-def _validate_replacement_counts(repo_root: Path, version: str) -> None:
-    for relative_path, expected_count in _CURATED_COUNTS.items():
+def _validate_replacement_counts(
+    repo_root: Path, version: str, counts: dict[Path, int]
+) -> None:
+    for relative_path, expected_count in counts.items():
         path = repo_root / relative_path
         actual_count = _count_version(
             relative_path, path.read_text(encoding="utf-8"), version
@@ -208,7 +246,10 @@ def _prepared_updates(
     counts: dict[Path, int],
 ) -> tuple[tuple[Path, str], ...]:
     updates: list[tuple[Path, str]] = []
+    pattern = _version_pattern(current)
     for relative_path, expected_count in counts.items():
+        if relative_path in _LOCKFILES:
+            continue
         path = repo_root / relative_path
         source = path.read_text(encoding="utf-8")
         actual_count = _count_version(relative_path, source, current)
@@ -217,7 +258,13 @@ def _prepared_updates(
                 f"replacement count in {relative_path} is {actual_count}, "
                 f"expected {expected_count}"
             )
-        updates.append((path, _version_pattern(current).sub(requested, source)))
+        if relative_path == _PROPERTIES:
+            updated = _CORE_PROPERTY.sub(
+                lambda match: match[1] + pattern.sub(requested, match[2]), source
+            )
+        else:
+            updated = pattern.sub(requested, source)
+        updates.append((path, updated))
     return tuple(updates)
 
 
@@ -242,12 +289,12 @@ def _snapshot_regular_files(repo_root: Path) -> dict[Path, str]:
 
 
 def _ensure_only_curated_files_changed(
-    before: dict[Path, str], after: dict[Path, str]
+    before: dict[Path, str], after: dict[Path, str], counts: dict[Path, int]
 ) -> None:
     changed = sorted(
         path
         for path in before.keys() | after.keys()
-        if before.get(path) != after.get(path) and path not in _CURATED_COUNTS
+        if before.get(path) != after.get(path) and path not in counts
     )
     if changed:
         paths = ", ".join(str(path) for path in changed)

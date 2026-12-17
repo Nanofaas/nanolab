@@ -20,8 +20,14 @@ from tests.conftest import source_contract_root
 pytestmark = pytest.mark.nanofaas
 
 NANOFAAS_ROOT = source_contract_root()
+VERSION_FILE = (
+    Path("gradle.properties")
+    if "gradleProperty('nanofaasCoreVersion')"
+    in (NANOFAAS_ROOT / "build.gradle").read_text()
+    else Path("build.gradle")
+)
 CURATED_FILES = (
-    Path("build.gradle"),
+    VERSION_FILE,
     Path("deploy/helm/nanofaas/Chart.yaml"),
     Path("deploy/helm/nanofaas/values.yaml"),
     Path("deploy/k8s/control-plane-deployment.yaml"),
@@ -90,7 +96,7 @@ OLDER_VERSION = "0.16.9"
 
 @pytest.fixture
 def source_tree(tmp_path: Path) -> Path:
-    for relative_path in CURATED_FILES:
+    for relative_path in {*CURATED_FILES, Path("build.gradle")}:
         destination = tmp_path / relative_path
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(NANOFAAS_ROOT / relative_path, destination)
@@ -163,6 +169,32 @@ def test_verify_version_consistency_rejects_mismatched_source_tree(
         verify_version_consistency(source_tree)
 
 
+def test_prepare_property_version_preserves_provider_and_other_pins(
+    source_tree: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    script = source_tree / "build.gradle"
+    provider = "version = providers.gradleProperty('nanofaasCoreVersion').get()\n"
+    script.write_text(provider)
+    properties = source_tree / "gradle.properties"
+    other = f"otherVersion={CURRENT_VERSION}\n"
+    properties.write_text(other + f"nanofaasCoreVersion = {CURRENT_VERSION}\n")
+    install_lockfile_runner(monkeypatch, source_tree, [])
+    changed = prepare_version(source_tree, NEXT_VERSION)
+    assert properties in changed and script not in changed
+    assert script.read_text() == provider
+    assert properties.read_text() == other + f"nanofaasCoreVersion = {NEXT_VERSION}\n"
+    assert verify_version_consistency(source_tree) == NEXT_VERSION
+
+
+def test_reject_stale_control_plane_tag(source_tree: Path) -> None:
+    values = source_tree / "deploy/helm/nanofaas/values.yaml"
+    text = values.read_text()
+    tag = 'tag: ""' if 'tag: ""' in text else f"tag: v{CURRENT_VERSION}"
+    values.write_text(text.replace(tag, "tag: v0.0.1", 1))
+    with pytest.raises(ValueError, match=r"values\.yaml"):
+        verify_version_consistency(source_tree)
+
+
 def test_prepare_version_updates_each_curated_location_without_reformatting(
     source_tree: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -180,9 +212,15 @@ def test_prepare_version_updates_each_curated_location_without_reformatting(
     )
     for relative_path, original in before.items():
         updated = (source_tree / relative_path).read_text(encoding="utf-8")
-        assert updated == versioning._version_pattern(CURRENT_VERSION).sub(
-            NEXT_VERSION, original
-        )
+        if relative_path == Path("gradle.properties"):
+            assert updated == original.replace(
+                f"nanofaasCoreVersion={CURRENT_VERSION}",
+                f"nanofaasCoreVersion={NEXT_VERSION}",
+            )
+        else:
+            assert updated == versioning._version_pattern(CURRENT_VERSION).sub(
+                NEXT_VERSION, original
+            )
     assert verify_version_consistency(source_tree) == NEXT_VERSION
 
 
@@ -412,9 +450,7 @@ def test_a_failed_lock_generation_leaves_the_checkout_ready_for_a_retry(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The primary edits and any lockfile already regenerated are rolled back."""
-    curated = {
-        path: (source_tree / path).read_bytes() for path in versioning._CURATED_COUNTS
-    }
+    curated = {path: (source_tree / path).read_bytes() for path in CURATED_FILES}
     regenerate = lockfile_runner(source_tree, [])
     runs = 0
 
