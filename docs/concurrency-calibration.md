@@ -1,7 +1,10 @@
 # Concurrency and lifecycle calibration
 
-`nanolab calibrate run CONFIG --run-dir DIR --nanofaas-root ROOT` runs a local
-Docker pilot. `nanolab calibrate analyze DIR` recomputes its fitted profiles and
+`nanolab calibrate run CONFIG --run-dir DIR` runs a local Docker pilot.
+Optionally pass `--nanofaas-root ROOT` to record a local checkout's Git HEAD
+as context in `provenance.json`. Without it, `nanofaas_commit` is null.
+The control plane always comes from `control_plane_image`.
+`nanolab calibrate analyze DIR` recomputes its fitted profiles and
 held-out errors without provisioning. It does not publish one-shot profiles.
 Use a new output directory for every campaign; existing evidence is never replaced.
 
@@ -28,8 +31,11 @@ lifecycle_repetitions: 1
 idle_timeout_s: 150
 ```
 
-The Go SDK is copied from `ROOT/sdks/go` into the run's build context; NanoFaaS
-source is never modified. Docker builds and tests a bounded synthetic probe with
+NanoLab packages the probe's `go.mod` and `go.sum` and retains both under
+`DIR/build`. The `probe_sdk` field in `provenance.json` records the SDK module,
+version and checksum in place of `nanofaas_sdk_diff`. A cold Docker build needs
+access to the published Go modules. Tests and compilation run offline.
+Docker builds and tests a bounded synthetic probe with
 CPU work, touched per-request memory and real HTTP I/O to a separately budgeted
 delay server. All three workloads use the same SDK. These are controlled probes,
 not a substitute for profiling application images and their input distributions.

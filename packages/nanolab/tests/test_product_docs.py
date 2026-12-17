@@ -114,8 +114,12 @@ def test_readme_quotes_the_nanofaas_commit_ci_actually_pins() -> None:
     pinned = re.search(r"^\s*ref:\s*([0-9a-f]{40})\s*$", action, re.MULTILINE)
 
     assert pinned is not None, "setup-workspace pins nanoFaaS by full commit sha"
+    repository = re.search(r"^\s*repository:\s*(\S+)\s*$", action, re.MULTILINE)
+    assert repository is not None
     readme = (WORKSPACE_ROOT / "README.md").read_text(encoding="utf-8")
     # The CI section itself, not just any paragraph: it once named a stale pin
     # while another section quoted the right one.
     ci_gate = readme.split("## CI gate", 1)[1].split("\n## ", 1)[0]
+    assert f"`{repository.group(1)}`" in ci_gate
+    assert "NANOFAAS_CHECKOUT_TOKEN" not in ci_gate
     assert set(re.findall(r"\b[0-9a-f]{40}\b", ci_gate)) == {pinned.group(1)}

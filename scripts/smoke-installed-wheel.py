@@ -33,6 +33,7 @@ def main() -> None:
         import nanolab
         from nanolab.app.main import app
         from nanolab.application.inputs import load_environment, load_scenario
+        from nanolab.calibration.runner import stage_probe
         from nanolab.functions.catalog import list_functions
         from nanolab.tasks.soak.helper_build import (
             BASES_LOCK,
@@ -50,6 +51,7 @@ def main() -> None:
             "tool-metrics-echo",
         }
         assert Path(nanolab.__file__).is_relative_to(installed_root)
+        stage_probe(workspace / "probe-build")
         from importlib.resources import files
 
         assets = files("nanolab").joinpath("assets")
