@@ -163,9 +163,10 @@ def build_scenario_workflow(  # NOSONAR (S3776): one branch per workflow
     # VMs build in the copy synced to them. One copy beside the runs, never in
     # a run root, whose artifact budget would count it; runs of the same
     # inputs reuse it, so builds stay incremental.
+    prebuilt_cli = scenario.workflow == "cli" and paths.distribution is not None
     stage = (
         paths.runs_dir / "staged-source"
-        if scenario.workflow in _STAGED_WORKFLOWS and paths.distribution is None
+        if scenario.workflow in _STAGED_WORKFLOWS and not prebuilt_cli
         else None
     )
     bindings, fetcher = build_role_bindings(
