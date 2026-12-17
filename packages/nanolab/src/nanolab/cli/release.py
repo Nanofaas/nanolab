@@ -1,4 +1,4 @@
-"""The `release` command group: prepare a version for the guarded release.
+"""Plan a catalog release offline or prepare a historical monorepo version.
 
 `release prepare` requires a clean checkout, writes the requested version into
 the tool's version files, and prints the paths it touched so they can be
@@ -7,7 +7,13 @@ committed before the release workflow runs.
 
 from __future__ import annotations
 
+import json
+import subprocess
+from pathlib import Path
+from typing import Annotated
+
 import typer
+import yaml
 
 from nanolab.release.model import git_state
 from nanolab.release.versioning import prepare_version
@@ -19,8 +25,29 @@ def _bad_parameter(error: Exception) -> typer.BadParameter:
 
 
 def install_release_commands(app: typer.Typer) -> None:
-    """Register the `release` command group and its `prepare` command on `app`."""
-    release = typer.Typer(help="Prepare a version for the guarded Azure image release.")
+    """Register local release planning and version preparation."""
+    release = typer.Typer(help="Plan catalog images or prepare a monorepo release.")
+
+    @release.command("plan")
+    def plan_command(
+        bom: Annotated[Path, typer.Option()],
+        nanofaas_root: Annotated[Path, typer.Option()],
+        functions_root: Annotated[Path, typer.Option()],
+        sdks_root: Annotated[Path, typer.Option()],
+    ) -> None:
+        """Check pinned Java and catalog sources offline and print the image plan."""
+        from nanolab.release.catalog_plan import plan_catalog_release
+
+        try:
+            plan = plan_catalog_release(bom, nanofaas_root, functions_root, sdks_root)
+        except (
+            OSError,
+            ValueError,
+            yaml.YAMLError,
+            subprocess.SubprocessError,
+        ) as error:
+            raise _bad_parameter(error) from error
+        typer.echo(json.dumps(plan, sort_keys=True, indent=2))
 
     @release.command("prepare")
     def prepare_command(version: str = typer.Argument(...)) -> None:

@@ -46,18 +46,16 @@ def _file(path: Path, value: str = "fixture") -> Path:
     return path
 
 
-def test_release_command_surface_is_prepare_alone() -> None:
-    result = CliRunner().invoke(app, ["release", "--help"])
-
-    assert result.exit_code == 0, result.output
-    release_group = next(
-        group for group in app.registered_groups if group.name == "release"
-    )
-    assert release_group.typer_instance is not None
-    commands = {
-        command.name for command in release_group.typer_instance.registered_commands
+@pytest.mark.parametrize("command", ["prepare", "plan"])
+def test_release_help_exposes_only_local_operations(command):
+    group = next(group for group in app.registered_groups if group.name == "release")
+    assert group.typer_instance is not None
+    assert {c.name for c in group.typer_instance.registered_commands} == {
+        "prepare",
+        "plan",
     }
-    assert commands == {"prepare"}
+    result = CliRunner().invoke(app, ["release", command, "--help"])
+    assert result.exit_code == 0, result.output
 
 
 def test_release_prepare_requires_clean_source_before_version_changes(

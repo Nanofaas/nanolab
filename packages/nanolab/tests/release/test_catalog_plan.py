@@ -1,0 +1,249 @@
+"""Offline release plans use committed sources even when Java bundles no functions."""
+
+import json
+import subprocess
+
+import pytest
+import yaml
+from typer.testing import CliRunner
+
+from nanolab.app.main import app
+from nanolab.workspace.paths import discover_tool_root
+
+
+def write(root, name, data):
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(data if isinstance(data, str) else json.dumps(data))
+
+
+def git(root, *args):
+    return subprocess.run(
+        [
+            "git",
+            "-C",
+            str(root),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.org",
+            *args,
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
+def snapshot(root):
+    git(root, "add", ".")
+    git(root, "commit", "-qm", "snapshot")
+    return git(root, "rev-parse", "HEAD")
+
+
+@pytest.fixture
+def inputs(tmp_path):
+    java, functions, sdks = (tmp_path / name for name in ("java", "functions", "sdks"))
+    for root in (java, functions, sdks):
+        root.mkdir()
+        git(root, "init", "-q")
+    write(java, "build.gradle", "version = '0.24.0'\n")
+    write(java, "platform/control-plane/app/build.gradle", "")
+    write(java, "platform/control-plane/app/Dockerfile", "")
+    write(sdks, "runtimes/watchdog/Dockerfile", "")
+    versions = {"java": "0.24.0", "functions": "0.1.0", "sdks": "0.24.1"}
+    sources = {
+        key: {"git": f"https://example.org/{key}", "version": version}
+        for key, version in versions.items()
+    }
+    catalog = {
+        "schemaVersion": 1,
+        "version": "0.1.0",
+        "sdkRange": "[0.24.0,0.25.0)",
+        "entries": {},
+    }
+    profiles = discover_tool_root() / "recipes"
+    items = {}
+    for mode in ("jvm", "native", "default"):
+        profile = yaml.safe_load((profiles / f"release-amd64-{mode}.yaml").read_text())
+        for module in profile["controlPlane"]["modules"]:
+            write(
+                java,
+                f"platform/modules/{module}/module.properties",
+                f"id={module}\ndefaultEnabled=true\n",
+            )
+        for item in profile["functions"]:
+            items[item["name"], item["sdk"]] = "function"
+    items["warm-echo", "java"] = "service"
+    entries = {}
+    for _, sdk in items:
+        path = "runtimes/watchdog" if sdk == "bash" else f"sdks/{sdk}"
+        entries[sdk] = {"path": path}
+        write(sdks, path + "/sdk.yaml", {"id": sdk, "schemaVersion": 1})
+    write(
+        sdks,
+        "catalog.yaml",
+        {"schemaVersion": 1, "version": "0.24.1", "entries": entries},
+    )
+    sources["sdks"]["rev"] = snapshot(sdks)
+    for (name, sdk), kind in items.items():
+        path = f"functions/{name}" if kind == "function" else "services/java/warm-echo"
+        catalog["entries"][name] = {"kind": kind, "path": path}
+        write(functions, path + "/function.yaml", {"schemaVersion": 1, "name": name})
+        project = path + "/" + sdk if kind == "function" else path
+        manifest = {
+            "name": name + "-" + sdk,
+            "sdkSource": sources["sdks"],
+            "catalog": {"family": name, "runtime": "exec" if sdk == "bash" else sdk},
+            "x-cli": {"build": {"context": ".", "dockerfile": "Dockerfile"}},
+        }
+        if name.startswith("one-shot-") and name != "one-shot-workload":
+            manifest.update(
+                buildFrom="one-shot-workload", env={"FUNCTION_HANDLER": name}
+            )
+            manifest["x-cli"]["build"]["context"] = "../../one-shot-workload/rust"
+        else:
+            write(functions, project + "/Dockerfile", "")
+        write(functions, project + "/deploy.yaml", manifest)
+    write(functions, "catalog.yaml", catalog)
+    git(
+        functions,
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        f"160000,{sources['sdks']['rev']},.nanofaas/sdk",
+    )
+    # Keep the gitlink staged even without a working copy of the SDK.
+    git(functions, "add", "catalog.yaml", "functions", "services")
+    git(functions, "commit", "-qm", "catalog")
+    sources["functions"]["rev"] = git(functions, "rev-parse", "HEAD")
+    sources["java"]["rev"] = snapshot(java)
+    write(
+        tmp_path,
+        "bom.yaml",
+        {
+            "schemaVersion": 1,
+            "pluginVersion": "0.1.9",
+            "version": "0.1.0",
+            "sources": sources,
+        },
+    )
+    return tmp_path
+
+
+def invoke(root):
+    return CliRunner().invoke(
+        app,
+        [
+            "release",
+            "plan",
+            "--bom",
+            str(root / "bom.yaml"),
+            "--nanofaas-root",
+            str(root / "java"),
+            "--functions-root",
+            str(root / "functions"),
+            "--sdks-root",
+            str(root / "sdks"),
+        ],
+    )
+
+
+def test_dual_arch_plan_uses_bom_commits_and_independent_versions(inputs):
+    write(inputs / "java", "build.gradle", "invalid dirty version")
+    write(inputs / "functions", "catalog.yaml", "broken")
+    write(inputs / "sdks", "catalog.yaml", "broken")
+    result = invoke(inputs)
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.stdout)
+    assert data["sources"] == json.loads((inputs / "bom.yaml").read_text())["sources"]
+    assert (inputs / "functions/catalog.yaml").read_text() == "broken"
+    assert data["scope"] == "inventory"
+    assert data["pluginVersion"] == "0.1.9"
+    for arch in ("amd64", "arm64"):
+        groups = data["architectures"][arch]
+        assert {k: len(v["images"]) for k, v in groups.items()} == {
+            "jvm": 9,
+            "native": 12,
+            "default": 33,
+        }
+        assert groups["native"]["recipe"]["registry"]["tag"] == f"v0.24.0-{arch}-native"
+        assert groups["default"]["recipe"]["schemaVersion"] == 3
+        assert (
+            groups["native"]["recipe"]["functions"][0]["build"]["builder"]
+            == "container"
+        )
+        blocked = groups["native"]["blockedImages"]
+        assert len(blocked) == 11
+        assert {"java-warm-echo", "java-word-stats", "java-lite-word-stats"} <= set(
+            blocked
+        )
+        assert "control-plane" not in blocked
+        assert groups["jvm"]["blockedImages"] == []
+        assert "services" not in groups["default"]["recipe"]
+        images = groups["default"]["images"]
+        assert images["watchdog"]["owner"] == "sdks"
+        assert (
+            images["rust-one-shot-sort"]["context"]
+            == "functions/one-shot-workload/rust"
+        )
+        assert groups["jvm"]["images"]["java-warm-echo"]["owner"] == "functions"
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [
+        "version",
+        "bad-revision",
+        "tree",
+        "plugin",
+        "missing-function",
+        "pin",
+        "range",
+        "gitlink",
+        "watchdog",
+    ],
+)
+def test_reject_incomplete_or_inconsistent_release_inputs(inputs, problem):
+    bom = json.loads((inputs / "bom.yaml").read_text())
+    functions = inputs / "functions"
+    if problem == "version":
+        bom["sources"]["functions"]["version"] = "0.24.0"
+    elif problem == "bad-revision":
+        bom["sources"]["java"]["rev"] = "HEAD"
+    elif problem == "tree":
+        bom["sources"]["java"]["rev"] = git(inputs / "java", "rev-parse", "HEAD^{tree}")
+    elif problem == "plugin":
+        del bom["pluginVersion"]
+    elif problem == "watchdog":
+        (inputs / "sdks/runtimes/watchdog/Dockerfile").unlink()
+        bom["sources"]["sdks"]["rev"] = snapshot(inputs / "sdks")
+    else:
+        if problem == "gitlink":
+            git(
+                functions,
+                "update-index",
+                "--add",
+                "--cacheinfo",
+                f"160000,{'a' * 40},.nanofaas/sdk",
+            )
+        elif problem == "pin":
+            path = functions / "functions/word-stats/java/deploy.yaml"
+            path.write_text(path.read_text().replace("0.24.1", "0.23.1"))
+        else:
+            catalog = json.loads((functions / "catalog.yaml").read_text())
+            if problem == "range":
+                catalog["sdkRange"] = "[0.24.0,0.24.1)"
+            else:
+                del catalog["entries"]["word-stats"]
+            write(functions, "catalog.yaml", catalog)
+        git(functions, "add", "catalog.yaml", "functions")
+        git(functions, "commit", "-qm", "drift")
+        bom["sources"]["functions"]["rev"] = git(functions, "rev-parse", "HEAD")
+    write(inputs, "bom.yaml", bom)
+    result = invoke(inputs)
+    assert result.exit_code == 2, result.output[:300]
+    assert "Invalid value" in result.output
+    if problem == "watchdog":
+        assert "watchdog" in result.output
+    assert "architectures" not in result.stdout

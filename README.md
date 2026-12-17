@@ -207,18 +207,49 @@ commit the updated lockfile separately.
 
 ## AMD64 and ARM64 release recipes
 
+### Offline catalog inventory
+
+Run the following command with three Git checkouts containing the commits
+listed in the platform BOM. Only the Java release matrix is in scope.
+
+```sh
+nanolab release plan --bom /work/nanofaas-platform/bom.yaml \
+  --nanofaas-root /work/nanofaas \
+  --functions-root /work/nanofaas-functions \
+  --sdks-root /work/nanofaas-sdks > inventory.json
+```
+
+The planner exports each pinned commit to a temporary directory, verifies the
+three independent versions, SDK range, gitlink and manifest pins, and checks
+both image matrices against the bundled profiles. It uses the Java version
+for the existing image tags. Local edits and generated files are excluded.
+The command does not fetch sources, run Gradle, write versions, provision
+VMs or publish images. It ignores `NANOFAAS_FUNCTIONS_ROOT`.
+
+Each group in `architectures` contains a proposed v3 recipe and the image
+references, owners and source contexts. The watchdog is built separately
+from the SDK repository. The five Rust handlers share the workload context.
+A successful inventory can still contain `blockedImages`. Plugin 0.1.9
+requires a host builder for standalone native Java, while the guarded
+profiles require a container builder. See [plugin issue #11](https://github.com/Nanofaas/nanofaas-gradle-plugin/issues/11).
+The inventory records known blockers and cannot authorize execution.
+The Azure release workflow and `release prepare` still use a complete
+historical checkout.
+
+### Guarded release profiles
+
 Each native release VM assembles three reusable profiles from
 [`packages/nanolab/src/nanolab/assets/presets/recipes`](packages/nanolab/src/nanolab/assets/presets/recipes):
 
-| Profiles (one per architecture) | Images at NanoFaaS `6570aaf0` | Build policy |
+| Profiles (one per architecture) | Images with functions `8715d53` | Build policy |
 | --- | ---: | --- |
 | `release-{amd64,arm64}-jvm.yaml` | 9 per architecture | JVM G1/C2: control plane, Java functions and warm-echo |
 | `release-{amd64,arm64}-native.yaml` | 12 per architecture | Oracle/O3/G1/JFR for Spring; Community/O3/serial for Java-lite |
-| `release-{amd64,arm64}-default.yaml` | 27 per architecture | Bash, Go, JavaScript, Python, Rust and watchdog Dockerfiles |
+| `release-{amd64,arm64}-default.yaml` | 33 per architecture | Bash, Go, JavaScript, Python, Rust and watchdog Dockerfiles |
 
 The default control plane is an artifact only. All six profiles select the
-same eight explicit modules and receive the guarded release version as their
-tag. The frozen archive and profiles define 48 images per architecture.
+same eleven explicit modules and receive the guarded release version as their
+tag. The frozen archive and profiles define 54 images per architecture.
 
 Both assembly phases use an owned Buildx builder with local loading. Separate
 staging phases verify local IDs before pushing to the stack registry. ARM64
