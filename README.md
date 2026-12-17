@@ -230,6 +230,8 @@ Each group in `architectures` contains a proposed v3 recipe and the image
 references, owners and source contexts. The watchdog is built separately
 from the SDK repository. The five Rust handlers share the workload context.
 The committed Gradle plugin pins in Java and functions must match the BOM.
+Use a single `key=version` line per pin. The offline check rejects ambiguous
+declarations and escaped property names.
 Schema v3 requires at least plugin 0.1.9. With that version the inventory
 lists 11 native catalog images per architecture in `blockedImages`.
 [Plugin 0.1.10](https://github.com/Nanofaas/nanofaas-gradle-plugin/issues/11)

@@ -79,6 +79,30 @@ def _snapshot(root: Path, pin: dict[str, Any], destination: Path) -> None:
         raise ValueError(f"{destination.name} version differs from BOM")
 
 
+def _check_plugin_pin(checkout: Path, key: str, plugin: str) -> None:
+    role = checkout.name
+    properties = checkout / "gradle.properties"
+    content = properties.read_text() if properties.is_file() else ""
+    # Accept one plain, single-line pin. Gradle also recognizes colon
+    # and whitespace separators and keeps the last duplicate key.
+    declarations = []
+    continued = False
+    for line in content.split("\n"):
+        line = line.lstrip(" \t\f")
+        if not continued and line.startswith(("#", "!")):
+            continue
+        name = re.split(r"[ \t\f=:]", line, maxsplit=1)[0]
+        if "\\" in name or (continued and name == key):
+            raise ValueError(f"Ambiguous {role} plugin version in gradle.properties")
+        if name == key:
+            declarations.append(line)
+        continued = (len(line) - len(line.rstrip("\\"))) % 2 == 1
+    if len(declarations) != 1 or not re.fullmatch(
+        rf"{key}[ \t]*=[ \t]*{re.escape(plugin)}", declarations[0]
+    ):
+        raise ValueError(f"{role} plugin version differs from BOM")
+
+
 def _check_sdk(functions_root: Path, pins: dict, catalog: dict, sdks: Path) -> None:
     sdk = pins["sdks"]
     match = re.fullmatch(r"\[([^,]+),([^,]+)\)", str(catalog.get("sdkRange")))
@@ -215,11 +239,7 @@ def plan_catalog_release(bom: Path, java: Path, functions: Path, sdks: Path) -> 
             ("java", "nanofaasGradlePluginVersion"),
             ("functions", "nanofaasPluginVersion"),
         ):
-            properties = work / role / "gradle.properties"
-            content = properties.read_text() if properties.is_file() else ""
-            values = re.findall(rf"(?m)^[ \t]*{key}[ \t]*=[ \t]*(.*)$", content)
-            if [value.strip() for value in values] != [plugin]:
-                raise ValueError(f"{role} plugin version differs from BOM")
+            _check_plugin_pin(work / role, key, plugin)
         catalog = _read(work / "functions/catalog.yaml")
         _check_sdk(functions, pins, catalog, work / "sdks")
         targets = _targets(work, pins, catalog)

@@ -227,6 +227,29 @@ def test_container_builder_requires_consistent_plugin_pins(inputs, drift):
 
 
 @pytest.mark.parametrize(
+    "properties",
+    [
+        "nanofaasPluginVersion=0.1.9\nnanofaasPluginVersion:0.1.10",
+        "nanofaasPluginVersion=0.1.9\nnanofaasPluginVersion 0.1.10",
+        "nanofaasPluginVersion=0.1.9 ",
+        "another=value\\\nnanofaasPluginVersion=0.1.9",
+        "nanofaasPluginVersion=0.1.9\nnanofaasPluginVersi\\u006fn=0.1.10",
+    ],
+)
+def test_reject_ambiguous_gradle_plugin_pins(inputs, properties):
+    bom = json.loads((inputs / "bom.yaml").read_text())
+    root = inputs / "functions"
+    write(root, "gradle.properties", properties + "\n")
+    git(root, "add", "gradle.properties")
+    git(root, "commit", "-qm", "ambiguous plugin pin")
+    bom["sources"]["functions"]["rev"] = git(root, "rev-parse", "HEAD")
+    write(inputs, "bom.yaml", bom)
+    result = invoke(inputs)
+    assert result.exit_code == 2, result.output[:300]
+    assert "functions plugin version" in result.output
+
+
+@pytest.mark.parametrize(
     "problem",
     [
         "version",
