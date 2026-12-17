@@ -111,21 +111,21 @@ The public console command is `nanolab`.
 ## CI gate
 
 `.github/workflows/ci.yml` runs on every push and pull request against
-`main`. It checks out this repo and the pinned nanoFaaS source at
-`9cb4b94ceb1817db6f7645baeb7b0170060e60e2` into `.nanofaas-source`, points
-`NANOFAAS_ROOT` at that checkout, and runs the full gate below. The gate
-validates all checked-in recipe profiles in the smoke job. The CLI build
+`main`. NanoLab contract tests, plans and smoke checks check out the public
+`Nanofaas/nanofaas` repository at
+`9cb4b94ceb1817db6f7645baeb7b0170060e60e2` into `.nanofaas-source` and set
+`NANOFAAS_ROOT` to that directory. The smoke job validates all checked-in
+recipe profiles. The CLI build
 populates the Gradle cache, then each profile runs through `validateRecipe`
 offline on the same runner. A cold smoke build still needs network access.
 The local examples below allow Gradle to populate an empty cache.
-`miciav/nanofaas` is private, so the cross-repo checkout authenticates with
-the repository secret `NANOFAAS_CHECKOUT_TOKEN` (a fine-grained PAT scoped to
-read-only Contents access on `miciav/nanofaas`) rather than the default
-`GITHUB_TOKEN`. To reproduce it locally, run the same commands in the same
-order against a local nanoFaaS checkout:
+The checkout uses the job's read-only token and disables credential persistence.
+Pull requests from forks skip the Java checkout and source-dependent steps.
+To reproduce the gate locally, run the commands below against a local
+nanoFaaS checkout.
 
 ```bash
-export NANOFAAS_ROOT=/path/to/nanofaas   # e.g. your working mcFaas checkout
+export NANOFAAS_ROOT=/path/to/nanofaas
 
 uv lock --check
 uv sync --locked --all-packages --all-groups

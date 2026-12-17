@@ -1,17 +1,15 @@
 name: Set up the nanolab workspace
 description: >
-  Checks out the pinned nanoFaaS source, installs the pinned JDK, uv and
-  Python, and syncs the uv workspace. Every job needs all of it; written once
-  so splitting the gate into parallel jobs costs nothing.
+  Installs the pinned JDK, uv and Python, syncs the workspace and optionally
+  checks out the pinned public nanoFaaS source.
 
 inputs:
-  nanofaas-token:
+  checkout-nanofaas:
     description: >
-      Token for the private nanoFaaS checkout. Empty on pull requests from
-      forks, where secrets are unavailable — the action then skips that
-      checkout and reports it through the `nanofaas` output.
+      Request the Java source for this job. Fork pull requests skip the
+      source-dependent steps.
     required: false
-    default: ""
+    default: "false"
   gradle-cache:
     description: >
       Cache the Gradle home. Only jobs that actually build nanoFaaS gain
@@ -23,21 +21,24 @@ inputs:
 outputs:
   nanofaas:
     description: "'true' when the nanoFaaS source is present, 'false' otherwise"
-    value: ${{ steps.report.outputs.nanofaas }}
+    value: ${{ steps.source.outcome == 'success' }}
 
 runs:
   using: composite
   steps:
     - name: Check out pinned nanoFaaS source
-      if: ${{ inputs.nanofaas-token != '' }}
+      id: source
+      if: >-
+        inputs.checkout-nanofaas == 'true' &&
+        (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        repository: miciav/nanofaas
+        repository: Nanofaas/nanofaas
         # Includes logical epochs, direct managed dispatch and optional WASM forecasting.
         # Keep the immutable pin aligned with the bundled release module catalog.
         ref: 9cb4b94ceb1817db6f7645baeb7b0170060e60e2
         path: .nanofaas-source
-        token: ${{ inputs.nanofaas-token }}
+        persist-credentials: false
 
     - name: Install JDK
       uses: actions/setup-java@dd06d9cba3e5552c54d9f8ea23572deb30010f7c # v6.0.0
@@ -52,7 +53,7 @@ runs:
         cache: ${{ inputs.gradle-cache == 'true' && 'gradle' || '' }}
 
     - name: Verify the JDK matches the pinned nanoFaaS source
-      if: ${{ inputs.nanofaas-token != '' }}
+      if: ${{ steps.source.outcome == 'success' }}
       shell: bash -euo pipefail {0}
       run: |
         # The runtime java must not be older than what the source compiles to,
@@ -82,14 +83,3 @@ runs:
       run: |
         uv lock --check
         uv sync --locked --all-packages --all-groups
-
-    - name: Report whether the nanoFaaS source is present
-      id: report
-      shell: bash -euo pipefail {0}
-      env:
-        HAS_TOKEN: ${{ inputs.nanofaas-token != '' }}
-      run: |
-        echo "nanofaas=$HAS_TOKEN" >>"$GITHUB_OUTPUT"
-        if [ "$HAS_TOKEN" != "true" ]; then
-          echo "::notice::No nanoFaaS token (fork pull request): steps needing NANOFAAS_ROOT will be skipped."
-        fi
