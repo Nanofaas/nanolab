@@ -229,9 +229,11 @@ VMs or publish images. It ignores `NANOFAAS_FUNCTIONS_ROOT`.
 Each group in `architectures` contains a proposed v3 recipe and the image
 references, owners and source contexts. The watchdog is built separately
 from the SDK repository. The five Rust handlers share the workload context.
-A successful inventory can still contain `blockedImages`. Plugin 0.1.9
-requires a host builder for standalone native Java, while the guarded
-profiles require a container builder. See [plugin issue #11](https://github.com/Nanofaas/nanofaas-gradle-plugin/issues/11).
+The committed Gradle plugin pins in Java and functions must match the BOM.
+Schema v3 requires at least plugin 0.1.9. With that version the inventory
+lists 11 native catalog images per architecture in `blockedImages`.
+[Plugin 0.1.10](https://github.com/Nanofaas/nanofaas-gradle-plugin/issues/11)
+supports their required container builder, including Java Lite and warm-echo.
 The inventory records known blockers and cannot authorize execution.
 The Azure release workflow and `release prepare` still use a complete
 historical checkout.

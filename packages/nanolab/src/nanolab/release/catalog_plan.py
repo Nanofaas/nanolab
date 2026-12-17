@@ -181,8 +181,7 @@ def _group_inventory(group: ReleaseRecipeGroup, plugin: str) -> dict:
             "owner": owner,
             "context": Path(*path).as_posix(),
         }
-        # nanofaas-gradle-plugin#11. Preserve the native policy even when
-        # validateRecipe refuses the builder for a standalone catalog.
+        # Schema v3 started in 0.1.9. Container support followed in 0.1.10.
         if plugin == "0.1.9" and cell.flavor == "native" and owner == "functions":
             blocked.append(cell.target.name)
     return {
@@ -203,7 +202,8 @@ def plan_catalog_release(bom: Path, java: Path, functions: Path, sdks: Path) -> 
     if type(data.get("schemaVersion")) is not int or data["schemaVersion"] != 1:
         raise ValueError("Unsupported BOM schema")
     plugin = data.get("pluginVersion", "")
-    _version(plugin)
+    if _version(plugin) < (0, 1, 9):
+        raise ValueError("Recipe schema v3 requires plugin 0.1.9 or newer")
     sources = require_object(data.get("sources"), "BOM sources")
     roots = {"java": java, "functions": functions, "sdks": sdks}
     pins = {key: require_object(sources.get(key), key) for key in roots}
@@ -211,6 +211,15 @@ def plan_catalog_release(bom: Path, java: Path, functions: Path, sdks: Path) -> 
         work = Path(tmp).resolve()
         for key, root in roots.items():
             _snapshot(root, pins[key], work / key)
+        for role, key in (
+            ("java", "nanofaasGradlePluginVersion"),
+            ("functions", "nanofaasPluginVersion"),
+        ):
+            properties = work / role / "gradle.properties"
+            content = properties.read_text() if properties.is_file() else ""
+            values = re.findall(rf"(?m)^[ \t]*{key}[ \t]*=[ \t]*(.*)$", content)
+            if [value.strip() for value in values] != [plugin]:
+                raise ValueError(f"{role} plugin version differs from BOM")
         catalog = _read(work / "functions/catalog.yaml")
         _check_sdk(functions, pins, catalog, work / "sdks")
         targets = _targets(work, pins, catalog)

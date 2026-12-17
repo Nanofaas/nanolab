@@ -48,6 +48,8 @@ def inputs(tmp_path):
         root.mkdir()
         git(root, "init", "-q")
     write(java, "build.gradle", "version = '0.24.0'\n")
+    write(java, "gradle.properties", "nanofaasGradlePluginVersion=0.1.9\n")
+    write(functions, "gradle.properties", "nanofaasPluginVersion=0.1.9\n")
     write(java, "platform/control-plane/app/build.gradle", "")
     write(java, "platform/control-plane/app/Dockerfile", "")
     write(sdks, "runtimes/watchdog/Dockerfile", "")
@@ -114,7 +116,7 @@ def inputs(tmp_path):
         f"160000,{sources['sdks']['rev']},.nanofaas/sdk",
     )
     # Keep the gitlink staged even without a working copy of the SDK.
-    git(functions, "add", "catalog.yaml", "functions", "services")
+    git(functions, "add", "catalog.yaml", "functions", "services", "gradle.properties")
     git(functions, "commit", "-qm", "catalog")
     sources["functions"]["rev"] = git(functions, "rev-parse", "HEAD")
     sources["java"]["rev"] = snapshot(java)
@@ -190,6 +192,40 @@ def test_dual_arch_plan_uses_bom_commits_and_independent_versions(inputs):
         assert groups["jvm"]["images"]["java-warm-echo"]["owner"] == "functions"
 
 
+@pytest.mark.parametrize("drift", [None, "java", "functions"])
+def test_container_builder_requires_consistent_plugin_pins(inputs, drift):
+    bom = json.loads((inputs / "bom.yaml").read_text())
+    bom["pluginVersion"] = "0.1.10"
+    for role in ("java", "functions"):
+        if role == drift:
+            continue
+        root = inputs / role
+        properties = root / "gradle.properties"
+        original = properties.read_text()
+        properties.write_text(original.replace("0.1.9", "0.1.10"))
+        git(root, "add", "gradle.properties")
+        git(root, "commit", "-qm", "upgrade plugin")
+        bom["sources"][role]["rev"] = git(root, "rev-parse", "HEAD")
+        properties.write_text(original)  # Only the committed value matters.
+    write(inputs, "bom.yaml", bom)
+    result = invoke(inputs)
+    if drift:
+        assert result.exit_code == 2, result.output[:300]
+        assert f"{drift} plugin version" in result.output
+        return
+    assert result.exit_code == 0, result.output[:300]
+    data = json.loads(result.stdout)
+    for arch in ("amd64", "arm64"):
+        native = data["architectures"][arch]["native"]
+        assert len(native["images"]) == 12
+        assert native["blockedImages"] == []
+        assert native["blockReason"] is None
+        for key in ("functions", "services"):
+            assert all(
+                x["build"]["builder"] == "container" for x in native["recipe"][key]
+            )
+
+
 @pytest.mark.parametrize(
     "problem",
     [
@@ -197,6 +233,7 @@ def test_dual_arch_plan_uses_bom_commits_and_independent_versions(inputs):
         "bad-revision",
         "tree",
         "plugin",
+        "pre-v3",
         "missing-function",
         "pin",
         "range",
@@ -215,6 +252,8 @@ def test_reject_incomplete_or_inconsistent_release_inputs(inputs, problem):
         bom["sources"]["java"]["rev"] = git(inputs / "java", "rev-parse", "HEAD^{tree}")
     elif problem == "plugin":
         del bom["pluginVersion"]
+    elif problem == "pre-v3":
+        bom["pluginVersion"] = "0.1.8"
     elif problem == "watchdog":
         (inputs / "sdks/runtimes/watchdog/Dockerfile").unlink()
         bom["sources"]["sdks"]["rev"] = snapshot(inputs / "sdks")
@@ -244,6 +283,8 @@ def test_reject_incomplete_or_inconsistent_release_inputs(inputs, problem):
     result = invoke(inputs)
     assert result.exit_code == 2, result.output[:300]
     assert "Invalid value" in result.output
+    if problem == "pre-v3":
+        assert "schema v3" in result.output
     if problem == "watchdog":
         assert "watchdog" in result.output
     assert "architectures" not in result.stdout
