@@ -114,8 +114,10 @@ The public console command is `nanolab`.
 `main`. It checks out this repo and the pinned nanoFaaS source at
 `9cb4b94ceb1817db6f7645baeb7b0170060e60e2` into `.nanofaas-source`, points
 `NANOFAAS_ROOT` at that checkout, and runs the full gate below. The gate
-validates all checked-in recipe profiles. To reproduce profile validation
-and the full container lifecycles locally, use the commands below.
+validates all checked-in recipe profiles in the smoke job. The CLI build
+populates the Gradle cache, then each profile runs through `validateRecipe`
+offline on the same runner. A cold smoke build still needs network access.
+The local examples below allow Gradle to populate an empty cache.
 `miciav/nanofaas` is private, so the cross-repo checkout authenticates with
 the repository secret `NANOFAAS_CHECKOUT_TOKEN` (a fine-grained PAT scoped to
 read-only Contents access on `miciav/nanofaas`) rather than the default

@@ -223,14 +223,6 @@ jobs:
             exit 1
           fi
 
-      - name: Validate the checked-in recipe profiles
-        if: ${{ steps.sync.outputs.nanofaas == 'true' }}
-        working-directory: .nanofaas-source
-        run: |
-          for profile in "$GITHUB_WORKSPACE"/packages/nanolab/src/nanolab/assets/presets/recipes/*.yaml; do
-            ./gradlew validateRecipe -Precipe="$profile"
-          done
-
   smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -245,8 +237,6 @@ jobs:
         uses: ./.github/actions/setup-workspace
         with:
           nanofaas-token: ${{ secrets.NANOFAAS_CHECKOUT_TOKEN }}
-          # The only job that builds the control plane, so the only one with a
-          # Gradle home worth carrying between runs.
           gradle-cache: 'true'
 
       - name: Run cli-container smoke test
@@ -272,3 +262,13 @@ jobs:
           fi
           remaining="$(docker ps --filter "name=nanofaas-" --format '{{.Names}}')"
           test -z "$remaining"
+
+      # The smoke build resolves the wrapper and plugins for this same pin.
+      # Reuse its Gradle home without a second trip to Maven Central.
+      - name: Validate the checked-in recipe profiles offline
+        if: ${{ steps.sync.outputs.nanofaas == 'true' }}
+        working-directory: .nanofaas-source
+        run: |
+          for profile in "$GITHUB_WORKSPACE"/packages/nanolab/src/nanolab/assets/presets/recipes/*.yaml; do
+            ./gradlew --offline validateRecipe -Precipe="$profile"
+          done
