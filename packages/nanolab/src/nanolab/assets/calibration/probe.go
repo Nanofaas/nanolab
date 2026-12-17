@@ -16,7 +16,7 @@ import (
     "sync/atomic"
     "time"
 
-    "github.com/miciav/nanofaas/function-sdk-go/nanofaas"
+    "github.com/Nanofaas/nanofaas-sdks/sdks/go/nanofaas"
 )
 
 var active, peak atomic.Int64

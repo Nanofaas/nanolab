@@ -4,7 +4,6 @@ import asyncio
 import itertools
 import json
 import random
-import shutil
 import statistics as st
 import subprocess
 import time
@@ -38,24 +37,25 @@ def write_json(path: Path, value) -> None:
     path.write_text(json.dumps(value, indent=2, allow_nan=False) + "\n")
 
 
-def build_probe(
-    config: CalibrationConfig, root: Path, run_dir: Path, image: str
-) -> None:
-    """Copy the SDK read-only into an isolated build context, preserving provenance."""
-    context = run_dir / "build"
+def stage_probe(context: Path) -> dict[str, str]:
+    """Stage the packaged Go module and identify its pinned SDK before building."""
     context.mkdir()
-    shutil.copytree(
-        root / "sdks/go", context / "sdk", ignore=shutil.ignore_patterns(".git")
-    )
-    for name in ("probe.go", "probe_test.go", "Dockerfile"):
-        (context / name).write_bytes(
-            files("nanolab").joinpath("assets/calibration", name).read_bytes()
-        )
-    (context / "go.mod").write_text(
-        "module nanolab-calibration-probe\n\ngo 1.24.0\n\n"
-        "require github.com/miciav/nanofaas/function-sdk-go v0.0.0\n\n"
-        "replace github.com/miciav/nanofaas/function-sdk-go => ./sdk\n"
-    )
+    assets = files("nanolab").joinpath("assets/calibration")
+    for name in ("probe.go", "probe_test.go", "Dockerfile", "go.mod", "go.sum"):
+        (context / name).write_bytes(assets.joinpath(name).read_bytes())
+
+    module = "github.com/Nanofaas/nanofaas-sdks/sdks/go"
+    manifest = (context / "go.mod").read_text().splitlines()
+    for line in (context / "go.sum").read_text().splitlines():
+        if line.startswith(module + " "):
+            _, version, checksum = line.split()
+            if f"require {module} {version}" in manifest:
+                return {"module": module, "version": version, "checksum": checksum}
+    raise ValueError("packaged probe is missing its Go SDK pin or checksum")
+
+
+def build_probe(config: CalibrationConfig, context: Path, image: str) -> None:
+    """Build and test only the staged probe sources."""
     command(
         "docker",
         "build",
@@ -138,7 +138,7 @@ async def sample_for(client: httpx.AsyncClient, url: str, seconds: float) -> lis
     return rows
 
 
-async def campaign(config: CalibrationConfig, root: Path, run_dir: Path) -> None:
+async def campaign(config: CalibrationConfig, root: Path | None, run_dir: Path) -> None:
     """Collect randomized independent run blocks with fresh function containers."""
     prefix = "nanolab-cal-" + uuid4().hex[:10]
     image = prefix + ":probe"
@@ -197,21 +197,22 @@ async def campaign(config: CalibrationConfig, root: Path, run_dir: Path) -> None
         ):
             with suppress(RuntimeError, FileNotFoundError):
                 host[key] = command("sysctl", "-n", key)
+        context = run_dir / "build"
         write_json(
             run_dir / "provenance.json",
             {
                 "host": host,
-                "nanofaas_commit": command("git", "-C", str(root), "rev-parse", "HEAD"),
-                "nanofaas_sdk_diff": command(
-                    "git", "-C", str(root), "diff", "HEAD", "--", "sdks/go"
-                ),
+                "nanofaas_commit": command("git", "-C", str(root), "rev-parse", "HEAD")
+                if root is not None
+                else None,
+                "probe_sdk": stage_probe(context),
                 "ambient_containers": [
                     json.loads(line)
                     for line in command("docker", "ps", "--format", "json").splitlines()
                 ],
             },
         )
-        build_probe(config, root, run_dir, image)
+        build_probe(config, context, image)
         hardware["before"] = cpu_benchmark(image, config.function_cpus)
         write_json(run_dir / "hardware.json", hardware)
         if not stability(
@@ -560,10 +561,10 @@ def cleanup(
         raise RuntimeError("cleanup incomplete; inspect cleanup-failures.json")
 
 
-def collect(config: CalibrationConfig, run_dir: Path, nanofaas_root: Path) -> dict:
+def collect(
+    config: CalibrationConfig, run_dir: Path, nanofaas_root: Path | None = None
+) -> dict:
     """Refuse to overwrite evidence; collect, then independently analyze it."""
-    if not (nanofaas_root / "sdks/go/go.mod").is_file():
-        raise ValueError("nanofaas_root must contain the Go SDK")
     run_dir.mkdir(parents=True, exist_ok=False)
     write_json(run_dir / "config.json", config.model_dump())
     try:

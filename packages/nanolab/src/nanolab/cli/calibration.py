@@ -49,13 +49,17 @@ def install_calibration_commands(app: typer.Typer) -> None:
     def run_command(
         config: Path,
         run_dir: Annotated[Path, typer.Option()],
-        nanofaas_root: Annotated[Path, typer.Option()],
+        nanofaas_root: Annotated[
+            Path | None,
+            typer.Option(help="Record this checkout's Git commit as context."),
+        ] = None,
     ) -> None:
         try:
             settings = CalibrationConfig.model_validate(
                 yaml.safe_load(config.read_text())
             )
-            result = collect(settings, run_dir.resolve(), nanofaas_root.resolve())
+            root = nanofaas_root.resolve() if nanofaas_root is not None else None
+            result = collect(settings, run_dir.resolve(), root)
         except (ValueError, RuntimeError, OSError) as error:
             raise typer.BadParameter(str(error)) from error
         typer.echo(
