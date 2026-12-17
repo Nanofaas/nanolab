@@ -1,0 +1,283 @@
+"""Contract between NanoLab and the standalone functions repository."""
+
+import json
+import os
+from pathlib import Path
+
+import pytest
+import yaml
+
+from nanolab.application.functions import resolve_function, resolve_function_payloads
+from nanolab.config.scenario import ScenarioConfig
+from nanolab.functions.catalog import list_functions, resolve_function_definition
+
+
+def write(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+@pytest.fixture
+def catalog(tmp_path):
+    root = tmp_path / "standalone catalog"
+    write(
+        root / "catalog.yaml",
+        {
+            "schemaVersion": 1,
+            "entries": {
+                "demo": {"path": "functions/demo"},
+                "warm-echo": {"path": "services/java/warm-echo", "kind": "service"},
+            },
+        },
+    )
+    family = root / "functions/demo"
+    write(family / "function.yaml", {"name": "demo", "schemaVersion": 1})
+    for sdk, runtime in [
+        ("bash", "exec"),
+        ("java-lite", "java-lite"),
+        ("rust", "rust"),
+    ]:
+        write(
+            family / sdk / "deploy.yaml",
+            {
+                "name": f"registered-{sdk}",
+                "catalog": {
+                    "family": "demo",
+                    "runtime": runtime,
+                    "defaultImage": "nanofaas/demo:latest",
+                },
+                "x-cli": {"build": {"context": ".", "dockerfile": "Dockerfile"}},
+            },
+        )
+        (family / sdk / "Dockerfile").touch()
+    write(root / "functions/unlisted/java/deploy.yaml", {})
+    return root
+
+
+def test_catalog_uses_declared_families_and_local_images(catalog, monkeypatch):
+    monkeypatch.delenv("NANOFAAS_ROOT", raising=False)
+    found = {f.key: f for f in list_functions(catalog)}
+    assert set(found) == {
+        "demo-java-lite",
+        "demo-exec",
+        "demo-rust",
+        "tool-metrics-echo",
+    }
+    assert found["demo-exec"].default_image == "127.0.0.1:5000/nanofaas/bash-demo:e2e"
+    assert found["demo-java-lite"].example_dir == catalog / "functions/demo/java-lite"
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        "entries: [",
+        "schemaVersion: 1\nentries: {}",
+        "schemaVersion: 2\nentries: {demo: {path: functions/demo}}",
+        "schemaVersion: 1\nentries: {demo: {path: ../outside}}",
+        "schemaVersion: 1\nentries: {demo: {path: functions/absent}}",
+    ],
+)
+def test_bad_catalog_never_falls_back_to_legacy_or_fixtures(catalog, data):
+    write(catalog / "functions/java/demo/function.yaml", {"name": "legacy"})
+    (catalog / "catalog.yaml").write_text(data)
+    with pytest.raises(ValueError, match=r"catalog.yaml"):
+        list_functions(catalog)
+
+
+def test_refuse_linked_family_outside_catalog(catalog, tmp_path):
+    family = catalog / "functions/demo"
+    family.rename(tmp_path / "outside")
+    family.symlink_to(tmp_path / "outside", target_is_directory=True)
+    with pytest.raises(ValueError, match="demo"):
+        list_functions(catalog)
+
+
+def test_bad_implementation_reports_manifest(catalog):
+    write(
+        catalog / "functions/demo/bash/deploy.yaml",
+        {"catalog": {"runtime": "go", "family": "demo"}},
+    )
+    with pytest.raises(ValueError, match=r"bash/deploy.yaml"):
+        resolve_function_definition("demo-exec", catalog)
+
+
+def test_implementation_payload_overrides_shared_case_but_not_siblings(catalog):
+    family = catalog / "functions/demo"
+    write(family / "payloads/a.json", {"input": 1, "expected": "one"})
+    write(family / "payloads/b.json", {"input": 2, "expected": "two"})
+    write(family / "payloads/performance-small.json", {"cases": []})
+    write(family / "bash/payloads/b.json", {"input": 2, "expected": "bash"})
+    assert [p.expected for p in resolve_function_payloads("demo-exec", catalog)] == [
+        "one",
+        "bash",
+    ]
+    assert [
+        p.expected for p in resolve_function_payloads("demo-java-lite", catalog)
+    ] == ["one", "two"]
+
+
+def test_shared_rust_build_preserves_handler_and_prepares_its_own_selection(catalog):
+    root = catalog / "functions"
+    variant = root / "scan/rust"
+    write(root / "scan/function.yaml", {"name": "scan", "schemaVersion": 1})
+    write(
+        variant / "deploy.yaml",
+        {
+            "name": "scan-rust",
+            "buildFrom": "demo",
+            "env": {"FUNCTION_HANDLER": "scan"},
+            "catalog": {
+                "family": "scan",
+                "runtime": "rust",
+                "defaultImage": "127.0.0.1:5000/nanofaas/rust-scan:local",
+            },
+            "x-cli": {
+                "build": {"context": "../../demo/rust", "dockerfile": "Dockerfile"}
+            },
+        },
+    )
+    path = catalog / "catalog.yaml"
+    data = yaml.safe_load(path.read_text())
+    data["entries"]["scan"] = {"path": "functions/scan"}
+    write(path, data)
+    config = ScenarioConfig(
+        workflow="validate", backend="container", functions=["scan-rust"]
+    )
+    fn = resolve_function(config, "scan-rust", source_root=catalog)
+    assert fn.name == "scan-rust"
+    assert fn.build_argv == (
+        "python3",
+        str(catalog / "scripts/prepare.py"),
+        "scan/rust",
+    )
+    assert fn.image == "127.0.0.1:5000/nanofaas/rust-scan:local"
+    assert fn.image_build_argv == (
+        "docker",
+        "build",
+        "-t",
+        fn.image,
+        "--build-arg",
+        "FUNCTION_HANDLER=scan",
+        str(root / "demo/rust"),
+    )
+
+    manifest = variant / "deploy.yaml"
+    missing = yaml.safe_load(manifest.read_text())
+    del missing["env"]
+    write(manifest, missing)
+    with pytest.raises(ValueError, match=r"FUNCTION_HANDLER.*scan/rust/deploy.yaml"):
+        list_functions(catalog)
+
+
+def test_mismatched_build_context_is_rejected(catalog):
+    path = catalog / "functions/demo/bash/deploy.yaml"
+    data = yaml.safe_load(path.read_text())
+    data["x-cli"]["build"]["context"] = "../../../.."
+    write(path, data)
+    with pytest.raises(ValueError, match=r"bash/deploy.yaml"):
+        list_functions(catalog)
+
+
+def test_raw_sample_without_expected_output_is_not_a_validation_case(catalog):
+    path = catalog / "functions/demo/bash/payloads/raw.json"
+    path.parent.mkdir(parents=True)
+    path.write_text('"data:image/jpeg;base64,abc"')
+    assert resolve_function_payloads("demo-exec", catalog) == ()
+
+
+def test_generic_registration_names_do_not_collide_across_runtimes(catalog):
+    keys = ["demo-exec", "demo-java-lite"]
+    for sdk in ("bash", "java-lite"):
+        path = catalog / "functions/demo" / sdk / "deploy.yaml"
+        data = yaml.safe_load(path.read_text())
+        data["name"] = "demo"
+        write(path, data)
+    config = ScenarioConfig(workflow="validate", backend="container", functions=keys)
+    assert [resolve_function(config, k, source_root=catalog).name for k in keys] == keys
+
+
+def test_local_source_validation_separates_function_builds_from_server(
+    catalog, tmp_path, monkeypatch
+):
+    from sonata_tasks.execution.bindings import RoleBindings
+
+    from nanolab.plans.validate import build_validate_plan
+    from tests.plans.test_validate import RecordingExecutor, _argv
+
+    server = tmp_path / "server"
+    server.mkdir()
+    monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(catalog))
+    config = ScenarioConfig(
+        workflow="validate", backend="container", functions=["demo-java-lite"]
+    )
+    plan = build_validate_plan(
+        config,
+        RoleBindings({"host": RecordingExecutor(), "stack": RecordingExecutor()}),
+        repo_root=server,
+    )
+    project = catalog / "functions/demo/java-lite"
+    assert _argv(plan, "Build application artifact: registered-java-lite") == (
+        str(project / "gradlew"),
+        "-p",
+        str(project),
+        "installDist",
+        "--quiet",
+    )
+    assert _argv(plan, "Build image registered-java-lite")[-1] == str(project)
+
+
+def test_missing_explicit_index_is_not_a_legacy_request(tmp_path, monkeypatch):
+    from sonata_tasks.execution.bindings import RoleBindings
+
+    from nanolab.plans.validate import build_validate_plan
+    from tests.plans.test_validate import RecordingExecutor
+
+    monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(tmp_path))
+    write(tmp_path / "functions/java/demo/function.yaml", {"name": "old"})
+    config = ScenarioConfig(
+        workflow="validate", backend="container", functions=["demo-java"]
+    )
+    with pytest.raises(ValueError, match=r"NANOFAAS_FUNCTIONS_ROOT.*catalog.yaml"):
+        build_validate_plan(
+            config,
+            RoleBindings({"host": RecordingExecutor(), "stack": RecordingExecutor()}),
+            repo_root=tmp_path,
+        )
+
+
+def test_pinned_inventory_matches_historical_checkout(nanofaas_root):
+    configured = os.environ.get("NANOLAB_TEST_FUNCTIONS_ROOT")
+    if not configured:
+        pytest.skip("set NANOLAB_TEST_FUNCTIONS_ROOT for the paired inventory check")
+    standalone = Path(configured)
+    assert (standalone / "catalog.yaml").is_file()
+    old = {f.key: f for f in list_functions(nanofaas_root) if f.runtime != "fixture"}
+    new = {f.key: f for f in list_functions(standalone) if f.runtime != "fixture"}
+    assert len(old) == 42
+    assert old.keys() == new.keys()
+    for key, before in old.items():
+        after = new[key]
+        assert (
+            after.family,
+            after.runtime,
+            after.default_image,
+            after.default_payload_file,
+        ) == (
+            before.family,
+            before.runtime,
+            before.default_image,
+            before.default_payload_file,
+        ), key
+        assert resolve_function_payloads(key, standalone) == resolve_function_payloads(
+            key, nanofaas_root
+        ), key
+    assert (
+        len(
+            {
+                f.standalone.context
+                for f in new.values()
+                if f.standalone and f.key.startswith("one-shot-")
+            }
+        )
+        == 1
+    )

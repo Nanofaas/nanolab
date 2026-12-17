@@ -8,6 +8,7 @@ compose project on `container`, the Helm release and queue probe on `k8s`.
 
 import hashlib
 import json
+import os
 from collections.abc import Callable
 from dataclasses import replace
 from functools import partial
@@ -300,8 +301,7 @@ def _async_checks(
 ) -> tuple[AsyncCheck, ...]:
     """One async check per payload file each selected function owns.
 
-    Reads the payload set from the nanoFaaS checkout
-    (`functions/<runtime>/<family>/payloads/`), wrapping each raw input in the
+    Reads the selected catalog's payloads, wrapping each raw input in the
     `{"input": ...}` envelope the control plane expects.
     """
     checks: list[AsyncCheck] = []
@@ -317,6 +317,32 @@ def _async_checks(
             for payload in resolve_function_payloads(key, source_root=repo_root)
         )
     return tuple(checks)
+
+
+def _validation_functions_root(
+    config: ScenarioConfig, environment: EnvironmentConfig, repo_root: Path | None
+) -> Path | None:
+    configured = os.getenv("NANOFAAS_FUNCTIONS_ROOT")
+    if configured is None:
+        return repo_root
+    if (
+        not configured.strip()
+        or not (Path(configured).expanduser() / "catalog.yaml").is_file()
+    ):
+        raise ValueError(
+            "NANOFAAS_FUNCTIONS_ROOT must point to a checkout containing catalog.yaml"
+        )
+    if (
+        environment.provider != "local"
+        or config.backend != "container"
+        or config.recipe_profile is not None
+    ):
+        raise ValueError(
+            "NANOFAAS_FUNCTIONS_ROOT requires local container validation "
+            "without a recipe. "
+            "Unset it for remote or recipe builds."
+        )
+    return Path(configured).expanduser().resolve()
 
 
 def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-located
@@ -354,9 +380,12 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
         raise ValueError(
             f"{config.backend} validation cannot apply control-plane resources"
         )
+    functions_root = _validation_functions_root(config, selected_environment, repo_root)
     functions = {
         key: sonata_function(
-            resolve_function(config, key, source_root=repo_root, tool_root=tool_root)
+            resolve_function(
+                config, key, source_root=functions_root, tool_root=tool_root
+            )
         )
         for key in config.functions
     }
@@ -594,7 +623,7 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
                 if name == "warm-echo"
             ),
         ),
-        async_checks=_async_checks(functions, config, repo_root)
+        async_checks=_async_checks(functions, config, functions_root)
         if config.async_load
         else (),
         additional_modules=("sync-queue",)

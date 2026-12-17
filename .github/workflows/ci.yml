@@ -66,12 +66,23 @@ jobs:
             uv run --locked --all-packages --all-groups pytest -c packages/tui-toolkit/pyproject.toml packages/tui-toolkit/tests
           fi
 
+      - name: Check out the standalone functions inventory
+        if: ${{ !cancelled() && steps.sync.outcome == 'success' && matrix.package == 'nanolab' && steps.sync.outputs.nanofaas == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Nanofaas/nanofaas-functions
+          ref: 8715d53a23b027792e575533c5591a182d5b998f
+          path: .nanofaas-functions
+          persist-credentials: false
+
       # Both nanolab runs pass --cov-config: `-c` selects pytest's settings only,
       # and without it nanolab's [tool.coverage] (branch coverage, fail_under) is
       # never read. The pure run disables the threshold; this one enforces it on
       # the combined number.
       - name: Run NanoFaaS contracts and combined coverage report
         if: ${{ !cancelled() && steps.sync.outcome == 'success' && matrix.package == 'nanolab' && steps.sync.outputs.nanofaas == 'true' }}
+        env:
+          NANOLAB_TEST_FUNCTIONS_ROOT: ${{ github.workspace }}/.nanofaas-functions
         run: uv run --locked --all-packages --all-groups pytest -c packages/nanolab/pyproject.toml packages/nanolab/tests -m nanofaas --cov-config=packages/nanolab/pyproject.toml --cov-append
 
       - name: Type-check ${{ matrix.package }}

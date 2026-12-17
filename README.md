@@ -108,13 +108,47 @@ Repository quality commands are development tooling:
 `uv run --all-packages --all-groups python -m nanolab.devtools.package_report`.
 The public console command is `nanolab`.
 
+### Local validation with standalone functions
+
+For a local `validate` scenario with `backend: container` and no
+`recipeProfile`, set `NANOFAAS_FUNCTIONS_ROOT` to an independent checkout of
+`Nanofaas/nanofaas-functions`. Initialize its SDK submodule before building.
+Point `NANOFAAS_ROOT` at the platform checkout that owns Compose, not the
+standalone Rust server. Select the corresponding prebuilt image. These
+commands preview the same scenario without starting containers.
+
+```bash
+for demo in local-demo local-demo-rust; do
+  NANOFAAS_ROOT=/path/to/nanofaas-platform \
+  NANOFAAS_CONTROL_PLANE_IMAGE=nanofaas/$demo/control-plane:local \
+  NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions \
+    uv run --package nanolab nanolab plan handler-envelope-container.yaml
+done
+```
+
+The catalog must list the families in `catalog.yaml`. Each implementation
+supplies a `deploy.yaml`. A generic family name becomes the full runtime key
+when registering a function, so variants can run together. Local builds
+keep local registry tags even when deployment defaults refer to remote images.
+Implementation payloads override family cases by filename. Benchmark corpora
+and raw requests without an expected result do not supply async checks.
+
+Without this variable, historical checkouts keep their existing behavior.
+Scope it to the validation command. Recipe and remote validation use their
+own source staging and reject this override. The variable does not redirect
+Azure calibration, release builds or distribution workflows.
+
 ## CI gate
 
 `.github/workflows/ci.yml` runs on every push and pull request against
 `main`. NanoLab contract tests, plans and smoke checks check out the public
-`Nanofaas/nanofaas` repository at
+`Nanofaas/nanofaas` at
 `9cb4b94ceb1817db6f7645baeb7b0170060e60e2` into `.nanofaas-source` and set
-`NANOFAAS_ROOT` to that directory. The smoke job validates all checked-in
+`NANOFAAS_ROOT` to that directory. The contract test job also compares all
+42 implementations to `Nanofaas/nanofaas-functions` at
+`8715d53a23b027792e575533c5591a182d5b998f`. Set `NANOLAB_TEST_FUNCTIONS_ROOT`
+to that checkout to include the comparison in a local test run.
+The smoke job validates all checked-in
 recipe profiles. The CLI build
 populates the Gradle cache, then each profile runs through `validateRecipe`
 offline on the same runner. A cold smoke build still needs network access.
