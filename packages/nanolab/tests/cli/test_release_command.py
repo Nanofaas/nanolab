@@ -46,13 +46,14 @@ def _file(path: Path, value: str = "fixture") -> Path:
     return path
 
 
-@pytest.mark.parametrize("command", ["prepare", "plan"])
+@pytest.mark.parametrize("command", ["prepare", "plan", "assemble"])
 def test_release_help_exposes_only_local_operations(command):
     group = next(group for group in app.registered_groups if group.name == "release")
     assert group.typer_instance is not None
     assert {c.name for c in group.typer_instance.registered_commands} == {
         "prepare",
         "plan",
+        "assemble",
     }
     result = CliRunner().invoke(app, ["release", command, "--help"])
     assert result.exit_code == 0, result.output

@@ -240,6 +240,42 @@ The inventory records known blockers and cannot authorize execution.
 The Azure release workflow and `release prepare` still use a complete
 historical checkout.
 
+### Assemble one local catalog group
+
+Use a clean trusted platform checkout with its committed `bom.yaml`. The
+other checkouts must contain the pinned commits. Follow the platform's
+temporary Git URL mappings while the two control planes still use their
+original repository names. Gradle fetches pinned sources and dependencies.
+Use JDK 25 and the Node version from the functions catalog's `.node-version`
+when the group contains JavaScript.
+
+```sh
+nanolab release assemble \
+  --platform-root /work/nanofaas-platform \
+  --nanofaas-root /work/nanofaas \
+  --functions-root /work/nanofaas-functions \
+  --sdks-root /work/nanofaas-sdks \
+  --architecture arm64 --flavor jvm \
+  --output /work/results/arm64-jvm
+```
+
+Choose the host and Docker engine's native architecture (`amd64` or
+`arm64`) and a single group. The JVM group builds nine images. The native
+group builds twelve and requires plugin 0.1.10 or later. The default group
+builds 33, including the SDK watchdog, and exports the JVM server as a file.
+
+Each invocation recomputes the plan, stages the platform and SDK commits
+separately, and calls the platform's `assembleRecipe`. Use a new output
+directory outside the source trees. Existing target tags stop the build.
+A failed attempt can leave local images and diagnostic files. Inspect them
+before retrying. Avoid concurrent builds of the same tags on one engine.
+
+A successful command prints the path to `receipt.json`. It records the
+commits, input and report checksums, and Docker image IDs after verifying
+`recipe.yaml`, `assembly/distribution.json`, its files and every local tag.
+These IDs apply only to the local engine. The command performs no push,
+deployment, version change or Azure operation.
+
 ### Guarded release profiles
 
 Each native release VM assembles three reusable profiles from

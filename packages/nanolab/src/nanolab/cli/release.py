@@ -1,4 +1,4 @@
-"""Plan a catalog release offline or prepare a historical monorepo version.
+"""Plan or assemble catalog images locally or prepare a historical monorepo version.
 
 `release prepare` requires a clean checkout, writes the requested version into
 the tool's version files, and prints the paths it touched so they can be
@@ -26,7 +26,9 @@ def _bad_parameter(error: Exception) -> typer.BadParameter:
 
 def install_release_commands(app: typer.Typer) -> None:
     """Register local release planning and version preparation."""
-    release = typer.Typer(help="Plan catalog images or prepare a monorepo release.")
+    release = typer.Typer(
+        help="Plan and assemble local catalog images or prepare a monorepo release."
+    )
 
     @release.command("plan")
     def plan_command(
@@ -48,6 +50,42 @@ def install_release_commands(app: typer.Typer) -> None:
         ) as error:
             raise _bad_parameter(error) from error
         typer.echo(json.dumps(plan, sort_keys=True, indent=2))
+
+    @release.command("assemble")
+    def assemble_command(
+        platform_root: Annotated[Path, typer.Option()],
+        nanofaas_root: Annotated[Path, typer.Option()],
+        functions_root: Annotated[Path, typer.Option()],
+        sdks_root: Annotated[Path, typer.Option()],
+        architecture: Annotated[
+            str, typer.Option(help="Native Docker architecture, amd64 or arm64")
+        ],
+        flavor: Annotated[str, typer.Option(help="One group, jvm, native or default")],
+        output: Annotated[
+            Path, typer.Option(help="A new directory outside the source checkouts")
+        ],
+    ) -> None:
+        """Build a local group without pushing images and print the receipt path."""
+        from nanolab.release.catalog_assembly import assemble_catalog
+
+        try:
+            receipt = assemble_catalog(
+                platform_root,
+                nanofaas_root,
+                functions_root,
+                sdks_root,
+                architecture,
+                flavor,
+                output,
+            )
+        except (
+            OSError,
+            ValueError,
+            yaml.YAMLError,
+            subprocess.SubprocessError,
+        ) as error:
+            raise _bad_parameter(error) from error
+        typer.echo(str(receipt))
 
     @release.command("prepare")
     def prepare_command(version: str = typer.Argument(...)) -> None:
