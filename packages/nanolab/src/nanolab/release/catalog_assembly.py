@@ -158,6 +158,9 @@ def _verify_report(
         owner = "java" if server else "functions"
         if component.kind == "service" and component.sdk == "dockerfile":
             owner = "sdks"
+            source = require_object(component.source, "SDK service source")
+            if source.get("subdir") != group["images"]["watchdog"]["context"]:
+                raise ValueError("Unexpected watchdog source directory")
         _pin(component.source, pins[owner], owner)
         if owner == "functions":
             _pin(row.get("sdkSource"), pins["sdks"], "sdks")

@@ -201,7 +201,7 @@ def write_report(platform, recipe, output, tag):
                 optimization="3" if mode == "native" else "c2",
             )
         elif sdk == "dockerfile":
-            row["source"] = source("sdks")
+            row["source"] = dict(source("sdks"), subdir="runtimes/watchdog")
         else:
             row["sdkSource"] = source("sdks")
         if "container" in item:
@@ -278,6 +278,7 @@ def test_reject_wrong_daemon_and_occupied_tags(monkeypatch):
         "missing",
         "symlink",
         "foreign-arch",
+        "wrong-sdk-entry",
     ],
 )
 def test_failed_checks_leave_no_receipt(supported, monkeypatch, error):
@@ -291,7 +292,9 @@ def test_failed_checks_leave_no_receipt(supported, monkeypatch, error):
         data = write_report(platform, recipe, output, opts["recipeTag"])
         rows = data["components"]
         file = rows[0]["files"][0]
-        if error == "foreign-arch":
+        if error == "wrong-sdk-entry":
+            rows[-1]["source"]["subdir"] = "sdks/python"
+        elif error == "foreign-arch":
             data["architecture"] = "amd64"
         elif error == "commit":
             rows[0]["source"]["revision"] = "f" * 40
@@ -326,7 +329,7 @@ def test_failed_checks_leave_no_receipt(supported, monkeypatch, error):
     monkeypatch.setattr(build.platform, "machine", lambda: "arm64")
     monkeypatch.setattr(build, "_docker", docker)
     monkeypatch.setattr(build, "_gradle", gradle)
-    result = assemble(workspace)
+    result = assemble(workspace, "default" if error == "wrong-sdk-entry" else "jvm")
     assert result.exit_code == 2, (result.output, result.exception)
     assert (workspace / "result/assembly/distribution.json").exists()
     assert not (workspace / "result/receipt.json").exists()
