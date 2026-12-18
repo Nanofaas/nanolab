@@ -42,7 +42,7 @@ from nanolab.tasks.compose import (
     compose_endpoints_lock,
     docker_compose_resource,
 )
-from nanolab.tasks.containerd_maven import repository_for_build
+from nanolab.tasks.containerd_maven import platform_coordinates, repository_for_build
 from nanolab.tasks.containerd_rootless import (
     control_plane_resource,
     registry_resource,
@@ -186,6 +186,8 @@ def require_recipe_environment(
             f"provider {environment.provider}"
         )
 
+    if config.workflow == "validate" and config.backend == "containerd":
+        require_containerd_profile(config.recipe_profile)
     if config.workflow == "validate" and config.backend == "k8s":
         profile = _read_profile(config.recipe_profile)
         services = profile.get("services")
@@ -199,6 +201,32 @@ def require_recipe_environment(
             raise ValueError(
                 "Kubernetes validation requires a warm-echo Java service image"
             )
+
+
+def require_containerd_profile(path: Path) -> None:
+    """Check publish destination and launcher compatibility before VM acquisition."""
+    try:
+        profile = _read_profile(path)
+    except (OSError, yaml.YAMLError) as exc:
+        raise ValueError(f"Invalid containerd profile: {exc}") from exc
+    registry = require_object(profile.get("registry"), "containerd registry")
+    repository = registry.get("repository")
+    if not isinstance(repository, str) or not repository.startswith(
+        f"{LOCAL_REGISTRY}/"
+    ):
+        raise ValueError("Use the VM-local registry for containerd validation")
+    server = require_object(profile.get("controlPlane"), "containerd controlPlane")
+    build = require_object(server.get("build"), "containerd build")
+    modules = server.get("modules")
+    if (
+        build.get("mode") != "jvm"
+        or not isinstance(modules, list)
+        or "containerd-deployment-provider" not in modules
+        or "build-metadata" not in modules
+    ):
+        raise ValueError(
+            "Expected JVM with containerd-deployment-provider and build-metadata"
+        )
 
 
 def _handler_envelope_checks(
@@ -345,19 +373,12 @@ def _validation_functions_root(
 ) -> Path | None:
     configured = os.getenv("NANOFAAS_FUNCTIONS_ROOT")
     platform = repo_root is not None and (repo_root / "bom.yaml").is_file()
-    if (
-        repo_root is not None
-        and platform
-        and config.backend == "containerd"
-        and config.recipe_profile
-        and not (repo_root / "deploy/containerd-rootless/nanofaas.service").is_file()
-    ):
-        raise ValueError(
-            "The platform lacks deploy/containerd-rootless/nanofaas.service. "
-            "Use the historical Java checkout for containerd validation."
-        )
     if configured is None:
-        if platform and config.backend == "k8s" and config.recipe_profile:
+        if (
+            platform
+            and config.backend in {"k8s", "containerd"}
+            and config.recipe_profile
+        ):
             raise ValueError(
                 "Set NANOFAAS_FUNCTIONS_ROOT to the functions checkout in bom.yaml"
             )
@@ -370,7 +391,7 @@ def _validation_functions_root(
             "NANOFAAS_FUNCTIONS_ROOT must point to a checkout containing catalog.yaml"
         )
     catalog = Path(configured).expanduser().resolve()
-    if config.backend == "k8s" and config.recipe_profile is not None:
+    if config.backend in {"k8s", "containerd"} and config.recipe_profile is not None:
         return catalog
     if (
         environment.provider != "local"
@@ -379,7 +400,7 @@ def _validation_functions_root(
     ):
         raise ValueError(
             "NANOFAAS_FUNCTIONS_ROOT requires local container validation "
-            "without a recipe or a platform Kubernetes validation recipe."
+            "without a recipe or a Kubernetes or containerd platform recipe."
         )
     return catalog
 
@@ -415,8 +436,10 @@ def require_validation_inputs(
     if "NANOFAAS_FUNCTIONS_ROOT" not in os.environ or root is None:
         return root, None
     pins = None
-    if config.backend == "k8s" and config.recipe_profile is not None:
+    if config.backend in {"k8s", "containerd"} and config.recipe_profile is not None:
         pins = _require_pinned_catalog(repo_root, root)
+        if config.backend == "containerd" and repo_root is not None:
+            platform_coordinates(repo_root)
     for key in config.functions:
         resolve_function_definition(key, root)
     return root, pins
@@ -624,7 +647,12 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
         recipe_remote_root = remote_recipe_root(vm_request, recipe_tag)
         containerd_recipe_run = replace(
             run_for_environment(root, environment),
-            repo_root=Path(str(recipe_remote_root / "source")),
+            repo_root=Path(
+                str(
+                    recipe_remote_root
+                    / ("distribution" if platform_sources is not None else "source")
+                )
+            ),
         )
         containerd_recipe_registry = registry_resource(
             containerd_recipe_run,
@@ -648,8 +676,8 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
         )
         selected_functions = tuple(
             (
-                resolve_function_definition(key, root).family,
-                resolve_function_definition(key, root).runtime,
+                resolve_function_definition(key, functions_root).family,
+                resolve_function_definition(key, functions_root).runtime,
             )
             for key in config.functions
         )
@@ -662,13 +690,14 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
                 {"containerd-deployment-provider", "build-metadata"}
             ),
             containerd_maven_repository=repository_for_build(selected_environment),
+            platform_sources=platform_sources,
         )
         recipe_binding = RecipeBinding(
             distribution=distribution,
             functions={
                 functions[key].name: (
-                    resolve_function_definition(key, root).family,
-                    resolve_function_definition(key, root).runtime,
+                    resolve_function_definition(key, functions_root).family,
+                    resolve_function_definition(key, functions_root).runtime,
                 )
                 for key in config.functions
             },
@@ -810,6 +839,9 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
         control_plane_process = partial(
             control_plane_resource,
             run,
+            distribution=recipe_binding.distribution
+            if platform_sources is not None and recipe_binding is not None
+            else None,
             executor=RoleBoundCommandTaskExecutor(bindings),
             role="stack",
             requires=requires,

@@ -82,6 +82,7 @@ class RecipeDistribution(Generic[_Image]):
     source: dict[str, object] | None
     modules: tuple[str, ...]
     components: tuple[RecipeComponent[_Image], ...]
+    report_sha256: str | None = None
 
     def control_plane(self) -> RecipeComponent[_Image]:
         """Return the one control plane."""
@@ -274,7 +275,8 @@ def read_distribution(
     staged, as `staged_source_identity` reads it from the receipt.
     """
     try:
-        data = require_object(json.loads(report.read_text(encoding="utf-8")), "report")
+        raw_report = report.read_bytes()
+        data = require_object(json.loads(raw_report), "report")
     except (OSError, json.JSONDecodeError) as error:
         raise ValueError(f"Cannot read recipe distribution {report}") from error
     if type(data.get("schemaVersion")) is not int or data["schemaVersion"] != 2:
@@ -363,6 +365,7 @@ def read_distribution(
     verify_recipe_identity(recipe, tag, modules, components)
     return RecipeDistribution(
         report=report,
+        report_sha256=hashlib.sha256(raw_report).hexdigest(),
         recipe_sha256=expected_sha,
         tag=tag,
         source=source,

@@ -392,3 +392,100 @@ def test_k8s_catalog_is_bound_to_platform_before_acquisition(
         assert not any(t.title.startswith("Build application artifact") for t in tasks)
     assert not executor.seen
     assert not (tmp_path / "run").exists()
+
+
+def test_containerd_platform_plan_registers_from_catalog_and_pins_java(
+    tmp_path, catalog, monkeypatch
+):
+    import subprocess
+
+    from sonata_tasks.execution.bindings import RoleBindings
+
+    from nanolab.config.environment import EnvironmentConfig
+    from nanolab.plans import validate
+    from nanolab.workspace.paths import discover_tool_root
+    from tests.plans.test_validate import RecordingExecutor
+
+    def commit(root):
+        def git(*args):
+            return subprocess.check_output(
+                [
+                    "git",
+                    "-C",
+                    str(root),
+                    "-c",
+                    "user.name=Tests",
+                    "-c",
+                    "user.email=test@example.org",
+                    *args,
+                ],
+                text=True,
+            ).strip()
+
+        git("init", "-q")
+        git("add", ".")
+        git("commit", "-qm", "Pin inputs")
+        return git("rev-parse", "HEAD")
+
+    java = tmp_path / "java"
+    manifest = java / "deploy/containerd-rootless/dependencies.env"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(
+        "CONTAINERD_JAVA_COORD=io.github.nanofaas:containerd-java:0.26.0\n"
+        "CONTAINERD_JAVA_CNI_COORD=io.github.nanofaas:containerd-java-cni:0.26.0\n"
+        "LIBCNI_JAVA_COORD=io.github.nanofaas:libcni-java:0.25.0\n"
+    )
+    pins = {
+        role: {"rev": rev, "git": f"https://example.org/{role}", "version": "1"}
+        for role, rev in (
+            ("java", commit(java)),
+            ("functions", commit(catalog)),
+            ("sdks", "a" * 40),
+        )
+    }
+    platform = tmp_path / "platform"
+    platform.mkdir()
+    write(platform / "bom.yaml", {"sources": pins})
+    monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(catalog))
+    monkeypatch.delenv("NANOFAAS_JAVA_ROOT", raising=False)
+    profile = tmp_path / "containerd.yaml"
+    recipe = yaml.safe_load(
+        (discover_tool_root() / "recipes/validate-containerd-jvm.yaml").read_text()
+    )
+    recipe["functions"][0].update(name="demo", sdk="java-lite")
+    profile.write_text(yaml.safe_dump(recipe))
+    config = ScenarioConfig(
+        workflow="validate",
+        backend="containerd",
+        functions=["demo-java-lite"],
+        recipeProfile=profile,
+    )
+    env = EnvironmentConfig.model_validate(
+        {
+            "provider": "multipass",
+            "roles": {"stack": {"name": "vm"}},
+            "containerdMavenRepository": str(tmp_path),
+        }
+    )
+    executor = RecordingExecutor()
+    captured = []
+    original = validate.remote_recipe_distribution_resource
+
+    def capture(**kwargs):
+        captured.append(kwargs)
+        return original(**kwargs)
+
+    monkeypatch.setattr(validate, "remote_recipe_distribution_resource", capture)
+    with pytest.raises(ValueError, match="NANOFAAS_JAVA_ROOT"):
+        validate.require_validation_inputs(config, env, platform)
+    monkeypatch.setenv("NANOFAAS_JAVA_ROOT", str(java))
+    validate.build_validate_plan(
+        config,
+        RoleBindings({"host": executor, "stack": executor}),
+        repo_root=platform,
+        environment=env,
+        run_dir=tmp_path / "run",
+    ).compile()
+    assert captured[0]["functions"] == (("demo", "java-lite"),)
+    assert captured[0]["platform_sources"] == pins
+    assert not executor.seen

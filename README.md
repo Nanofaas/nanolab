@@ -158,10 +158,21 @@ validation profiles must declare the same probe as a Java service with an
 image. See the [recipe requirements](packages/nanolab/src/nanolab/assets/presets/recipes/README.md).
 
 For historical Java checkouts leave `NANOFAAS_FUNCTIONS_ROOT` unset.
-The containerd workflow still uses the Java systemd launcher and the
-matching Maven repository. Keep the variable scoped to the supported
-validation commands. Azure calibration and release commands use their
-own inputs.
+Keep the variable scoped to the supported validation commands. Azure
+calibration and release commands use their own inputs.
+
+### Rootless containerd validation
+
+The platform path for `deployment-lifecycle-containerd.yaml` uses the same
+two checkouts plus `NANOFAAS_JAVA_ROOT`. NanoLab reads the dependency list
+at the exact Java commit in the BOM via Git. It leaves the working tree alone.
+The VM starts the verified JVM distribution with a bundled systemd launcher.
+See the [containerd prerequisites](packages/nanolab/src/nanolab/assets/presets/recipes/README.md#rootless-containerd).
+
+Offline planning works with the initial platform candidate. A real platform
+run requires a published Gradle plugin with containerd Maven delegation and
+reachable BOM URLs. The 0.1.11 pin is blocked before provisioning. Historical
+Java runs keep their original launcher and dependency selection.
 
 ## CI gate
 

@@ -122,26 +122,46 @@ export NANOFAAS_ROOT=/path/to/nanofaas
   --run-dir runs/recipe-k8s-multipass
 ```
 
-`deployment-lifecycle-containerd.yaml` still requires the historical Java
-checkout at the CI pin `9cb4b94c` with `NANOFAAS_FUNCTIONS_ROOT` unset.
-The platform checkout lacks the systemd unit and launcher under
-`deploy/containerd-rootless`. NanoLab creates a disposable Multipass VM,
-stages containerd-java core/CNI 0.25.0 and libcni-java 0.24.0 Maven artifacts,
-and runs `publishRecipe` once in the VM. The systemd control plane
-uses the JAR from that staged build; the function registration uses the image
-reference in `distribution.json`. NanoLab checks the running build metadata,
-the owned containerd image and OCI resource limits, then removes the VM.
+### Rootless containerd
+
+`deployment-lifecycle-containerd.yaml` uses a disposable Multipass VM and
+publishes the JVM recipe to its local registry. It checks the running server
+metadata, the function image and OCI limits before teardown.
+
+For the platform, use a clean catalog matching `sources.functions.rev` and
+a Java Git repository containing `sources.java.rev`. Only the committed
+`deploy/containerd-rootless/dependencies.env` is read from Java. The worker
+needs access to the BOM repositories and a published Gradle plugin with
+containerd Maven delegation. Match the plugin version in `gradle.properties`
+and `bom.yaml`. Version 0.1.11 and earlier cannot run this flow.
+
+```bash
+export NANOFAAS_ROOT=/path/to/nanofaas-platform
+export NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions
+export NANOFAAS_JAVA_ROOT=/path/to/nanofaas-control-plane-java
+nanolab plan deployment-lifecycle-containerd.yaml --environment /path/to/multipass-containerd.yaml
+```
+
+The JVM service checks the host-approved report digest and runtime files
+on every start. It uses the distributed JAR, JVM options and recipe config.
+The validation unit has no soak quotas. Custom profiles must use the VM
+registry `127.0.0.1:5000`, JVM mode, `containerd-deployment-provider` and
+`build-metadata`. For the historical checkout, set `NANOFAAS_ROOT` to Java
+at `9cb4b94c` and unset both other variables. This keeps the original Java
+service with containerd-java/core and CNI 0.25.0 and libcni-java 0.24.0.
 
 The environment must provide an absolute host path to the Maven repository
 produced by `scripts/bootstrap-containerd-dependencies.sh` in NanoFaaS. Copy
 `packages/nanolab/src/nanolab/assets/presets/environments/multipass-containerd.yaml.example`, set that
-path, and run:
+path and use the same environment file for planning and execution.
 
 ```bash
 ./nanolab.sh run deployment-lifecycle-containerd.yaml \
   --environment /path/to/multipass-containerd.yaml \
   --run-dir runs/recipe-containerd-multipass
 ```
+
+### Container autoscaling
 
 `autoscaling-cycle-container.yaml` uses `loadtest-container-jvm.yaml`.
 NanoLab publishes one distribution, starts Compose with its control-plane image,

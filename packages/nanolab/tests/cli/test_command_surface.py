@@ -930,7 +930,7 @@ def test_platform_validation_rejects_missing_sources_before_vm(
         "provisioning_context",
         lambda *_: pytest.fail("unexpected provisioning"),
     )
-    missing = "NANOFAAS_FUNCTIONS_ROOT" if backend == "k8s" else "containerd-rootless"
+    missing = "NANOFAAS_FUNCTIONS_ROOT"
     with pytest.raises(runner_module.RunInputError, match=missing):
         runner_module.execute_workflow(
             sink=MagicMock(),

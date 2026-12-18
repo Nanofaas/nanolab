@@ -4,18 +4,95 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
 import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
 from nanolab.config.environment import EnvironmentConfig
+from nanolab.release.profile import _read as _read_profile
+from nanolab.tasks.recipes.workflow import require_object
 
-_COORDINATES = (
+type Coordinates = tuple[tuple[str, str, str], ...]
+_COORDINATES: Coordinates = (
     ("io/github/nanofaas", "containerd-java", "0.25.0"),
     ("io/github/nanofaas", "containerd-java-cni", "0.25.0"),
     ("io/github/nanofaas", "libcni-java", "0.24.0"),
 )
 _MAX_STAGED_BYTES = 64 * 1024 * 1024
+
+
+def require_platform_plugin(platform: Path) -> None:
+    """Stop before VM creation when the worker would ignore the staged repository."""
+    version = _read_profile(platform / "bom.yaml").get("pluginVersion")
+    properties = platform / "gradle.properties"
+    if (
+        not properties.is_file()
+        or not isinstance(version, str)
+        or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version)
+    ):
+        raise ValueError("Missing containerd platform plugin version")
+    selected = re.findall(
+        r"^[ \t]*nanofaasPluginVersion[ \t]*=[ \t]*(\S+)[ \t]*$",
+        properties.read_text(),
+        re.MULTILINE,
+    )
+    if selected != [version]:
+        raise ValueError("Platform plugin version differs from bom.yaml")
+    if tuple(map(int, version.split("."))) <= (0, 1, 11):
+        raise ValueError(f"Gradle plugin {version} lacks containerd Maven delegation")
+
+
+def platform_coordinates(platform: Path) -> Coordinates:
+    """Read only the three allowed Maven versions from Java at the BOM revision."""
+    bom = _read_profile(platform / "bom.yaml")
+    sources = require_object(bom.get("sources"), "bom.yaml sources")
+    rev = require_object(sources.get("java"), "bom.yaml java").get("rev")
+    if not isinstance(rev, str) or not re.fullmatch("[0-9a-f]{40}", rev):
+        raise ValueError("Invalid bom.yaml sources.java.rev")
+    checkout = os.getenv("NANOFAAS_JAVA_ROOT", "").strip()
+    if not checkout:
+        raise ValueError(
+            "Set NANOFAAS_JAVA_ROOT to a repository with the Java BOM commit"
+        )
+    try:
+        manifest = subprocess.run(
+            [
+                "git",
+                "--no-replace-objects",
+                "-C",
+                str(Path(checkout).expanduser()),
+                "show",
+                f"{rev}:deploy/containerd-rootless/dependencies.env",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        ).stdout
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ValueError(
+            f"NANOFAAS_JAVA_ROOT lacks containerd dependencies at {rev}"
+        ) from exc
+    selected = []
+    for group, artifact, _ in _COORDINATES:
+        key = artifact.upper().replace("-", "_") + "_COORD"
+        values = [
+            line.split("=", 1)[1]
+            for line in manifest.splitlines()
+            if line.startswith(key + "=")
+        ]
+        prefix = f"io.github.nanofaas:{artifact}:"
+        if len(values) != 1 or not re.fullmatch(
+            re.escape(prefix) + r"\d+\.\d+\.\d+", values[0]
+        ):
+            raise ValueError(f"Invalid Java dependency {key} at {rev}")
+        selected.append((group, artifact, values[0].removeprefix(prefix)))
+    if selected[0][2] != selected[1][2]:
+        raise ValueError("containerd-java and CNI versions differ")
+    return tuple(selected)
 
 
 def remote_repository_path(environment: EnvironmentConfig) -> Path:
@@ -35,7 +112,9 @@ def repository_for_build(environment: EnvironmentConfig | None) -> Path:
     raise ValueError("containerd build requires a local or Multipass environment")
 
 
-def stage_snapshot_repository(source: Path, destination: Path) -> dict[str, Any]:
+def stage_snapshot_repository(
+    source: Path, destination: Path, *, coordinates: Coordinates | None = None
+) -> dict[str, Any]:
     """Copy pinned coordinates and record exactly what will cross the VM boundary."""
     source = source.resolve()
     if not source.is_dir():
@@ -44,7 +123,9 @@ def stage_snapshot_repository(source: Path, destination: Path) -> dict[str, Any]
         raise FileExistsError(destination)
     files: dict[str, str] = {}
     total = 0
-    for group, artifact, version in _COORDINATES:
+    for group, artifact, version in (
+        _COORDINATES if coordinates is None else coordinates
+    ):
         parent = Path(group) / artifact
         version_dir = parent / version
         required = tuple(
@@ -61,7 +142,7 @@ def stage_snapshot_repository(source: Path, destination: Path) -> dict[str, Any]
                 raise ValueError(f"missing Maven artifact: {relative}")
             if not input_path.exists():
                 continue
-            if input_path.is_symlink() or not input_path.is_file():
+            if input_path.resolve() != input_path or not input_path.is_file():
                 raise ValueError(f"unsupported Maven artifact: {relative}")
             size = input_path.stat().st_size
             total += size

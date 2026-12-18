@@ -459,3 +459,32 @@ def test_k8s_missing_probe_rejected_before_provisioning(tmp_path):
     )
     with pytest.raises(ValueError, match="warm-echo"):
         require_recipe_environment(config, EnvironmentConfig(provider="local"))
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["native", "rust", "registry", "build-metadata", "containerd-deployment-provider"],
+)
+def test_containerd_recipe_checks_publish_inputs_before_acquisition(tmp_path, fault):
+    profile = tmp_path / "recipe.yaml"
+    data = yaml.safe_load(
+        (discover_tool_root() / "recipes/validate-containerd-jvm.yaml").read_text()
+    )
+    if fault == "registry":
+        data["registry"]["repository"] = "127.0.0.1:5000.example.org/other"
+    elif fault in {"native", "rust"}:
+        data["controlPlane"]["build"]["mode"] = fault
+    else:
+        data["controlPlane"]["modules"].remove(fault)
+    profile.write_text(yaml.safe_dump(data))
+    config = ScenarioConfig(
+        workflow="validate",
+        backend="containerd",
+        functions=["word-stats-java"],
+        recipeProfile=profile,
+    )
+    env = EnvironmentConfig.model_validate(
+        {"provider": "multipass", "roles": {"stack": {"name": "vm"}}}
+    )
+    with pytest.raises(ValueError, match="containerd"):
+        require_recipe_environment(config, env)
