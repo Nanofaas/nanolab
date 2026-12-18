@@ -125,6 +125,7 @@ def test_the_catalogue_lists_providers_per_scenario_not_per_workflow(tmp_path):
 # until it is classified here.
 _INPUT_REASONS = (
     "containerdMavenRepository is required",
+    "Supply historical release recipes in a recipes directory beside the scenario",
     "input artifact not found",
     "requires remote stack and dedicated loadgen roles",
     "comparison scenario; run it with `nanolab compare",
