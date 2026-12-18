@@ -1,6 +1,8 @@
 import re
 from pathlib import Path
 
+import yaml
+
 WORKSPACE_ROOT = Path(__file__).resolve().parents[3]
 NANOLAB_ROOT = Path(__file__).resolve().parents[1]
 DOCS = (WORKSPACE_ROOT / "README.md", NANOLAB_ROOT / "README.md")
@@ -102,24 +104,25 @@ def test_nanolab_readme_explains_provider_setup_entries() -> None:
 
 
 def test_readme_quotes_the_nanofaas_commit_ci_actually_pins() -> None:
-    """The README's CI section and the composite action must name one commit.
-
-    They drifted two commits apart before this test existed: the action is
-    what runs, the README is what a reader believes, and nothing tied them
-    together.
-    """
-    action = (
-        WORKSPACE_ROOT / ".github" / "actions" / "setup-workspace" / "action.yml"
-    ).read_text(encoding="utf-8")
-    pinned = re.search(r"^\s*ref:\s*([0-9a-f]{40})\s*$", action, re.MULTILINE)
-
-    assert pinned is not None, "setup-workspace pins nanoFaaS by full commit sha"
-    repository = re.search(r"^\s*repository:\s*(\S+)\s*$", action, re.MULTILINE)
-    assert repository is not None
+    """Each checkout in the CI section must name its own pinned revision."""
+    github = WORKSPACE_ROOT / ".github"
+    action = yaml.safe_load(
+        (github / "actions/setup-workspace/action.yml").read_text(encoding="utf-8")
+    )
+    workflow = yaml.safe_load((github / "workflows/ci.yml").read_text(encoding="utf-8"))
+    steps = action["runs"]["steps"] + workflow["jobs"]["checks"]["steps"]
+    pins = {
+        step["with"]["repository"]: step["with"]["ref"]
+        for step in steps
+        if "repository" in step.get("with", {})
+    }
+    assert set(pins) == {"Nanofaas/nanofaas", "Nanofaas/nanofaas-functions"}
     readme = (WORKSPACE_ROOT / "README.md").read_text(encoding="utf-8")
     # The CI section itself, not just any paragraph: it once named a stale pin
     # while another section quoted the right one.
     ci_gate = readme.split("## CI gate", 1)[1].split("\n## ", 1)[0]
-    assert f"`{repository.group(1)}`" in ci_gate
     assert "NANOFAAS_CHECKOUT_TOKEN" not in ci_gate
-    assert set(re.findall(r"\b[0-9a-f]{40}\b", ci_gate)) == {pinned.group(1)}
+    for repository, sha in pins.items():
+        assert re.fullmatch(r"[0-9a-f]{40}", sha)
+        assert f"`{repository}` at `{sha}`" in " ".join(ci_gate.split())
+    assert set(re.findall(r"\b[0-9a-f]{40}\b", ci_gate)) == set(pins.values())

@@ -54,19 +54,29 @@ def resolve_function_payloads(
 ) -> tuple[FunctionPayload, ...]:
     """Return the payloads a function owns under its `payloads/` directory.
 
-    Each file lives at `functions/<runtime>/<family>/payloads/` and has the
-    nanoFaaS function-test shape `{description, input, expected}`. Functions
-    without a payload directory (or none at all) contribute nothing.
+    Standalone implementations can override a shared family case by filename.
+    Performance corpora are benchmark inputs, not individual validation cases.
     """
     definition = resolve_function_definition(key, source_root)
     if definition.example_dir is None:
         return ()
-    payload_dir = definition.example_dir / "payloads"
-    if not payload_dir.is_dir():
-        return ()
+    project = definition.example_dir
+    paths: dict[str, Path] = {}
+    if definition.standalone:
+        paths.update(
+            (p.name, p)
+            for p in (project.parent / "payloads").glob("*.json")
+            if not p.name.startswith("performance-")
+        )
+    paths.update((p.name, p) for p in (project / "payloads").glob("*.json"))
     payloads: list[FunctionPayload] = []
-    for path in sorted(payload_dir.glob("*.json")):
+    for _, path in sorted(paths.items()):
+        if definition.standalone and path.resolve() != path:
+            raise ValueError(f"Linked function payload: {path}")
         data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or not {"input", "expected"} <= data.keys():
+            # Raw request examples have no oracle for async validation.
+            continue
         payloads.append(
             FunctionPayload(
                 name=path.stem,
@@ -86,6 +96,13 @@ def _function_image(definition: FunctionDefinition) -> str:
 def _build_argv(definition: FunctionDefinition, image: str) -> tuple[str, ...]:
     family = definition.family
     runtime = definition.runtime
+    if definition.standalone and definition.example_dir:
+        project = definition.example_dir
+        if runtime in {"java", "java-lite"}:
+            task = "bootJar" if runtime == "java" else "installDist"
+            return (str(project / "gradlew"), "-p", str(project), task, "--quiet")
+        prepare = project.parents[2] / "scripts/prepare.py"
+        return ("python3", str(prepare), f"{family}/{project.name}")
     if runtime == "java":
         argv = (
             "./gradlew",
@@ -110,6 +127,12 @@ def _build_argv(definition: FunctionDefinition, image: str) -> tuple[str, ...]:
 def _image_build_argv(
     definition: FunctionDefinition, image: str
 ) -> tuple[str, ...] | None:
+    if definition.standalone:
+        context = definition.standalone.context
+        args = ("docker", "build", "-t", image)
+        if context != definition.example_dir:
+            args += ("--build-arg", f"FUNCTION_HANDLER={definition.family}")
+        return (*args, str(context))
     if definition.runtime != "java":
         return None
     family = definition.family
@@ -125,6 +148,10 @@ def _image_build_argv(
 
 
 def _function_name(definition: FunctionDefinition) -> str:
+    if definition.standalone:
+        name = definition.standalone.name
+        # A family-level deploy name would collide in a multi-runtime scenario.
+        return definition.key if name == definition.family else name
     if definition.example_dir is None:
         return definition.key
     manifest = yaml.safe_load(
