@@ -207,18 +207,150 @@ commit the updated lockfile separately.
 
 ## AMD64 and ARM64 release recipes
 
+### Use an existing platform distribution
+
+On the trusted platform checkout, export the inputs from the commit used by
+the build. Obtain that commit independently of the distribution you want to
+check. Transfer the export separately from the worker output.
+
+```sh
+set -eu
+platform=/work/nanofaas-platform
+inputs=/work/release-inputs
+revision=$(git -C "$platform" rev-parse HEAD)
+mkdir "$inputs"
+git -C "$platform" archive "$revision" bom.yaml recipes/release/jvm.yaml \
+  recipes/cli-contract-java.yaml recipes/cli-contract-rust.yaml | tar -x -C "$inputs"
+printf '%s\n' "$revision" > "$inputs/platform-revision"
+```
+
+On the target worker, keep `distribution.json` beside its files in their
+original layout. Supply the original recipe relative to the export root.
+Use the architecture and tag from the build request.
+
+```sh
+set -- --profile-root /work/release-inputs --profile recipes/release/jvm.yaml \
+  --architecture amd64 --tag v0.24.0-amd64-jvm \
+  --distribution /work/release-jvm/distribution.json
+nanolab release plan "$@"
+nanolab release run "$@"
+```
+
+`plan` checks the report, revision, recipe, component sources against the
+exported BOM, and file checksums offline. `run` also inspects each local
+Docker tag for Linux, architecture and image ID. Both print the same JSON
+summary on success. Keep the command and exit status with the summary to
+record whether Docker was checked. This local check never starts containers
+or publishes images. It expects trusted build outputs with local image IDs.
+An invalid distribution stops the command. Restore the original files or
+load the exact worker images before trying again.
+
+### Request a platform build explicitly
+
+Use a clean platform checkout as the profile root and configure the build
+environment as described by that platform revision. A plain plan reads
+the request. Add `--validate` to delegate validation to Gradle. A build
+uses the platform's `assembleRecipe` once in an isolated checkout and
+verifies its output through the same distribution checks.
+
+```sh
+set -- --profile-root /work/nanofaas-platform --profile recipes/release/jvm.yaml \
+  --architecture amd64 --tag v0.24.0-amd64-jvm
+nanolab release plan "$@"
+nanolab release run "$@" --build --output /work/new-jvm
+```
+
+Choose a new directory outside the checkout and unoccupied image tags on
+the native worker. Use `--distribution` to reuse an earlier build.
+
+### Legacy offline catalog inventory
+
+Run the following command with three Git checkouts containing the commits
+listed in the platform BOM. Only the Java release matrix is in scope.
+
+```sh
+nanolab release plan --bom /work/nanofaas-platform/bom.yaml \
+  --nanofaas-root /work/nanofaas \
+  --functions-root /work/nanofaas-functions \
+  --sdks-root /work/nanofaas-sdks > inventory.json
+```
+
+The planner exports each pinned commit to a temporary directory, verifies the
+three independent versions, SDK range, gitlink and manifest pins, and checks
+both image matrices against the three files in `recipes/release/` at the
+platform commit. The BOM and profiles must match that commit byte for byte.
+It uses the Java version
+for the existing image tags. Local edits and generated files are excluded.
+The command does not fetch sources, run Gradle, write versions, provision
+VMs or publish images. It ignores `NANOFAAS_FUNCTIONS_ROOT`.
+
+Each group in `architectures` contains the original v3 profile, its SHA-256,
+effective tag, registry, architecture, image references, owners and source
+contexts. Gradle builds the watchdog from the pinned SDK catalog.
+The five Rust handlers share the workload context.
+The committed Gradle plugin pins in Java and functions must match the BOM.
+Use a single `key=version` line per pin. The offline check rejects ambiguous
+declarations and escaped property names.
+Schema v3 requires at least plugin 0.1.9. With that version the inventory
+lists 11 native catalog images per architecture in `blockedImages`.
+[Plugin 0.1.10](https://github.com/Nanofaas/nanofaas-gradle-plugin/issues/11)
+supports their required container builder, including Java Lite and warm-echo.
+The inventory records known blockers and cannot authorize execution.
+The Azure release workflow and `release prepare` still use a complete
+historical checkout.
+
+### Assemble one local catalog group
+
+Assembly requires a plugin with static SDK services and architecture evidence.
+Published versions through 0.1.10 support inventory only for this workflow.
+Use a clean trusted platform checkout with its committed `bom.yaml`. The
+other checkouts must contain the pinned commits. Follow the platform's
+temporary Git URL mappings while the two control planes still use their
+original repository names. Gradle fetches pinned sources and dependencies.
+Use JDK 25 and the Node version from the functions catalog's `.node-version`
+when the group contains JavaScript.
+
+```sh
+nanolab release assemble \
+  --platform-root /work/nanofaas-platform \
+  --nanofaas-root /work/nanofaas \
+  --functions-root /work/nanofaas-functions \
+  --sdks-root /work/nanofaas-sdks \
+  --architecture arm64 --flavor jvm \
+  --output /work/results/arm64-jvm
+```
+
+Choose the host and Docker engine's native architecture (`amd64` or
+`arm64`) and a single group. The JVM group builds nine images. The native
+group builds twelve. The default group
+builds 33, including the SDK watchdog, and exports the JVM server as a file.
+
+Each invocation recomputes the plan, stages the platform and SDK commits
+separately, and calls the platform's `assembleRecipe`. Use a new output
+directory outside the source trees. Existing target tags stop the build.
+A failed attempt can leave local images and diagnostic files. Inspect them
+before retrying. Avoid concurrent builds of the same tags on one engine.
+
+A successful command prints the path to `receipt.json`. It records the
+commits, input and report checksums, and Docker image IDs after verifying
+the original platform profile, `assembly/distribution.json`, its files and every local tag.
+These IDs apply only to the local engine. The command performs no push,
+deployment, version change or Azure operation.
+
+### Legacy release profiles for release prepare
+
 Each native release VM assembles three reusable profiles from
 [`packages/nanolab/src/nanolab/assets/presets/recipes`](packages/nanolab/src/nanolab/assets/presets/recipes):
 
-| Profiles (one per architecture) | Images at NanoFaaS `6570aaf0` | Build policy |
+| Profiles (one per architecture) | Images with functions `8715d53` | Build policy |
 | --- | ---: | --- |
 | `release-{amd64,arm64}-jvm.yaml` | 9 per architecture | JVM G1/C2: control plane, Java functions and warm-echo |
 | `release-{amd64,arm64}-native.yaml` | 12 per architecture | Oracle/O3/G1/JFR for Spring; Community/O3/serial for Java-lite |
-| `release-{amd64,arm64}-default.yaml` | 27 per architecture | Bash, Go, JavaScript, Python, Rust and watchdog Dockerfiles |
+| `release-{amd64,arm64}-default.yaml` | 33 per architecture | Bash, Go, JavaScript, Python, Rust and watchdog Dockerfiles |
 
 The default control plane is an artifact only. All six profiles select the
-same eight explicit modules and receive the guarded release version as their
-tag. The frozen archive and profiles define 48 images per architecture.
+same eleven explicit modules and receive the guarded release version as their
+tag. The frozen archive and profiles define 54 images per architecture.
 
 Both assembly phases use an owned Buildx builder with local loading. Separate
 staging phases verify local IDs before pushing to the stack registry. ARM64

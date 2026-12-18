@@ -337,8 +337,11 @@ def validate_distribution_options(
     environment: EnvironmentConfig,
     distribution: Path | None,
     cli_distribution: Path | None,
+    profile_root: Path | None = None,
 ) -> None:
     """Reject invalid combinations before running or preparing resources."""
+    if profile_root is not None and distribution is None:
+        raise typer.BadParameter("--profile-root requires --distribution")
     if cli_distribution is not None and distribution is None:
         raise typer.BadParameter("--cli-distribution requires --distribution")
     if distribution is not None and not _supports_distribution(config, environment):
@@ -352,10 +355,19 @@ def _scenario_paths(
     environment: EnvironmentConfig,
     distribution: Path | None,
     cli_distribution: Path | None,
+    profile_root: Path | None,
 ) -> ToolPaths:
     """Resolve operator inputs before preparing a run or compiling a plan."""
     try:
-        paths = default_tool_paths()
+        if profile_root is not None:
+            from nanolab.tasks.distribution import profile_revision
+
+            profile_revision(profile_root)
+            paths = ToolPaths.from_roots(profile_root, discover_tool_root())
+        else:
+            paths = default_tool_paths()
+    except ValueError as error:
+        raise typer.BadParameter(str(error)) from None
     except RuntimeError as error:
         message = str(error)
         if _supports_distribution(config, environment):
@@ -431,6 +443,14 @@ def install_product_commands(
                 "writes each run under releases/<version>/."
             ),
         ),
+        profile_root: Path | None = typer.Option(  # noqa: B008
+            None,
+            "--profile-root",
+            exists=True,
+            file_okay=False,
+            resolve_path=True,
+            help="Trusted platform metadata directory for --distribution",
+        ),
         distribution: Path | None = typer.Option(  # noqa: B008
             None, "--distribution", exists=True, dir_okay=False, resolve_path=True
         ),
@@ -444,7 +464,11 @@ def install_product_commands(
         scenario_config = load_scenario(scenario)
         environment_config = load_environment(environment)
         validate_distribution_options(
-            scenario_config, environment_config, distribution, cli_distribution
+            scenario_config,
+            environment_config,
+            distribution,
+            cli_distribution,
+            profile_root,
         )
         with _bad_parameter():
             check_run(
@@ -491,7 +515,11 @@ def install_product_commands(
             )
             return
         paths = _scenario_paths(
-            scenario_config, environment_config, distribution, cli_distribution
+            scenario_config,
+            environment_config,
+            distribution,
+            cli_distribution,
+            profile_root,
         )
         with _bad_parameter():
             effective_run_dir = run_directory(scenario_config, run_dir, paths)
@@ -600,6 +628,14 @@ def install_product_commands(
                 "writes each run under releases/<version>/."
             ),
         ),
+        profile_root: Path | None = typer.Option(  # noqa: B008
+            None,
+            "--profile-root",
+            exists=True,
+            file_okay=False,
+            resolve_path=True,
+            help="Trusted platform metadata directory for --distribution",
+        ),
         distribution: Path | None = typer.Option(  # noqa: B008
             None, "--distribution", exists=True, dir_okay=False, resolve_path=True
         ),
@@ -614,7 +650,11 @@ def install_product_commands(
         _require_direct_entry(scenario_config, scenario)
         environment_config = load_environment(environment)
         validate_distribution_options(
-            scenario_config, environment_config, distribution, cli_distribution
+            scenario_config,
+            environment_config,
+            distribution,
+            cli_distribution,
+            profile_root,
         )
         with _bad_parameter():
             validate_contract_options(
@@ -711,7 +751,11 @@ def install_product_commands(
                 scenario_config,
                 environment_config,
                 paths=_scenario_paths(
-                    scenario_config, environment_config, distribution, cli_distribution
+                    scenario_config,
+                    environment_config,
+                    distribution,
+                    cli_distribution,
+                    profile_root,
                 ),
                 control_plane_url=control_plane_url,
                 prometheus_url=prometheus_url or LOCAL_PROMETHEUS_URL,

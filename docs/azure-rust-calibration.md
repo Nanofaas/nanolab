@@ -10,11 +10,24 @@ Azure CLI calls verify ownership/facts and restrict the owned network rules.
 nanolab calibrate azure protocol.yaml \
   --environment azure.yaml \
   --run-dir runs/rust-calibration-001 \
-  --nanofaas-root /path/to/nanofaas
+  --nanofaas-root /path/to/nanofaas \
+  --functions-root /path/to/nanofaas-functions
 
 # Repeat only the fit, without Azure or new measurements:
 nanolab calibrate analyze runs/rust-calibration-001/results
 ```
+
+Use a trusted functions checkout with Cargo available locally. Initialize the
+pinned SDK with `git submodule update --init .nanofaas/sdk` in that checkout.
+Before contacting Azure, NanoLab runs the committed `scripts/prepare.py` in a
+temporary export to vendor locked Rust dependencies. This may need network
+access on the operator machine. All five handlers share one Rust image.
+NanoLab records both revisions and the workload archive SHA-256 in
+`provenance.json`. Only the stack receives this archive and checks its digest
+before extracting it separately from the control plane.
+
+Omit `--functions-root` only for historical server checkouts containing
+`functions/rust/one-shot-workload`. Calibration ignores `NANOFAAS_FUNCTIONS_ROOT`.
 
 Copy the packaged `assets/calibration/azure-rust.yaml` as `protocol.yaml`.
 An environment must declare exactly two distinct, newly managed roles, `stack`

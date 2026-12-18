@@ -4,12 +4,14 @@ import hashlib
 import json
 import re
 import secrets
+import shutil
 import tarfile
 import time
 from dataclasses import asdict, replace
 from importlib import metadata
 from importlib.resources import files
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import cast
 
 from sonata_engine import Workflow
@@ -20,6 +22,7 @@ from nanolab.application.vm_provider import (
 )
 from nanolab.calibration.runner import command, write_json
 from nanolab.calibration.rust import RustCalibrationConfig
+from nanolab.calibration.rust_workload import prepare_rust_workload
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.core.control_plane import find_control_plane_project
 from nanolab.release.environment import resolve_operator_source
@@ -57,6 +60,8 @@ def run_azure(
     environment: EnvironmentConfig,
     run_dir: Path,
     root: Path,
+    *,
+    functions_root: Path | None = None,
 ) -> None:
     """Own a pair, preserve raw evidence, and compensate only these new VMs."""
     require_pair(environment)
@@ -64,24 +69,35 @@ def run_azure(
     assert azure is not None  # nosec B101: validated above
     if run_dir.exists():
         raise ValueError("refusing to overwrite an existing run directory")
-    if not (root / "functions/rust/one-shot-workload/Dockerfile").is_file():
-        raise ValueError("NanoFaaS checkout lacks the five Rust workloads")
-    existing = json.loads(
-        command(
-            "az",
-            "vm",
-            "list",
-            "-g",
-            azure.resource_group,
-            "--query",
-            "[].name",
-            "-o",
-            "json",
+    legacy = "functions/rust/one-shot-workload/Dockerfile"
+    workload = run_dir / "rust-workload.tar" if functions_root is not None else None
+    revisions = {}
+    with TemporaryDirectory() as work:
+        staged = Path(work) / "rust-workload.tar"
+        if functions_root is not None:
+            revisions = prepare_rust_workload(functions_root, staged)
+        elif not (root / legacy).is_file():
+            raise ValueError(
+                "Missing Rust workloads. Supply --functions-root for a separate catalog"
+            )
+        existing = json.loads(
+            command(
+                "az",
+                "vm",
+                "list",
+                "-g",
+                azure.resource_group,
+                "--query",
+                "[].name",
+                "-o",
+                "json",
+            )
         )
-    )
-    if set(existing) & {target.name for target in environment.roles.values()}:
-        raise ValueError("refusing to adopt or delete an existing Azure VM")
-    run_dir.mkdir(parents=True)
+        if set(existing) & {target.name for target in environment.roles.values()}:
+            raise ValueError("refusing to adopt or delete an existing Azure VM")
+        run_dir.mkdir(parents=True)
+        if workload is not None:
+            shutil.move(staged, workload)
     write_json(run_dir / "protocol.json", config.model_dump())
     write_json(run_dir / "environment.json", environment.model_dump(mode="json"))
     commit = command("git", "-C", str(root), "rev-parse", "HEAD")
@@ -103,16 +119,21 @@ def run_azure(
     dependencies = [
         f"{name}=={metadata.version(name)}" for name in ("httpx", "pydantic", "PyYAML")
     ]
+    digests = {}
+    for artifact in (archive, package, workload):
+        if artifact is not None:
+            with artifact.open("rb") as stream:
+                digests[artifact.name] = hashlib.file_digest(
+                    stream, "sha256"
+                ).hexdigest()
     write_json(
         run_dir / "provenance.json",
         {
             "nanofaas_commit": commit,
             "source_mode": "git archive HEAD; working-tree changes excluded",
             "dependencies": dependencies,
-            "sha256": {
-                p.name: hashlib.file_digest(p.open("rb"), "sha256").hexdigest()
-                for p in (archive, package)
-            },
+            **revisions,
+            "sha256": digests,
         },
     )
     token = run_dir / ".loadgen-token"
@@ -166,6 +187,15 @@ def run_azure(
         if result.return_code:
             raise RuntimeError(f"{role}: {result.stderr or result.stdout}")
         return result.stdout.strip()
+
+    def upload(role: str, source: Path, name: str) -> str:
+        destination = stages[role] + "/" + name
+        result = provider.transfer_to(
+            requests[role], source=source, destination=destination
+        )
+        if result.return_code:
+            raise RuntimeError(f"Upload to {role} failed for {name}")
+        return destination
 
     def retrieve(role: str):
         members = ("results", "driver.log") if role == "stack" else ("loadgen-results",)
@@ -260,13 +290,8 @@ def run_azure(
             )
             remote(role, "sudo", "mkdir", "-p", "/opt/nanolab")
             remote(role, "install", "-d", "-m", "700", stages[role])
-            for source, destination in (
-                (package, stages[role] + "/nanolab-source.tar.gz"),
-                (token, stages[role] + "/token"),
-            ):
-                provider.transfer_to(
-                    requests[role], source=source, destination=destination
-                )
+            upload(role, package, package.name)
+            upload(role, token, "token")
             remote(
                 role,
                 "sudo",
@@ -279,29 +304,32 @@ def run_azure(
             remote(role, "sudo", "python3", "-m", "venv", "/opt/nanolab/venv")
             remote(role, "sudo", "/opt/nanolab/venv/bin/pip", "install", *dependencies)
             (run_dir / f"{role}-lscpu.txt").write_text(remote(role, "lscpu"))
-        provider.transfer_to(
-            requests["stack"],
-            source=archive,
-            destination=stages["stack"] + "/nanofaas-source.tar",
-        )
-        provider.transfer_to(
-            requests["stack"],
-            source=run_dir / "protocol.json",
-            destination=stages["stack"] + "/protocol.json",
-        )
-        remote("stack", "sudo", "mkdir", "-p", "/opt/nanofaas")
+        upload("stack", archive, archive.name)
+        upload("stack", run_dir / "protocol.json", "protocol.json")
+        server = "/opt/nanofaas"
+        remote("stack", "sudo", "mkdir", "-p", server)
         remote(
             "stack",
             "sudo",
             "tar",
             "-xf",
-            stages["stack"] + "/nanofaas-source.tar",
+            stages["stack"] + "/" + archive.name,
             "-C",
-            "/opt/nanofaas",
+            server,
         )
-        for name, dockerfile, args in (
+        rust_context, rust_dockerfile = server, legacy
+        if workload is not None:
+            path = upload("stack", workload, workload.name)
+            digest = remote("stack", "sha256sum", "--", path).partition(" ")[0]
+            if digest != digests[workload.name]:
+                raise RuntimeError("Rust workload SHA-256 mismatch on stack")
+            rust_context, rust_dockerfile = "/opt/nanofaas-workload", "Dockerfile"
+            remote("stack", "sudo", "mkdir", "-p", rust_context)
+            remote("stack", "sudo", "tar", "-xf", path, "-C", rust_context)
+        for name, context, dockerfile, args in (
             (
                 "cp",
+                server,
                 str(project / "Dockerfile.from-source"),
                 [
                     "--build-arg",
@@ -310,7 +338,7 @@ def run_azure(
                     "NANOFAAS_BUILD_REVISION=" + commit,
                 ],
             ),
-            ("rust", "functions/rust/one-shot-workload/Dockerfile", []),
+            ("rust", rust_context, rust_dockerfile, []),
         ):
             print(f"Build native Azure image: {name}", flush=True)
             result = provider.exec_argv(
@@ -323,8 +351,8 @@ def run_azure(
                     "-t",
                     "nanolab-calibration-" + name,
                     "-f",
-                    "/opt/nanofaas/" + dockerfile,
-                    "/opt/nanofaas",
+                    context + "/" + dockerfile,
+                    context,
                 ],
             )
             (run_dir / f"build-{name}.log").write_text(result.stdout + result.stderr)

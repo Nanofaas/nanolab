@@ -440,6 +440,18 @@ and the two `recipes/cli-contract-*.yaml` files are the independent inputs
 for validation. The reports may be in a separate directory alongside their
 artifacts. Treat those artifacts as executable code.
 
+On a worker without a checkout, use the [trusted metadata export](../../README.md#use-an-existing-platform-distribution)
+with `--profile-root` on either `plan` or `run`. Include `platform-revision`,
+`bom.yaml` and the original CLI recipes for the selected roles. The worker
+needs the staged artifacts and the function image. It can leave
+`NANOFAAS_ROOT` unset and omit Git, Gradle and Cargo.
+
+```sh
+nanolab plan cli-contract-container.yaml --profile-root /work/release-inputs \
+  --distribution /work/cli-contract-rust/distribution.json \
+  --cli-distribution /work/cli-contract-java/distribution.json
+```
+
 ```sh
 java_report="$NANOFAAS_ROOT/build/recipes/cli-contract-java/distribution.json"
 rust_report="$NANOFAAS_ROOT/build/recipes/cli-contract-rust/distribution.json"
