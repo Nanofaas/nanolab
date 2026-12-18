@@ -77,7 +77,8 @@ def main() -> None:
     pid = pid_file.read_text().strip()
     if not re.fullmatch("[1-9][0-9]*", pid):
         raise SystemExit("invalid RootlessKit child PID")
-    os.chdir(directory)
+    # The mount namespace transition can change the working directory.
+    config = (directory / "config/recipe.yaml").as_uri()
     os.execvp(
         "nsenter",
         [
@@ -92,10 +93,10 @@ def main() -> None:
             "java",
             "--enable-native-access=ALL-UNNAMED",
             "-Duser.home=" + os.environ["HOME"],
-            "@jvm.options",
-            "-Dspring.config.additional-location=optional:file:./config/recipe.yaml",
+            f"@{directory / 'jvm.options'}",
+            f"-Dspring.config.additional-location=optional:{config}",
             "-jar",
-            "app.jar",
+            str(directory / "app.jar"),
         ],
     )
 

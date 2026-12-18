@@ -640,13 +640,17 @@ def test_platform_unit_binds_verified_java_distribution_without_soak_limits(
     env["XDG_RUNTIME_DIR"] = str(runtime.parent)
     env["HOME"] = str(home)
     enter = tmp_path / "bin/nsenter"
-    enter.write_text('#!/bin/sh\npwd\nprintf "%s\\n" "$@"\n')
+    # The JVM can start in a different directory after entering the mount namespace.
+    enter.write_text('#!/bin/sh\ncd /\npwd\nprintf "%s\\n" "$@"\n')
     enter.chmod(0o755)
     started = subprocess.run(
         command, env=env, capture_output=True, text=True, check=True
     )
-    assert started.stdout.splitlines()[0] == str(cp.resolve())
-    assert "@jvm.options" in started.stdout
-    assert "app.jar" in started.stdout
+    cwd, *args = started.stdout.splitlines()
+    [options] = [arg[1:] for arg in args if arg.startswith("@")]
+    assert Path(cwd, options).samefile(cp / "jvm.options")
+    assert Path(cwd, args[args.index("-jar") + 1]).samefile(cp / "app.jar")
+    config = (cp / "config/recipe.yaml").as_uri()
+    assert f"-Dspring.config.additional-location=optional:{config}" in args
     (cp / "app.jar").write_text("changed after first start")
     assert subprocess.run(command, env=env, capture_output=True).returncode != 0
