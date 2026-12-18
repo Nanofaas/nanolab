@@ -13,7 +13,7 @@ from typer.testing import CliRunner
 import nanolab.cli.product as product_module
 import nanolab.runner as runner_module
 from nanolab.app.main import app
-from nanolab.workspace.paths import discover_tool_root
+from nanolab.workspace.paths import ToolPaths, discover_tool_root
 from nanolab.workspace.provenance import git_provenance
 
 # These tests pass repo-relative paths (scenarios/..., environments/...) to the
@@ -905,3 +905,48 @@ def test_compare_only_presets_name_their_entry_point(
     result = CliRunner().invoke(app, [command, preset])
     assert result.exit_code == 2, repr(result.exception)
     assert f"nanolab compare {preset}" in " ".join(result.output.split())
+
+
+@pytest.mark.parametrize("backend", ["k8s", "containerd"])
+def test_platform_validation_rejects_missing_sources_before_vm(
+    tmp_path, monkeypatch, backend
+):
+    """Do not start a VM when its source inputs are known to be unavailable."""
+    scenario_path = (
+        discover_tool_root() / f"scenarios/deployment-lifecycle-{backend}.yaml"
+    )
+    scenario = product_module.load_scenario(scenario_path)
+    environment = product_module.EnvironmentConfig.model_validate(
+        {
+            "provider": "multipass",
+            "roles": {"stack": {"name": "unreachable"}},
+            "containerdMavenRepository": str(tmp_path),
+        }
+    )
+    (tmp_path / "bom.yaml").write_text("sources: {}")
+    monkeypatch.delenv("NANOFAAS_FUNCTIONS_ROOT", raising=False)
+    monkeypatch.setattr(
+        runner_module,
+        "provisioning_context",
+        lambda *_: pytest.fail("unexpected provisioning"),
+    )
+    missing = "NANOFAAS_FUNCTIONS_ROOT" if backend == "k8s" else "containerd-rootless"
+    with pytest.raises(runner_module.RunInputError, match=missing):
+        runner_module.execute_workflow(
+            sink=MagicMock(),
+            scenario_config=scenario,
+            environment_config=environment,
+            paths=ToolPaths.from_roots(tmp_path, discover_tool_root()),
+            keep=False,
+            control_plane_url=None,
+            prometheus_url=None,
+            effective_run_dir=tmp_path / "run",
+            only=None,
+            start=None,
+            until=None,
+            scenario=scenario_path,
+            release_request=None,
+            release_provider=None,
+            release_journal=None,
+            resume=False,
+        )

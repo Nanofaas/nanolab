@@ -247,6 +247,32 @@ def build_validate_workflow(  # NOSONAR (S3776): assembly mirrors the execution 
                 ),
                 requires=(*requires, *platform.resources, binding.distribution),
             )
+
+    def check_k8s_image(function: PlatformFunction, registered: Resource[Any]) -> None:
+        binding = request.recipe
+        if binding is None:
+            raise ValueError("Kubernetes image verification needs a recipe")
+        recipe_name, sdk = binding.functions[function.name]
+        kind = "service" if function.name in binding.services else "function"
+        workflow.add(
+            RecipeKubernetesImageCheckTask(
+                binding.distribution,
+                namespace=request.namespace,
+                deployment=f"fn-{function.name}",
+                component=(kind, recipe_name, sdk),
+                executor=executor,
+                role=request.role,
+                run_dir=binding.run_dir,
+                target=cast(Resource[MinikubeTarget] | None, binding.target),
+            ),
+            requires=(
+                *requires,
+                registered,
+                binding.distribution,
+                *((binding.target,) if binding.target is not None else ()),
+            ),
+        )
+
     for function, registered in zip(
         request.functions, platform.functions, strict=False
     ):
@@ -303,24 +329,7 @@ def build_validate_workflow(  # NOSONAR (S3776): assembly mirrors the execution 
             binding = request.recipe
             recipe_name, sdk = binding.functions[function.name]
             if request.backend == "k8s":
-                workflow.add(
-                    RecipeKubernetesImageCheckTask(
-                        binding.distribution,
-                        namespace=request.namespace,
-                        deployment=f"fn-{function.name}",
-                        component=("function", recipe_name, sdk),
-                        executor=executor,
-                        role=request.role,
-                        run_dir=binding.run_dir,
-                        target=cast(Resource[MinikubeTarget] | None, binding.target),
-                    ),
-                    requires=(
-                        *requires,
-                        registered,
-                        binding.distribution,
-                        *((binding.target,) if binding.target is not None else ()),
-                    ),
-                )
+                check_k8s_image(function, registered)
             elif request.backend == "containerd":
                 if request.rootless_run is None:
                     raise ValueError("Containerd recipe requires a rootless run")
@@ -483,6 +492,12 @@ def build_validate_workflow(  # NOSONAR (S3776): assembly mirrors the execution 
             ),
             requires=(*requires, *platform.resources, queue_registered),
         )
+        if (
+            request.backend == "k8s"
+            and request.recipe is not None
+            and request.queue_probe.name in request.recipe.services
+        ):
+            check_k8s_image(request.queue_probe, queue_registered)
         if request.queue_burst_script is not None:
             workflow.add(
                 CommandTask(

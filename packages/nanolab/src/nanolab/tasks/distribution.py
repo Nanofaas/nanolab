@@ -20,6 +20,7 @@ from nanolab.tasks.recipes.workflow import (
     RecipeDistribution,
     RecipeImage,
     read_distribution,
+    require_pinned_source,
 )
 from nanolab.tasks.resource_tasks import resource_of
 
@@ -187,23 +188,12 @@ def load_profile(
         raise ValueError("Expected a clean platform source")
     pins = yaml.safe_load((root / "bom.yaml").read_text())["sources"]
 
-    def check(source, key):
-        pin = pins[key]
-        if (
-            not source
-            or source.get("revision") != pin["rev"]
-            or source.get("dirty") is not False
-            or source.get("origin") != pin["git"]
-            or source.get("version") != pin["version"]
-        ):
-            raise ValueError(f"Unexpected {key} source")
-
     for component in dist.components:
         if component.kind == "function":
-            check(component.source, "functions")
-            check(component.sdk_source, "sdks")
+            require_pinned_source(component.source, "functions", pins)
+            require_pinned_source(component.sdk_source, "sdks", pins)
         else:
-            check(component.source, role)
+            require_pinned_source(component.source, role, pins)
     verify_files(dist, target=target)
     return dist
 

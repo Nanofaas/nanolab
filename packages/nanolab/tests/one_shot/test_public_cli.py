@@ -11,6 +11,7 @@ from sonata_engine import Workflow
 import nanolab.runner as runner_module
 from nanolab.application.inputs import load_scenario
 from nanolab.plans.dispatch import build_scenario_workflow
+from nanolab.workspace.paths import ToolPaths
 
 pytestmark = pytest.mark.usefixtures("simulated_one_shot_host")
 
@@ -292,9 +293,7 @@ def _run_one_shot(tmp_path, monkeypatch, *flags, fails=False):
     import nanolab.cli.product as product
     import nanolab.plans.dispatch as dispatch
 
-    paths = SimpleNamespace(
-        nanofaas_root=tmp_path, runs_dir=tmp_path / "runs", tool_root=tmp_path
-    )
+    paths = ToolPaths.from_roots(tmp_path, tmp_path, workspace_root=tmp_path)
     seen: dict[str, list[Path]] = {"built": [], "reported": []}
 
     def build(_config, _environment, *, run_dir, repo_root):

@@ -133,10 +133,35 @@ keep local registry tags even when deployment defaults refer to remote images.
 Implementation payloads override family cases by filename. Benchmark corpora
 and raw requests without an expected result do not supply async checks.
 
-Without this variable, historical checkouts keep their existing behavior.
-Scope it to the validation command. Recipe and remote validation use their
-own source staging and reject this override. The variable does not redirect
-Azure calibration, release builds or distribution workflows.
+### Kubernetes validation with the platform
+
+Point `NANOFAAS_ROOT` at the platform checkout containing the chart and
+`bom.yaml`. For both Minikube and Multipass, set `NANOFAAS_FUNCTIONS_ROOT`
+to a clean checkout at `sources.functions.rev` from that BOM. NanoLab reads
+function metadata and payloads there. The Gradle plugin resolves the build
+inputs independently on the worker. The worker must be able to fetch the
+BOM URLs. A source override on the host does not configure the VM.
+
+```bash
+for env in local multipass; do
+  for scenario in deployment-lifecycle-k8s deployment-lifecycle-k8s-native; do
+    NANOFAAS_ROOT=/path/to/nanofaas-platform \
+    NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions \
+      nanolab plan "$scenario.yaml" --environment "$env.yaml"
+  done
+done
+```
+
+These previews do not acquire a VM. The Java JVM and native profiles each
+include word-stats and the JVM warm-echo queue probe. Custom Kubernetes
+validation profiles must declare the same probe as a Java service with an
+image. See the [recipe requirements](packages/nanolab/src/nanolab/assets/presets/recipes/README.md).
+
+For historical Java checkouts leave `NANOFAAS_FUNCTIONS_ROOT` unset.
+The containerd workflow still uses the Java systemd launcher and the
+matching Maven repository. Keep the variable scoped to the supported
+validation commands. Azure calibration and release commands use their
+own inputs.
 
 ## CI gate
 

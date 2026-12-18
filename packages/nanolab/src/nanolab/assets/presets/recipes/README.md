@@ -14,8 +14,8 @@ this directory.
 | `validate-container-native-service-jvm.yaml` | Native container builder, container provider, build metadata | Java JVM word-stats and JVM warm-echo | JVM service with a native control plane |
 | `validate-container-watchdog.yaml` | JVM, container provider, build metadata | Java JVM word-stats and Dockerfile watchdog | Published watchdog artifact validation |
 | `validate-container-native.yaml` | Native container builder, container provider, build metadata | Java native word-stats | Native container lifecycle validation |
-| `validate-k8s-jvm.yaml` | JVM, Kubernetes provider, build metadata, sync queue | Java JVM word-stats | Kubernetes lifecycle validation on Minikube or Multipass |
-| `validate-k8s-native.yaml` | Native, Kubernetes provider, build metadata, sync queue | Java JVM word-stats | Native Kubernetes API, quota, log and thread validation |
+| `validate-k8s-jvm.yaml` | JVM, Kubernetes provider, build metadata, sync queue | Java JVM word-stats and warm-echo | Kubernetes lifecycle validation on Minikube or Multipass |
+| `validate-k8s-native.yaml` | Native, Kubernetes provider, build metadata, sync queue | Java JVM word-stats and warm-echo | Native Kubernetes API, quota, log and thread validation |
 | `validate-containerd-jvm.yaml` | JVM, containerd provider, build metadata | Java JVM word-stats | Rootless containerd lifecycle validation on Multipass |
 | `loadtest-container-jvm.yaml` | JVM, container provider, autoscaler, async queue, build metadata | Java JVM word-stats | Container autoscaling load test |
 | `soak-container-p24-jvm.yaml` | JVM Serial GC/C1, container provider, async queue, build metadata | Java JVM and JavaScript word-stats | Canonical ARM64 P24 image preparation; qualification pending |
@@ -97,11 +97,17 @@ metadata response and inspected image IDs are saved in `runs/recipe-<id>/`.
 
 `deployment-lifecycle-k8s.yaml` selects the JVM Kubernetes profile;
 `deployment-lifecycle-k8s-native.yaml` selects a native control plane with the
-same JVM function. Native selection belongs to the recipe; legacy validate
-`controlPlaneRuntime: native` requests are rejected before provisioning.
+container builder. Both recipes include the JVM word-stats function and
+the Java service `warm-echo`. For custom validation recipes, include the
+`services` entry from [validate-k8s-jvm.yaml](validate-k8s-jvm.yaml).
+NanoLab registers the service as `k8s-sync-queue` using the image from
+`distribution.json` and verifies the image on the running pods.
+See [platform inputs](../../../../../../../README.md#kubernetes-validation-with-the-platform)
+for the standalone catalog. Historical Java checkouts still supply their
+own functions.
 With the default local environment, NanoLab checks the active Docker
 driver Minikube profile, runs `assembleRecipe` in a staged checkout, loads the
-recipe and queue-probe images, and forwards the control-plane API to host
+images from the report, and forwards the control-plane API to host
 loopback. It creates a namespace for the run and removes it after validation;
 it does not create or delete the Minikube cluster. With an explicit Multipass
 environment, it stages the same captured inputs in the VM and runs
@@ -116,9 +122,12 @@ export NANOFAAS_ROOT=/path/to/nanofaas
   --run-dir runs/recipe-k8s-multipass
 ```
 
-`deployment-lifecycle-containerd.yaml` selects the containerd profile. NanoLab
-creates a disposable Multipass VM, stages containerd-java core/CNI 0.24.0 and
-libcni-java 0.23.0 Maven artifacts, and runs `publishRecipe` once in the VM. The systemd control plane
+`deployment-lifecycle-containerd.yaml` still requires the historical Java
+checkout at the CI pin `9cb4b94c` with `NANOFAAS_FUNCTIONS_ROOT` unset.
+The platform checkout lacks the systemd unit and launcher under
+`deploy/containerd-rootless`. NanoLab creates a disposable Multipass VM,
+stages containerd-java core/CNI 0.25.0 and libcni-java 0.24.0 Maven artifacts,
+and runs `publishRecipe` once in the VM. The systemd control plane
 uses the JAR from that staged build; the function registration uses the image
 reference in `distribution.json`. NanoLab checks the running build metadata,
 the owned containerd image and OCI resource limits, then removes the VM.

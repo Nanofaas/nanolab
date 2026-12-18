@@ -30,3 +30,11 @@ functions:
       mode: jvm
     container:
       image: word-stats-java
+
+services:
+  - name: warm-echo
+    sdk: java
+    build:
+      mode: jvm
+    container:
+      image: java-warm-echo

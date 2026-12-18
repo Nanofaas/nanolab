@@ -45,7 +45,7 @@ from nanolab.plans.release import (
     release_verifiers,
 )
 from nanolab.plans.soak import unique_soak_run_dir
-from nanolab.plans.validate import require_recipe_environment
+from nanolab.plans.validate import require_recipe_environment, require_validation_inputs
 from nanolab.runner.soak import (
     check_soak_options,
     require_unused_run_dir,
@@ -448,9 +448,11 @@ def execute_workflow(
             require_supported_runtimes(
                 tuple(scenario_config.functions), paths.nanofaas_root
             )
+            require_validation_inputs(
+                scenario_config, environment_config, paths.nanofaas_root
+            )
         except ValueError as error:
             raise RunInputError(str(error)) from None
-        require_recipe_environment(scenario_config, environment_config)
         if scenario_config.workflow == "module-cost":
             from nanolab.plans.module_cost import require_module_inputs
 

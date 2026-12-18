@@ -281,3 +281,114 @@ def test_pinned_inventory_matches_historical_checkout(nanofaas_root):
         )
         == 1
     )
+
+
+@pytest.mark.parametrize("provider", ["multipass", "local"])
+@pytest.mark.parametrize("fault", [None, "dirty", "different-pin", "no-bom"])
+def test_k8s_catalog_is_bound_to_platform_before_acquisition(
+    tmp_path, catalog, monkeypatch, provider, fault
+):
+    import subprocess
+
+    from sonata_tasks.execution.bindings import RoleBindings
+
+    from nanolab.config.environment import EnvironmentConfig
+    from nanolab.plans.validate import build_validate_plan
+    from nanolab.tasks.recipes.kubernetes import RecipeKubernetesImageCheckTask
+    from nanolab.workspace.paths import discover_tool_root
+    from tests.plans.test_validate import RecordingExecutor
+
+    def git(*args):
+        return subprocess.check_output(
+            [
+                "git",
+                "-C",
+                str(catalog),
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.org",
+                *args,
+            ],
+            text=True,
+        ).strip()
+
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "Pin test inventory")
+    revision = git("rev-parse", "HEAD")
+    if fault == "different-pin":
+        revision = "0" * 40
+    if fault == "dirty":
+        (catalog / "functions/demo/java-lite/Dockerfile").write_text("changed")
+    platform = tmp_path / "platform"
+    platform.mkdir()
+    pins = {
+        role: {"git": f"https://example.org/{role}", "rev": revision, "version": "1"}
+        for role in ("java", "functions", "sdks")
+    }
+    if fault != "no-bom":
+        write(platform / "bom.yaml", {"sources": pins})
+    from nanolab.plans import validate
+
+    resource_name = (
+        "assembled_recipe_distribution_resource"
+        if provider == "local"
+        else "remote_recipe_distribution_resource"
+    )
+    original = getattr(validate, resource_name)
+    received = []
+
+    def capture(**kwargs):
+        received.append(kwargs.get("platform_sources"))
+        return original(**kwargs)
+
+    monkeypatch.setattr(validate, resource_name, capture)
+    monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(catalog))
+    profile = tmp_path / "k8s.yaml"
+    recipe = yaml.safe_load(
+        (discover_tool_root() / "recipes/validate-k8s-jvm.yaml").read_text()
+    )
+    recipe["functions"][0].update(name="demo", sdk="java-lite")
+    profile.write_text(yaml.safe_dump(recipe))
+    config = ScenarioConfig(
+        workflow="validate",
+        backend="k8s",
+        functions=["demo-java-lite"],
+        recipeProfile=profile,
+    )
+    env = EnvironmentConfig.model_validate(
+        {"provider": provider, "roles": {"stack": {"name": "test-stack"}}}
+        if provider == "multipass"
+        else {"provider": "local"}
+    )
+    executor = RecordingExecutor()
+
+    def compile_plan():
+        return build_validate_plan(
+            config,
+            RoleBindings({"host": executor, "stack": executor}),
+            repo_root=platform,
+            environment=env,
+            run_dir=tmp_path / "run",
+        ).compile()
+
+    if fault:
+        with pytest.raises(ValueError, match=r"bom\.yaml"):
+            compile_plan()
+    else:
+        tasks = [step.task for step in compile_plan().tasks]
+        assert received == [pins]
+        assert any(
+            t.title == "Verify Kubernetes recipe image fn-registered-java-lite"
+            for t in tasks
+        )
+        assert any(
+            isinstance(t, RecipeKubernetesImageCheckTask)
+            and t.title == "Verify Kubernetes recipe image fn-k8s-sync-queue"
+            and t.component == ("service", "warm-echo", "java")
+            for t in tasks
+        )
+        assert not any(t.title.startswith("Build application artifact") for t in tasks)
+    assert not executor.seen
+    assert not (tmp_path / "run").exists()

@@ -455,3 +455,105 @@ def test_a_report_is_bound_to_the_source_its_run_staged(
                 published=False,
                 expected_source=expected,
             )
+
+
+@pytest.mark.parametrize(
+    "fault", [None, "server", "function", "service", "sdk", "dirty", "missing"]
+)
+def test_platform_validation_binds_images_to_component_pins(tmp_path, fault):
+    recipe = tmp_path / "recipe.yaml"
+    _write_recipe(recipe)
+    with recipe.open("a") as out:
+        out.write(
+            "functions: [{name: demo, sdk: java, "
+            "build: {mode: jvm}, container: {image: demo}}]\n"
+            "services: [{name: warm-echo, sdk: java, "
+            "build: {mode: jvm}, container: {image: echo}}]\n"
+        )
+    data = _report(recipe, "run-1", "built")
+    pins = {
+        role: {
+            "rev": role + "-sha",
+            "git": f"https://example.org/{role}",
+            "version": "1",
+        }
+        for role in ("java", "functions", "sdks")
+    }
+
+    def source(role):
+        return {
+            "revision": pins[role]["rev"],
+            "origin": pins[role]["git"],
+            "version": "1",
+            "dirty": False,
+        }
+
+    server = data["components"][0]
+    server["source"] = source("java")
+    for kind, name, image in (
+        ("function", "demo", "demo"),
+        ("service", "warm-echo", "echo"),
+    ):
+        data["components"].append(
+            {
+                "kind": kind,
+                "name": name,
+                "sdk": "java",
+                "mode": "jvm",
+                "source": source("functions"),
+                "sdkSource": source("sdks"),
+                "image": {
+                    "reference": f"127.0.0.1:5000/nanofaas/{image}:run-1",
+                    "id": f"sha256:{image}",
+                    "status": "built",
+                },
+            }
+        )
+    _, fn, svc = data["components"]
+    if fault == "dirty":
+        fn["source"]["dirty"] = True
+    elif fault == "missing":
+        del svc["source"]
+    elif fault == "sdk":
+        svc["sdkSource"]["revision"] = "other"
+    elif fault:
+        {"server": server, "function": fn, "service": svc}[fault]["source"][
+            "revision"
+        ] = "other"
+    path = tmp_path / "distribution.json"
+    path.write_text(json.dumps(data))
+    dist = read_distribution(path, recipe=recipe, tag="run-1", published=False)
+
+    def check():
+        require_validation_distribution(
+            dist,
+            functions=(("demo", "java"),),
+            services=(("warm-echo", "java"),),
+            platform_sources=pins,
+        )
+
+    if fault:
+        with pytest.raises(ValueError, match="source"):
+            check()
+    else:
+        check()
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        {},
+        {"revision": "java-sha"},
+        {"dirty": False},
+        {"revision": "java-sha", "dirty": 0},
+    ],
+)
+def test_incomplete_server_source_cannot_disable_metadata_checks(tmp_path, source):
+    recipe = tmp_path / "recipe.yaml"
+    _write_recipe(recipe)
+    data = _report(recipe, "run-1", "built")
+    data["components"][0]["source"] = source
+    path = tmp_path / "distribution.json"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="source"):
+        read_distribution(path, recipe=recipe, tag="run-1", published=False)

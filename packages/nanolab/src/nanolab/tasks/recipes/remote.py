@@ -230,6 +230,8 @@ def remote_recipe_distribution_resource(
     request: VmRequest,
     functions: tuple[tuple[str, str], ...],
     required_modules: frozenset[str],
+    services: tuple[tuple[str, str], ...] = (),
+    platform_sources: dict[str, object] | None = None,
     containerd_maven_repository: Path | None = None,
 ) -> Resource[RecipeDistribution]:
     """Publish in the VM, fetch evidence, then validate the host-side report."""
@@ -280,7 +282,11 @@ def remote_recipe_distribution_resource(
             expected_source=staged_source_identity(local),
         )
         require_validation_distribution(
-            distribution, functions=functions, required_modules=required_modules
+            distribution,
+            functions=functions,
+            services=services,
+            platform_sources=platform_sources,
+            required_modules=required_modules,
         )
         return distribution
 

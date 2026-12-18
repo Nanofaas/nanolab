@@ -323,6 +323,15 @@ def read_distribution(
         image_record = None
         if not (local_file and item.get("image") is None):
             image_record = _read_image(item, name, references, published)
+        component_source = None
+        if allow_files or "source" in item:
+            component_source = require_object(item.get("source"), "component source")
+            if kind == "control-plane":
+                require_string(
+                    component_source.get("revision"), "server source revision"
+                )
+                if type(component_source.get("dirty")) is not bool:
+                    raise ValueError("Invalid server source dirty flag")
         components.append(
             RecipeComponent(
                 kind=kind,
@@ -336,11 +345,9 @@ def read_distribution(
                 if "native" in item
                 else None,
                 files=files,
-                source=require_object(item.get("source"), "component source")
-                if allow_files
-                else None,
+                source=component_source,
                 sdk_source=require_object(item.get("sdkSource"), "SDK source")
-                if allow_files and kind == "function"
+                if (allow_files and kind == "function") or "sdkSource" in item
                 else None,
                 rust=require_object(item.get("rust"), "Rust metadata")
                 if allow_files and sdk == "rust" and local_file
@@ -525,6 +532,24 @@ class RecipeBinding:
     kubeconfig: Path | None = None
 
 
+def require_pinned_source(
+    source: Mapping[str, object] | None, key: str, pins: Mapping[str, object]
+) -> None:
+    """Compare the effective build input to the platform BOM, including overrides."""
+    pin = require_object(pins.get(key), f"{key} source pin")
+    if (
+        not source
+        or source.get("dirty") is not False
+        or source.get("revision")
+        != require_string(pin.get("rev"), f"{key} source revision")
+        or source.get("origin")
+        != require_string(pin.get("git"), f"{key} source origin")
+        or source.get("version")
+        != require_string(pin.get("version"), f"{key} source version")
+    ):
+        raise ValueError(f"Unexpected {key} source")
+
+
 def require_validation_distribution(
     distribution: RecipeDistribution,
     *,
@@ -534,6 +559,7 @@ def require_validation_distribution(
         {"build-metadata", "container-deployment-provider"}
     ),
     exact_modules: bool = False,
+    platform_sources: Mapping[str, object] | None = None,
 ) -> None:
     """Require the exact components and local registry used by container validation."""
     control_planes = [
@@ -558,6 +584,13 @@ def require_validation_distribution(
         raise ValueError("Recipe distribution differs from selected services")
     if len(control_planes) != 1:
         raise ValueError("Recipe distribution needs one control plane")
+    if platform_sources is not None:
+        for component in distribution.components:
+            if component.kind in {"function", "service"}:
+                require_pinned_source(component.source, "functions", platform_sources)
+                require_pinned_source(component.sdk_source, "sdks", platform_sources)
+            else:
+                require_pinned_source(component.source, component.sdk, platform_sources)
     if not required_modules.issubset(distribution.modules):
         raise ValueError("Recipe distribution lacks required control-plane modules")
     if exact_modules and set(distribution.modules) != required_modules:
@@ -631,6 +664,8 @@ def assembled_recipe_distribution_resource(
     executor: CommandTaskExecutor,
     functions: tuple[tuple[str, str], ...],
     required_modules: frozenset[str],
+    services: tuple[tuple[str, str], ...] = (),
+    platform_sources: Mapping[str, object] | None = None,
     requires: tuple[Resource[Any], ...] = (),
 ) -> Resource[RecipeDistribution]:
     """Build a staged recipe and expose its checked local distribution."""
@@ -641,7 +676,11 @@ def assembled_recipe_distribution_resource(
         if result is None:
             raise RuntimeError("assembleRecipe produced no distribution")
         require_validation_distribution(
-            result, functions=functions, required_modules=required_modules
+            result,
+            functions=functions,
+            services=services,
+            platform_sources=platform_sources,
+            required_modules=required_modules,
         )
         return result
 

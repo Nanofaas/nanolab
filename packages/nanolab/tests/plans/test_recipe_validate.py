@@ -18,6 +18,9 @@ def test_bundled_native_k8s_recipe_plans_without_building(nanofaas_root, tmp_pat
     from nanolab.application.inputs import load_scenario
 
     config = load_scenario(Path("deployment-lifecycle-k8s-native.yaml"))
+    assert config.recipe_profile is not None
+    profile = yaml.safe_load(config.recipe_profile.read_bytes())
+    assert profile["controlPlane"]["build"]["builder"] == "container"
     executor = RecordingExecutor()
     workflow = build_validate_plan(
         config,
@@ -301,7 +304,9 @@ def test_one_kubernetes_recipe_scenario_uses_provider_specific_delivery(
     assert not any("Publish staged recipe" in title for title in local)
     assert any("Publish staged recipe" in title for title in multipass)
     assert not any("Load recipe images" in title for title in multipass)
-    assert local.count("Build staged Kubernetes queue probe") == 1
+    for titles in (local, multipass):
+        assert "Build staged Kubernetes queue probe" not in titles
+        assert "Verify Kubernetes recipe image fn-k8s-sync-queue" in titles
     assert not executor.seen
 
 
@@ -426,3 +431,31 @@ def test_watchdog_recipe_uses_artifact_probe_instead_of_registration(
     assert "Invoke word-stats-java" in titles
     assert not any(title in {"Acquire watchdog", "Invoke watchdog"} for title in titles)
     assert not executor.seen
+
+
+@pytest.mark.parametrize("flavor", ["jvm", "native"])
+def test_k8s_recipe_owns_the_queue_probe(flavor):
+    profile = discover_tool_root() / f"recipes/validate-k8s-{flavor}.yaml"
+    [probe] = yaml.safe_load(profile.read_text())["services"]
+    assert (probe["name"], probe["sdk"], probe["build"]["mode"]) == (
+        "warm-echo",
+        "java",
+        "jvm",
+    )
+    assert probe["container"]["image"] == "java-warm-echo"
+
+
+def test_k8s_missing_probe_rejected_before_provisioning(tmp_path):
+    base = discover_tool_root() / "recipes/validate-k8s-jvm.yaml"
+    data = yaml.safe_load(base.read_text())
+    data.pop("services", None)
+    profile = tmp_path / "custom.yaml"
+    profile.write_text(yaml.safe_dump(data))
+    config = ScenarioConfig(
+        workflow="validate",
+        backend="k8s",
+        functions=["word-stats-java"],
+        recipeProfile=profile,
+    )
+    with pytest.raises(ValueError, match="warm-echo"):
+        require_recipe_environment(config, EnvironmentConfig(provider="local"))
