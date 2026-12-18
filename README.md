@@ -207,7 +207,63 @@ commit the updated lockfile separately.
 
 ## AMD64 and ARM64 release recipes
 
-### Offline catalog inventory
+### Use an existing platform distribution
+
+On the trusted platform checkout, export the inputs from the commit used by
+the build. Obtain that commit independently of the distribution you want to
+check. Transfer the export separately from the worker output.
+
+```sh
+set -eu
+platform=/work/nanofaas-platform
+inputs=/work/release-inputs
+revision=$(git -C "$platform" rev-parse HEAD)
+mkdir "$inputs"
+git -C "$platform" archive "$revision" bom.yaml recipes/release/jvm.yaml \
+  recipes/cli-contract-java.yaml recipes/cli-contract-rust.yaml | tar -x -C "$inputs"
+printf '%s\n' "$revision" > "$inputs/platform-revision"
+```
+
+On the target worker, keep `distribution.json` beside its files in their
+original layout. Supply the original recipe relative to the export root.
+Use the architecture and tag from the build request.
+
+```sh
+set -- --profile-root /work/release-inputs --profile recipes/release/jvm.yaml \
+  --architecture amd64 --tag v0.24.0-amd64-jvm \
+  --distribution /work/release-jvm/distribution.json
+nanolab release plan "$@"
+nanolab release run "$@"
+```
+
+`plan` checks the report, revision, recipe, component sources against the
+exported BOM, and file checksums offline. `run` also inspects each local
+Docker tag for Linux, architecture and image ID. Both print the same JSON
+summary on success. Keep the command and exit status with the summary to
+record whether Docker was checked. This local check never starts containers
+or publishes images. It expects trusted build outputs with local image IDs.
+An invalid distribution stops the command. Restore the original files or
+load the exact worker images before trying again.
+
+### Request a platform build explicitly
+
+Use a clean platform checkout as the profile root and configure the build
+environment as described by that platform revision. A plain plan reads
+the request. Add `--validate` to delegate validation to Gradle. A build
+uses the platform's `assembleRecipe` once in an isolated checkout and
+verifies its output through the same distribution checks.
+
+```sh
+set -- --profile-root /work/nanofaas-platform --profile recipes/release/jvm.yaml \
+  --architecture amd64 --tag v0.24.0-amd64-jvm
+nanolab release plan "$@"
+nanolab release run "$@" --build --output /work/new-jvm
+```
+
+Choose a new directory outside the checkout and unoccupied image tags on
+the native worker. Use `--distribution` to reuse an earlier build.
+
+### Legacy offline catalog inventory
 
 Run the following command with three Git checkouts containing the commits
 listed in the platform BOM. Only the Java release matrix is in scope.

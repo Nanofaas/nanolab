@@ -27,6 +27,19 @@ type LocalDistribution = RecipeDistribution[RecipeImage | None]
 MODULES = {"runtime-config", "container-deployment-provider"}
 
 
+def profile_revision(root: Path) -> str:
+    """Read an independent platform identity from a trusted metadata export."""
+    marker = root / "platform-revision"
+    if (root / ".git").exists() or marker.is_symlink() or not marker.is_file():
+        raise ValueError(
+            "Expected a profile export with platform-revision, outside Git"
+        )
+    revision = marker.read_text().strip()
+    if not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError("Expected a full platform revision")
+    return revision
+
+
 def host_target() -> str:
     """Return the native target of a locally executed distribution."""
     machine = {"arm64": "aarch64", "amd64": "x86_64"}.get(
@@ -260,6 +273,8 @@ def stage_inputs(
     def acquire(_inputs: TaskInputs) -> Path:
         for dist in (selected.primary, selected.client):
             verify_files(dist, target=selected.target)
+        if inspect_image(selected.image) != selected.image:
+            raise ValueError("Local image differs from the selected function")
         work.mkdir(parents=True, mode=0o700, exist_ok=False)
         try:
             for dist, kind in (
@@ -298,8 +313,6 @@ def stage_inputs(
             (work / cli).chmod(0o700)
             if selected.primary.control_plane().sdk == "rust":
                 (work / "control-plane/nanofaas-control-plane").chmod(0o700)
-            if inspect_image(selected.image) != selected.image:
-                raise ValueError("Local image differs from the selected function")
             return work
         except BaseException:
             shutil.rmtree(work)

@@ -17,6 +17,7 @@ from nanolab.release.catalog_plan import (
 )
 from nanolab.release.model import digest_path, git_state
 from nanolab.release.recipe import _report_metadata
+from nanolab.tasks.distribution import _check_path
 from nanolab.tasks.recipes.multiarch import sha256_digest, unique_json_object
 from nanolab.tasks.recipes.workflow import (
     read_distribution,
@@ -78,13 +79,18 @@ def _preflight(arch: str, refs: set[str]) -> None:
         raise ValueError(f"Refusing to overwrite local image {min(occupied)}")
 
 
-def _pin(source: object, pin: dict[str, str], role: str) -> None:
+def _pin(source: object, pin: object, role: str) -> None:
+    pin = require_object(pin, f"{role} source pin")
+    if not all(pin.get(key) for key in ("rev", "git", "version")):
+        raise ValueError(f"Incomplete source pin for {role}")
     record = require_object(source, f"{role} source")
     if (
         record.get("revision") != pin["rev"]
         or record.get("origin") != pin["git"]
         or record.get("version") != pin["version"]
         or record.get("dirty") is not False
+        # A pinned Java checkout is materialized locally by the plugin.
+        or (role != "java" and record.get("local") is not False)
     ):
         raise ValueError(f"{role} source differs from BOM")
 
@@ -109,12 +115,10 @@ def _files(root: Path, row: dict[str, Any], artifact: str | None) -> None:
             or relative in seen
         ):
             raise ValueError("Unexpected catalog artifact path")
-        path = root / relative
-        if (
-            path.resolve() != path
-            or not path.is_file()
-            or digest_path(path).removeprefix("sha256:") != record.get("sha256")
-        ):
+        path = _check_path(root, relative)
+        if path.relative_to(root).as_posix() != relative or digest_path(path)[
+            7:
+        ] != record.get("sha256"):
             raise ValueError(f"Invalid catalog artifact {relative}")
         seen.add(relative)
     executable = "application" if row["mode"] == "native" else "app.jar"
@@ -153,38 +157,112 @@ def _verify_report(
         expected_source={"revision": commit, "dirty": False},
     )
     ids = {}
+    seen_files: set[str] = set()
     for component, row in zip(dist.components, data["components"], strict=True):
         server = component.kind == "control-plane"
         owner = "java" if server else "functions"
         if component.kind == "service" and component.sdk == "dockerfile":
             owner = "sdks"
             source = require_object(component.source, "SDK service source")
-            if source.get("subdir") != group["images"]["watchdog"]["context"]:
+            if (
+                "images" in group
+                and source.get("subdir") != group["images"]["watchdog"]["context"]
+            ):
                 raise ValueError("Unexpected watchdog source directory")
-        _pin(component.source, pins[owner], owner)
+        _pin(component.source, pins.get(owner), owner)
         if owner == "functions":
-            _pin(row.get("sdkSource"), pins["sdks"], "sdks")
-        metadata = _report_metadata(
-            component.kind,
-            row | {"build": {"mode": component.mode, "variant": component.variant}},
-        )
-        if component.native != metadata.get("native"):
-            raise ValueError(f"Native policy differs for {component.name}")
-        _files(report.parent, row, metadata["artifact"])
+            _pin(row.get("sdkSource"), pins.get("sdks"), "sdks")
+        if "images" in group:
+            # Only the historical catalog planner owns a native builder policy.
+            metadata = _report_metadata(
+                component.kind,
+                row | {"build": {"mode": component.mode, "variant": component.variant}},
+            )
+            if component.native != metadata.get("native"):
+                raise ValueError(f"Native policy differs for {component.name}")
+            artifact = metadata["artifact"]
+        else:
+            artifact = component.artifact
+            if component.mode in ("native", "jvm") and not artifact:
+                raise ValueError(f"Missing artifact for {component.name}")
+            if artifact is not None and (
+                not isinstance(artifact, str) or not artifact.endswith("/")
+            ):
+                raise ValueError("Invalid release artifact directory")
+        if any(record.path in seen_files for record in component.files):
+            raise ValueError("Duplicate distribution file across components")
+        seen_files.update(record.path for record in component.files)
+        _files(report.parent, row, artifact)
         if component.image:
             ids[component.image.reference] = sha256_digest(component.image.id)
     return ids
 
 
-def _verify_images(ids: dict[str, str], refs: set[str], arch: str) -> None:
-    if ids.keys() != refs:
+def _verify_images(ids: dict[str, str], refs: set[str] | None, arch: str) -> None:
+    if refs is not None and ids.keys() != refs:
         raise ValueError("Built references differ from the selected release group")
     for ref, expected in ids.items():
-        actual = _docker(
-            "image", "inspect", "--format", "{{.Os}}|{{.Architecture}}|{{.Id}}", ref
-        )
+        try:
+            actual = _docker(
+                "image", "inspect", "--format", "{{.Os}}|{{.Architecture}}|{{.Id}}", ref
+            )
+        except (OSError, subprocess.SubprocessError) as error:
+            raise ValueError(
+                f"Cannot inspect local image {ref}. Load it on this worker first."
+            ) from error
         if actual != f"linux|{arch}|{expected}":
             raise ValueError(f"Local image identity or architecture changed for {ref}")
+
+
+def run_profile_task(
+    root: Path, revision: str, profile: Path, group: dict, output: Path | None
+) -> Path | None:
+    """Pass the original profile to one public task in a disposable checkout."""
+    arch, registry, tag = group["architecture"], group["registry"], group["tag"]
+    with TemporaryDirectory() as tmp:
+        project = Path(tmp).resolve() / "platform"
+        _checkout(root, revision, project)
+        args = (
+            "./gradlew",
+            "assembleRecipe" if output else "validateRecipe",
+            f"-Precipe={project / profile}",
+            f"-PrecipeTag={tag}",
+            f"-PrecipeArchitecture={arch}",
+            f"-PrecipeRegistry={registry}",
+        )
+        if output is not None:
+            if (
+                output.exists()
+                or output.is_symlink()
+                or output.resolve().is_relative_to(root)
+            ):
+                raise ValueError("Choose a new --output outside the platform checkout")
+            # Guard only the local tags explicitly named in the input YAML.
+            spec = group["recipe"]
+            items = [
+                spec["controlPlane"],
+                *spec.get("functions", []),
+                *spec.get("services", []),
+            ]
+            refs = {
+                f"{registry}/{item['container']['image']}:{tag}"
+                for item in items
+                if "container" in item
+            }
+            _preflight(arch, refs)
+            output = output.resolve()
+            output.mkdir(parents=True)
+            args += (f"-PrecipeOutput={output}",)
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if k != "NANOFAAS_PLUGIN_DIR"
+            and not k.startswith("ORG_GRADLE_PROJECT_recipe")
+        }
+        _gradle(project, args, env)
+        if git_state(project) != git_state(root):
+            raise ValueError("Platform checkout changed while running Gradle")
+    return output / "distribution.json" if output else None
 
 
 def assemble_catalog(

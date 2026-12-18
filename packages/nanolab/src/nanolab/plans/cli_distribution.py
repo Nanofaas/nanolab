@@ -16,7 +16,12 @@ from nanolab.tasks.cli import (
     add_cli_contract,
 )
 from nanolab.tasks.control_plane_process import control_plane_process
-from nanolab.tasks.distribution import host_target, select_inputs, stage_inputs
+from nanolab.tasks.distribution import (
+    host_target,
+    profile_revision,
+    select_inputs,
+    stage_inputs,
+)
 from nanolab.workspace.paths import discover_tool_root, operator_workspace_root
 from nanolab.workspace.recipe import tracked_state
 
@@ -30,7 +35,10 @@ def build_distribution_plan(
 ) -> Workflow:
     """Bind the same function and CLI contract to either verified server."""
     selected = select_inputs(root, report, reference, target=host_target())
-    revision, patch = tracked_state(root)
+    if (root / "platform-revision").exists():
+        revision, patch = profile_revision(root), b""
+    else:
+        revision, patch = tracked_state(root)
     if patch or (selected.primary.source or {}).get("revision") != revision:
         raise ValueError("Distribution must match the clean platform revision")
     parent = run_dir or operator_workspace_root() / "runs"

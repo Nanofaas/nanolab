@@ -32,16 +32,50 @@ def install_release_commands(app: typer.Typer) -> None:
 
     @release.command("plan")
     def plan_command(
-        bom: Annotated[Path, typer.Option()],
-        nanofaas_root: Annotated[Path, typer.Option()],
-        functions_root: Annotated[Path, typer.Option()],
-        sdks_root: Annotated[Path, typer.Option()],
+        profile_root: Path | None = None,
+        profile: Path | None = None,
+        architecture: str | None = None,
+        tag: str | None = None,
+        distribution: Path | None = None,
+        validate: bool = False,
+        bom: Path | None = None,
+        nanofaas_root: Path | None = None,
+        functions_root: Path | None = None,
+        sdks_root: Path | None = None,
     ) -> None:
-        """Check pinned Java and catalog sources offline and print the image plan."""
+        """Plan one platform profile or inspect the historical catalog inventory."""
         from nanolab.release.catalog_plan import plan_catalog_release
+        from nanolab.release.profile import consume_profile
 
         try:
-            plan = plan_catalog_release(bom, nanofaas_root, functions_root, sdks_root)
+            if any((bom, nanofaas_root, functions_root, sdks_root)):
+                if any(
+                    (profile_root, profile, architecture, tag, distribution, validate)
+                ):
+                    raise ValueError(
+                        "Choose either a profile or the legacy catalog options"
+                    )
+                if not (bom and nanofaas_root and functions_root and sdks_root):
+                    raise ValueError(
+                        "Legacy inventory needs --bom and all three source roots"
+                    )
+                plan = plan_catalog_release(
+                    bom, nanofaas_root, functions_root, sdks_root
+                )
+            else:
+                if not (profile_root and profile and architecture and tag):
+                    raise ValueError(
+                        "Supply --profile-root, --profile, --architecture and --tag"
+                    )
+                plan = consume_profile(
+                    profile_root,
+                    profile,
+                    architecture,
+                    tag,
+                    distribution=distribution,
+                    run=False,
+                    validate=validate,
+                )
         except (
             OSError,
             ValueError,
@@ -50,6 +84,41 @@ def install_release_commands(app: typer.Typer) -> None:
         ) as error:
             raise _bad_parameter(error) from error
         typer.echo(json.dumps(plan, sort_keys=True, indent=2))
+
+    @release.command("run")
+    def run_command(
+        profile_root: Annotated[Path, typer.Option()],
+        profile: Annotated[
+            Path, typer.Option(help="Original recipe relative to the profile root")
+        ],
+        architecture: Annotated[str, typer.Option()],
+        tag: Annotated[str, typer.Option()],
+        distribution: Path | None = None,
+        build: bool = False,
+        output: Path | None = None,
+    ) -> None:
+        """Verify one distribution on this Docker worker, building only with --build."""
+        from nanolab.release.profile import consume_profile
+
+        try:
+            result = consume_profile(
+                profile_root,
+                profile,
+                architecture,
+                tag,
+                distribution=distribution,
+                run=True,
+                build=build,
+                output=output,
+            )
+        except (
+            OSError,
+            ValueError,
+            yaml.YAMLError,
+            subprocess.SubprocessError,
+        ) as error:
+            raise _bad_parameter(error) from error
+        typer.echo(json.dumps(result, sort_keys=True, indent=2))
 
     @release.command("assemble")
     def assemble_command(
