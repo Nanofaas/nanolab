@@ -191,13 +191,12 @@ def _check_profile(
     flavor: ImageFlavor,
     cells: tuple[ImageCell, ...],
     modules: tuple[str, ...],
-    static: bool = False,
 ) -> None:
     if (
         set(profile)
         - {"schemaVersion", "name", "registry", "controlPlane", "functions", "services"}
         or type(profile.get("schemaVersion")) is not int
-        or profile.get("schemaVersion") != (3 if static else 2)
+        or profile["schemaVersion"] != 2
         or profile.get("name") != name
     ):
         raise ValueError("Unsupported release recipe schema or name")
@@ -225,8 +224,6 @@ def _check_profile(
     for cell in cells:
         if cell.target.name != "control-plane":
             field, item = _component(cell)
-            if static and cell.target.name == "watchdog":
-                item["sdkEntry"] = "bash"
             components[field].append(item)
     for field, entries in components.items():
         if _entries(profile.get(field, [])) != _entries(entries):
@@ -241,9 +238,8 @@ def prepare_release_recipe_groups(
     source_tree: Path,
     image_plan: ImagePlan,
     *,
-    profiles_root: Path | None = None,
+    profiles_root: Path,
     architecture: ImageArchitecture = "amd64",
-    platform_profiles: Mapping[str, bytes] | None = None,
 ) -> tuple[ReleaseRecipeGroup, ...]:
     """Freeze profiles only after exact guarded matrix and policy validation."""
     if (
@@ -261,29 +257,14 @@ def prepare_release_recipe_groups(
         cells = tuple(cell for cell in image_plan.cells if cell.flavor == flavor)
         if not cells:
             raise ValueError(f"Empty release recipe group {flavor}")
-        if platform_profiles is not None:
-            name = f"release-{flavor}"
-            raw = platform_profiles[flavor]
-        elif profiles_root is not None:
-            name = f"release-{architecture}-{flavor}"
-            try:
-                raw = (profiles_root / f"{name}.yaml").read_bytes()
-            except OSError as error:
-                raise ValueError(
-                    f"Cannot read release recipe profile {name}"
-                ) from error
-        else:
-            raise ValueError("Missing release profiles")
+        name = f"release-{architecture}-{flavor}"
+        try:
+            raw = (profiles_root / f"{name}.yaml").read_bytes()
+        except OSError as error:
+            raise ValueError(f"Cannot read release recipe profile {name}") from error
         loaded = yaml.load(raw, Loader=_ProfileLoader)  # nosec B506 - SafeLoader subclass rejects duplicate keys
         profile = require_object(loaded, "release profile")
-        _check_profile(
-            profile,
-            name=name,
-            flavor=flavor,
-            cells=cells,
-            modules=modules,
-            static=platform_profiles is not None,
-        )
+        _check_profile(profile, name=name, flavor=flavor, cells=cells, modules=modules)
         tag = (
             image_plan.version
             + "-"

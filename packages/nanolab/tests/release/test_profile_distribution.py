@@ -12,8 +12,143 @@ from typer.testing import CliRunner
 
 from nanolab.app.main import app
 from nanolab.release import catalog_assembly as worker
-from tests.release.test_catalog_assembly import image_id, write_report
-from tests.release.test_catalog_plan import snapshot, write
+
+
+def write(root, name, data):
+    path = root / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(data if isinstance(data, str) else json.dumps(data))
+
+
+def git(root, *args):
+    return subprocess.run(
+        [
+            "git",
+            "-C",
+            str(root),
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=test@example.org",
+            *args,
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
+def snapshot(root):
+    git(root, "add", ".")
+    git(root, "commit", "-qm", "snapshot")
+    return git(root, "rev-parse", "HEAD")
+
+
+def image_id(ref):
+    return "sha256:" + hashlib.sha256(ref.encode()).hexdigest()
+
+
+def write_report(platform, recipe, output, tag):
+    data = yaml.safe_load(recipe.read_text())
+    pins = json.loads((platform / "bom.yaml").read_text())["sources"]
+
+    def source(role):
+        pin = pins[role]
+        return {
+            "version": pin["version"],
+            "origin": pin["git"],
+            "revision": pin["rev"],
+            "dirty": False,
+            "local": False,
+        }
+
+    control = data["controlPlane"]
+    rows = []
+    items = [("control-plane", dict(control, name="control-plane", sdk="java"))]
+    for kind in ("function", "service"):
+        items.extend((kind, item) for item in data.get(kind + "s", []))
+    for kind, item in items:
+        server = kind == "control-plane"
+        name, sdk = item["name"], item["sdk"]
+        mode = item.get("build", {}).get("mode", "container")
+        row = {
+            "kind": kind,
+            "name": name,
+            "sdk": sdk,
+            "mode": mode,
+            "source": source("java" if server else "functions"),
+            "image": None,
+            "files": [],
+            "artifact": None,
+        }
+        if server:
+            row.update(
+                variant=item["build"]["variant"],
+                optimization="3" if mode == "native" else "c2",
+            )
+        elif sdk == "dockerfile":
+            row["source"] = dict(source("sdks"), subdir="runtimes/watchdog")
+        else:
+            row["sdkSource"] = source("sdks")
+        if "container" in item:
+            ref = (
+                data["registry"]["repository"]
+                + "/"
+                + item["container"]["image"]
+                + ":"
+                + tag
+            )
+            row["image"] = {"reference": ref, "id": image_id(ref), "status": "built"}
+        if mode == "native":
+            lite = sdk == "java-lite"
+            row["native"] = {
+                "distribution": "community" if lite else "oracle",
+                "gc": "serial" if lite else "G1",
+                "builder": "container",
+                "monitoring": [] if lite else ["jfr"],
+                "optimization": "3",
+            }
+        if mode in {"jvm", "native"}:
+            prefix = "control-plane/" if server else f"{kind}s/{sdk}/{name}/"
+            row["artifact"] = prefix
+            path = prefix + ("application" if mode == "native" else "app.jar")
+            write(output, path, "sample")
+            row["files"] = [
+                {"path": path, "sha256": hashlib.sha256(b"sample").hexdigest()}
+            ]
+        rows.append(row)
+    report = {
+        "schemaVersion": 2,
+        "recipe": {
+            "schemaVersion": 3,
+            "name": data["name"],
+            "sha256": hashlib.sha256(recipe.read_bytes()).hexdigest(),
+        },
+        "source": {"revision": git(platform, "rev-parse", "HEAD"), "dirty": False},
+        "tag": tag,
+        "architecture": "arm64",
+        "registry": data["registry"]["repository"],
+        "modules": control["modules"],
+        "components": rows,
+    }
+    write(output, "distribution.json", report)
+    return report
+
+
+def test_reject_wrong_daemon_and_occupied_tags(monkeypatch):
+    from nanolab.release import catalog_assembly as build
+
+    monkeypatch.setattr(build.platform, "machine", lambda: "x86_64")
+    monkeypatch.setattr(build, "_docker", lambda *_args: "linux|arm64")
+    with pytest.raises(ValueError, match="native amd64"):
+        build._preflight("amd64", {"demo:one"})
+    monkeypatch.setattr(
+        build,
+        "_docker",
+        lambda *args: "linux|amd64" if args[0] == "info" else "demo:one",
+    )
+    with pytest.raises(ValueError, match="overwrite"):
+        build._preflight("amd64", {"demo:one"})
 
 
 @pytest.fixture
@@ -233,3 +368,63 @@ def test_prebuilt_cannot_request_build(platform):
     assert request(root, "run", "--distribution", report, "--build").exit_code == 2
     assert request(root, "plan", "--distribution", report, "--validate").exit_code == 2
     assert request(root, "run").exit_code == 2
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        "gc",
+        "builder",
+        "missing-native",
+        "swap",
+        "watchdog",
+        "float-schema",
+        "report-schema",
+    ],
+)
+def test_profile_component_integrity(platform, error):
+    flavor = "native" if error in ("gc", "builder", "missing-native") else "jvm"
+    path = platform / f"recipes/release/{flavor}.yaml"
+    spec = yaml.safe_load(path.read_text())
+    spec["functions"] = [
+        {
+            "name": name,
+            "sdk": "java",
+            "build": {"mode": flavor},
+            "container": {"image": name},
+        }
+        for name in ("first", "second")
+    ]
+    if flavor == "native":
+        spec["functions"][0]["build"].update(builder="container", native={"gc": "G1"})
+    spec["services"] = [
+        {
+            "name": "watchdog",
+            "sdk": "dockerfile",
+            "sdkEntry": "bash",
+            "container": {"image": "watchdog"},
+        }
+    ]
+    if error == "float-schema":
+        spec["schemaVersion"] = 3.0
+    path.write_text(yaml.safe_dump(spec))
+    snapshot(platform)
+    root, report, data = export(platform, flavor)
+    if error != "float-schema":
+        valid = request(root, "plan", "--distribution", report, flavor=flavor)
+        assert valid.exit_code == 0, (valid.output, valid.exception)
+    _, first, second, watchdog = data["components"]
+    if error == "missing-native":
+        del first["native"]
+    elif error in ("gc", "builder"):
+        first["native"][error] = "unexpected"
+    elif error == "swap":
+        for key in ("files", "artifact"):
+            first[key], second[key] = second[key], first[key]
+    elif error == "watchdog":
+        watchdog["source"]["subdir"] = "runtimes/other"
+    elif error == "report-schema":
+        data["recipe"]["schemaVersion"] = 3.0
+    write(report.parent, report.name, data)
+    rejected = request(root, "plan", "--distribution", report, flavor=flavor)
+    assert rejected.exit_code == 2, (rejected.output, rejected.exception)

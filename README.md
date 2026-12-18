@@ -263,84 +263,32 @@ nanolab release run "$@" --build --output /work/new-jvm
 Choose a new directory outside the checkout and unoccupied image tags on
 the native worker. Use `--distribution` to reuse an earlier build.
 
-### Legacy offline catalog inventory
+### Historical Azure release
 
-Run the following command with three Git checkouts containing the commits
-listed in the platform BOM. Only the Java release matrix is in scope.
-
-```sh
-nanolab release plan --bom /work/nanofaas-platform/bom.yaml \
-  --nanofaas-root /work/nanofaas \
-  --functions-root /work/nanofaas-functions \
-  --sdks-root /work/nanofaas-sdks > inventory.json
-```
-
-The planner exports each pinned commit to a temporary directory, verifies the
-three independent versions, SDK range, gitlink and manifest pins, and checks
-both image matrices against the three files in `recipes/release/` at the
-platform commit. The BOM and profiles must match that commit byte for byte.
-It uses the Java version
-for the existing image tags. Local edits and generated files are excluded.
-The command does not fetch sources, run Gradle, write versions, provision
-VMs or publish images. It ignores `NANOFAAS_FUNCTIONS_ROOT`.
-
-Each group in `architectures` contains the original v3 profile, its SHA-256,
-effective tag, registry, architecture, image references, owners and source
-contexts. Gradle builds the watchdog from the pinned SDK catalog.
-The five Rust handlers share the workload context.
-The committed Gradle plugin pins in Java and functions must match the BOM.
-Use a single `key=version` line per pin. The offline check rejects ambiguous
-declarations and escaped property names.
-Schema v3 requires at least plugin 0.1.9. With that version the inventory
-lists 11 native catalog images per architecture in `blockedImages`.
-[Plugin 0.1.10](https://github.com/Nanofaas/nanofaas-gradle-plugin/issues/11)
-supports their required container builder, including Java Lite and warm-echo.
-The inventory records known blockers and cannot authorize execution.
-The Azure release workflow and `release prepare` still use a complete
-historical checkout.
-
-### Assemble one local catalog group
-
-Assembly requires a plugin with static SDK services and architecture evidence.
-Published versions through 0.1.10 support inventory only for this workflow.
-Use a clean trusted platform checkout with its committed `bom.yaml`. The
-other checkouts must contain the pinned commits. Follow the platform's
-temporary Git URL mappings while the two control planes still use their
-original repository names. Gradle fetches pinned sources and dependencies.
-Use JDK 25 and the Node version from the functions catalog's `.node-version`
-when the group contains JavaScript.
+The Azure workflow uses the old monorepo and v2 recipes. For that workflow
+only, use a separate Java checkout at `pre-multirepo-2026-12-18`. Keep the
+historical inputs outside the installed presets. From a NanoLab checkout
+with the archived commit available, create a new scenario directory.
 
 ```sh
-nanolab release assemble \
-  --platform-root /work/nanofaas-platform \
-  --nanofaas-root /work/nanofaas \
-  --functions-root /work/nanofaas-functions \
-  --sdks-root /work/nanofaas-sdks \
-  --architecture arm64 --flavor jvm \
-  --output /work/results/arm64-jvm
+set -eu
+legacy=4ede8708cfc05500a34c19efd0f4fee5b865cf9f
+presets=packages/nanolab/src/nanolab/assets/presets
+release_dir=$(mktemp -d)
+mkdir "$release_dir/recipes"
+git archive "$legacy:$presets/recipes" 'release-*.yaml' |
+  tar -xf - -C "$release_dir/recipes"
+git archive "$legacy:$presets/scenarios" release.yaml autoscaling-cycle-k8s.yaml |
+  tar -xf - -C "$release_dir"
+printf '%s\n' "$release_dir/release.yaml"
 ```
 
-Choose the host and Docker engine's native architecture (`amd64` or
-`arm64`) and a single group. The JVM group builds nine images. The native
-group builds twelve. The default group
-builds 33, including the SDK watchdog, and exports the JVM server as a file.
-
-Each invocation recomputes the plan, stages the platform and SDK commits
-separately, and calls the platform's `assembleRecipe`. Use a new output
-directory outside the source trees. Existing target tags stop the build.
-A failed attempt can leave local images and diagnostic files. Inspect them
-before retrying. Avoid concurrent builds of the same tags on one engine.
-
-A successful command prints the path to `receipt.json`. It records the
-commits, input and report checksums, and Docker image IDs after verifying
-the original platform profile, `assembly/distribution.json`, its files and every local tag.
-These IDs apply only to the local engine. The command performs no push,
-deployment, version change or Azure operation.
-
-### Legacy release profiles for release prepare
-
-Each native release VM assembles three reusable profiles from
-[`packages/nanolab/src/nanolab/assets/presets/recipes`](packages/nanolab/src/nanolab/assets/presets/recipes):
+Use the printed scenario path for the historical `nanolab run` workflow.
+Set its version to the one committed by `nanolab release prepare` in the
+separate Java checkout. Keep the benchmark scenario alongside it and the
+six files in the adjacent `recipes/` directory. Missing recipes stop
+preflight before VM acquisition. The platform commands above need neither
+this directory nor Azure credentials.
 
 | Profiles (one per architecture) | Images with functions `8715d53` | Build policy |
 | --- | ---: | --- |

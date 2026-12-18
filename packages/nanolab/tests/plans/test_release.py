@@ -1775,19 +1775,42 @@ def test_preflight_freezes_arm64_matrix_and_profiles(release_request):
     assert all(g.profile_bytes for g in groups)
 
 
+def test_release_presets_do_not_package_platform_recipes():
+    assert not list((discover_tool_root() / "recipes").glob("release-*.yaml"))
+
+
+def test_missing_historical_recipes_stop_before_acquisition(
+    release_request, tmp_path, canonical_release_configs
+):
+    scenario, environment = canonical_release_configs
+    isolated = tmp_path / "without-recipes"
+    isolated.mkdir()
+    for path in (scenario, scenario.parent / "autoscaling-cycle-k8s.yaml"):
+        shutil.copyfile(path, isolated / path.name)
+    with pytest.raises(ValueError, match=r"historical.*recipes"):
+        release_plan.build_release_request(
+            repo_root=isolated,
+            nanofaas_root=release_request.nanofaas_root,
+            scenario_path=isolated / scenario.name,
+            environment_path=environment,
+            release_config_path=None,
+            run_dir=tmp_path / "run2",
+            performance_root=tmp_path / "performance2",
+            source_tree=tmp_path / "tree2",
+        )
+
+
 def test_arm_profile_drift_fails_before_acquisition(
     release_request, tmp_path, canonical_release_configs
 ):
     tool = tmp_path / "tool"
     tool.mkdir()
-    shutil.copytree(discover_tool_root() / "recipes", tool / "recipes")
-    profile = tool / "recipes/release-arm64-jvm.yaml"
+    profile = tmp_path / "recipes/release-arm64-jvm.yaml"
     profile.write_text("schemaVersion: 2\nname: invalid\n")
     scenario, environment = canonical_release_configs
     with pytest.raises(ValueError, match="release recipe"):
         release_plan.build_release_request(
             repo_root=tool,
-            presets_root=tool,
             nanofaas_root=release_request.nanofaas_root,
             scenario_path=scenario,
             environment_path=environment,

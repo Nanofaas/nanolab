@@ -1,17 +1,41 @@
 """One platform profile, either supplied by a worker or explicitly built once."""
 
 import re
+import subprocess
 from pathlib import Path
+from typing import Any
+
+import yaml
 
 from nanolab.release.catalog_assembly import (
     _verify_images,
     _verify_report,
     run_profile_task,
 )
-from nanolab.release.catalog_plan import _committed_file, _read
 from nanolab.release.model import digest_path, git_state
+from nanolab.release.recipe import _ProfileLoader
 from nanolab.tasks.distribution import profile_revision
 from nanolab.tasks.recipes.workflow import require_object, require_string
+
+
+def _read(path: Path) -> dict[str, Any]:
+    # Use the release loader so duplicate keys cannot override a pin.
+    data = yaml.load(path.read_bytes(), Loader=_ProfileLoader)  # nosec B506
+    return require_object(data, path.name)
+
+
+def _committed_file(root: Path, commit: str, relative: str) -> bytes:
+    path = root / relative
+    raw = subprocess.run(
+        ["git", "show", f"{commit}:{relative}"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        timeout=30,
+    ).stdout
+    if path.resolve() != path or path.read_bytes() != raw:
+        raise ValueError(f"Expected unchanged platform input {relative} at {commit}")
+    return raw
 
 
 def consume_profile(
@@ -58,7 +82,11 @@ def consume_profile(
         revision = profile_revision(root)
     recipe_hash, bom_hash = digest_path(recipe), digest_path(bom)
     spec = _read(recipe)
-    if spec.get("schemaVersion") != 3 or "cli" in spec:
+    if (
+        type(spec.get("schemaVersion")) is not int
+        or spec["schemaVersion"] != 3
+        or "cli" in spec
+    ):
         raise ValueError("Expected a v3 release profile")
     registry = require_string(
         require_object(spec.get("registry"), "registry").get("repository"),
@@ -93,7 +121,7 @@ def consume_profile(
         pins = require_object(_read(bom).get("sources"), "source pins")
         ids = _verify_report(report, recipe, group, pins, revision)
         if run:
-            _verify_images(ids, None, architecture)
+            _verify_images(ids, architecture)
         if report_hash != digest_path(report):
             raise ValueError("Distribution changed during verification")
         result.update(
