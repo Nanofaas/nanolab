@@ -9,10 +9,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
-import yaml
-
 from nanolab.images.plan import DEFAULT_ARCHITECTURES
-from nanolab.release.catalog_plan import _check_plugin_pin, plan_catalog_release
+from nanolab.release.catalog_plan import (
+    _check_plugin_pin,
+    _version,
+    plan_catalog_release,
+)
 from nanolab.release.model import digest_path, git_state
 from nanolab.release.recipe import _report_metadata
 from nanolab.tasks.recipes.multiarch import sha256_digest, unique_json_object
@@ -57,7 +59,7 @@ def _docker(*args: str) -> str:
         stdout=subprocess.PIPE,
         stderr=sys.stderr,
         check=True,
-        timeout=3600 if args[0] == "build" else 60,
+        timeout=60,
     ).stdout.strip()
 
 
@@ -134,6 +136,8 @@ def _verify_report(
         json.loads(report.read_bytes(), object_pairs_hook=unique_json_object),
         "distribution",
     )
+    if any(data.get(key) != group[key] for key in ("architecture", "registry", "tag")):
+        raise ValueError("Unexpected catalog release parameters")
     if data.get("recipe") != {
         "name": profile["name"],
         "schemaVersion": 3,
@@ -143,7 +147,7 @@ def _verify_report(
     dist = read_distribution(
         report,
         recipe=recipe,
-        tag=profile["registry"]["tag"],
+        tag=group["tag"],
         published=False,
         allow_files=True,
         expected_source={"revision": commit, "dirty": False},
@@ -152,8 +156,10 @@ def _verify_report(
     for component, row in zip(dist.components, data["components"], strict=True):
         server = component.kind == "control-plane"
         owner = "java" if server else "functions"
+        if component.kind == "service" and component.sdk == "dockerfile":
+            owner = "sdks"
         _pin(component.source, pins[owner], owner)
-        if not server:
+        if owner == "functions":
             _pin(row.get("sdkSource"), pins["sdks"], "sdks")
         metadata = _report_metadata(
             component.kind,
@@ -215,21 +221,33 @@ def assemble_catalog(
         group = plan["architectures"][architecture][flavor]
         if group["blockedImages"]:
             raise ValueError(group["blockReason"])
+        if _version(plan["pluginVersion"]) <= (0, 1, 10):
+            raise ValueError(
+                "This plugin lacks architecture evidence for static profiles"
+            )
         refs = {item["image"] for item in group["images"].values()}
         _preflight(architecture, refs)
         pins = plan["sources"]
         sdk_rev = pins["sdks"]["rev"]
         _checkout(sdks, sdk_rev, sdk)
         output.mkdir(parents=True)
-        recipe = output / "recipe.yaml"
-        recipe.write_text(yaml.safe_dump(group["recipe"], sort_keys=False))
+        recipe = project / "recipes/release" / f"{flavor}.yaml"
         recipe_hash = digest_path(recipe)
+        if (
+            plan["platformCommit"] != state.commit
+            or recipe_hash != group["profileSha256"]
+        ):
+            raise ValueError("Platform release profile changed before assembly")
         report = output / "assembly" / "distribution.json"
-        argv = recipe_command(
-            "assembleRecipe",
-            recipe=str(recipe),
-            output=str(report.parent),
-            tag=group["recipe"]["registry"]["tag"],
+        argv = (
+            *recipe_command(
+                "assembleRecipe",
+                recipe=str(recipe),
+                output=str(report.parent),
+                tag=group["tag"],
+            ),
+            f"-PrecipeArchitecture={architecture}",
+            f"-PrecipeRegistry={group['registry']}",
         )
         env = {
             k: v
@@ -249,18 +267,6 @@ def assemble_catalog(
             raise ValueError("Recipe or BOM changed during assembly")
         report_hash = digest_path(report)
         ids = _verify_report(report, recipe, group, pins, state.commit)
-        if flavor == "default":
-            watchdog = group["images"]["watchdog"]
-            iid = root / "watchdog.id"
-            _docker(
-                "build",
-                "--iidfile",
-                str(iid),
-                "-t",
-                watchdog["image"],
-                str(sdk / watchdog["context"]),
-            )
-            ids[watchdog["image"]] = sha256_digest(iid.read_text().strip())
         _verify_images(ids, refs, architecture)
         sdk_state = git_state(sdk)
         if (
@@ -280,6 +286,8 @@ def assemble_catalog(
             "sources": pins,
             "architecture": architecture,
             "flavor": flavor,
+            "registry": group["registry"],
+            "tag": group["tag"],
             "images": ids,
             "profileSha256": group["profileSha256"],
             "recipeSha256": recipe_hash,

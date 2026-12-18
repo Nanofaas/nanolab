@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -17,6 +18,7 @@ from tests.release.test_catalog_plan import inputs as inputs
 def workspace(inputs):
     root = inputs / "platform"
     root.mkdir()
+    shutil.copytree(inputs / "recipes", root / "recipes")
     git(root, "init", "-q")
     write(root, "bom.yaml", (inputs / "bom.yaml").read_text())
     write(root, "gradle.properties", "nanofaasPluginVersion=0.1.9\n")
@@ -55,6 +57,16 @@ def test_refuse_blocked_native_group_before_docker(workspace):
     assert not (workspace / "result").exists()
 
 
+def test_refuse_plugin_without_architecture_evidence(workspace, monkeypatch):
+    from nanolab.release import catalog_assembly as build
+
+    monkeypatch.setattr(build, "_docker", lambda *_: pytest.fail("Docker started"))
+    result = assemble(workspace)
+    assert result.exit_code == 2, result.exception
+    assert "architecture" in result.output
+    assert not (workspace / "result").exists()
+
+
 def test_never_reuse_existing_output(workspace):
     write(workspace, "result/receipt.json", "old receipt")
     result = assemble(workspace)
@@ -70,27 +82,32 @@ def test_reject_dirty_platform(workspace):
     assert "clean platform" in result.output
 
 
+@pytest.fixture
+def supported(workspace):
+    bom = json.loads((workspace / "bom.yaml").read_text())
+    bom["pluginVersion"] = "0.1.11"
+    for role in ("java", "functions", "platform"):
+        root = workspace / role
+        properties = root / "gradle.properties"
+        properties.write_text(properties.read_text().replace("0.1.9", "0.1.11"))
+        git(root, "add", "gradle.properties")
+        if role == "platform":
+            write(root, "bom.yaml", bom)
+            git(root, "add", "bom.yaml")
+        git(root, "commit", "-qm", "upgrade plugin")
+        if role != "platform":
+            bom["sources"][role]["rev"] = git(root, "rev-parse", "HEAD")
+    return workspace
+
+
 @pytest.mark.parametrize(
     ("flavor", "count"), [("default", 33), ("jvm", 9), ("native", 12)]
 )
-def test_assemble_only_requested_group(workspace, monkeypatch, flavor, count):
+def test_assemble_only_requested_group(supported, monkeypatch, flavor, count):
+    workspace = supported
     from nanolab.release import catalog_assembly as build
 
     pin = json.loads((workspace / "bom.yaml").read_text())["sources"]["sdks"]["rev"]
-    if flavor == "native":
-        bom = json.loads((workspace / "bom.yaml").read_text())
-        bom["pluginVersion"] = "0.1.10"
-        for role in ("java", "functions", "platform"):
-            root = workspace / role
-            properties = root / "gradle.properties"
-            properties.write_text(properties.read_text().replace("0.1.9", "0.1.10"))
-            git(root, "add", "gradle.properties")
-            if role == "platform":
-                write(root, "bom.yaml", bom)
-                git(root, "add", "bom.yaml")
-            git(root, "commit", "-qm", "upgrade plugin")
-            if role != "platform":
-                bom["sources"][role]["rev"] = git(root, "rev-parse", "HEAD")
     calls = []
     monkeypatch.setattr(build.platform, "machine", lambda: "arm64")
 
@@ -99,14 +116,6 @@ def test_assemble_only_requested_group(workspace, monkeypatch, flavor, count):
         if args[0] == "info":
             return "linux|aarch64"
         if args[:2] == ("image", "ls"):
-            return ""
-        if args[0] == "build":
-            context = Path(args[-1])
-            assert (context / "Dockerfile").exists()
-            assert git(context, "rev-parse", "HEAD") == pin
-            Path(args[args.index("--iidfile") + 1]).write_text(
-                image_id(args[args.index("-t") + 1])
-            )
             return ""
         assert args[:2] == ("image", "inspect")
         return "linux|arm64|" + image_id(args[-1])
@@ -124,8 +133,14 @@ def test_assemble_only_requested_group(workspace, monkeypatch, flavor, count):
         )
         opts = dict(arg[2:].split("=", 1) for arg in argv if arg.startswith("-P"))
         recipe = Path(opts["recipe"])
-        assert yaml.safe_load(recipe.read_text())["name"] == f"release-arm64-{flavor}"
-        write_report(platform, recipe, Path(opts["recipeOutput"]))
+        assert recipe == platform / "recipes/release" / f"{flavor}.yaml"
+        assert (
+            recipe.read_bytes()
+            == (workspace / "recipes/release" / recipe.name).read_bytes()
+        )
+        assert opts["recipeArchitecture"] == "arm64"
+        assert opts["recipeRegistry"] == "127.0.0.1:5000/nanofaas"
+        write_report(platform, recipe, Path(opts["recipeOutput"]), opts["recipeTag"])
 
     monkeypatch.setattr(build, "_docker", docker)
     monkeypatch.setattr(build, "_gradle", gradle)
@@ -136,7 +151,9 @@ def test_assemble_only_requested_group(workspace, monkeypatch, flavor, count):
     assert len(receipt["images"]) == count
     assert receipt["architecture"] == "arm64"
     assert receipt["flavor"] == flavor
-    assert sum(a[0] == "build" for a in calls) == int(flavor == "default")
+    assert receipt["recipeSha256"] == receipt["profileSha256"]
+    assert receipt["tag"].startswith("v0.24.0-arm64")
+    assert not any(a[0] == "build" for a in calls)
     assert len([a for a in calls if a[:2] == ("image", "inspect")]) == count
     assert all("push" not in a for a in calls)
 
@@ -145,7 +162,7 @@ def image_id(ref):
     return "sha256:" + hashlib.sha256(ref.encode()).hexdigest()
 
 
-def write_report(platform, recipe, output):
+def write_report(platform, recipe, output, tag):
     data = yaml.safe_load(recipe.read_text())
     pins = json.loads((platform / "bom.yaml").read_text())["sources"]
 
@@ -159,7 +176,6 @@ def write_report(platform, recipe, output):
             "local": False,
         }
 
-    tag = data["registry"]["tag"]
     control = data["controlPlane"]
     rows = []
     items = [("control-plane", dict(control, name="control-plane", sdk="java"))]
@@ -184,6 +200,8 @@ def write_report(platform, recipe, output):
                 variant=item["build"]["variant"],
                 optimization="3" if mode == "native" else "c2",
             )
+        elif sdk == "dockerfile":
+            row["source"] = source("sdks")
         else:
             row["sdkSource"] = source("sdks")
         if "container" in item:
@@ -222,6 +240,8 @@ def write_report(platform, recipe, output):
         },
         "source": {"revision": git(platform, "rev-parse", "HEAD"), "dirty": False},
         "tag": tag,
+        "architecture": "arm64",
+        "registry": data["registry"]["repository"],
         "modules": control["modules"],
         "components": rows,
     }
@@ -257,19 +277,23 @@ def test_reject_wrong_daemon_and_occupied_tags(monkeypatch):
         "mode",
         "missing",
         "symlink",
+        "foreign-arch",
     ],
 )
-def test_failed_checks_leave_no_receipt(workspace, monkeypatch, error):
+def test_failed_checks_leave_no_receipt(supported, monkeypatch, error):
+    workspace = supported
     from nanolab.release import catalog_assembly as build
 
     def gradle(platform, argv, env):
         opts = dict(arg[2:].split("=", 1) for arg in argv if arg.startswith("-P"))
         recipe = Path(opts["recipe"])
         output = Path(opts["recipeOutput"])
-        data = write_report(platform, recipe, output)
+        data = write_report(platform, recipe, output, opts["recipeTag"])
         rows = data["components"]
         file = rows[0]["files"][0]
-        if error == "commit":
+        if error == "foreign-arch":
+            data["architecture"] = "amd64"
+        elif error == "commit":
             rows[0]["source"]["revision"] = "f" * 40
         elif error == "digest":
             file["sha256"] = "0" * 64

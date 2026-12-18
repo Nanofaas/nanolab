@@ -20,6 +20,7 @@ from nanolab.images.plan import (
     _cell,
 )
 from nanolab.release.build import extract_commit_tree
+from nanolab.release.model import git_state
 from nanolab.release.recipe import (
     ReleaseRecipeGroup,
     _ProfileLoader,
@@ -27,7 +28,6 @@ from nanolab.release.recipe import (
 )
 from nanolab.release.versioning import normalize_version, read_project_version
 from nanolab.tasks.recipes.workflow import require_object
-from nanolab.workspace.paths import discover_tool_root
 
 
 def _read(path: Path) -> dict[str, Any]:
@@ -189,12 +189,6 @@ def _targets(work: Path, pins: dict, catalog: dict) -> tuple[ImageTarget, ...]:
 
 def _group_inventory(group: ReleaseRecipeGroup, plugin: str) -> dict:
     recipe = yaml.safe_load(group.profile_bytes)
-    recipe["schemaVersion"] = 3
-    recipe["registry"]["tag"] = group.tag
-    # The SDK owns the watchdog Dockerfile. Keep it in the inventory, outside
-    # the platform recipe. The guarded default profile has no other service.
-    if group.flavor == "default":
-        recipe.pop("services")
 
     images = {}
     blocked = []
@@ -210,6 +204,9 @@ def _group_inventory(group: ReleaseRecipeGroup, plugin: str) -> dict:
             blocked.append(cell.target.name)
     return {
         "profileSha256": group.profile_digest,
+        "tag": group.tag,
+        "registry": recipe["registry"]["repository"],
+        "architecture": group.cells[0].architecture,
         "recipe": recipe,
         "images": images,
         "blockedImages": blocked,
@@ -219,9 +216,31 @@ def _group_inventory(group: ReleaseRecipeGroup, plugin: str) -> dict:
     }
 
 
+def _committed_file(root: Path, commit: str, relative: str) -> bytes:
+    path = root / relative
+    raw = subprocess.run(
+        ["git", "show", f"{commit}:{relative}"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+        timeout=30,
+    ).stdout
+    if path.resolve() != path or path.read_bytes() != raw:
+        raise ValueError(f"Expected unchanged platform input {relative} at {commit}")
+    return raw
+
+
 def plan_catalog_release(bom: Path, java: Path, functions: Path, sdks: Path) -> dict:
     """Check all six guarded profiles without calling builders or the Azure workflow."""
-    raw = bom.read_bytes()
+    root = bom.parent.resolve()
+    if bom.name != "bom.yaml" or not (root / ".git").exists():
+        raise ValueError("Expected bom.yaml at the platform repository root")
+    commit = git_state(root).commit
+    raw = _committed_file(root, commit, "bom.yaml")
+    profiles = {
+        flavor: _committed_file(root, commit, f"recipes/release/{flavor}.yaml")
+        for flavor in ("default", "jvm", "native")
+    }
     data = require_object(yaml.load(raw, Loader=_ProfileLoader), "BOM")  # nosec B506
     if type(data.get("schemaVersion")) is not int or data["schemaVersion"] != 1:
         raise ValueError("Unsupported BOM schema")
@@ -254,7 +273,7 @@ def plan_catalog_release(bom: Path, java: Path, functions: Path, sdks: Path) -> 
             groups = prepare_release_recipe_groups(
                 work / "java",
                 ImagePlan(tag, DEFAULT_REGISTRY, targets, cells),
-                profiles_root=discover_tool_root() / "recipes",
+                platform_profiles=profiles,
                 architecture=arch,
             )
             architectures[arch] = {
@@ -262,6 +281,7 @@ def plan_catalog_release(bom: Path, java: Path, functions: Path, sdks: Path) -> 
             }
     return {
         "scope": "inventory",
+        "platformCommit": commit,
         "pluginVersion": plugin,
         "bomSha256": hashlib.sha256(raw).hexdigest(),
         "sources": pins,

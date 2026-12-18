@@ -221,14 +221,17 @@ nanolab release plan --bom /work/nanofaas-platform/bom.yaml \
 
 The planner exports each pinned commit to a temporary directory, verifies the
 three independent versions, SDK range, gitlink and manifest pins, and checks
-both image matrices against the bundled profiles. It uses the Java version
+both image matrices against the three files in `recipes/release/` at the
+platform commit. The BOM and profiles must match that commit byte for byte.
+It uses the Java version
 for the existing image tags. Local edits and generated files are excluded.
 The command does not fetch sources, run Gradle, write versions, provision
 VMs or publish images. It ignores `NANOFAAS_FUNCTIONS_ROOT`.
 
-Each group in `architectures` contains a proposed v3 recipe and the image
-references, owners and source contexts. The watchdog is built separately
-from the SDK repository. The five Rust handlers share the workload context.
+Each group in `architectures` contains the original v3 profile, its SHA-256,
+effective tag, registry, architecture, image references, owners and source
+contexts. Gradle builds the watchdog from the pinned SDK catalog.
+The five Rust handlers share the workload context.
 The committed Gradle plugin pins in Java and functions must match the BOM.
 Use a single `key=version` line per pin. The offline check rejects ambiguous
 declarations and escaped property names.
@@ -242,6 +245,8 @@ historical checkout.
 
 ### Assemble one local catalog group
 
+Assembly requires a plugin with static SDK services and architecture evidence.
+Published versions through 0.1.10 support inventory only for this workflow.
 Use a clean trusted platform checkout with its committed `bom.yaml`. The
 other checkouts must contain the pinned commits. Follow the platform's
 temporary Git URL mappings while the two control planes still use their
@@ -261,7 +266,7 @@ nanolab release assemble \
 
 Choose the host and Docker engine's native architecture (`amd64` or
 `arm64`) and a single group. The JVM group builds nine images. The native
-group builds twelve and requires plugin 0.1.10 or later. The default group
+group builds twelve. The default group
 builds 33, including the SDK watchdog, and exports the JVM server as a file.
 
 Each invocation recomputes the plan, stages the platform and SDK commits
@@ -272,11 +277,11 @@ before retrying. Avoid concurrent builds of the same tags on one engine.
 
 A successful command prints the path to `receipt.json`. It records the
 commits, input and report checksums, and Docker image IDs after verifying
-`recipe.yaml`, `assembly/distribution.json`, its files and every local tag.
+the original platform profile, `assembly/distribution.json`, its files and every local tag.
 These IDs apply only to the local engine. The command performs no push,
 deployment, version change or Azure operation.
 
-### Guarded release profiles
+### Legacy release profiles for release prepare
 
 Each native release VM assembles three reusable profiles from
 [`packages/nanolab/src/nanolab/assets/presets/recipes`](packages/nanolab/src/nanolab/assets/presets/recipes):

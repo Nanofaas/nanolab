@@ -1,5 +1,6 @@
 """Offline release plans use committed sources even when Java bundles no functions."""
 
+import hashlib
 import json
 import subprocess
 
@@ -68,6 +69,15 @@ def inputs(tmp_path):
     items = {}
     for mode in ("jvm", "native", "default"):
         profile = yaml.safe_load((profiles / f"release-amd64-{mode}.yaml").read_text())
+        profile.update(schemaVersion=3, name=f"release-{mode}")
+        profile["registry"]["tag"] = "local"
+        if mode == "default":
+            profile["services"][0]["sdkEntry"] = "bash"
+        write(
+            tmp_path,
+            f"recipes/release/{mode}.yaml",
+            "# original bytes\n" + yaml.safe_dump(profile),
+        )
         for module in profile["controlPlane"]["modules"]:
             write(
                 java,
@@ -130,10 +140,15 @@ def inputs(tmp_path):
             "sources": sources,
         },
     )
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "add", "recipes", "bom.yaml")
+    git(tmp_path, "commit", "-qm", "static profiles")
     return tmp_path
 
 
 def invoke(root):
+    git(root, "add", "bom.yaml")
+    git(root, "commit", "--allow-empty", "-qm", "set BOM")
     return CliRunner().invoke(
         app,
         [
@@ -169,7 +184,15 @@ def test_dual_arch_plan_uses_bom_commits_and_independent_versions(inputs):
             "native": 12,
             "default": 33,
         }
-        assert groups["native"]["recipe"]["registry"]["tag"] == f"v0.24.0-{arch}-native"
+        assert data["platformCommit"] == git(inputs, "rev-parse", "HEAD")
+        assert groups["native"]["tag"] == f"v0.24.0-{arch}-native"
+        for flavor, group in groups.items():
+            path = inputs / "recipes/release" / f"{flavor}.yaml"
+            assert group["recipe"] == yaml.safe_load(path.read_bytes())
+            assert (
+                group["profileSha256"]
+                == "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
+            )
         assert groups["default"]["recipe"]["schemaVersion"] == 3
         assert (
             groups["native"]["recipe"]["functions"][0]["build"]["builder"]
@@ -182,7 +205,7 @@ def test_dual_arch_plan_uses_bom_commits_and_independent_versions(inputs):
         )
         assert "control-plane" not in blocked
         assert groups["jvm"]["blockedImages"] == []
-        assert "services" not in groups["default"]["recipe"]
+        assert groups["default"]["recipe"]["services"][0]["sdkEntry"] == "bash"
         images = groups["default"]["images"]
         assert images["watchdog"]["owner"] == "sdks"
         assert (
@@ -190,6 +213,25 @@ def test_dual_arch_plan_uses_bom_commits_and_independent_versions(inputs):
             == "functions/one-shot-workload/rust"
         )
         assert groups["jvm"]["images"]["java-warm-echo"]["owner"] == "functions"
+
+
+@pytest.mark.parametrize("change", ["swap", "builder", "watchdog", "uncommitted"])
+def test_static_recipe_drift_is_rejected(inputs, change):
+    flavor = "default" if change == "watchdog" else "native"
+    path = inputs / "recipes/release" / f"{flavor}.yaml"
+    data = yaml.safe_load(path.read_bytes())
+    if change == "swap":
+        one, two = data["functions"][:2]
+        one["container"], two["container"] = two["container"], one["container"]
+    elif change == "builder":
+        data["functions"][0]["build"]["builder"] = "host"
+    elif change == "watchdog":
+        data["services"][0]["sdkEntry"] = "rust"
+    path.write_text(yaml.safe_dump(data))
+    if change != "uncommitted":
+        git(inputs, "add", "recipes")
+    result = invoke(inputs)
+    assert result.exit_code == 2, result.output[:300]
 
 
 @pytest.mark.parametrize("drift", [None, "java", "functions"])
