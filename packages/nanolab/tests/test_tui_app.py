@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, nullcontext
+from dataclasses import replace
 from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
@@ -24,6 +25,7 @@ import nanolab.tui.workflow_controller as workflow_controller_module
 from nanolab.tui import NanofaasTUI
 from nanolab.tui.workflow import TuiWorkflowSink
 from nanolab.tui.workflow_controller import TuiWorkflowController
+from nanolab.workspace.paths import ToolPaths
 
 
 def _step(label: str) -> None:
@@ -191,9 +193,7 @@ def _install_paths(monkeypatch: pytest.MonkeyPatch, root: Path) -> Path:
     monkeypatch.setattr(
         tui_app,
         "default_tool_paths",
-        lambda: SimpleNamespace(
-            tool_root=root, nanofaas_root=root, runs_dir=root / "runs"
-        ),
+        lambda: ToolPaths.from_roots(root, root, workspace_root=root),
     )
     return environment_path
 
@@ -1669,8 +1669,8 @@ def _tui_live_run(
     monkeypatch.setattr(
         tui_app,
         "default_tool_paths",
-        lambda: SimpleNamespace(
-            nanofaas_root=Path("/unused"), runs_dir=Path("/unused/runs")
+        lambda: ToolPaths.from_roots(
+            Path("/unused"), Path("/unused"), workspace_root=Path("/unused")
         ),
     )
     environment = EnvironmentConfig.model_validate(
@@ -1741,7 +1741,9 @@ def test_a_tui_containerd_soak_provisions_and_seals_the_terminal_after_cleanup(
     monkeypatch.setattr(
         tui_app,
         "default_tool_paths",
-        lambda: SimpleNamespace(nanofaas_root=Path("/unused"), runs_dir=tmp_path),
+        lambda: replace(
+            ToolPaths.from_roots(Path("/unused"), tmp_path), runs_dir=tmp_path
+        ),
     )
     environment = EnvironmentConfig.model_validate(
         {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
@@ -1786,7 +1788,9 @@ def test_a_tui_soak_that_measures_fail_is_sealed_and_reported(
     monkeypatch.setattr(
         tui_app,
         "default_tool_paths",
-        lambda: SimpleNamespace(nanofaas_root=Path("/unused"), runs_dir=tmp_path),
+        lambda: replace(
+            ToolPaths.from_roots(Path("/unused"), tmp_path), runs_dir=tmp_path
+        ),
     )
     environment = EnvironmentConfig.model_validate(
         {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
@@ -1829,7 +1833,7 @@ def test_a_tui_run_is_the_cli_run_with_its_directory_and_metadata(
     monkeypatch.setattr(runner + "scenario_observers", lambda *_args: ())
     monkeypatch.setattr(runner + "require_supported_runtimes", lambda *_args: None)
     monkeypatch.setattr(runner + "git_provenance", lambda _root: {})
-    paths = SimpleNamespace(nanofaas_root=Path("/unused"), runs_dir=tmp_path)
+    paths = replace(ToolPaths.from_roots(Path("/unused"), tmp_path), runs_dir=tmp_path)
     monkeypatch.setattr(tui_app, "default_tool_paths", lambda: paths)
     environment = EnvironmentConfig.model_validate(
         {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
