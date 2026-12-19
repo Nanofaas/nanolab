@@ -24,6 +24,12 @@ def install_calibration_commands(app: typer.Typer) -> None:
         environment: Annotated[Path, typer.Option()],
         run_dir: Annotated[Path, typer.Option()],
         nanofaas_root: Annotated[Path, typer.Option()],
+        functions_root: Annotated[
+            Path | None,
+            typer.Option(
+                help="Trusted catalog. Runs its committed scripts/prepare.py."
+            ),
+        ] = None,
     ) -> None:
         """Run five Rust workloads on an owned Azure Spot stack/loadgen pair."""
         from nanolab.calibration.azure import run_azure
@@ -40,6 +46,7 @@ def install_calibration_commands(app: typer.Typer) -> None:
                 ),
                 run_dir.resolve(),
                 nanofaas_root.resolve(),
+                functions_root=functions_root.resolve() if functions_root else None,
             )
         except (ValueError, RuntimeError, OSError) as error:
             raise typer.BadParameter(str(error)) from error

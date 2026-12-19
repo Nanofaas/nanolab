@@ -40,7 +40,9 @@ from nanolab.tasks.components.operations import (
     ScenarioOperation,
 )
 from nanolab.tasks.containerd_maven import (
+    platform_coordinates,
     remote_repository_path,
+    require_platform_plugin,
     stage_snapshot_repository,
 )
 from nanolab.tasks.provisioning import (
@@ -335,8 +337,18 @@ def provision_environment(
             if environment.containerd_maven_repository is None:
                 raise ValueError("containerd Maven repository is required")
             maven_source = Path(staging) / "maven"
+            coordinates = None
+            if (
+                scenario.workflow == "validate"
+                and scenario.recipe_profile is not None
+                and (repo_root / "bom.yaml").is_file()
+            ):
+                require_platform_plugin(repo_root)
+                coordinates = platform_coordinates(repo_root)
             stage_snapshot_repository(
-                environment.containerd_maven_repository, maven_source
+                environment.containerd_maven_repository,
+                maven_source,
+                coordinates=coordinates,
             )
 
         roles: list[ProvisionedRole] = []

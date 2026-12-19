@@ -143,7 +143,18 @@ PROMETHEUS
   prometheus-stop)
     prometheus_stop
     ;;
-  control-start)
+  control-start|control-start-distribution)
+    if [[ $action == control-start-distribution ]]; then
+      [[ $# == 1 ]] || { echo "invalid distribution arguments" >&2; exit 2; }
+      report_sha=$1
+      launcher=$(dirname "$0")/distribution_launcher.py
+      python_bin=$(command -v python3)
+      [[ $launcher =~ ^/[A-Za-z0-9_./-]+$ && $python_bin =~ ^/[A-Za-z0-9_./-]+$ && $report_sha =~ ^[0-9a-f]{64}$ ]] || {
+        echo "invalid distribution arguments" >&2; exit 2;
+      }
+      "$python_bin" "$launcher" check "$repo_root" "$report_sha"
+      shift
+    fi
     cpuset_cores=${1:-0}
     budget=${2:-}
     artifact_mode=${3:-}
@@ -214,7 +225,22 @@ PY
       [[ $NANOFAAS_METRICS_PROFILE =~ ^[a-z]+$ ]] || { echo "invalid metrics profile" >&2; exit 2; }
       printf 'NANOFAAS_METRICS_PROFILE=%s\n' "$NANOFAAS_METRICS_PROFILE" >> "$env_file"
     fi
-    python3 - "$repo_root/deploy/containerd-rootless/nanofaas.service" "$unit_path" "$repo_root" "$env_file" <<'PY'
+    if [[ $action == control-start-distribution ]]; then
+      cat > "$unit_path" <<UNIT
+[Unit]
+Description=NanoLab JVM distribution on rootless containerd
+After=containerd.service
+
+[Service]
+Type=exec
+EnvironmentFile=$env_file
+WorkingDirectory=$repo_root
+ExecStart=$python_bin $launcher run $repo_root $report_sha
+Restart=on-failure
+RestartSec=2s
+UNIT
+    else
+      python3 - "$repo_root/deploy/containerd-rootless/nanofaas.service" "$unit_path" "$repo_root" "$env_file" <<'PY'
 from pathlib import Path
 import sys
 source, target, repo_root, env_file = sys.argv[1:]
@@ -224,6 +250,7 @@ for marker in ('@NANOFAAS_ROOT@', '@NANOLAB_ENV_FILE@'):
         raise SystemExit(f"missing service template marker {marker}")
 Path(target).write_text(template.replace('@NANOFAAS_ROOT@', repo_root).replace('@NANOLAB_ENV_FILE@', env_file))
 PY
+    fi
     systemctl --user daemon-reload
     systemctl --user start "$unit_name"
     port_add api 0.0.0.0:8080:8080/tcp

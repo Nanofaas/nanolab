@@ -195,7 +195,8 @@ def _check_profile(
     if (
         set(profile)
         - {"schemaVersion", "name", "registry", "controlPlane", "functions", "services"}
-        or profile.get("schemaVersion") != 2
+        or type(profile.get("schemaVersion")) is not int
+        or profile["schemaVersion"] != 2
         or profile.get("name") != name
     ):
         raise ValueError("Unsupported release recipe schema or name")

@@ -14,6 +14,7 @@ from sonata_tasks.execution.bindings import CommandTaskExecutor
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.core.execution import ExecutionRole
+from nanolab.tasks.recipes.workflow import RecipeDistribution
 from nanolab.tasks.resource_tasks import call
 from nanolab.workspace.paths import bundled_assets_root
 
@@ -61,21 +62,10 @@ def _resource(
     requires: tuple[Resource[Any], ...] = (),
     start_args: tuple[str, ...] = (),
     start_env: tuple[str, ...] = (),
+    distribution: Resource[RecipeDistribution] | None = None,
 ) -> Resource[RootlessRun]:
-    acquire = CommandTask(
-        title=f"Start {name}",
-        argv=(
-            *(("env", *start_env) if start_env else ()),
-            "bash",
-            str(run.script),
-            start,
-            run.run_id,
-            str(run.repo_root),
-            *start_args,
-        ),
-        executor=executor,
-        role=role,
-    )
+    if distribution is not None and distribution not in requires:
+        requires = (*requires, distribution)
     release = CommandTask(
         title=f"Stop {name}",
         argv=("bash", str(run.script), stop, run.run_id, str(run.repo_root)),
@@ -84,7 +74,26 @@ def _resource(
     )
 
     def start_run(inputs: TaskInputs) -> RootlessRun:
-        _ = acquire.run(inputs)
+        args = start_args
+        if distribution is not None:
+            digest = inputs.resource(distribution).report_sha256
+            if not digest:
+                raise ValueError("Missing verified distribution digest")
+            args = (digest,)
+        CommandTask(
+            title=f"Start {name}",
+            argv=(
+                *(("env", *start_env) if start_env else ()),
+                "bash",
+                str(run.script),
+                start,
+                run.run_id,
+                str(run.repo_root),
+                *args,
+            ),
+            executor=executor,
+            role=role,
+        ).run(inputs)
         return run
 
     title = f"Acquire {name}"
@@ -128,8 +137,18 @@ def control_plane_resource(
     cpu: float | None = None,
     memory_bytes: int | None = None,
     metrics_profile: str | None = None,
+    distribution: Resource[RecipeDistribution] | None = None,
 ) -> Resource[RootlessRun]:
     """Start and later stop the control-plane unit and owned publications."""
+    if distribution is not None and (
+        mode
+        or artifact
+        or cpu is not None
+        or memory_bytes is not None
+        or cpuset_cores
+        or budget
+    ):
+        raise ValueError("Platform validation cannot apply soak options")
     if artifact is not None and (
         not artifact.is_absolute()
         or mode not in {"jvm", "native"}
@@ -152,7 +171,10 @@ def control_plane_resource(
     return _resource(
         run,
         name="rootless containerd test runtime",
-        start="control-start",
+        start="control-start-distribution"
+        if distribution is not None
+        else "control-start",
+        distribution=distribution,
         stop="control-stop",
         executor=executor,
         role=role,

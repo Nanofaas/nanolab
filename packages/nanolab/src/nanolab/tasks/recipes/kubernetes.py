@@ -28,17 +28,11 @@ from sonata_tasks.kubectl import (
 )
 from sonata_tasks.minikube import MinikubeTarget
 from sonata_tasks.minikube import minikube_target_resource as _minikube_target_resource
-from sonata_tasks.vm.logged import run_remote_logged
-from sonata_tasks.vm.ports import VmCommandProvider
 
-from nanolab.core.deployment import LOCAL_REGISTRY
 from nanolab.core.execution import ExecutionRole
 from nanolab.tasks.kubectl import pinned_port_forward_resource
-from nanolab.tasks.recipes.remote import RemoteRecipeRun
 from nanolab.tasks.recipes.workflow import RecipeDistribution, RecipeImage
 from nanolab.tasks.resource_tasks import resource_of
-from nanolab.tasks.vm.models import VmRequest
-from nanolab.workspace.recipe import RecipeRun
 
 
 @dataclass(frozen=True, slots=True)
@@ -201,7 +195,6 @@ def minikube_images_resource(
     *,
     target: Resource[MinikubeTarget],
     distribution: Resource[RecipeDistribution],
-    probe_image: Resource[str] | None = None,
     executor: CommandTaskExecutor,
     run_dir: Path,
 ) -> Resource[tuple[str, ...]]:
@@ -230,12 +223,10 @@ def minikube_images_resource(
         report = inputs.resource(distribution)
         images = [component.image for component in report.components]
         config_digests: dict[str, str] = {}
-        references = [
-            *(image.reference for image in images),
-            *((inputs.resource(probe_image),) if probe_image is not None else ()),
-        ]
+        references = [image.reference for image in images]
         try:
-            for reference in references:
+            for image in images:
+                reference = image.reference
                 host = json.loads(
                     command_stdout(
                         executor,
@@ -244,16 +235,14 @@ def minikube_images_resource(
                         ("docker", "image", "inspect", reference),
                     )
                 )
-                expected = next(
-                    (image.id for image in images if image.reference == reference), None
-                )
                 if (
                     not isinstance(host, list)
                     or len(host) != 1
-                    or (expected is not None and host[0].get("Id") != expected)
+                    or host[0].get("Id") != image.id
                 ):
                     raise ValueError(f"Host image identity changed: {reference}")
-            for reference in references:
+            for expected in images:
+                reference = expected.reference
                 if any(
                     _image_rows(
                         _node_images(executor, inputs, selected, node), reference
@@ -278,26 +267,21 @@ def minikube_images_resource(
                         reference,
                     ),
                 )
-                expected = next(
-                    (image for image in images if image.reference == reference), None
-                )
-                if expected is not None:
-                    for node in selected.nodes:
-                        rows = _image_rows(
-                            _node_images(executor, inputs, selected, node), reference
+                for node in selected.nodes:
+                    rows = _image_rows(
+                        _node_images(executor, inputs, selected, node), reference
+                    )
+                    if len(rows) != 1:
+                        raise ValueError(
+                            f"Loaded image missing or ambiguous on {node}: {reference}"
                         )
-                        if len(rows) != 1:
-                            raise ValueError(
-                                f"Loaded image missing or ambiguous on {node}: "
-                                f"{reference}"
-                            )
-                        actual = RuntimeImageIdentity(rows[0].get("id", ""), ())
-                        verify_runtime_image(
-                            _local_image_config(
-                                expected, actual, executor, inputs, config_digests
-                            ),
-                            actual,
-                        )
+                    actual = RuntimeImageIdentity(rows[0].get("id", ""), ())
+                    verify_runtime_image(
+                        _local_image_config(
+                            expected, actual, executor, inputs, config_digests
+                        ),
+                        actual,
+                    )
             run_dir.mkdir(parents=True, exist_ok=True)
             (run_dir / "loaded-images.json").write_text(
                 json.dumps(references, indent=2) + "\n"
@@ -314,71 +298,7 @@ def minikube_images_resource(
         "Load recipe images into selected Minikube",
         acquire,
         release,
-        requires=(
-            target,
-            distribution,
-            *((probe_image,) if probe_image is not None else ()),
-        ),
-    )
-
-
-def queue_probe_image_resource(
-    *,
-    run: Resource[RecipeRun],
-    tag: str,
-    executor: CommandTaskExecutor,
-    remote_run: Resource[RemoteRecipeRun] | None = None,
-    provider: VmCommandProvider | None = None,
-    vm_request: VmRequest | None = None,
-) -> Resource[str]:
-    """Build the auxiliary warm-echo image from the same staged source."""
-    image = f"{LOCAL_REGISTRY}/nanofaas/java-warm-echo:{tag}"
-    build_argv = (
-        "docker",
-        "build",
-        "-t",
-        image,
-        "-f",
-        "services/java/warm-echo/Dockerfile",
-        "services/java/warm-echo",
-    )
-
-    def acquire(inputs: TaskInputs) -> str:
-        if remote_run is None:
-            source = inputs.resource(run).source_dir
-            command_stdout(
-                executor,
-                inputs,
-                "Build queue probe artifact",
-                ("./gradlew", ":services:java:warm-echo:bootJar", "--no-daemon"),
-                cwd=source,
-            )
-            command_stdout(
-                executor, inputs, "Build queue probe image", build_argv, cwd=source
-            )
-        else:
-            if provider is None or vm_request is None:
-                raise ValueError("Remote queue probe needs a VM provider")
-            remote = inputs.resource(remote_run)
-            run_remote_logged(
-                provider,
-                vm_request,
-                (
-                    ("./gradlew", ":services:java:warm-echo:bootJar", "--no-daemon"),
-                    build_argv,
-                    ("docker", "push", image),
-                ),
-                remote_dir=remote.source,
-                remote_log=remote.root / "queue-probe.log",
-                local_log=remote.local.output_dir.parent / "queue-probe.log",
-            )
-        return image
-
-    return resource_of(
-        "Build staged Kubernetes queue probe",
-        acquire,
-        lambda _inputs, _value: None,
-        requires=(run, *((remote_run,) if remote_run is not None else ())),
+        requires=(target, distribution),
     )
 
 
@@ -463,11 +383,12 @@ class RecipeKubernetesImageCheckTask(Task[None]):
         """Inspect all owned, ready Pods and retain raw runtime evidence."""
         report = inputs.resource(self.distribution)
         kind, name, sdk = self.component
-        expected = (
-            report.control_plane().image
-            if kind == "control-plane"
-            else report.function(name, sdk).image
-        )
+        if kind == "control-plane":
+            expected = report.control_plane().image
+        elif kind == "service":
+            expected = report.service(name, sdk).image
+        else:
+            expected = report.function(name, sdk).image
         prefix = (
             ("kubectl", "--context", inputs.resource(self.target).context)
             if self.target is not None

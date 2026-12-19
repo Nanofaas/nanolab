@@ -133,10 +133,46 @@ keep local registry tags even when deployment defaults refer to remote images.
 Implementation payloads override family cases by filename. Benchmark corpora
 and raw requests without an expected result do not supply async checks.
 
-Without this variable, historical checkouts keep their existing behavior.
-Scope it to the validation command. Recipe and remote validation use their
-own source staging and reject this override. The variable does not redirect
-Azure calibration, release builds or distribution workflows.
+### Kubernetes validation with the platform
+
+Point `NANOFAAS_ROOT` at the platform checkout containing the chart and
+`bom.yaml`. For both Minikube and Multipass, set `NANOFAAS_FUNCTIONS_ROOT`
+to a clean checkout at `sources.functions.rev` from that BOM. NanoLab reads
+function metadata and payloads there. The Gradle plugin resolves the build
+inputs independently on the worker. The worker must be able to fetch the
+BOM URLs. A source override on the host does not configure the VM.
+
+```bash
+for env in local multipass; do
+  for scenario in deployment-lifecycle-k8s deployment-lifecycle-k8s-native; do
+    NANOFAAS_ROOT=/path/to/nanofaas-platform \
+    NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions \
+      nanolab plan "$scenario.yaml" --environment "$env.yaml"
+  done
+done
+```
+
+These previews do not acquire a VM. The Java JVM and native profiles each
+include word-stats and the JVM warm-echo queue probe. Custom Kubernetes
+validation profiles must declare the same probe as a Java service with an
+image. See the [recipe requirements](packages/nanolab/src/nanolab/assets/presets/recipes/README.md).
+
+For historical Java checkouts leave `NANOFAAS_FUNCTIONS_ROOT` unset.
+Keep the variable scoped to the supported validation commands. Azure
+calibration and release commands use their own inputs.
+
+### Rootless containerd validation
+
+The platform path for `deployment-lifecycle-containerd.yaml` uses the same
+two checkouts plus `NANOFAAS_JAVA_ROOT`. NanoLab reads the dependency list
+at the exact Java commit in the BOM via Git. It leaves the working tree alone.
+The VM starts the verified JVM distribution with a bundled systemd launcher.
+See the [containerd prerequisites](packages/nanolab/src/nanolab/assets/presets/recipes/README.md#rootless-containerd).
+
+Offline planning works with the initial platform candidate. A real platform
+run requires a published Gradle plugin with containerd Maven delegation and
+reachable BOM URLs. The 0.1.11 pin is blocked before provisioning. Historical
+Java runs keep their original launcher and dependency selection.
 
 ## CI gate
 
@@ -207,18 +243,98 @@ commit the updated lockfile separately.
 
 ## AMD64 and ARM64 release recipes
 
-Each native release VM assembles three reusable profiles from
-[`packages/nanolab/src/nanolab/assets/presets/recipes`](packages/nanolab/src/nanolab/assets/presets/recipes):
+### Use an existing platform distribution
 
-| Profiles (one per architecture) | Images at NanoFaaS `6570aaf0` | Build policy |
+On the trusted platform checkout, export the inputs from the commit used by
+the build. Obtain that commit independently of the distribution you want to
+check. Transfer the export separately from the worker output.
+
+```sh
+set -eu
+platform=/work/nanofaas-platform
+inputs=/work/release-inputs
+revision=$(git -C "$platform" rev-parse HEAD)
+mkdir "$inputs"
+git -C "$platform" archive "$revision" bom.yaml recipes/release/jvm.yaml \
+  recipes/cli-contract-java.yaml recipes/cli-contract-rust.yaml | tar -x -C "$inputs"
+printf '%s\n' "$revision" > "$inputs/platform-revision"
+```
+
+On the target worker, keep `distribution.json` beside its files in their
+original layout. Supply the original recipe relative to the export root.
+Use the architecture and tag from the build request.
+
+```sh
+set -- --profile-root /work/release-inputs --profile recipes/release/jvm.yaml \
+  --architecture amd64 --tag v0.24.0-amd64-jvm \
+  --distribution /work/release-jvm/distribution.json
+nanolab release plan "$@"
+nanolab release run "$@"
+```
+
+`plan` checks the report, revision, recipe, component sources against the
+exported BOM, and file checksums offline. `run` also inspects each local
+Docker tag for Linux, architecture and image ID. Both print the same JSON
+summary on success. Keep the command and exit status with the summary to
+record whether Docker was checked. This local check never starts containers
+or publishes images. It expects trusted build outputs with local image IDs.
+An invalid distribution stops the command. Restore the original files or
+load the exact worker images before trying again.
+
+### Request a platform build explicitly
+
+Use a clean platform checkout as the profile root and configure the build
+environment as described by that platform revision. A plain plan reads
+the request. Add `--validate` to delegate validation to Gradle. A build
+uses the platform's `assembleRecipe` once in an isolated checkout and
+verifies its output through the same distribution checks.
+
+```sh
+set -- --profile-root /work/nanofaas-platform --profile recipes/release/jvm.yaml \
+  --architecture amd64 --tag v0.24.0-amd64-jvm
+nanolab release plan "$@"
+nanolab release run "$@" --build --output /work/new-jvm
+```
+
+Choose a new directory outside the checkout and unoccupied image tags on
+the native worker. Use `--distribution` to reuse an earlier build.
+
+### Historical Azure release
+
+The Azure workflow uses the old monorepo and v2 recipes. For that workflow
+only, use a separate Java checkout at `pre-multirepo-2026-12-18`. Keep the
+historical inputs outside the installed presets. From a NanoLab checkout
+with the archived commit available, create a new scenario directory.
+
+```sh
+set -eu
+legacy=4ede8708cfc05500a34c19efd0f4fee5b865cf9f
+presets=packages/nanolab/src/nanolab/assets/presets
+release_dir=$(mktemp -d)
+mkdir "$release_dir/recipes"
+git archive "$legacy:$presets/recipes" 'release-*.yaml' |
+  tar -xf - -C "$release_dir/recipes"
+git archive "$legacy:$presets/scenarios" release.yaml autoscaling-cycle-k8s.yaml |
+  tar -xf - -C "$release_dir"
+printf '%s\n' "$release_dir/release.yaml"
+```
+
+Use the printed scenario path for the historical `nanolab run` workflow.
+Set its version to the one committed by `nanolab release prepare` in the
+separate Java checkout. Keep the benchmark scenario alongside it and the
+six files in the adjacent `recipes/` directory. Missing recipes stop
+preflight before VM acquisition. The platform commands above need neither
+this directory nor Azure credentials.
+
+| Profiles (one per architecture) | Images with functions `8715d53` | Build policy |
 | --- | ---: | --- |
 | `release-{amd64,arm64}-jvm.yaml` | 9 per architecture | JVM G1/C2: control plane, Java functions and warm-echo |
 | `release-{amd64,arm64}-native.yaml` | 12 per architecture | Oracle/O3/G1/JFR for Spring; Community/O3/serial for Java-lite |
-| `release-{amd64,arm64}-default.yaml` | 27 per architecture | Bash, Go, JavaScript, Python, Rust and watchdog Dockerfiles |
+| `release-{amd64,arm64}-default.yaml` | 33 per architecture | Bash, Go, JavaScript, Python, Rust and watchdog Dockerfiles |
 
 The default control plane is an artifact only. All six profiles select the
-same eight explicit modules and receive the guarded release version as their
-tag. The frozen archive and profiles define 48 images per architecture.
+same eleven explicit modules and receive the guarded release version as their
+tag. The frozen archive and profiles define 54 images per architecture.
 
 Both assembly phases use an owned Buildx builder with local loading. Separate
 staging phases verify local IDs before pushing to the stack registry. ARM64

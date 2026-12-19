@@ -786,3 +786,57 @@ def test_recipe_service_selection_and_registration_keep_component_kind(
     assert evidence["reference"] == "127.0.0.1:5000/nanofaas/service:run-1"
     with pytest.raises(RuntimeError, match="Running image"):
         check.run(TaskInputs._for_resources({resource: value}, {resource}))
+
+
+@pytest.mark.parametrize("published", [True, False])
+@pytest.mark.parametrize("historical", [True, False])
+def test_server_metadata_uses_server_commit_and_keeps_staging_check(
+    tmp_path, historical, published
+):
+    from nanolab.tasks.recipes.workflow import read_distribution
+    from tests.tasks.recipes.test_workflow import _report, _write_recipe
+
+    recipe = tmp_path / "recipe.yaml"
+    _write_recipe(recipe)
+    report = _report(recipe, "run-1", "published" if published else "built")
+    platform = report["source"]
+    server = {"revision": "java-sha", "dirty": False}
+    if not historical:
+        report["components"][0]["source"] = server
+    path = tmp_path / "distribution.json"
+    path.write_text(json.dumps(report))
+    value = read_distribution(
+        path, recipe=recipe, tag="run-1", published=published, expected_source=platform
+    )
+    resource = resource_of("distribution", lambda _: value, lambda *_: None)
+    inputs = TaskInputs._for_resources({resource: value}, {resource})
+    data = {
+        **(platform if historical else server),
+        "modules": report["modules"],
+        "build": {"type": "jvm", "variant": "recipe-v2-jvm", "optimization": "c2"},
+    }
+
+    class Executor(RecordingExecutor):
+        def run(self, task, *, dry_run=False):
+            return TaskResult(
+                task_id="", status="passed", return_code=0, stdout=json.dumps(data)
+            )
+
+    task = RecipeMetadataCheckTask(
+        resource,
+        executor=Executor(),
+        run_dir=tmp_path,
+        endpoint="http://127.0.0.1:8080",
+    )
+    task.run(inputs)
+    data.update(server if historical else platform)
+    with pytest.raises(RuntimeError, match="revision"):
+        task.run(inputs)
+    with pytest.raises(ValueError, match="source differs"):
+        read_distribution(
+            path,
+            recipe=recipe,
+            tag="run-1",
+            published=published,
+            expected_source=server,
+        )

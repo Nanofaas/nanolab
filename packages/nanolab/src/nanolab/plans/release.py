@@ -61,7 +61,6 @@ from nanolab.release.tasks import (
 )
 from nanolab.release.versioning import normalize_version, verify_version_consistency
 from nanolab.tasks.provisioning.providers import provider_for
-from nanolab.workspace.paths import discover_tool_root
 
 
 def _read_yaml(path: Path) -> dict[str, Any]:
@@ -120,11 +119,9 @@ def build_release_request(
     performance_root: Path,
     source_tree: Path,
     executable: bool = False,
-    presets_root: Path | None = None,
 ) -> ReleaseRequest:
     """Validate local release inputs without constructing cloud infrastructure."""
     tool_root = Path(repo_root).expanduser().resolve()
-    resources = presets_root or discover_tool_root()
     source_root = Path(nanofaas_root).expanduser().resolve()
     scenario_file = Path(scenario_path).expanduser().resolve()
     environment_file = Path(environment_path).expanduser().resolve()
@@ -132,6 +129,14 @@ def build_release_request(
     if scenario.workflow != "release" or scenario.release is None:
         raise ValueError("release preflight requires a release scenario")
 
+    # Only the historical Azure workflow consumes monorepo v2 inputs.
+    profiles = scenario_file.parent / "recipes"
+    if not profiles.is_dir():
+        raise ValueError(
+            "Supply historical release recipes in a recipes directory "
+            "beside the scenario. "
+            "For a platform distribution use nanolab release plan or release run."
+        )
     release = scenario.release
     policy = (
         release.profile,
@@ -200,7 +205,7 @@ def build_release_request(
     if not image_plan.cells:
         raise ValueError("release image matrix must not be empty")
     recipe_groups = prepare_release_recipe_groups(
-        planning_root, image_plan, profiles_root=resources / "recipes"
+        planning_root, image_plan, profiles_root=profiles
     )
     # Through this module's build_image_plan, like the amd64 matrix above, not
     # release.arm's wrapper: the contracts replace that one name to prove both
@@ -214,7 +219,7 @@ def build_release_request(
     arm_recipe_groups = prepare_release_recipe_groups(
         planning_root,
         arm_image_plan,
-        profiles_root=resources / "recipes",
+        profiles_root=profiles,
         architecture="arm64",
     )
 

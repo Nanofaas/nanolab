@@ -325,7 +325,7 @@ def test_control_restart_retries_connection_reset_until_ready(
     thread.start()
     binary = Path(env["PATH"].split(":", 1)[0]) / "curl"
     binary.write_text(
-        '#!/bin/bash\nargs=("$@")\nargs[-1]=$TEST_CURL_URL\n'
+        '#!/bin/bash\nargs=("$@")\nargs[${#args[@]}-1]=$TEST_CURL_URL\n'
         'exec "$TEST_REAL_CURL" "${args[@]}"\n'
     )
     binary.chmod(0o755)
@@ -537,3 +537,120 @@ def test_prometheus_labels_the_control_plane_as_the_catalogue_selects_it(
     )
     [target] = config["scrape_configs"][0]["static_configs"]
     assert target["labels"] == {"app": "nanofaas-control-plane"}
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        None,
+        "changed",
+        "linked",
+        "untracked",
+        "duplicate",
+        "report",
+        "wrong-mode",
+        "limits",
+    ],
+)
+def test_platform_unit_binds_verified_java_distribution_without_soak_limits(
+    session_home, tmp_path, fault
+):
+    import hashlib
+    import shlex
+
+    home, env = session_home
+    runner = tmp_path / "runner"
+    shutil.copytree(SESSION.parent, runner)
+    (runner / "provision.sh").write_text("#!/bin/sh\nexit 0\n")
+    output = tmp_path / "distribution"
+    cp = output / "control-plane"
+    cp.mkdir(parents=True)
+    files = []
+    for name in ("app.jar", "launch.args", "jvm.options"):
+        body = b'"-jar"\n"app.jar"\n' if name == "launch.args" else b"original"
+        (cp / name).write_bytes(body)
+        files.append(
+            {
+                "path": f"control-plane/{name}",
+                "sha256": hashlib.sha256(body).hexdigest(),
+            }
+        )
+    if fault == "duplicate":
+        files.append(files[0])
+    report = output / "distribution.json"
+    report.write_text(
+        json.dumps(
+            {
+                "schemaVersion": 2,
+                "components": [
+                    {
+                        "kind": "control-plane",
+                        "name": "control-plane",
+                        "sdk": "java",
+                        "mode": "native" if fault == "wrong-mode" else "jvm",
+                        "artifact": "control-plane/",
+                        "files": files,
+                    }
+                ],
+            }
+        )
+    )
+    digest = hashlib.sha256(report.read_bytes()).hexdigest()
+    if fault == "report":
+        report.write_text(report.read_text() + " ")
+    if fault == "changed":
+        (cp / "app.jar").write_text("modified")
+    if fault == "linked":
+        (cp / "app.jar").rename(tmp_path / "outside")
+        (cp / "app.jar").symlink_to(tmp_path / "outside")
+    if fault == "untracked":
+        (cp / "application.yml").write_text("unexpected")
+    result = subprocess.run(
+        [
+            "bash",
+            str(runner / "session.sh"),
+            "control-start-distribution",
+            "run123",
+            str(output),
+            digest,
+            *(["0", "10"] if fault == "limits" else []),
+        ],
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    unit = home / ".config/systemd/user/nanofaas-run123.service"
+    if fault:
+        assert result.returncode != 0
+        assert not unit.exists()
+        assert "invalid distribution" in result.stderr.lower()
+        return
+    assert result.returncode == 0, result.stderr
+    assert not unit.with_suffix(".service.d").exists()
+    command = shlex.split(
+        next(
+            line.removeprefix("ExecStart=")
+            for line in unit.read_text().splitlines()
+            if line.startswith("ExecStart=")
+        )
+    )
+    runtime = tmp_path / "runtime/containerd-rootless"
+    runtime.mkdir(parents=True)
+    (runtime / "child_pid").write_text("123\n")
+    env["XDG_RUNTIME_DIR"] = str(runtime.parent)
+    env["HOME"] = str(home)
+    enter = tmp_path / "bin/nsenter"
+    # The JVM can start in a different directory after entering the mount namespace.
+    enter.write_text('#!/bin/sh\ncd /\npwd\nprintf "%s\\n" "$@"\n')
+    enter.chmod(0o755)
+    started = subprocess.run(
+        command, env=env, capture_output=True, text=True, check=True
+    )
+    cwd, *args = started.stdout.splitlines()
+    [options] = [arg[1:] for arg in args if arg.startswith("@")]
+    assert Path(cwd, options).samefile(cp / "jvm.options")
+    assert Path(cwd, args[args.index("-jar") + 1]).samefile(cp / "app.jar")
+    config = (cp / "config/recipe.yaml").as_uri()
+    assert f"-Dspring.config.additional-location=optional:{config}" in args
+    (cp / "app.jar").write_text("changed after first start")
+    assert subprocess.run(command, env=env, capture_output=True).returncode != 0

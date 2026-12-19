@@ -2,4 +2,9 @@ workflow: validate
 backend: containerd
 functions:
   - word-stats-java
+resources:
+  word-stats-java:
+    limits:
+      cpu: 2
+      memoryMiB: 512
 recipeProfile: ../recipes/validate-containerd-jvm.yaml

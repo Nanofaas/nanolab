@@ -13,12 +13,10 @@ import yaml
 
 from nanolab.images.plan import ImageArchitecture, build_image_plan
 from nanolab.release import recipe
-from nanolab.workspace.paths import discover_tool_root
-from tests.conftest import source_contract_root
+from tests.conftest import historical_recipes, source_contract_root
 
 pytestmark = pytest.mark.nanofaas
 
-PROFILES = discover_tool_root() / "recipes"
 MODULES = (
     "async-queue",
     "autoscaler",
@@ -48,7 +46,9 @@ def test_nested_provider_uses_logical_id_and_rejects_duplicate(tmp_path: Path):
         recipe.release_modules(tmp_path)
 
 
-def _groups(profiles: Path = PROFILES, architecture: ImageArchitecture = "amd64"):
+def _groups(profiles: Path | None = None, architecture: ImageArchitecture = "amd64"):
+    if profiles is None:
+        profiles = historical_recipes()
     plan = build_image_plan(
         source_contract_root(), "v9.9.9", architectures=(architecture,)
     )
@@ -102,22 +102,13 @@ def test_release_profiles_cover_exact_guarded_matrix() -> None:
 @pytest.fixture
 def profiles(tmp_path: Path) -> Path:
     destination = tmp_path / "profiles"
-    destination.mkdir()
-    for flavor in ("jvm", "native", "default"):
-        name = f"release-amd64-{flavor}.yaml"
-        raw = (PROFILES / name).read_bytes()
-        (destination / name).write_bytes(raw)
-        # Independent fixture for policy/byte-freeze tests; checked-in ARM
-        # profiles are exercised separately by exact coverage and Gradle.
-        (destination / f"release-arm64-{flavor}.yaml").write_bytes(
-            raw.replace(b"amd64", b"arm64")
-        )
-    return destination
+    return shutil.copytree(historical_recipes(), destination)
 
 
 @pytest.mark.parametrize(
     "mutation",
     [
+        "float-schema",
         "missing",
         "extra",
         "duplicate",
@@ -142,7 +133,9 @@ def test_release_profile_drift_fails_before_acquisition(
 ) -> None:
     path = profiles / f"release-{architecture}-jvm.yaml"
     data = yaml.safe_load(path.read_text())
-    if mutation == "missing":
+    if mutation == "float-schema":
+        data["schemaVersion"] = 2.0
+    elif mutation == "missing":
         data["functions"].pop()
     elif mutation in {"extra", "duplicate"}:
         item = dict(data["functions"][0])
@@ -197,7 +190,7 @@ def test_matrix_catalog_change_fails_preflight() -> None:
     changed = replace(plan, cells=plan.cells[:-1])
     with pytest.raises(ValueError, match="matrix"):
         recipe.prepare_release_recipe_groups(
-            source_contract_root(), changed, profiles_root=PROFILES
+            source_contract_root(), changed, profiles_root=historical_recipes()
         )
 
 
@@ -213,7 +206,9 @@ def test_module_catalog_change_fails_preflight(tmp_path: Path) -> None:
     )
     plan = build_image_plan(source_contract_root(), "v9.9.9", architectures=("amd64",))
     with pytest.raises(ValueError, match="modules"):
-        recipe.prepare_release_recipe_groups(source, plan, profiles_root=PROFILES)
+        recipe.prepare_release_recipe_groups(
+            source, plan, profiles_root=historical_recipes()
+        )
 
 
 def test_missing_release_profile_is_a_preflight_error(tmp_path: Path) -> None:
@@ -541,6 +536,6 @@ def test_recipe_group_rejects_wrong_or_mixed_architecture(architecture):
         recipe.prepare_release_recipe_groups(
             source_contract_root(),
             plan,
-            profiles_root=PROFILES,
+            profiles_root=historical_recipes(),
             architecture=architecture,
         )

@@ -9,6 +9,7 @@ controlPlane:
   modules: [k8s-deployment-provider, build-metadata, sync-queue]
   build:
     mode: native
+    builder: container
     variant: recipe-v2-k8s-native
   container:
     image: control-plane
@@ -28,3 +29,11 @@ functions:
       mode: jvm
     container:
       image: word-stats-java
+
+services:
+  - name: warm-echo
+    sdk: java
+    build:
+      mode: jvm
+    container:
+      image: java-warm-echo

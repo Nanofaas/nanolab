@@ -14,8 +14,8 @@ this directory.
 | `validate-container-native-service-jvm.yaml` | Native container builder, container provider, build metadata | Java JVM word-stats and JVM warm-echo | JVM service with a native control plane |
 | `validate-container-watchdog.yaml` | JVM, container provider, build metadata | Java JVM word-stats and Dockerfile watchdog | Published watchdog artifact validation |
 | `validate-container-native.yaml` | Native container builder, container provider, build metadata | Java native word-stats | Native container lifecycle validation |
-| `validate-k8s-jvm.yaml` | JVM, Kubernetes provider, build metadata, sync queue | Java JVM word-stats | Kubernetes lifecycle validation on Minikube or Multipass |
-| `validate-k8s-native.yaml` | Native, Kubernetes provider, build metadata, sync queue | Java JVM word-stats | Native Kubernetes API, quota, log and thread validation |
+| `validate-k8s-jvm.yaml` | JVM, Kubernetes provider, build metadata, sync queue | Java JVM word-stats and warm-echo | Kubernetes lifecycle validation on Minikube or Multipass |
+| `validate-k8s-native.yaml` | Native, Kubernetes provider, build metadata, sync queue | Java JVM word-stats and warm-echo | Native Kubernetes API, quota, log and thread validation |
 | `validate-containerd-jvm.yaml` | JVM, containerd provider, build metadata | Java JVM word-stats | Rootless containerd lifecycle validation on Multipass |
 | `loadtest-container-jvm.yaml` | JVM, container provider, autoscaler, async queue, build metadata | Java JVM word-stats | Container autoscaling load test |
 | `soak-container-p24-jvm.yaml` | JVM Serial GC/C1, container provider, async queue, build metadata | Java JVM and JavaScript word-stats | Canonical ARM64 P24 image preparation; qualification pending |
@@ -97,11 +97,17 @@ metadata response and inspected image IDs are saved in `runs/recipe-<id>/`.
 
 `deployment-lifecycle-k8s.yaml` selects the JVM Kubernetes profile;
 `deployment-lifecycle-k8s-native.yaml` selects a native control plane with the
-same JVM function. Native selection belongs to the recipe; legacy validate
-`controlPlaneRuntime: native` requests are rejected before provisioning.
+container builder. Both recipes include the JVM word-stats function and
+the Java service `warm-echo`. For custom validation recipes, include the
+`services` entry from [validate-k8s-jvm.yaml](validate-k8s-jvm.yaml).
+NanoLab registers the service as `k8s-sync-queue` using the image from
+`distribution.json` and verifies the image on the running pods.
+See [platform inputs](../../../../../../../README.md#kubernetes-validation-with-the-platform)
+for the standalone catalog. Historical Java checkouts still supply their
+own functions.
 With the default local environment, NanoLab checks the active Docker
 driver Minikube profile, runs `assembleRecipe` in a staged checkout, loads the
-recipe and queue-probe images, and forwards the control-plane API to host
+images from the report, and forwards the control-plane API to host
 loopback. It creates a namespace for the run and removes it after validation;
 it does not create or delete the Minikube cluster. With an explicit Multipass
 environment, it stages the same captured inputs in the VM and runs
@@ -116,23 +122,46 @@ export NANOFAAS_ROOT=/path/to/nanofaas
   --run-dir runs/recipe-k8s-multipass
 ```
 
-`deployment-lifecycle-containerd.yaml` selects the containerd profile. NanoLab
-creates a disposable Multipass VM, stages containerd-java core/CNI 0.24.0 and
-libcni-java 0.23.0 Maven artifacts, and runs `publishRecipe` once in the VM. The systemd control plane
-uses the JAR from that staged build; the function registration uses the image
-reference in `distribution.json`. NanoLab checks the running build metadata,
-the owned containerd image and OCI resource limits, then removes the VM.
+### Rootless containerd
+
+`deployment-lifecycle-containerd.yaml` uses a disposable Multipass VM and
+publishes the JVM recipe to its local registry. It checks the running server
+metadata, the function image and OCI limits before teardown.
+
+For the platform, use a clean catalog matching `sources.functions.rev` and
+a Java Git repository containing `sources.java.rev`. Only the committed
+`deploy/containerd-rootless/dependencies.env` is read from Java. The worker
+needs access to the BOM repositories and a published Gradle plugin with
+containerd Maven delegation. Match the plugin version in `gradle.properties`
+and `bom.yaml`. Version 0.1.11 and earlier cannot run this flow.
+
+```bash
+export NANOFAAS_ROOT=/path/to/nanofaas-platform
+export NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions
+export NANOFAAS_JAVA_ROOT=/path/to/nanofaas-control-plane-java
+nanolab plan deployment-lifecycle-containerd.yaml --environment /path/to/multipass-containerd.yaml
+```
+
+The JVM service checks the host-approved report digest and runtime files
+on every start. It uses the distributed JAR, JVM options and recipe config.
+The validation unit has no soak quotas. Custom profiles must use the VM
+registry `127.0.0.1:5000`, JVM mode, `containerd-deployment-provider` and
+`build-metadata`. For the historical checkout, set `NANOFAAS_ROOT` to Java
+at `9cb4b94c` and unset both other variables. This keeps the original Java
+service with containerd-java/core and CNI 0.25.0 and libcni-java 0.24.0.
 
 The environment must provide an absolute host path to the Maven repository
 produced by `scripts/bootstrap-containerd-dependencies.sh` in NanoFaaS. Copy
 `packages/nanolab/src/nanolab/assets/presets/environments/multipass-containerd.yaml.example`, set that
-path, and run:
+path and use the same environment file for planning and execution.
 
 ```bash
 ./nanolab.sh run deployment-lifecycle-containerd.yaml \
   --environment /path/to/multipass-containerd.yaml \
   --run-dir runs/recipe-containerd-multipass
 ```
+
+### Container autoscaling
 
 `autoscaling-cycle-container.yaml` uses `loadtest-container-jvm.yaml`.
 NanoLab publishes one distribution, starts Compose with its control-plane image,
@@ -311,25 +340,11 @@ Evidence is in `/tmp/nanolab-recipe-watchdog-e2e-20260930/`, with log
 
 ## AMD64 and ARM64 release profiles
 
-`release-{amd64,arm64}-{jvm,native,default}.yaml` are six frozen release profiles.
-Each native VM assembles its JVM/native/default groups: 9/12/23 images at
-NanoFaaS `e7914be0`, with identical explicit module selections. The default
-control plane is an artifact only. Checked-in tags are manual defaults, replaced
-by the guarded release version.
-
-Spring native builds select Oracle/O3/G1 with effective JFR; Java-lite selects
-Community/O3/serial. Both architectures use the selected owned Buildx builder
-with local loading. Each separate staging push verifies all 44 local IDs and
-platforms before its first push. ARM assembly runs without the registry tunnel;
-push and smoke acquire it. Reports and logs are retained by architecture.
-
-All six profiles pass pinned `validateRecipe`. Local assembly/push/resume guards
-are tested. On 2 October 2026 the real canonical run stopped at stack VM
-provisioning with Azure's MFA requirement, also after renewed login, before any build. Native ARM binary
-export, the real 44-image staging/runtime slice and unchanged real resume remain
-incomplete; AMD64 native qualification remains independently pending. See the
-[ARM64 verification plan](../../../../../../../docs/archive/plans/2026-10-02-release-arm64-recipes.md)
-and [AMD64 plan](../../../../../../../docs/archive/plans/2026-10-01-release-amd64-recipes.md).
+The platform repository owns the JVM, native and default release profiles.
+Use the [platform release commands](../../../../../../../README.md#amd64-and-arm64-release-recipes)
+with the desired target architecture. For the historical Azure workflow
+[recover the v2 inputs](../../../../../../../README.md#historical-azure-release)
+in a separate scenario directory.
 
 
 ## P24 container preparation

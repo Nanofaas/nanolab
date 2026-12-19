@@ -294,3 +294,112 @@ def test_reference_needs_main_report(tmp_path, command):
     )
     assert result.exit_code == 2
     assert "requires" in result.output and "distribution" in result.output
+
+
+def test_plan_with_only_trusted_profile_files(tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    from nanolab.app.main import app
+
+    report, _ = fixture(tmp_path)
+    (tmp_path / "platform-revision").write_text("e" * 40 + "\n")
+    monkeypatch.delenv("NANOFAAS_ROOT", raising=False)
+    monkeypatch.setattr(
+        "nanolab.plans.cli_distribution.tracked_state",
+        lambda *_: pytest.fail("A profile snapshot must not require Git"),
+    )
+    result = CliRunner().invoke(
+        app,
+        [
+            "plan",
+            "cli-contract-container.yaml",
+            "--profile-root",
+            str(tmp_path),
+            "--distribution",
+            str(report),
+        ],
+    )
+    assert result.exit_code == 0, (result.exception, result.output)
+    assert "invoke-word-stats-java" in result.output
+    assert "build-" not in result.output
+
+
+@pytest.mark.parametrize("command", ["plan", "run"])
+@pytest.mark.parametrize("revision", ["wrong", "d" * 40])
+def test_prebuilt_rejects_untrusted_revision_before_start(tmp_path, command, revision):
+    from typer.testing import CliRunner
+
+    from nanolab.app.main import app
+
+    report, _ = fixture(tmp_path)
+    (tmp_path / "platform-revision").write_text(revision)
+    result = CliRunner().invoke(
+        app,
+        [
+            command,
+            "cli-contract-container.yaml",
+            "--profile-root",
+            str(tmp_path),
+            "--distribution",
+            str(report),
+            "--run-dir",
+            str(tmp_path / "results"),
+        ],
+    )
+    assert result.exit_code == 2, (result.exception, result.output)
+    assert "revision" in result.output
+    assert not (tmp_path / "results").exists()
+
+
+def test_missing_image_rejected_before_staging(tmp_path):
+    from sonata_engine import TaskInputs
+
+    from nanolab.tasks.distribution import select_inputs, stage_inputs
+    from nanolab.tasks.resource_tasks import acquire_now
+
+    report, _ = fixture(tmp_path)
+    picked = select_inputs(tmp_path, report, None, target="aarch64-unknown-linux-gnu")
+    work = tmp_path / "work"
+
+    def missing(image):
+        assert not work.exists()
+        return "missing"
+
+    with pytest.raises(ValueError, match="image"):
+        acquire_now(
+            stage_inputs(picked, work, inspect_image=missing),
+            TaskInputs._for_resources({}, set()),
+        )
+    assert not work.exists()
+
+
+def test_run_records_export_revision_without_git(tmp_path, monkeypatch):
+    from typer.testing import CliRunner
+
+    from nanolab.app.main import app
+
+    report, _ = fixture(tmp_path)
+    (tmp_path / "platform-revision").write_text("e" * 40)
+    monkeypatch.delenv("NANOFAAS_ROOT", raising=False)
+    monkeypatch.setattr(
+        "nanolab.runner.git_provenance", lambda *_: pytest.fail("No Git for an export")
+    )
+    monkeypatch.setattr("nanolab.runner._run_selected_workflow", lambda *a, **kw: None)
+    out = tmp_path / "results"
+    result = CliRunner().invoke(
+        app,
+        [
+            "run",
+            "cli-contract-container.yaml",
+            "--profile-root",
+            str(tmp_path),
+            "--distribution",
+            str(report),
+            "--run-dir",
+            str(out),
+        ],
+    )
+    assert result.exit_code == 0, (result.exception, result.output)
+    metadata = json.loads((out / "run-metadata.json").read_text())
+    assert metadata["git_commit"] == "e" * 40
+    assert metadata["git_dirty"] is None

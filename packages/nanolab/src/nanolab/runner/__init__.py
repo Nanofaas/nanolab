@@ -45,7 +45,7 @@ from nanolab.plans.release import (
     release_verifiers,
 )
 from nanolab.plans.soak import unique_soak_run_dir
-from nanolab.plans.validate import require_recipe_environment
+from nanolab.plans.validate import require_recipe_environment, require_validation_inputs
 from nanolab.runner.soak import (
     check_soak_options,
     require_unused_run_dir,
@@ -448,9 +448,11 @@ def execute_workflow(
             require_supported_runtimes(
                 tuple(scenario_config.functions), paths.nanofaas_root
             )
+            require_validation_inputs(
+                scenario_config, environment_config, paths.nanofaas_root
+            )
         except ValueError as error:
             raise RunInputError(str(error)) from None
-        require_recipe_environment(scenario_config, environment_config)
         if scenario_config.workflow == "module-cost":
             from nanolab.plans.module_cost import require_module_inputs
 
@@ -468,32 +470,37 @@ def execute_workflow(
                 prometheus_url,
                 forwarding,
             )
-            sonata_workflow = _build_run_workflow(
-                release_request=release_request,
-                release_provider=release_provider,
-                scenario_config=scenario_config,
-                environment_config=environment_config,
-                control_plane_url=control_plane_url,
-                prometheus_url=prometheus_url,
-                effective_run_dir=effective_run_dir,
-                paths=paths,
-                **cast(
-                    _WorkflowArguments,
-                    (
-                        {"scenario_path": scenario}
-                        if scenario_config.workflow == "contract"
-                        else {}
+            try:
+                sonata_workflow = _build_run_workflow(
+                    release_request=release_request,
+                    release_provider=release_provider,
+                    scenario_config=scenario_config,
+                    environment_config=environment_config,
+                    control_plane_url=control_plane_url,
+                    prometheus_url=prometheus_url,
+                    effective_run_dir=effective_run_dir,
+                    paths=paths,
+                    **cast(
+                        _WorkflowArguments,
+                        (
+                            {"scenario_path": scenario}
+                            if scenario_config.workflow == "contract"
+                            else {}
+                        ),
                     ),
-                ),
-                **cast(
-                    _ComparisonArguments,
-                    (
-                        {"prepared_comparison": prepared_comparison}
-                        if prepared_comparison is not None
-                        else {}
+                    **cast(
+                        _ComparisonArguments,
+                        (
+                            {"prepared_comparison": prepared_comparison}
+                            if prepared_comparison is not None
+                            else {}
+                        ),
                     ),
-                ),
-            )
+                )
+            except ValueError as error:
+                if paths.distribution is not None:
+                    raise RunInputError(str(error)) from error
+                raise
             sonata_workflow.keep = keep
             selection = Selection(only=only, start=start, until=until)
             observers = scenario_observers(scenario)
@@ -612,7 +619,20 @@ def run_and_record(
     re-raised after both, so presentation decides how to report it.
     """
     started_at = datetime.now(UTC)
-    provenance = git_provenance(paths.nanofaas_root)
+    if (
+        paths.distribution is not None
+        and (paths.nanofaas_root / "platform-revision").exists()
+    ):
+        from nanolab.tasks.distribution import profile_revision
+
+        provenance: dict[str, object] = {
+            "git_commit": profile_revision(paths.nanofaas_root),
+            "git_dirty": None,
+            "git_diff_sha256": None,
+            "git_status": [],
+        }
+    else:
+        provenance = git_provenance(paths.nanofaas_root)
     sealed = scenario_config.workflow in SEALED_WORKFLOWS and run_dir is not None
     # ponytail: a sink without task records (the TUI's) records no task table.
     records = getattr(sink, "records", [])
@@ -653,6 +673,8 @@ def run_and_record(
             say=say,
         )
     except BaseException as exc:
+        if paths.distribution is not None and isinstance(exc, RunInputError):
+            raise
         if sealed:
             assert run_dir is not None  # nosec B101 - narrowed by `sealed`
             try:

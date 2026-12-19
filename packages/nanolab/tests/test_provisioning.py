@@ -925,3 +925,52 @@ def test_offload_loadtest_needs_distinct_edge_and_cloud_before_creation(
         pass
 
     assert orchestrator.events == []
+
+
+@pytest.mark.parametrize(
+    ("bom", "plugin", "reason"),
+    [
+        ("0.1.11", "0.1.11", "Maven delegation"),
+        ("0.1.12", "0.1.11", "plugin version"),
+        ("0.1.12", "0.1.12", r"0\.26\.0"),
+    ],
+)
+def test_containerd_platform_does_not_send_historical_maven_cache(
+    tmp_path, monkeypatch, bom, plugin, reason
+):
+    from nanolab.application import provisioning
+    from nanolab.workspace.paths import discover_tool_root
+
+    orchestrator = RecordingOrchestrator()
+    environment = EnvironmentConfig.model_validate(
+        {
+            "provider": "multipass",
+            "roles": {"stack": {"name": "rootless-stack"}},
+            "containerdMavenRepository": str(_snapshot_repository(tmp_path / "m2")),
+        }
+    )
+    config = ScenarioConfig(
+        workflow="validate",
+        backend="containerd",
+        functions=["word-stats-java"],
+        recipeProfile=discover_tool_root() / "recipes/validate-containerd-jvm.yaml",
+    )
+    (tmp_path / "bom.yaml").write_text(f"pluginVersion: {bom}\n")
+    (tmp_path / "gradle.properties").write_text(f"nanofaasPluginVersion={plugin}\n")
+    monkeypatch.setattr(
+        provisioning,
+        "platform_coordinates",
+        lambda _: (("io/github/nanofaas", "containerd-java", "0.26.0"),),
+        raising=False,
+    )
+    with (
+        pytest.raises(ValueError, match=reason),
+        provision_environment(
+            config,
+            environment,
+            repo_root=tmp_path,
+            orchestrator_factory=lambda _: orchestrator,
+        ),
+    ):
+        pytest.fail("the platform tried to start with stale dependencies")
+    assert not orchestrator.events

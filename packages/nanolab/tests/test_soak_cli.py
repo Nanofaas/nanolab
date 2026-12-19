@@ -9,6 +9,7 @@ import typer
 from typer.testing import CliRunner
 
 import nanolab.runner as runner_module
+from nanolab.workspace.paths import ToolPaths
 
 
 def _heap_analysis_scenario_yaml(tmp_path: Path) -> Path:
@@ -275,7 +276,7 @@ def test_soak_success_metadata_uses_terminal_status(tmp_path, monkeypatch):
         environment_config=None,  # pyright: ignore[reportArgumentType]
         scenario_path=Path("scenario.yaml"),
         environment_path=None,
-        paths=SimpleNamespace(nanofaas_root=tmp_path),  # pyright: ignore[reportArgumentType]
+        paths=ToolPaths.from_roots(tmp_path, tmp_path, workspace_root=tmp_path),
         keep=False,
         run_dir=tmp_path,
     )
@@ -575,9 +576,7 @@ def test_a_heap_pass_followed_by_a_failed_outer_release_is_not_a_pass(
     monkeypatch.setattr(
         product,
         "default_tool_paths",
-        lambda: SimpleNamespace(
-            nanofaas_root=tmp_path, tool_root=tmp_path, runs_dir=tmp_path / "runs"
-        ),
+        lambda: ToolPaths.from_roots(tmp_path, tmp_path, workspace_root=tmp_path),
     )
 
     def failing_release(_inputs, _value):

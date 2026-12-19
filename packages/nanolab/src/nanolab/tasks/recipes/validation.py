@@ -319,9 +319,11 @@ class RecipeMetadataCheckTask(Task[None]):
             raise RuntimeError(
                 "Running control-plane build metadata differs from recipe"
             )
-        if expected.source is not None:
+        # Monorepo reports only carry the top-level checkout identity.
+        source = component.source if component.source is not None else expected.source
+        if source is not None:
             for key in ("revision", "dirty"):
-                value = expected.source.get(key)
+                value = source.get(key)
                 if value is not None and data.get(key) != value:
                     raise RuntimeError(
                         f"Running control-plane {key} differs from recipe"

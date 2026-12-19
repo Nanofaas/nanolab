@@ -20,11 +20,25 @@ from nanolab.tasks.recipes.workflow import (
     RecipeDistribution,
     RecipeImage,
     read_distribution,
+    require_pinned_source,
 )
 from nanolab.tasks.resource_tasks import resource_of
 
 type LocalDistribution = RecipeDistribution[RecipeImage | None]
 MODULES = {"runtime-config", "container-deployment-provider"}
+
+
+def profile_revision(root: Path) -> str:
+    """Read an independent platform identity from a trusted metadata export."""
+    marker = root / "platform-revision"
+    if (root / ".git").exists() or marker.is_symlink() or not marker.is_file():
+        raise ValueError(
+            "Expected a profile export with platform-revision, outside Git"
+        )
+    revision = marker.read_text().strip()
+    if not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError("Expected a full platform revision")
+    return revision
 
 
 def host_target() -> str:
@@ -174,23 +188,12 @@ def load_profile(
         raise ValueError("Expected a clean platform source")
     pins = yaml.safe_load((root / "bom.yaml").read_text())["sources"]
 
-    def check(source, key):
-        pin = pins[key]
-        if (
-            not source
-            or source.get("revision") != pin["rev"]
-            or source.get("dirty") is not False
-            or source.get("origin") != pin["git"]
-            or source.get("version") != pin["version"]
-        ):
-            raise ValueError(f"Unexpected {key} source")
-
     for component in dist.components:
         if component.kind == "function":
-            check(component.source, "functions")
-            check(component.sdk_source, "sdks")
+            require_pinned_source(component.source, "functions", pins)
+            require_pinned_source(component.sdk_source, "sdks", pins)
         else:
-            check(component.source, role)
+            require_pinned_source(component.source, role, pins)
     verify_files(dist, target=target)
     return dist
 
@@ -260,6 +263,8 @@ def stage_inputs(
     def acquire(_inputs: TaskInputs) -> Path:
         for dist in (selected.primary, selected.client):
             verify_files(dist, target=selected.target)
+        if inspect_image(selected.image) != selected.image:
+            raise ValueError("Local image differs from the selected function")
         work.mkdir(parents=True, mode=0o700, exist_ok=False)
         try:
             for dist, kind in (
@@ -298,8 +303,6 @@ def stage_inputs(
             (work / cli).chmod(0o700)
             if selected.primary.control_plane().sdk == "rust":
                 (work / "control-plane/nanofaas-control-plane").chmod(0o700)
-            if inspect_image(selected.image) != selected.image:
-                raise ValueError("Local image differs from the selected function")
             return work
         except BaseException:
             shutil.rmtree(work)

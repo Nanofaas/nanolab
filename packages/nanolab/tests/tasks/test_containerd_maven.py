@@ -104,3 +104,95 @@ def test_the_readme_names_the_coordinates_staging_accepts() -> None:
         "`containerd-java` and `containerd-java-cni` 0.25.0 with `libcni-java` 0.24.0"
         in readme
     )
+
+
+@pytest.mark.parametrize(
+    "fault", [None, "bad-rev", "other-group", "wrong-cni", "linked", "missing"]
+)
+def test_platform_stages_only_dependencies_from_pinned_java(
+    tmp_path, monkeypatch, fault
+):
+    import subprocess
+
+    import yaml
+
+    from nanolab.tasks.containerd_maven import platform_coordinates
+
+    java = tmp_path / "java"
+    manifest = java / "deploy/containerd-rootless/dependencies.env"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(
+        "CONTAINERD_JAVA_COORD=io.github.nanofaas:containerd-java:0.26.0\n"
+        "CONTAINERD_JAVA_CNI_COORD=io.github.nanofaas:containerd-java-cni:0.26.0\n"
+        "LIBCNI_JAVA_COORD=io.github.nanofaas:libcni-java:0.25.0\n"
+    )
+    if fault == "other-group":
+        manifest.write_text(manifest.read_text().replace("io.github.nanofaas", "other"))
+    if fault == "wrong-cni":
+        manifest.write_text(manifest.read_text().replace("cni:0.26", "cni:0.24"))
+
+    def git(*args):
+        return subprocess.check_output(
+            [
+                "git",
+                "-C",
+                str(java),
+                "-c",
+                "user.name=Tests",
+                "-c",
+                "user.email=test@example.org",
+                *args,
+            ],
+            text=True,
+        ).strip()
+
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "Record versions")
+    rev = git("rev-parse", "HEAD")
+    manifest.write_text("uncommitted and deliberately invalid")
+    monkeypatch.setenv("NANOFAAS_JAVA_ROOT", str(java))
+    pin = "f" * 40 if fault == "bad-rev" else rev
+    (tmp_path / "bom.yaml").write_text(
+        yaml.safe_dump({"sources": {"java": {"rev": pin}}})
+    )
+    source = tmp_path / "m2"
+    _repository(source)
+    for artifact, version in (
+        ("containerd-java", "0.26.0"),
+        ("containerd-java-cni", "0.26.0"),
+        ("libcni-java", "0.25.0"),
+    ):
+        folder = source / "io/github/nanofaas" / artifact / version
+        folder.mkdir(parents=True)
+        for suffix in ("jar", "pom"):
+            (folder / f"{artifact}-{version}.{suffix}").write_text("contents")
+    if fault in {"missing", "linked"}:
+        folder.rename(tmp_path / "outside")
+        if fault == "linked":
+            folder.symlink_to(tmp_path / "outside")
+    target = tmp_path / "vm"
+
+    def stage():
+        return stage_snapshot_repository(
+            source, target, coordinates=platform_coordinates(tmp_path)
+        )
+
+    if fault:
+        message = {
+            "bad-rev": "NANOFAAS_JAVA_ROOT",
+            "other-group": "Invalid Java dependency",
+            "wrong-cni": "versions differ",
+            "linked": "unsupported Maven artifact",
+            "missing": "missing Maven artifact",
+        }
+        with pytest.raises(ValueError, match=message[fault]):
+            stage()
+    else:
+        files = stage()["files"]
+        assert len(files) == 6
+        assert (
+            "io/github/nanofaas/containerd-java/0.26.0/containerd-java-0.26.0.jar"
+            in files
+        )
+        assert not any("containerd-java/0.25.0" in path for path in files)

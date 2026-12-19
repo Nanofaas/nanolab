@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -27,7 +26,7 @@ from nanolab.release.model import GitState
 from nanolab.release.versioning import read_project_version
 from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.vm.models import VmInfo
-from nanolab.workspace.paths import ToolPaths, discover_tool_root
+from nanolab.workspace.paths import ToolPaths
 from tests.conftest import (
     RejectingProvider,
     captured_release_tree,
@@ -46,18 +45,25 @@ def _file(path: Path, value: str = "fixture") -> Path:
     return path
 
 
-def test_release_command_surface_is_prepare_alone() -> None:
-    result = CliRunner().invoke(app, ["release", "--help"])
-
-    assert result.exit_code == 0, result.output
-    release_group = next(
-        group for group in app.registered_groups if group.name == "release"
-    )
-    assert release_group.typer_instance is not None
-    commands = {
-        command.name for command in release_group.typer_instance.registered_commands
+@pytest.mark.parametrize("command", ["prepare", "plan", "run"])
+def test_release_help_exposes_only_local_operations(command):
+    group = next(group for group in app.registered_groups if group.name == "release")
+    assert group.typer_instance is not None
+    assert {c.name for c in group.typer_instance.registered_commands} == {
+        "prepare",
+        "plan",
+        "run",
     }
-    assert commands == {"prepare"}
+    result = CliRunner().invoke(app, ["release", command, "--help"])
+    assert result.exit_code == 0, result.output
+
+
+def test_platform_plan_has_no_source_catalog_options():
+    result = CliRunner().invoke(app, ["release", "plan", "--help"])
+    assert result.exit_code == 0
+    assert "--profile-root" in result.output
+    for option in ("--bom", "--nanofaas-root", "--functions-root", "--sdks-root"):
+        assert option not in result.output
 
 
 def test_release_prepare_requires_clean_source_before_version_changes(
@@ -140,10 +146,6 @@ def release_cli_harness(
     """Drive `nanolab run <release scenario>` with no cloud and a one-phase DAG."""
     tool_root = tmp_path / "tool"
     tool_root.mkdir()
-    shutil.copytree(
-        discover_tool_root() / "recipes",
-        tool_root / "recipes",
-    )
     scenario_path, environment_path = canonical_release_configs
     secrets = tmp_path / "secrets"
     secrets.mkdir()

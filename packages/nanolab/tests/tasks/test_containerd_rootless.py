@@ -294,3 +294,43 @@ def test_containerd_resource_check_rejects_missing_memory_limit() -> None:
         RuntimeError, match=r"memory\.limit is None, expected 536870912"
     ):
         task.run(TaskInputs.empty())
+
+
+def test_platform_service_receives_digest_of_validated_vm_report(tmp_path):
+    import hashlib
+    import json
+
+    from nanolab.tasks.recipes.workflow import read_distribution
+    from nanolab.tasks.resource_tasks import resource_of
+    from tests.tasks.recipes.test_workflow import _report, _write_recipe
+
+    recipe = tmp_path / "recipe.yaml"
+    _write_recipe(recipe)
+    report = tmp_path / "distribution.json"
+    report.write_text(json.dumps(_report(recipe, "run-1", "published")))
+    digest = hashlib.sha256(report.read_bytes()).hexdigest()
+    value = read_distribution(report, recipe=recipe, tag="run-1", published=True)
+    report.write_text("changed after validation")
+    distribution = resource_of("Verified report", lambda _: value, lambda *_: None)
+    executor = Executor()
+    run = RootlessRun("run123", Path("/vm/distribution"), Path("/vm/session.sh"))
+    control = control_plane_resource(
+        run, executor=executor, role="stack", distribution=distribution
+    )
+    workflow = Workflow(workflow_id="rootless")
+    workflow.add(
+        CommandTask(
+            title="Use distribution", argv=("true",), executor=executor, role="stack"
+        ),
+        requires=(control,),
+    )
+    workflow.run()
+    assert tuple(executor.seen[0].argv) == (
+        "bash",
+        "/vm/session.sh",
+        "control-start-distribution",
+        "run123",
+        "/vm/distribution",
+        digest,
+    )
+    assert executor.seen[-1].argv[2] == "control-stop"

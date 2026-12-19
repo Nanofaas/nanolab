@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import shutil
 import subprocess
 import tempfile
 from contextlib import contextmanager
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -68,6 +71,44 @@ def fake_sink() -> FakeSink:
     return FakeSink()
 
 
+@cache
+def historical_recipes() -> Path:
+    """Materialize test inputs in the temporary source fixture, never in the wheel."""
+    from nanolab.images.plan import build_image_plan
+    from nanolab.release.recipe import _component, _control, release_modules
+
+    tree = source_contract_root()
+    root = tree.parent / "legacy-recipes"
+    root.mkdir()
+    modules = release_modules(tree)
+    profiles = []
+    for arch in ("amd64", "arm64"):
+        plan = build_image_plan(tree, "v0.22.0", architectures=(arch,))
+        for flavor in ("default", "jvm", "native"):
+            cells = [cell for cell in plan.cells if cell.flavor == flavor]
+            name = f"release-{arch}-{flavor}"
+            components: dict[str, list[dict]] = {"functions": [], "services": []}
+            for cell in cells:
+                if cell.target.name != "control-plane":
+                    field, item = _component(cell)
+                    components[field].append(item)
+            for items in components.values():
+                items.sort(key=lambda item: (item["name"], item["sdk"]))
+            data = {
+                "schemaVersion": 2,
+                "name": name,
+                "registry": {"repository": plan.registry, "tag": cells[0].tag},
+                "controlPlane": _control(flavor, modules),
+                **components,
+            }
+            profiles.append(data)
+            (root / f"{name}.yaml").write_text(yaml.safe_dump(data))
+    # Independent reference from NanoLab 4ede8708, sorted by filename and (name, sdk).
+    digest = hashlib.sha256(json.dumps(profiles, sort_keys=True).encode()).hexdigest()
+    assert digest == "fa7e0aad27c797b672aebb37850547f53d07f27b9789580138dcc39bcc24ca6b"
+    return root
+
+
 @pytest.fixture
 def canonical_release_configs(tmp_path: Path, nanofaas_root: Path) -> tuple[Path, Path]:
     """Return the (scenario, environment) pair the release preflight accepts.
@@ -84,6 +125,7 @@ def canonical_release_configs(tmp_path: Path, nanofaas_root: Path) -> tuple[Path
         (discover_tool_root() / "scenarios/release.yaml").read_text(encoding="utf-8")
     )
     preset["release"]["version"] = f"v{read_project_version(nanofaas_root)}"
+    shutil.copytree(historical_recipes(), tmp_path / "recipes")
     scenario = tmp_path / "release.yaml"
     scenario.write_text(yaml.safe_dump(preset), encoding="utf-8")
     (tmp_path / "autoscaling-cycle-k8s.yaml").write_text(
