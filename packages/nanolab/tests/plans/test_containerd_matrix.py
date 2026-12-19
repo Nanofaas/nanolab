@@ -1,10 +1,12 @@
 """Every containerd scenario compiles the shared workload over the new runtime."""
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 import yaml
+from sonata_engine import TaskInputs
 from sonata_tasks.command import CommandTask
 from sonata_tasks.execution.bindings import RoleBindings
 from sonata_tasks.tasks.models import CommandTaskSpec, TaskResult
@@ -14,6 +16,7 @@ from nanolab.config.scenario import ScenarioConfig
 from nanolab.plans.cli import build_cli_plan
 from nanolab.plans.loadtest import build_loadtest_plan
 from nanolab.plans.validate import build_validate_plan
+from nanolab.tasks.resources import ContainerdResourceCheckTask
 from nanolab.workspace.paths import default_tool_paths, discover_tool_root
 
 SCENARIOS = discover_tool_root() / "scenarios"
@@ -35,13 +38,35 @@ MATRIX = (
 
 @dataclass
 class Executor:
+    stdout: str = ""
+
     def binding_key(self, role: str) -> str:
         return f"matrix:{role}"
 
     def run(self, task: CommandTaskSpec, *, dry_run: bool = False) -> TaskResult:
         return TaskResult(
-            task_id=task.task_id, status="passed", return_code=0, stdout=""
+            task_id=task.task_id, status="passed", return_code=0, stdout=self.stdout
         )
+
+
+def _assert_lifecycle_limits(
+    inspect: ContainerdResourceCheckTask, executor: Executor
+) -> None:
+    cpu = {"quota": 200000, "period": 100000}
+    memory = {"limit": 512 * 1024 * 1024}
+    for limits, missing in (
+        ({"cpu": cpu, "memory": memory}, None),
+        ({"memory": memory}, r"cpu\.quota"),
+        ({"cpu": cpu}, r"memory\.limit"),
+    ):
+        executor.stdout = json.dumps(
+            {"ID": "replica", "Spec": {"linux": {"resources": limits}}}
+        )
+        if missing is None:
+            inspect.run(TaskInputs.empty())
+        else:
+            with pytest.raises(RuntimeError, match=missing):
+                inspect.run(TaskInputs.empty())
 
 
 @pytest.mark.nanofaas
@@ -82,7 +107,13 @@ def test_containerd_matrix_compiles_without_docker_lifecycle(
             repo_root=root,
         )
 
-    titles = [task.task.title for task in plan.compile().tasks]
+    tasks = [step.task for step in plan.compile().tasks]
+    titles = [task.title for task in tasks]
+    if filename == "deployment-lifecycle-containerd.yaml":
+        [inspect] = [
+            task for task in tasks if isinstance(task, ContainerdResourceCheckTask)
+        ]
+        _assert_lifecycle_limits(inspect, executor)
     assert "Acquire rootless containerd test runtime" in titles
     assert not any("Docker Compose" in title for title in titles)
     if config.recipe_profile is not None:
