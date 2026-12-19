@@ -349,7 +349,7 @@ artifacts passed 27 observations and 54 raw receipts, compared equal, restored
 the baseline, preserved the control plane and completed all releases. Independent
 inspection confirmed cleanup before deleting the owned Minikube profile.
 The native Context correction in
-[NanoFaaS PR #253](https://github.com/Nanofaas/nanofaas/pull/253) is merged.
+[NanoFaaS PR #253](https://github.com/Nanofaas/nanofaas-control-plane-java/pull/253) is merged.
 Shipped-source qualification is complete. The user subsequently authorized
 push and pull requests for both repositories; that authorization supersedes the
 plan's initial restriction on push and PR creation. The original 90% branch

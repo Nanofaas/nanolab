@@ -37,7 +37,7 @@ DEFINITION = (
     "negative underestimates. predictedRate is the forecastRate of the node's "
     "activated plan, the rate its auction used; solverRate is that rate rounded "
     "to the nearest flow quantum, as the solver received it (NanoFaaS before "
-    "Nanofaas/nanofaas#262 floored it). actualRate counts the "
+    "Nanofaas/nanofaas-control-plane-java#262 floored it). actualRate counts the "
     "requests the generator emitted from the node for the function during the "
     "interval, divided by its length; oracleRate is the frozen trace rate."
 )
@@ -46,7 +46,7 @@ DEFINITION = (
 def solver_rate(rate: float, quantum: float) -> float:
     """Round a non-oracle rate to the nearest quantum, half up, as FlowUnits does.
 
-    NanoFaaS floored it before Nanofaas/nanofaas#262.
+    NanoFaaS floored it before Nanofaas/nanofaas-control-plane-java#262.
     """
     load, step = Decimal(repr(rate)), Decimal(repr(quantum))
     return float((load / step).quantize(Decimal(1), rounding=ROUND_HALF_UP) * step)

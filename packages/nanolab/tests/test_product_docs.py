@@ -116,7 +116,10 @@ def test_readme_quotes_the_nanofaas_commit_ci_actually_pins() -> None:
         for step in steps
         if "repository" in step.get("with", {})
     }
-    assert set(pins) == {"Nanofaas/nanofaas", "Nanofaas/nanofaas-functions"}
+    assert set(pins) == {
+        "Nanofaas/nanofaas-control-plane-java",
+        "Nanofaas/nanofaas-functions",
+    }
     readme = (WORKSPACE_ROOT / "README.md").read_text(encoding="utf-8")
     # The CI section itself, not just any paragraph: it once named a stale pin
     # while another section quoted the right one.

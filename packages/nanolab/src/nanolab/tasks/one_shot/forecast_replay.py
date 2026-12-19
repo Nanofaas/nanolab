@@ -1,6 +1,7 @@
 """Replay a run's arrivals through Python copies of the NanoFaaS forecasters.
 
-The copies follow platform/modules/forecasting as merged in Nanofaas/nanofaas#259
+The copies follow platform/modules/forecasting as merged in
+Nanofaas/nanofaas-control-plane-java#259
 (WindowedForecastSource, EwmaForecastSource, TrendForecastSource): complete
 UTC-aligned windows only, EWMA over all of them, Holt and ARI over the latest
 `history` and answering the duration-weighted mean of their per-window forecasts

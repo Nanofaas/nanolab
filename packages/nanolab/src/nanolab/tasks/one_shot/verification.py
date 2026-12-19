@@ -143,9 +143,10 @@ def verify_epoch_flows(
 ) -> list[dict]:
     """Match acknowledged one-hop peer assignments and conserve forecast rates.
 
-    The cloud takes what the plan leaves of the forecast. From
-    Nanofaas/nanofaas#262 a forecast is rounded to the nearest flow quantum, so
-    local and peer work may exceed it by up to half a quantum, leaving no cloud.
+    The cloud takes what the plan leaves of the forecast. Since
+    Nanofaas/nanofaas-control-plane-java#262, forecasts round to the nearest
+    flow quantum. Local and peer work may therefore exceed the forecast by
+    up to half a quantum, leaving no cloud work.
     """
     diagnostics = []
     for node, plan in plans.items():

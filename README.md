@@ -66,21 +66,21 @@ their sibling recipe/payload files remain ordinary operator-owned inputs.
 
 The CI-tested NanoFaaS source revision is
 `9cb4b94ceb1817db6f7645baeb7b0170060e60e2`, which includes one-shot roulette routing, per-function sync
-queue limits, the forecast snapshot fixes of Nanofaas/nanofaas#261, the
+queue limits, the forecast snapshot fixes of Nanofaas/nanofaas-control-plane-java#261, the
 word-stats runtime contracts read by the B5, B6, module-cost and offload
 checkout contracts, one-shot replica lease recovery after a skipped epoch,
 nearest-quantum plans (#262), forecast history kept across replica changes
 (#263), plans that route until the next activation, and a 10 s lead.
 It also includes direct managed dispatch, optional WASM forecasting, and the
 Holt and ARI forecasters introduced by
-Nanofaas/nanofaas#259 and used by
+Nanofaas/nanofaas-control-plane-java#259 and used by
 `one-shot-observe.py prepare --forecast holt|ari`. It builds the recipes with the
-published Gradle plugin `io.github.nanofaas.build` 0.1.2 (Nanofaas/nanofaas#258),
+published Gradle plugin `io.github.nanofaas.build` 0.1.2 (Nanofaas/nanofaas-control-plane-java#258),
 resolved from the Gradle Plugin Portal, and includes the one-shot work of
-Nanofaas/nanofaas#257: the five Rust one-shot
+Nanofaas/nanofaas-control-plane-java#257: the five Rust one-shot
 workloads, forecasting and peer discovery required by the bundled recipes, the
 nullable invocation-map fix (`e0c874b9`), terminal execution identity fixes and
-the native `maxHeap` recipe field (Nanofaas/nanofaas#256).
+the native `maxHeap` recipe field (Nanofaas/nanofaas-control-plane-java#256).
 Newer revisions can be used when they
 preserve the CLI, recipe v2 and managed-container inspection contracts.
 Docker validation selects running replicas by NanoFaaS function/replica labels
@@ -178,7 +178,7 @@ Java runs keep their original launcher and dependency selection.
 
 `.github/workflows/ci.yml` runs on every push and pull request against
 `main`. NanoLab contract tests, plans and smoke checks check out the public
-`Nanofaas/nanofaas` at
+`Nanofaas/nanofaas-control-plane-java` at
 `9cb4b94ceb1817db6f7645baeb7b0170060e60e2` into `.nanofaas-source` and set
 `NANOFAAS_ROOT` to that directory. The contract test job also compares all
 42 implementations to `Nanofaas/nanofaas-functions` at

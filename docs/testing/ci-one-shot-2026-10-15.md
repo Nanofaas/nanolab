@@ -18,7 +18,7 @@ NanoFaaS checkout were preserved.
   errors. The compatible existing commit is
   `79a0b21a804cd3ec9466b4ed9fe6a6cba64855ba`, 36 commits above `d00d9f66`.
   With explicit user approval it was published as
-  [`ci/nanolab-one-shot-79a0b21a`](https://github.com/Nanofaas/nanofaas/tree/ci/nanolab-one-shot-79a0b21a),
+  [`ci/nanolab-one-shot-79a0b21a`](https://github.com/Nanofaas/nanofaas-control-plane-java/tree/79a0b21a804cd3ec9466b4ed9fe6a6cba64855ba),
   without merging NanoFaaS or creating source changes there. The action pins
   that immutable SHA. Historical release references and recipe bytes remain intact.
 - Ten type errors were resolved with explicit diagnostic-value/callback types

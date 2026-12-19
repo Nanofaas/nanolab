@@ -33,7 +33,7 @@ runs:
         (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
-        repository: Nanofaas/nanofaas
+        repository: Nanofaas/nanofaas-control-plane-java
         # Includes logical epochs, direct managed dispatch and optional WASM forecasting.
         # Keep the immutable pin aligned with the bundled release module catalog.
         ref: 9cb4b94ceb1817db6f7645baeb7b0170060e60e2

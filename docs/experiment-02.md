@@ -308,7 +308,7 @@ nanoFaaS, whether the scrapes cover the measurement (`complete` or `partial`;
 ## Running it
 
 ```bash
-export NANOFAAS_ROOT=/path/to/nanofaas   # a revision with Nanofaas/nanofaas#256
+export NANOFAAS_ROOT=/path/to/nanofaas   # a revision with Nanofaas/nanofaas-control-plane-java#256
 ./nanolab.sh compare experiment-02-pilot.yaml \
   --environment /path/azure-comparison.yaml \
   --variants nanofaas-p1-jvm,direct-reference --repetitions 1 \
