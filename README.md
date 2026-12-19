@@ -157,9 +157,39 @@ include word-stats and the JVM warm-echo queue probe. Custom Kubernetes
 validation profiles must declare the same probe as a Java service with an
 image. See the [recipe requirements](packages/nanolab/src/nanolab/assets/presets/recipes/README.md).
 
-For historical Java checkouts leave `NANOFAAS_FUNCTIONS_ROOT` unset.
-Keep the variable scoped to the supported validation commands. Azure
-calibration and release commands use their own inputs.
+### Standalone catalog consumers
+
+Scope `NANOFAAS_FUNCTIONS_ROOT` to the command using it. It selects the
+catalog independently of the checkout that owns the server, CLI or Compose
+file. Leave it unset to reproduce a historical Java source run.
+
+| Workflow | Source of functions and payloads |
+| --- | --- |
+| Local container validation and load tests without a recipe | Standalone catalog. Load tests read `functions/<family>/payloads/performance-<profile>.json`. Select a control-plane image with the modules the workload requires. |
+| CLI from source, container or Kubernetes without a recipe | Standalone catalog. Keep `NANOFAAS_ROOT` on Java for the CLI and local server build. Provisioned Kubernetes still needs the chart in that checkout and uses published images at its version. |
+| Kubernetes and containerd validation with platform recipes | Clean catalog matching the platform BOM. Containerd also needs the pinned Java source. |
+| [Azure Rust calibration](docs/azure-rust-calibration.md) | Explicit `--functions-root` and its SDK submodule. |
+| Platform release and CLI with `--distribution` | Verified distribution and matching profile inputs. No source catalog required. |
+
+These are offline previews. The CLI builds the server from the Java checkout
+when run. The load test uses the Compose project from the platform checkout.
+
+```bash
+NANOFAAS_ROOT=/path/to/nanofaas-control-plane-java \
+  NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions \
+  nanolab plan cli-contract-container.yaml
+NANOFAAS_ROOT=/path/to/nanofaas-platform \
+  NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions \
+  nanolab plan concurrency-cycle-container.yaml
+```
+
+Keep the historical Java checkout for workflows that still build or stage
+the whole source tree. These include image and artifact-contract builds,
+legacy releases, CLI containerd, remote load tests, one-shot campaigns,
+offload, idle reactivation, module cost and soak. They still use bundled
+Gradle projects, Dockerfiles or `functions/test-data`. Keep the Java fixture
+for their CI contracts and the 42-key inventory comparison until replacement
+inputs cover them.
 
 ### Rootless containerd validation
 

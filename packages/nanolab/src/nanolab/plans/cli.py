@@ -35,6 +35,7 @@ from nanolab.core.deployment import (
     REGISTRY_CONTAINER_NAME,
 )
 from nanolab.core.execution import ExecutionRole
+from nanolab.functions.catalog import configured_functions_root
 from nanolab.plans import _local_control_plane
 from nanolab.release.environment import secure_release_endpoints
 from nanolab.release.publish import GHCR_REPOSITORY
@@ -353,6 +354,7 @@ def _build_k8s_plan(
         repo_root=repo_root, vm_request=vm_request, vm=vm, executor=executor
     )
     _, version_tag = normalize_version(read_project_version(repo_root))
+    functions_root = configured_functions_root() or repo_root
     helm = _control_plane_helm_resource(
         namespace=namespace,
         control_plane_image=_published_image(
@@ -375,7 +377,7 @@ def _build_k8s_plan(
             build_argv=None,
         )
         for key in config.functions
-        for resolved in (resolve_function(config, key, source_root=repo_root),)
+        for resolved in (resolve_function(config, key, source_root=functions_root),)
     )
     request = CliWorkflowRequest(
         functions=functions,
@@ -544,6 +546,7 @@ def build_cli_plan(  # NOSONAR (S3776): selects one complete deployment graph
     # Narrowing only: the None case was rejected just above for non-local runs,
     # and LOCAL_ENDPOINT is a non-optional module constant.
     assert target_endpoint is not None  # nosec B101
+    functions_root = configured_functions_root() or repo_root
     functions = tuple(
         CliFunction(
             name=resolved.name,
@@ -556,7 +559,7 @@ def build_cli_plan(  # NOSONAR (S3776): selects one complete deployment graph
             image_build_argv=resolved.image_build_argv if local else None,
         )
         for key in config.functions
-        for resolved in (resolve_function(config, key, source_root=repo_root),)
+        for resolved in (resolve_function(config, key, source_root=functions_root),)
     )
     request = CliWorkflowRequest(
         functions=functions,

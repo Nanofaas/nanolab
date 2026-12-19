@@ -98,6 +98,7 @@ from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import CONTROL_PLANE_RESOURCES, ScenarioConfig
 from nanolab.core.deployment import REGISTRY_CONTAINER_NAME
 from nanolab.core.execution import ExecutionRole
+from nanolab.functions.catalog import configured_functions_root
 from nanolab.metrics.catalogue import queries_for
 from nanolab.plans.validate import recipe_run_tag, require_recipe_environment
 from nanolab.tasks.components.bootstrap import remote_project_dir
@@ -1392,9 +1393,15 @@ def build_loadtest_plan(
     container_metrics = container_metrics or function_runtime
     if function_runtime:
         snapshot_lead_seconds = 0.0
+    # Only local non-recipe builds can pass absolute catalog paths to Docker.
+    catalog = (
+        configured_functions_root()
+        if backend == "container" and config.recipe_profile is None
+        else None
+    )
     functions, functions_prebuilt = _resolve_functions(
         config,
-        repo_root,
+        catalog or repo_root,
         tool_root,
         scaling_config,
         prebuilt_function_images,
@@ -1509,8 +1516,8 @@ def build_loadtest_plan(
         remote=environment.provider != "local",
         payload_path=payload_corpus_path(
             config,
-            root,
-            target.name,
+            catalog or root,
+            config.functions[0],
             destination_root=(
                 Path(environment.target(load_role).remote_home) / "nanofaas"
                 if environment.provider != "local"

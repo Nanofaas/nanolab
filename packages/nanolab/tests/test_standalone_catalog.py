@@ -226,6 +226,121 @@ def test_local_source_validation_separates_function_builds_from_server(
     assert _argv(plan, "Build image registered-java-lite")[-1] == str(project)
 
 
+@pytest.mark.parametrize("backend", ["container", "k8s"])
+def test_source_cli_reads_the_catalog_separately_from_the_java_build(
+    catalog, tmp_path, monkeypatch, backend
+):
+    from sonata_tasks.execution.bindings import RoleBindings
+
+    from nanolab.plans.cli import build_cli_plan
+    from tests.plans.test_validate import RecordingExecutor, _argv
+
+    server = tmp_path / "server"
+    server.mkdir()
+    monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(catalog))
+    executor = RecordingExecutor()
+    plan = build_cli_plan(
+        ScenarioConfig(workflow="cli", backend=backend, functions=["demo-java-lite"]),
+        RoleBindings({"host": executor, "stack": executor}),
+        endpoint="http://stack.example" if backend == "k8s" else None,
+        repo_root=server,
+    )
+    titles = [unit.task.title for unit in plan.compile().tasks]
+    assert "Acquire registered-java-lite" in titles
+    if backend == "container":
+        project = catalog / "functions/demo/java-lite"
+        assert _argv(plan, "Build application artifact:")[0] == str(project / "gradlew")
+        assert _argv(plan, "Build image registered-java-lite")[-1] == str(project)
+        assert _argv(plan, "Build local control plane")[0] == "./gradlew"
+    else:
+        assert not any(title.startswith("Build image") for title in titles)
+    assert not executor.seen
+
+
+@pytest.mark.parametrize("prebuilt", [False, True])
+def test_local_loadtest_resolves_source_and_payload_without_java_functions(
+    catalog, tmp_path, monkeypatch, prebuilt
+):
+    from sonata_tasks.execution.bindings import RoleBindings
+
+    from nanolab.config.environment import EnvironmentConfig
+    from nanolab.plans import loadtest
+    from tests.plans.test_loadtest import NoopPrometheus, RecordingExecutor
+    from tests.plans.test_validate import _argv
+
+    server = tmp_path / "server"
+    server.mkdir()
+    monkeypatch.delenv("NANOFAAS_ROOT", raising=False)
+    monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(catalog))
+    corpus = catalog / "functions/demo/payloads/performance-medium.json"
+    executor = RecordingExecutor()
+    requests = []
+    compile_workflow = loadtest.build_loadtest_workflow
+
+    def capture(request, *args, **kwargs):
+        requests.append(request)
+        return compile_workflow(request, *args, **kwargs)
+
+    monkeypatch.setattr(loadtest, "build_loadtest_workflow", capture)
+
+    def build():
+        return loadtest.build_loadtest_plan(
+            ScenarioConfig(
+                workflow="loadtest",
+                backend="container",
+                functions=["demo-exec"],
+                concurrencyControl=True,
+                payloadProfile="medium",
+            ),
+            EnvironmentConfig(provider="local"),
+            RoleBindings({"host": executor, "stack": executor}),
+            repo_root=server,
+            run_dir=tmp_path / "run",
+            control_plane_url="http://127.0.0.1:8080",
+            prometheus_client=NoopPrometheus(),
+            prebuilt_function_images={"demo-exec": "registry/override:chosen"}
+            if prebuilt
+            else None,
+        )
+
+    with pytest.raises(FileNotFoundError, match=r"demo/payloads/performance-medium"):
+        build()
+    write(corpus, {"cases": []})
+    plan = build()
+    titles = [unit.task.title for unit in plan.compile().tasks]
+    if prebuilt:
+        assert requests[0].functions[0].image == "registry/override:chosen"
+        assert not any(title.startswith("Build image") for title in titles)
+    else:
+        assert _argv(plan, "Build image registered-bash") == (
+            "docker",
+            "build",
+            "-t",
+            "127.0.0.1:5000/nanofaas/bash-demo:e2e",
+            str(catalog / "functions/demo/bash"),
+        )
+    assert not executor.seen
+
+
+def test_standalone_loadtest_rejects_a_linked_performance_corpus(catalog, tmp_path):
+    from nanolab.application.loadtest_policy import payload_corpus_path
+
+    sample = tmp_path / "outside.json"
+    write(sample, {"cases": []})
+    payload = catalog / "functions/demo/payloads/performance-medium.json"
+    payload.parent.mkdir()
+    payload.symlink_to(sample)
+    config = ScenarioConfig(
+        workflow="loadtest",
+        backend="container",
+        functions=["demo-exec"],
+        concurrencyControl=True,
+        payloadProfile="medium",
+    )
+    with pytest.raises(ValueError, match=r"performance-medium.json"):
+        payload_corpus_path(config, catalog, "demo-exec")
+
+
 def test_missing_explicit_index_is_not_a_legacy_request(tmp_path, monkeypatch):
     from sonata_tasks.execution.bindings import RoleBindings
 
@@ -246,6 +361,8 @@ def test_missing_explicit_index_is_not_a_legacy_request(tmp_path, monkeypatch):
 
 
 def test_pinned_inventory_matches_historical_checkout(nanofaas_root):
+    from nanolab.application.loadtest_policy import payload_corpus_path
+
     configured = os.environ.get("NANOLAB_TEST_FUNCTIONS_ROOT")
     if not configured:
         pytest.skip("set NANOLAB_TEST_FUNCTIONS_ROOT for the paired inventory check")
@@ -255,6 +372,24 @@ def test_pinned_inventory_matches_historical_checkout(nanofaas_root):
     new = {f.key: f for f in list_functions(standalone) if f.runtime != "fixture"}
     assert len(old) == 42
     assert old.keys() == new.keys()
+    for family in ("word-stats", "json-transform", "roman-numeral"):
+        key = f"{family}-java"
+        for size in ("small", "medium", "large"):
+            config = ScenarioConfig(
+                workflow="loadtest",
+                backend="container",
+                functions=[key],
+                concurrencyControl=True,
+                payloadProfile=size,
+            )
+            sample = payload_corpus_path(config, standalone, key)
+            legacy = (
+                nanofaas_root
+                / "functions/test-data"
+                / family
+                / f"performance-{size}.json"
+            )
+            assert sample is not None and sample.read_bytes() == legacy.read_bytes()
     for key, before in old.items():
         after = new[key]
         assert (

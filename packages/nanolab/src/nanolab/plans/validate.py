@@ -33,7 +33,10 @@ from nanolab.application.vm_provider import (
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.core.deployment import LOCAL_REGISTRY, REGISTRY_CONTAINER_NAME
-from nanolab.functions.catalog import resolve_function_definition
+from nanolab.functions.catalog import (
+    configured_functions_root,
+    resolve_function_definition,
+)
 from nanolab.release.model import git_state
 from nanolab.release.profile import _read as _read_profile
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
@@ -371,9 +374,9 @@ def _async_checks(
 def _validation_functions_root(
     config: ScenarioConfig, environment: EnvironmentConfig, repo_root: Path | None
 ) -> Path | None:
-    configured = os.getenv("NANOFAAS_FUNCTIONS_ROOT")
+    catalog = configured_functions_root()
     platform = repo_root is not None and (repo_root / "bom.yaml").is_file()
-    if configured is None:
+    if catalog is None:
         if (
             platform
             and config.backend in {"k8s", "containerd"}
@@ -383,14 +386,6 @@ def _validation_functions_root(
                 "Set NANOFAAS_FUNCTIONS_ROOT to the functions checkout in bom.yaml"
             )
         return repo_root
-    if (
-        not configured.strip()
-        or not (Path(configured).expanduser() / "catalog.yaml").is_file()
-    ):
-        raise ValueError(
-            "NANOFAAS_FUNCTIONS_ROOT must point to a checkout containing catalog.yaml"
-        )
-    catalog = Path(configured).expanduser().resolve()
     if config.backend in {"k8s", "containerd"} and config.recipe_profile is not None:
         return catalog
     if (
