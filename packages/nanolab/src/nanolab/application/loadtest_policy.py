@@ -56,10 +56,9 @@ def payload_corpus_path(
 ) -> Path | None:
     """Return the corpus to send, or None to keep the generator's built-in text.
 
-    The corpora live in the nanoFaaS checkout, one per FAMILY rather than per
-    function: `word-stats-java` and `word-stats-java-lite` replay the same bytes, so
-    a difference between them is the runtime and not the input. See
-    docs/loadtest-payload-profile.md in that repository.
+    All implementations in a family replay the same bytes. The standalone
+    catalog stores them with family payloads and the historical Java tree
+    keeps them in functions/test-data.
 
     Missing corpus raises rather than falling back. A silent fallback would leave the
     run driving an idle function while reporting success, which is precisely the
@@ -67,14 +66,16 @@ def payload_corpus_path(
     """
     if config.payload_profile is None:
         return None
-    family = resolve_function_definition(function).family
-    corpus = (
-        root
-        / "functions"
-        / "test-data"
-        / family
-        / f"performance-{config.payload_profile}.json"
-    )
+    filename = f"performance-{config.payload_profile}.json"
+    if (root / "catalog.yaml").is_file():
+        root = root.resolve()
+        family = resolve_function_definition(function, root).family
+        corpus = root / "functions" / family / "payloads" / filename
+        if corpus.resolve() != corpus:
+            raise ValueError(f"Linked function payload: {corpus}")
+    else:
+        family = resolve_function_definition(function).family
+        corpus = root / "functions/test-data" / family / filename
     if (
         config.load_profile == "function-runtime"
         and not corpus.with_name("runtime-contract.json").is_file()

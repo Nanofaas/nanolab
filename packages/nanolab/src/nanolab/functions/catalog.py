@@ -5,6 +5,7 @@ Read the standalone catalog or a historical checkout, then append fixtures.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -14,6 +15,19 @@ import yaml
 from nanolab.core.deployment import LOCAL_REGISTRY
 from nanolab.core.models import FunctionRuntimeKind
 from nanolab.workspace.paths import discover_tool_root, nanofaas_root_from_env
+
+
+def configured_functions_root() -> Path | None:
+    """Opt in to a standalone catalog only in workflows that can use it."""
+    configured = os.getenv("NANOFAAS_FUNCTIONS_ROOT")
+    if configured is None:
+        return None
+    root = Path(configured).expanduser().resolve()
+    if not configured.strip() or not (root / "catalog.yaml").is_file():
+        raise ValueError(
+            "NANOFAAS_FUNCTIONS_ROOT must point to a checkout containing catalog.yaml"
+        )
+    return root
 
 
 @dataclass(frozen=True)
