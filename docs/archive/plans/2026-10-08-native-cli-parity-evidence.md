@@ -164,7 +164,7 @@ candidate success with shipped-source qualification.
 
 The user subsequently authorized the NanoFaaS correction on a dedicated branch,
 then push and pull requests for both repositories. NanoFaaS
-[PR #253](https://github.com/Nanofaas/nanofaas/pull/253) contains commit `a234ea17`
+[PR #253](https://github.com/Nanofaas/nanofaas-control-plane-java/pull/253) contains commit `a234ea17`
 on `fix/native-cli-context-reflection`, based on `a3722a47`. It adds the six-line
 `Context` reflection entry and extends the existing native smoke test with an
 actual YAML context lookup against a temporary localhost API, without an

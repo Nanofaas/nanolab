@@ -1,5 +1,5 @@
 {
-  "sourceRepository": "https://github.com/Nanofaas/nanofaas",
+  "sourceRepository": "https://github.com/Nanofaas/nanofaas-control-plane-java",
   "sourceCommit": "b1aa7f65c7ed0a70c2b94f37092fe62b7e877934",
   "files": {
     "service-profile.schema.json": "442751374049c2173438ad1766453216954168c9fe4c41ba66a87ccd78254bfe",

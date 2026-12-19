@@ -70,8 +70,8 @@ for name in ("settings.gradle", "settings.gradle.kts"):
         for project, directory in re.findall(mapping, text):
             projects.discard(project.strip(":").replace(":", "/"))
             projects.add(directory)
-        # The settings plugin that includes platform/modules: built in-repo until
-        # Nanofaas/nanofaas#258, published as io.github.nanofaas.build since.
+        # Nanofaas/nanofaas-control-plane-java#258 moved the settings plugin
+        # from the source tree to the published io.github.nanofaas.build.
         plugins = (
             "it.unimib.datai.nanofaas.control-plane-modules",
             "io.github.nanofaas.build",

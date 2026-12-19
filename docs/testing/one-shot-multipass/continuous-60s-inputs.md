@@ -133,7 +133,7 @@ trend (`--holt-level`, `--holt-trend`, `--holt-damping`; defaults 0.4, 0.4, 0.95
 and ARI an autoregression of the window-to-window changes (`--ari-order`,
 default 6), both over the latest 360 windows. Unlike EWMA, they forecast each
 window up to the interval and answer the mean over it; NanoFaaS's
-`docs/forecasting.md` defines them. The runtime needs Nanofaas/nanofaas#259.
+`docs/forecasting.md` defines them. The runtime needs Nanofaas/nanofaas-control-plane-java#259.
 CI is pinned to `c0d15e3d`, which includes the forecast snapshot fixes of #261
 and the one-shot roulette routing and per-function sync queue limits.
 The freeze records the settings in `operator-protocol.json` under `forecast`,
@@ -194,7 +194,7 @@ emitted and scheduled counts.
 ### Replaying the forecasters offline
 
 The arrivals of a finished run can be replayed, without VMs, through Python copies
-of NanoFaaS's EWMA, Holt and ARI as merged in Nanofaas/nanofaas#259. Each interval
+of NanoFaaS's EWMA, Holt and ARI as merged in Nanofaas/nanofaas-control-plane-java#259. Each interval
 is queried its lead before it starts, the run's own unless `--lead-seconds` is
 given, and the results go to a new directory:
 

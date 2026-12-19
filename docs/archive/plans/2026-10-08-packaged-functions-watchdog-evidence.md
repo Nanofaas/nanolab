@@ -99,7 +99,7 @@ The retained runtime stack points from `ColorModel`/`BufferedImage` to
 Build log `full-cmd/commands/0cf6432597cd4e039b5196941026302f.log` shows GraalVM
 emitting `libawt.so`, `libawt_headless.so`, `libawt_xawt.so`, `libjavajpeg.so`,
 `liblcms.so` and library shims beside the executable. The immutable upstream
-[Dockerfile](https://github.com/Nanofaas/nanofaas/blob/a234ea17ea2fed679c6b7c99243cceaf4ded0b5b/tools/native-java/Dockerfile)
+[Dockerfile](https://github.com/Nanofaas/nanofaas-control-plane-java/blob/a234ea17ea2fed679c6b7c99243cceaf4ded0b5b/tools/native-java/Dockerfile)
 copies only the executable to `/tmp/application` and then `/app/application`.
 This establishes a NanoFaaS native-image packaging defect; the required library
 closure and lookup path need their own fix and runtime regression. No NanoFaaS
@@ -120,7 +120,7 @@ completion still requires its separate shipped-source CLI qualification.
 
 The installed full preset now qualifies on NanoFaaS revision
 `84a8f0ce7200f3f0b0bd24979e55d0d89168c3ce`, with an empty tracked patch.
-[NanoFaaS PR #255](https://github.com/Nanofaas/nanofaas/pull/255) preserves the
+[NanoFaaS PR #255](https://github.com/Nanofaas/nanofaas-control-plane-java/pull/255) preserves the
 emitted native `.so` libraries in release, export and recipe packaging, and
 registers the QR module's required AWT/ImageIO JNI members, including
 `System.load(String)`. The metadata comes from a real GraalVM agent trace of

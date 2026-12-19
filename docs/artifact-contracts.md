@@ -67,7 +67,7 @@ The previous installed ARM64 full preset qualifies on NanoFaaS candidate `84a8f0
 all 27 cells and 137 cases pass, with 119 real artifact callbacks and verified
 cleanup. This candidate fixes the missing AWT libraries and JNI metadata that
 blocked Java QR native on `a234ea1`; its upstream fix is
-[NanoFaaS PR #255](https://github.com/Nanofaas/nanofaas/pull/255). The native CLI
+[NanoFaaS PR #255](https://github.com/Nanofaas/nanofaas-control-plane-java/pull/255). The native CLI
 fix in PR #253 and the existing NanoLab coverage deficit remain separate; see the
 [installed execution evidence](archive/plans/2026-10-08-packaged-functions-watchdog-evidence.md).
 
