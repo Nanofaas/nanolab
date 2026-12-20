@@ -43,13 +43,13 @@ def test_probe_slow_response_deadline():
 
         def do_GET(self):
             self.send_response(200)
-            self.send_header("Content-Length", "10")
+            self.send_header("Content-Length", "100")
             self.end_headers()
             try:
-                for _ in range(10):
+                for _ in range(100):
                     self.wfile.write(b"x")
                     self.wfile.flush()
-                    time.sleep(0.04)
+                    time.sleep(0.1)
             except BrokenPipeError:
                 pass
 
@@ -63,13 +63,13 @@ def test_probe_slow_response_deadline():
         started = time.monotonic()
         observed = probe(
             {"url": f"http://127.0.0.1:{server.server_port}"},
-            {"request_seconds": 0.1, "message_bytes": 2048},
+            {"request_seconds": 2, "message_bytes": 2048},
         )
         assert observed["status"] == 200
         assert "deadline" in observed["error"]
         assert base64.b64decode(observed["bodyBase64"]).startswith(b"x")
         assert observed["truncated"] is True
-        assert time.monotonic() - started < 0.25
+        assert time.monotonic() - started < 5
     finally:
         server.shutdown()
         server.server_close()

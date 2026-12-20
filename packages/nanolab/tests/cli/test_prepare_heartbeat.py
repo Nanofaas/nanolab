@@ -1,25 +1,38 @@
-import time
+import threading
 
 from nanolab.cli import comparison
 
 
-def test_heartbeat_reports_while_a_long_command_runs(capsys):
+def test_heartbeat_reports_while_a_long_command_runs(capsys, monkeypatch):
     """Emit progress while a long command runs.
 
     Without it, twenty minutes of compiling and twenty minutes of being wedged
     look identical from the log.
     """
+    reported = threading.Event()
+    echo = comparison.typer.echo
+    ticks = 0
+
+    def observe(message):
+        nonlocal ticks
+        echo(message)
+        ticks += 1
+        if ticks >= 2:
+            reported.set()
+
+    monkeypatch.setattr(comparison.typer, "echo", observe)
     with comparison._heartbeat("Compile native image", interval=0.05):
-        time.sleep(0.17)
+        assert reported.wait(5)
     out = capsys.readouterr().out
     assert "still running" in out
     assert out.count("still running") >= 2
 
 
 def test_heartbeat_stops_when_the_command_returns(capsys):
-    with comparison._heartbeat("Quick push", interval=0.05):
-        pass
-    time.sleep(0.15)
+    before = set(threading.enumerate())
+    with comparison._heartbeat("Quick push", interval=60):
+        workers = set(threading.enumerate()) - before
+    assert workers and all(not worker.is_alive() for worker in workers)
     assert "still running" not in capsys.readouterr().out
 
 

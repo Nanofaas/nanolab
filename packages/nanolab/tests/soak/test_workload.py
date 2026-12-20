@@ -315,7 +315,7 @@ Path("""
 """,
     )
     receipt = json.loads(
-        driver(command).run(tmp_path / "run", 0.1, threading.Event()).read_text()
+        driver(command, request_timeout_s=10).run(tmp_path / "run", 0.1, threading.Event()).read_text()
     )
     pid = int(pid_file.read_text())
     try:
