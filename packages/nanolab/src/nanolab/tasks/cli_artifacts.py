@@ -24,12 +24,6 @@ from nanolab.workspace.recipe import RecipeRun
 
 CliMode = Literal["jvm", "native"]
 CLI_STREAM_LIMIT = 1024 * 1024
-CLI_ERROR_MARKERS = (
-    *NATIVE_ERRORS,
-    "No serializer found",
-    "Traceback (most recent call last)",
-    "panicked at",
-)
 _PATHS = {
     "jvm": Path("clients/cli/build/install/nanofaas-cli/bin/nanofaas-cli"),
     "native": Path("clients/cli/build/native/nativeCompile/nanofaas-cli"),
@@ -155,7 +149,7 @@ def check_cli_diagnostics(
     """Bound evidence and reject runtime registration/serialization failures."""
     if max(len(stdout.encode()), len(stderr.encode())) > limit:
         raise RuntimeError("CLI output exceeds its byte bound")
-    for marker in CLI_ERROR_MARKERS:
+    for marker in NATIVE_ERRORS:
         if marker in stdout or marker in stderr:
             raise RuntimeError(f"CLI runtime diagnostic: {marker}")
 

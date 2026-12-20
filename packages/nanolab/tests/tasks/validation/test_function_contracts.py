@@ -197,16 +197,24 @@ def test_qr_http_and_callback_bytes_must_match():
     "marker",
     [
         "MissingReflectionRegistrationError",
+        "MissingResourceRegistrationError",
+        "UnsupportedFeatureError",
+        "OUTPUT_SERIALIZATION_ERROR",
+        "SerializationException",
         "No serializer found",
         "Traceback (most recent call last)",
         "panicked at",
     ],
 )
 def test_logs_fail_on_native_serialization_traceback_panic(marker):
+    from nanolab.tasks.cli_artifacts import check_cli_diagnostics
     from nanolab.tasks.validation.function_contracts import check_contract_logs
 
     with pytest.raises(ValueError, match="diagnostic"):
         check_contract_logs(marker.encode(), limit=8388608)
+    for streams in ((marker, ""), ("", marker)):
+        with pytest.raises(RuntimeError, match="CLI runtime diagnostic"):
+            check_cli_diagnostics(*streams)
 
 
 @pytest.mark.parametrize("fault", ["invalid-name", "reserved-bit", "split-data"])

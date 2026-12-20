@@ -13,6 +13,11 @@ NATIVE_ERRORS = (
     "UnsupportedFeatureError",
     "MissingReflectionRegistrationError",
     "MissingResourceRegistrationError",
+    "No serializer found",
+    "SerializationException",
+    "OUTPUT_SERIALIZATION_ERROR",
+    "Traceback (most recent call last)",
+    "panicked at",
 )
 
 # Run on the selected node as root. No Python installation in the node is needed.
