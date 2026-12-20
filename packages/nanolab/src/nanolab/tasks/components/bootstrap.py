@@ -184,6 +184,25 @@ def plan_repo_sync_to_vm(
     )
 
 
+def plan_deploy_sync_to_vm(
+    context: ScenarioExecutionContext, platform: Path
+) -> tuple[RemoteCommandOperation, ...]:
+    """Stage deployment definitions beside the Java project on the selected VM."""
+    source = platform / "deploy"
+    if not (source / "helm/nanofaas/Chart.yaml").is_file():
+        raise ValueError("NANOFAAS_PLATFORM_ROOT lacks the Helm chart")
+    return (
+        _rsync_operation(
+            context.vm_request,
+            operation_id="deploy.sync_to_vm",
+            summary="Sync platform deployment definitions",
+            source=source,
+            destination=f"{remote_project_dir(context.vm_request)}/deploy",
+            discover_private_key=True,
+        ),
+    )
+
+
 def plan_assets_sync_to_vm(
     context: ScenarioExecutionContext,
     *,
@@ -288,10 +307,12 @@ def retarget_bootstrap_operation(
 
     if operation.operation_id in (
         "repo.sync_to_vm",
+        "deploy.sync_to_vm",
         _ASSETS_SYNC_TO_VM,
         "containerd.maven.sync_to_vm",
     ):
         request = context.vm_request
+        deploy = operation.operation_id == "deploy.sync_to_vm"
         assets = operation.operation_id == _ASSETS_SYNC_TO_VM
         maven = operation.operation_id == "containerd.maven.sync_to_vm"
         if assets and context.assets_root is None:
@@ -299,6 +320,8 @@ def retarget_bootstrap_operation(
         destination = (
             operation.argv[-1].rpartition(":")[2]
             if maven
+            else f"{remote_project_dir(request)}/deploy"
+            if deploy
             else remote_assets_dir(request)
             if assets
             else _remote_project_dir(request)
@@ -307,7 +330,7 @@ def retarget_bootstrap_operation(
             raise ValueError("Maven sync destination is missing")
         argv = repo_rsync_command(
             source=Path(operation.argv[-2])
-            if maven
+            if maven or deploy
             else (cast(Path, context.assets_root) if assets else context.repo_root),
             user=request.user,
             host=host,

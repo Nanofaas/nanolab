@@ -6,6 +6,7 @@ import yaml
 from nanolab.core.deployment import LOCAL_REGISTRY
 from nanolab.functions.catalog import (
     _discover_example_functions,
+    catalog_root,
     list_functions,
     resolve_function_definition,
 )
@@ -77,7 +78,7 @@ def test_function_catalog_discovers_repository_examples(nanofaas_root: Path) -> 
     }.issubset(keys)
     assert "building-java" not in keys
     assert resolve_function_definition("word-stats-java").example_dir == (
-        nanofaas_root / "functions" / "java" / "word-stats"
+        catalog_root(nanofaas_root) / "functions/word-stats/java"
     )
 
 
@@ -88,7 +89,7 @@ def test_resolve_function_definition_uses_dynamic_index() -> None:
     assert function.family == "roman-numeral"
     assert function.runtime == "go"
     assert function.example_dir is not None
-    assert function.example_dir.as_posix().endswith("functions/go/roman-numeral")
+    assert function.example_dir.as_posix().endswith("functions/roman-numeral/go")
 
 
 @pytest.mark.nanofaas
@@ -136,7 +137,7 @@ def test_every_demo_function_declares_a_resolvable_default_payload() -> None:
     for function in functions:
         assert function.example_dir is not None
         manifest = yaml.safe_load(
-            (function.example_dir / "function.yaml").read_text(encoding="utf-8")
+            (function.example_dir / "deploy.yaml").read_text(encoding="utf-8")
         )
         declared = manifest["catalog"].get("defaultPayload")
         assert declared == f"{function.family}-sample.json", function.key

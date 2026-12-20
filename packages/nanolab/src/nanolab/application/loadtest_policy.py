@@ -3,8 +3,12 @@
 import math
 from pathlib import Path
 
-from nanolab.application.functions import resolve_function_definition
 from nanolab.config.scenario import ScenarioConfig
+from nanolab.functions.catalog import (
+    catalog_root,
+    family_input,
+    resolve_function_definition,
+)
 
 # Deliberately short next to the platform defaults of 30s/60s. The governor moves
 # the per-replica target by one step per cooldown, so with production cooldowns a
@@ -56,29 +60,16 @@ def payload_corpus_path(
 ) -> Path | None:
     """Return the corpus to send, or None to keep the generator's built-in text.
 
-    All implementations in a family replay the same bytes. The standalone
-    catalog stores them with family payloads and the historical Java tree
-    keeps them in functions/test-data.
-
-    Missing corpus raises rather than falling back. A silent fallback would leave the
-    run driving an idle function while reporting success, which is precisely the
-    failure this knob exists to prevent.
+    All implementations use the same family payload and independent oracle.
     """
     if config.payload_profile is None:
         return None
-    filename = f"performance-{config.payload_profile}.json"
-    if (root / "catalog.yaml").is_file():
-        root = root.resolve()
-        family = resolve_function_definition(function, root).family
-        corpus = root / "functions" / family / "payloads" / filename
-        if corpus.resolve() != corpus:
-            raise ValueError(f"Linked function payload: {corpus}")
-    else:
-        family = resolve_function_definition(function).family
-        corpus = root / "functions/test-data" / family / filename
+    root = catalog_root(root)
+    family = resolve_function_definition(function, root).family
+    corpus = family_input(root, family, f"performance-{config.payload_profile}.json")
     if (
         config.load_profile == "function-runtime"
-        and not corpus.with_name("runtime-contract.json").is_file()
+        and not family_input(root, family, "runtime-contract.json").is_file()
     ):
         raise FileNotFoundError(
             "function-runtime needs the generated runtime-contract.json"

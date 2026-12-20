@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from pathlib import Path
@@ -21,11 +22,13 @@ from nanolab.config.environment import (
     require_experiment_environment,
     require_offload_environment,
 )
+from nanolab.functions.catalog import configured_functions_root
 from nanolab.release.environment import secure_release_endpoints
 from nanolab.tasks.components.bootstrap import (
     plan_assets_sync_to_vm,
     plan_containerd_maven_sync_to_vm,
     plan_containerd_rootless_install,
+    plan_deploy_sync_to_vm,
     plan_k3s_configure_registry,
     plan_k3s_install,
     plan_loadtest_install_k6,
@@ -53,6 +56,7 @@ from nanolab.tasks.provisioning import (
 )
 from nanolab.tasks.provisioning.providers import command_provider_for
 from nanolab.tasks.vm.models import VmRequest
+from nanolab.workspace.git import git_output
 from nanolab.workspace.paths import ToolPaths, bundled_assets_root
 
 
@@ -60,6 +64,53 @@ def _request(
     environment: EnvironmentConfig, role: ExecutionRole, *, loadtest: bool
 ) -> VmRequest:
     return vm_request_for_role(environment, role, loadtest=loadtest)
+
+
+def _catalog_operations(
+    scenario: ScenarioConfig, *, loadgen: bool = False
+) -> tuple[RemoteCommandOperation, ...]:
+    """Check out the verified public catalog without transferring local Git data."""
+    if scenario.workflow not in {
+        "loadtest",
+        "offload-loadtest",
+        "idle-reactivation",
+        "validate",
+        "cli",
+        "module-cost",
+    }:
+        return ()
+    if scenario.recipe_profile is not None and scenario.payload_profile is None:
+        return ()
+    root = configured_functions_root()
+    if not root:
+        return ()
+    if git_output(root, "status", "--porcelain"):
+        raise ValueError("Remote builds require a clean functions catalog")
+    revision = git_output(root, "rev-parse", "HEAD").decode().strip()
+    command = """
+set -eu
+dir="$HOME/nanolab-catalog"
+if [ ! -e "$dir" ]; then
+    git init -q "$dir"
+    git -C "$dir" remote add origin https://github.com/Nanofaas/nanofaas-functions
+fi
+cd "$dir"
+test "$(git remote get-url origin)" = https://github.com/Nanofaas/nanofaas-functions
+test -z "$(git status --porcelain)"
+git fetch --depth=1 origin "$1"
+git checkout -q --detach "$1"
+test "$(git rev-parse HEAD)" = "$1"
+"""
+    if not loadgen:
+        command += "git submodule update --init -- .nanofaas/sdk\n"
+    return (
+        RemoteCommandOperation(
+            operation_id="catalog.checkout",
+            summary="Stage pinned function inputs",
+            argv=("sh", "-ec", command, "catalog", revision),
+            execution_target="vm",
+        ),
+    )
 
 
 def _stack_operations(
@@ -109,6 +160,15 @@ def _stack_operations(
         operations += plan_containerd_maven_sync_to_vm(
             context, source=maven_source, destination=maven_destination
         )
+    if include_repo_sync:
+        platform = os.environ.get("NANOFAAS_PLATFORM_ROOT", "").strip()
+        if (
+            platform
+            and scenario.backend == "k8s"
+            and Path(platform) != context.repo_root
+        ):
+            operations += plan_deploy_sync_to_vm(context, Path(platform))
+        operations += _catalog_operations(scenario)
     return remote_operations(operations)
 
 
@@ -220,6 +280,7 @@ def _role_requests_and_operations(
                         (
                             *plan_loadtest_install_k6(loadgen_context),
                             *plan_assets_sync_to_vm(loadgen_context),
+                            *_catalog_operations(scenario, loadgen=True),
                             *(
                                 plan_repo_sync_to_vm(loadgen_context)
                                 if scenario.workflow != "release"

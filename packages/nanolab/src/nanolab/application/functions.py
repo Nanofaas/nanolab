@@ -228,7 +228,7 @@ def resolve_recipe_services(
             default_image=manifest.get("image"),
             default_payload_file=manifest.get("catalog", {}).get("defaultPayload"),
         )
-        registration = _function_name(definition)
+        registration = str(manifest.get("name", definition.key))
         if not registration or registration in registration_names or name in services:
             raise ValueError(
                 "Recipe services need unique registration and component names"
@@ -239,7 +239,13 @@ def resolve_recipe_services(
             name=registration,
             image=image,
             payload=_payload(definition, tool_root),
-            build_argv=("./gradlew", f":services:java:{name}:bootJar", "--quiet"),
+            build_argv=(
+                str(manifest_path.parent / "gradlew"),
+                "-p",
+                str(manifest_path.parent),
+                "bootJar",
+                "--quiet",
+            ),
         )
     return services, tuple(standalone)
 

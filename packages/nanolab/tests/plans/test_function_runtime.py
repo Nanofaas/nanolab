@@ -129,11 +129,12 @@ def test_b5_compiles_the_real_workflow_without_external_actions(
     assert not task.stages
     assert task.script_path.name == "function-runtime.js"
     assert task.payload_path == Path(
-        "/home/ubuntu/nanofaas/functions/test-data/word-stats/performance-medium.json"
+        "/home/ubuntu/nanolab-catalog/functions/word-stats/payloads/performance-medium.json"
     )
     assert (
         task.env["NANOFAAS_CONTRACT"]
-        == "/home/ubuntu/nanofaas/functions/test-data/word-stats/runtime-contract.json"
+        == "/home/ubuntu/nanolab-catalog/functions/word-stats/"
+        "tests/runtime-contract.json"
     )
     assert task.env["NANOFAAS_FUNCTION"] == f"word-stats-{runtime}"
     assert task.process_env["K6_CONSOLE_OUTPUT"].startswith(

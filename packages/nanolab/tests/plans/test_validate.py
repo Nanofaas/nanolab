@@ -316,7 +316,7 @@ def test_handler_envelope_validation_adds_a_contract_task_per_function() -> None
     titles = [task.task.title for task in plan.compile().tasks]
     assert "Verify qr-code-java HTTP envelope" in titles
     assert "Verify qr-code-python HTTP envelope" in titles
-    assert "Verify handler-envelope HTTP envelope" in titles
+    assert "Verify handler-envelope-java HTTP envelope" in titles
     assert "Verify handler-envelope-python HTTP envelope" in titles
     assert "Verify binary-envelope-java HTTP envelope" in titles
     assert "Verify word-stats-java HTTP envelope" in titles
@@ -370,7 +370,7 @@ def test_handler_envelope_container_scenario_runs_every_deterministic_function(
 
     assert config.backend == "container"
     titles = [task.task.title for task in plan.compile().tasks]
-    assert titles.count("Invoke handler-envelope") == 1
+    assert titles.count("Invoke handler-envelope-java") == 1
     qr_invocation = next(
         task.task.argv  # pyright: ignore[reportAttributeAccessIssue]
         for task in plan.compile().tasks
@@ -430,7 +430,7 @@ def test_handler_envelope_contracts_send_real_header_and_binary_sentinels() -> N
         RoleBindings({"host": RecordingExecutor(), "stack": RecordingExecutor()}),
     )
 
-    probe = _argv(plan, "Verify handler-envelope HTTP envelope")
+    probe = _argv(plan, "Verify handler-envelope-java HTTP envelope")
     qr = _argv(plan, "Verify qr-code-java HTTP envelope")
     roman = _argv(plan, "Verify roman-numeral-java HTTP envelope")
     transform = _argv(plan, "Verify json-transform-java HTTP envelope")
@@ -529,7 +529,7 @@ def test_validate_plan_builds_java_lite_with_its_native_dockerfile() -> None:
         "Build image word-stats-java-lite",
     )
 
-    assert image_build[-2:] == ("functions/java/word-stats-lite/Dockerfile", ".")
+    assert image_build[-1].endswith("/functions/word-stats/java-lite")
 
 
 @pytest.mark.nanofaas
@@ -705,7 +705,8 @@ def test_validate_plan_resolves_build_from_the_function_catalog() -> None:
     )
     image_build = _argv(_plan("container"), "Build image word-stats-java")
 
-    assert artifact_build[:2] == ("./gradlew", ":functions:java:word-stats:bootJar")
+    assert artifact_build[0].endswith("/functions/word-stats/java/gradlew")
+    assert artifact_build[1:4] == ("-p", str(Path(artifact_build[0]).parent), "bootJar")
     assert image_build[:2] == ("docker", "build")
 
 

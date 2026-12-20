@@ -7,6 +7,7 @@ Helm release is installed, and the CLI is synced in and run from inside the VM.
 """
 
 import json
+import os
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -35,7 +36,7 @@ from nanolab.core.deployment import (
     REGISTRY_CONTAINER_NAME,
 )
 from nanolab.core.execution import ExecutionRole
-from nanolab.functions.catalog import configured_functions_root
+from nanolab.functions.catalog import configured_functions_root, remote_catalog_command
 from nanolab.plans import _local_control_plane
 from nanolab.release.environment import secure_release_endpoints
 from nanolab.release.publish import GHCR_REPOSITORY
@@ -193,7 +194,9 @@ def _bootstrap_tasks(
     the VM resource has produced a real `VmInfo` — via `retarget_bootstrap_operation`,
     the same helper the legacy cloud-provider path already uses.
     """
-    placeholder_context = _placeholder_context(repo_root, vm_request)
+    # The chart lives in the platform. The CLI install tree is transferred separately.
+    platform = Path(os.environ.get("NANOFAAS_PLATFORM_ROOT", str(repo_root)))
+    placeholder_context = _placeholder_context(platform, vm_request)
     private_key: Path | None = None
     private_key_resolved = False
 
@@ -421,8 +424,10 @@ def _build_containerd_plan(
                 json.loads(resolved.payload)["input"], separators=(",", ":")
             ),
             resources=resolved.resources,
-            build_argv=resolved.build_argv,
-            image_build_argv=resolved.image_build_argv,
+            build_argv=remote_catalog_command(resolved.build_argv),
+            image_build_argv=remote_catalog_command(resolved.image_build_argv)
+            if resolved.image_build_argv
+            else None,
         )
         for key in config.functions
         for resolved in (resolve_function(config, key, source_root=repo_root),)

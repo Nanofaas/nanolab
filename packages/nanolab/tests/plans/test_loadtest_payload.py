@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from nanolab.config import ScenarioConfig
+from nanolab.functions.catalog import catalog_root
 from nanolab.plans.loadtest import payload_corpus_path
 
 
@@ -27,11 +28,7 @@ def test_no_profile_means_the_generator_keeps_its_built_in_text(tmp_path: Path) 
 
 @pytest.mark.nanofaas
 def test_a_profile_resolves_to_the_family_corpus(tmp_path: Path) -> None:
-    corpus = (
-        tmp_path / "functions" / "test-data" / "word-stats" / "performance-medium.json"
-    )
-    corpus.parent.mkdir(parents=True)
-    corpus.write_text("{}")
+    corpus = catalog_root() / "functions/word-stats/payloads/performance-medium.json"
 
     resolved = payload_corpus_path(
         _config(payloadProfile="medium"), tmp_path, "word-stats-java"
@@ -47,11 +44,7 @@ def test_the_family_is_shared_across_runtimes(tmp_path: Path) -> None:
     That is the point of the corpora: the same bytes replayed against different
     runtimes, so a difference between them is the runtime and not the input.
     """
-    corpus = (
-        tmp_path / "functions" / "test-data" / "word-stats" / "performance-large.json"
-    )
-    corpus.parent.mkdir(parents=True)
-    corpus.write_text("{}")
+    corpus = catalog_root() / "functions/word-stats/payloads/performance-large.json"
 
     for function in ("word-stats-java", "word-stats-java-lite"):
         assert (
@@ -65,12 +58,16 @@ def test_the_family_is_shared_across_runtimes(tmp_path: Path) -> None:
 
 
 @pytest.mark.nanofaas
-def test_a_missing_corpus_fails_loudly(tmp_path: Path) -> None:
+def test_a_missing_corpus_fails_loudly(tmp_path: Path, monkeypatch) -> None:
     """Silently falling back would leave the run measuring an idle function.
 
     That is exactly the failure this knob exists to prevent, so it must not be
     the failure mode of the knob itself.
     """
+    monkeypatch.setattr(
+        "nanolab.application.loadtest_policy.family_input",
+        lambda root, family, name: tmp_path / name,
+    )
     with pytest.raises(FileNotFoundError, match=r"performance-medium\.json"):
         payload_corpus_path(
             _config(payloadProfile="medium"), tmp_path, "word-stats-java"

@@ -388,18 +388,15 @@ def _validation_functions_root(
                 "Set NANOFAAS_FUNCTIONS_ROOT to the functions checkout in bom.yaml"
             )
         return repo_root
-    if config.recipe_profile is not None:
-        return catalog
-    if (
-        environment.provider != "local"
-        or config.backend != "container"
-        or config.recipe_profile is not None
-    ):
-        raise ValueError(
-            "NANOFAAS_FUNCTIONS_ROOT requires local container validation "
-            "without a recipe or a Kubernetes or containerd platform recipe."
-        )
     return catalog
+
+
+def platform_root(root: Path | None) -> Path | None:
+    """Resolve the BOM owner for a recipe beside a Java build."""
+    if root is not None and (root / "bom.yaml").is_file():
+        return root
+    path = os.environ.get("NANOFAAS_PLATFORM_ROOT", "").strip()
+    return Path(path).expanduser().resolve() if path else root
 
 
 def _require_pinned_catalog(platform: Path | None, catalog: Path) -> dict[str, object]:
@@ -446,6 +443,7 @@ def require_validation_inputs(
         return root, None
     pins = None
     if config.recipe_profile is not None:
+        repo_root = platform_root(repo_root)
         pins = _require_pinned_catalog(repo_root, root)
         if config.backend == "containerd" and repo_root is not None:
             platform_coordinates(repo_root)
@@ -484,6 +482,8 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
     functions_root, platform_sources = require_validation_inputs(
         config, selected_environment, repo_root
     )
+    if platform_sources is not None:
+        root = platform_root(root) or root
     kubernetes = config.backend == "k8s"
     if not kubernetes and "control-plane" in config.resources:
         # Only the Helm chart takes them; accepting them here would report a
@@ -778,6 +778,7 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
             )
         else:
             queue_burst_script = bundled_assets_root() / "k6/k8s-queue-burst.js"
+        warm = (functions_root or root) / "services/java/warm-echo"
         request = replace(
             request,
             queue_probe=SonataFunction(
@@ -786,7 +787,7 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
                 payload='{"input":{"message":"warmup"}}',
                 build_argv=()
                 if recipe_binding
-                else ("./gradlew", ":services:java:warm-echo:bootJar", "--quiet"),
+                else (str(warm / "gradlew"), "-p", str(warm), "bootJar", "--quiet"),
                 image_build_argv=None
                 if recipe_binding
                 else (
@@ -794,9 +795,7 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
                     "build",
                     "-t",
                     f"{LOCAL_REGISTRY}/nanofaas/java-warm-echo:{recipe_tag or 'e2e'}",
-                    "-f",
-                    "services/java/warm-echo/Dockerfile",
-                    "services/java/warm-echo",
+                    str(warm),
                 ),
                 concurrency=1,
             ),

@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from nanolab.functions.catalog import catalog_root
 from nanolab.images.bake import render_bake, render_bake_json
 from nanolab.images.plan import build_image_plan
 from tests.conftest import source_contract_root
@@ -61,7 +62,9 @@ def test_bake_targets_have_unique_names_tags_and_single_platforms() -> None:
     assert all(len(target["tags"]) == 1 for target in targets.values())
     assert all(len(target["platforms"]) == 1 for target in targets.values())
     assert all(
-        "context" in target and "dockerfile" in target for target in targets.values()
+        "context" in target
+        and (("dockerfile" in target) != ("dockerfile-inline" in target))
+        for target in targets.values()
     )
 
 
@@ -69,16 +72,17 @@ def test_bake_rendering_uses_repo_relative_context_and_dockerfile() -> None:
     document = render_bake(_plan())
 
     assert document["target"]["java-word-stats-amd64-jvm"] == {
-        "context": "functions/java/word-stats",
+        "context": str(catalog_root() / "functions/word-stats/java"),
         "dockerfile": "Dockerfile",
         "platforms": ["linux/amd64"],
         "args": {"JVM_TUNING": "-XX:+UseG1GC"},
         "tags": ["registry.test:5000/nanofaas/java-word-stats:v0.18.0-amd64-jvm"],
     }
-    assert document["target"]["go-word-stats-arm64-default"]["context"] == "."
+    assert document["target"]["go-word-stats-arm64-default"]["context"] == str(
+        catalog_root() / "functions/word-stats/go"
+    )
     assert (
-        document["target"]["go-word-stats-arm64-default"]["dockerfile"]
-        == "functions/go/word-stats/Dockerfile"
+        document["target"]["go-word-stats-arm64-default"]["dockerfile"] == "Dockerfile"
     )
 
 

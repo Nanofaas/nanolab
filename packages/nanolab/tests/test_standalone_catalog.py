@@ -361,17 +361,36 @@ def test_missing_explicit_index_is_not_a_legacy_request(tmp_path, monkeypatch):
 
 
 def test_pinned_inventory_matches_historical_checkout(nanofaas_root):
+    import dataclasses
+    import hashlib
+    import json
+
     from nanolab.application.loadtest_policy import payload_corpus_path
 
-    configured = os.environ.get("NANOLAB_TEST_FUNCTIONS_ROOT")
-    if not configured:
-        pytest.skip("set NANOLAB_TEST_FUNCTIONS_ROOT for the paired inventory check")
-    standalone = Path(configured)
+    standalone = Path(os.environ["NANOFAAS_FUNCTIONS_ROOT"])
     assert (standalone / "catalog.yaml").is_file()
-    old = {f.key: f for f in list_functions(nanofaas_root) if f.runtime != "fixture"}
-    new = {f.key: f for f in list_functions(standalone) if f.runtime != "fixture"}
-    assert len(old) == 42
-    assert old.keys() == new.keys()
+    new = {f.key: f for f in list_functions(nanofaas_root) if f.runtime != "fixture"}
+    assert len(new) == 42
+    # Freeze the old Java inventory and payloads once, without cloning it in CI.
+    inventory = {
+        f.key: [
+            f.family,
+            f.runtime,
+            f.default_image,
+            f.default_payload_file,
+            [
+                dataclasses.asdict(x)
+                for x in resolve_function_payloads(f.key, standalone)
+            ],
+        ]
+        for f in new.values()
+    }
+    assert hashlib.sha256(
+        json.dumps(inventory, sort_keys=True).encode()
+    ).hexdigest() == (
+        "31bb20f158cfa3ea57d78c50f763bf216d3636f653384b03a932628da06c3cd6"
+    )
+    samples = hashlib.sha256()
     for family in ("word-stats", "json-transform", "roman-numeral"):
         key = f"{family}-java"
         for size in ("small", "medium", "large"):
@@ -383,29 +402,11 @@ def test_pinned_inventory_matches_historical_checkout(nanofaas_root):
                 payloadProfile=size,
             )
             sample = payload_corpus_path(config, standalone, key)
-            legacy = (
-                nanofaas_root
-                / "functions/test-data"
-                / family
-                / f"performance-{size}.json"
-            )
-            assert sample is not None and sample.read_bytes() == legacy.read_bytes()
-    for key, before in old.items():
-        after = new[key]
-        assert (
-            after.family,
-            after.runtime,
-            after.default_image,
-            after.default_payload_file,
-        ) == (
-            before.family,
-            before.runtime,
-            before.default_image,
-            before.default_payload_file,
-        ), key
-        assert resolve_function_payloads(key, standalone) == resolve_function_payloads(
-            key, nanofaas_root
-        ), key
+            assert sample is not None
+            samples.update(sample.read_bytes())
+    assert samples.hexdigest() == (
+        "f84fa0bcdeebae201d4d2458841b2458eb4c88bce9171f2f7e7f4b8b21cdb9ac"
+    )
     assert (
         len(
             {
