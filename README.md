@@ -197,7 +197,7 @@ Java runs keep their original launcher and dependency selection.
 
 `.github/workflows/ci.yml` runs on every push and pull request against
 `main`. The source checks, plans, CLI smoke test and recipe validation use
-`Nanofaas/nanofaas` at `f4d75c4d29af2c6df83ebf3d1622cb8a87ec7336`.
+`Nanofaas/nanofaas` at `566c6a8f38b52a1406ee1cc2510fd1d5b53f28aa`.
 The setup action reads the Java and functions revisions from its BOM and
 checks the initialized SDK against the same BOM. The inventory test compares
 42 implementations and nine benchmark corpora to frozen migration digests.
