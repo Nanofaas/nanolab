@@ -10,6 +10,7 @@ from threading import Thread
 import pytest
 
 from nanolab.assets.diagnostics.idle_reactivation_probe import load_inputs
+from nanolab.functions.catalog import family_input
 from nanolab.tasks.offload_experiment_report import _events, _requests
 from nanolab.workspace.paths import bundled_assets_root
 from tests.conftest import source_contract_root
@@ -26,10 +27,10 @@ pytestmark = [
 def test_real_k6_ledger_matches_parser_and_url_header(tmp_path):
     k6 = shutil.which("k6")
     assert k6 is not None
-    corpus = source_contract_root() / "functions/test-data/word-stats"
-    fixtures = load_inputs(
-        corpus / "performance-medium.json", corpus / "runtime-contract.json"
-    )
+    root = source_contract_root()
+    payload_path = family_input(root, "word-stats", "performance-medium.json")
+    contract_path = family_input(root, "word-stats", "runtime-contract.json")
+    fixtures = load_inputs(payload_path, contract_path)
     inputs = tmp_path / "inputs.json"
     inputs.write_text(json.dumps(fixtures))
 
