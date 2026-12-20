@@ -305,8 +305,7 @@ class PlatformBoundary:
                     binary.write_bytes(binary.read_bytes() + b"changed")
                 if self.fault == "source-change":
                     (
-                        task.options.cwd
-                        / "functions/test-data/word-stats/correctness.json"
+                        task.options.cwd / "functions/word-stats/tests/correctness.json"
                     ).write_text('{"cases":[]}')
                 if self.fault == "native-failure" and self.mode == "native":
                     code, err = 1, "native unavailable"
@@ -384,7 +383,7 @@ def cli_gate(tmp_path):
     source = tmp_path / "source"
     source.mkdir()
     (source / "build.gradle").write_text("version = '0.22.0'\n")
-    corpus = source / "functions/test-data/word-stats/correctness.json"
+    corpus = source / "functions/word-stats/tests/correctness.json"
     corpus.parent.mkdir(parents=True)
     corpus.write_text(
         json.dumps(

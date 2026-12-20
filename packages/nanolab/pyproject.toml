@@ -42,6 +42,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 nanolab = [
+    "images/Dockerfile.catalog",
     "assets/one-shot/*.py",
     "assets/one-shot/*.json",
     "assets/one-shot/contracts/*.json",
