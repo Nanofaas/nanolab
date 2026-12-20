@@ -30,7 +30,7 @@ def test_prepare_recipe_run_preserves_tracked_changes(tmp_path: Path) -> None:
     (source / "deleted.txt").unlink()
     executable.write_text("#!/bin/sh\nexit 1\n")
     recipe = tmp_path / "profile.yaml"
-    recipe.write_text("schemaVersion: 2\n")
+    recipe.write_text("schemaVersion: 3\n")
     before = _git(source, "status", "--porcelain")
 
     run = prepare_recipe_run(source, recipe, tmp_path / "run", "run-1")
@@ -55,7 +55,7 @@ def test_prepare_recipe_run_rejects_different_inputs_on_retry(tmp_path: Path) ->
     _git(source, "add", ".")
     _git(source, "commit", "-qm", "initial")
     recipe = tmp_path / "recipe.yaml"
-    recipe.write_text("schemaVersion: 2\n")
+    recipe.write_text("schemaVersion: 3\n")
     run_dir = tmp_path / "run"
     first = prepare_recipe_run(source, recipe, run_dir, "run-1")
     assert prepare_recipe_run(source, recipe, run_dir, "run-1") == first
@@ -74,7 +74,7 @@ def test_prepare_recipe_run_rejects_symlink_outside_source(tmp_path: Path) -> No
     _git(source, "add", ".")
     _git(source, "commit", "-qm", "initial")
     recipe = tmp_path / "recipe.yaml"
-    recipe.write_text("schemaVersion: 2\n")
+    recipe.write_text("schemaVersion: 3\n")
     with pytest.raises(ValueError, match="symlink"):
         prepare_recipe_run(source, recipe, tmp_path / "run", "run-1")
 
@@ -93,7 +93,7 @@ def test_prepare_recipe_run_rejects_new_tracked_external_symlink(
     (source / "new-link").symlink_to(tmp_path / "outside", target_is_directory=True)
     _git(source, "add", "new-link")
     recipe = tmp_path / "recipe.yaml"
-    recipe.write_text("schemaVersion: 2\n")
+    recipe.write_text("schemaVersion: 3\n")
     with pytest.raises(ValueError, match="symlink"):
         prepare_recipe_run(source, recipe, tmp_path / "run", "run-1")
 
@@ -108,7 +108,7 @@ def test_prepare_recipe_run_rejects_altered_staged_inputs(tmp_path: Path) -> Non
     _git(source, "add", "tracked")
     _git(source, "commit", "-qm", "initial")
     recipe = tmp_path / "recipe.yaml"
-    recipe.write_text("schemaVersion: 2\n")
+    recipe.write_text("schemaVersion: 3\n")
     run = prepare_recipe_run(source, recipe, tmp_path / "run", "run-1")
     (run.source_dir / "tracked").write_text("tampered")
     with pytest.raises(ValueError, match="staged inputs"):
@@ -135,7 +135,7 @@ def test_snapshot_preserves_patch_for_tracked_addition_deletion_and_mode(tmp_pat
     _git(source, "add", "added")
     (source / "untracked").write_text("excluded")
     profile = tmp_path / "profile.yaml"
-    profile.write_text("schemaVersion: 2\n")
+    profile.write_text("schemaVersion: 3\n")
     run = prepare_recipe_run(source, profile, tmp_path / "run", "recipe-test")
     assert _git(run.source_dir, "diff", "HEAD", "--binary") == _git(
         source, "diff", "HEAD", "--binary"
@@ -155,7 +155,7 @@ def test_measurement_archive_leaves_recipe_capture_directory_available(tmp_path)
     _git(source, "add", ".")
     _git(source, "commit", "-qm", "initial")
     recipe = tmp_path / "recipe.yaml"
-    recipe.write_text("schemaVersion: 2\n")
+    recipe.write_text("schemaVersion: 3\n")
     script = tmp_path / "generator.js"
     script.write_text("// exact generator\n")
     root = tmp_path / "run"
@@ -181,7 +181,7 @@ def test_prepare_recipe_run_refuses_a_run_directory_in_the_checkout(
     _git(source, "add", ".")
     _git(source, "commit", "-qm", "initial")
     recipe = tmp_path / "recipe.yaml"
-    recipe.write_text("schemaVersion: 2\n")
+    recipe.write_text("schemaVersion: 3\n")
 
     with pytest.raises(ValueError, match="outside the NanoFaaS checkout"):
         prepare_recipe_run(source, recipe, source / "runs/recipe", "run-1")
@@ -199,7 +199,7 @@ def _committed(tmp_path: Path) -> tuple[Path, Path]:
     _git(source, "add", ".")
     _git(source, "commit", "-qm", "initial")
     recipe = tmp_path / "recipe.yaml"
-    recipe.write_text("schemaVersion: 2\n")
+    recipe.write_text("schemaVersion: 3\n")
     return source, recipe
 
 

@@ -37,7 +37,7 @@ def module_cost_cells(block: str) -> dict[str, dict]:
                 native={"optimization": "3", "gc": "serial", "maxHeap": "64m"},
             )
         recipe = {
-            "schemaVersion": 2,
+            "schemaVersion": 3,
             "name": f"module-cost-{key}",
             "registry": {"repository": "127.0.0.1:5000/nanofaas", "tag": block},
             "controlPlane": control,

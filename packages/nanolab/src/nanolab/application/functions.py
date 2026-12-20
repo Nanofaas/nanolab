@@ -174,7 +174,11 @@ def _payload(definition: FunctionDefinition, tool_root: Path | None = None) -> s
 
 
 def resolve_recipe_services(
-    recipe: Path, *, source_root: Path, tool_root: Path | None = None
+    recipe: Path,
+    *,
+    source_root: Path,
+    tool_root: Path | None = None,
+    sdk_root: Path | None = None,
 ) -> tuple[dict[str, SonataFunction], tuple[str, ...]]:
     """Resolve managed Java services and the standalone watchdog artifact."""
     profile = yaml.safe_load(recipe.read_text(encoding="utf-8"))
@@ -197,7 +201,9 @@ def resolve_recipe_services(
             )
         component_names.add(name)
         if (name, entry.get("sdk")) == ("watchdog", "dockerfile"):
-            if not (source_root / "runtimes/watchdog/Dockerfile").is_file():
+            if not (
+                (sdk_root or source_root) / "runtimes/watchdog/Dockerfile"
+            ).is_file():
                 raise ValueError("Recipe watchdog lacks Dockerfile")
             standalone.append(name)
             continue
@@ -206,8 +212,10 @@ def resolve_recipe_services(
                 f"Recipe service {name} needs the Java invocation contract"
             )
         manifest_path = source_root / "services/java" / name / "function.yaml"
+        if (source_root / "catalog.yaml").is_file():
+            manifest_path = manifest_path.with_name("deploy.yaml")
         if not manifest_path.is_file():
-            raise ValueError(f"Recipe service {name} lacks function.yaml")
+            raise ValueError(f"Recipe service {name} lacks {manifest_path.name}")
         manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
         if manifest.get("executionMode") != "DEPLOYMENT":
             raise ValueError(f"Recipe service {name} must use DEPLOYMENT")

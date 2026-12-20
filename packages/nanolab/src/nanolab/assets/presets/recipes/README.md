@@ -26,11 +26,20 @@ inside the container builder. The Kubernetes profile uses `IfNotPresent` so
 Minikube can run images loaded from the host; Multipass publishes images to its
 VM-local registry. The services profiles cover JVM and native warm-echo with
 independent control-plane modes, and the watchdog profile checks the Dockerfile
-artifact. Multi-platform publication remains to be verified.
+artifact. Platform plugin 0.1.13 does not publish `registry.platforms` recipes.
+
+## Gradle inputs
+
+Use recipe schema v3 with the [platform checkout and its BOM](../../../../../../../README.md#tests-and-supported-nanofaas-source).
+Set `NANOFAAS_ROOT` to the platform and `NANOFAAS_FUNCTIONS_ROOT` to the
+clean functions checkout at `sources.functions.rev`. The worker fetches its own
+BOM sources. Names such as `recipe-v2-jvm` are stable image tags and build
+variants. The distribution format is still v2 and its recipe identity is v3.
+For historical runs use the matching NanoLab commit, plugin and source pins.
 
 ## Use directly
 
-From a **disposable NanoFaaS working copy**, with the absolute path to this
+From a **disposable platform working copy**, with the absolute path to this
 NanoLab checkout in `NANOLAB_ROOT`:
 
 ```bash
@@ -103,8 +112,7 @@ the Java service `warm-echo`. For custom validation recipes, include the
 NanoLab registers the service as `k8s-sync-queue` using the image from
 `distribution.json` and verifies the image on the running pods.
 See [platform inputs](../../../../../../../README.md#kubernetes-validation-with-the-platform)
-for the standalone catalog. Historical Java checkouts still supply their
-own functions.
+for the standalone catalog. Use the same catalog pin for local and VM plans.
 With the default local environment, NanoLab checks the active Docker
 driver Minikube profile, runs `assembleRecipe` in a staged checkout, loads the
 images from the report, and forwards the control-plane API to host
@@ -244,7 +252,7 @@ at `/tmp/nanolab-recipe-bash-e2e-20260930.log`.
 `validate-container-services-jvm.yaml` builds and publishes the JVM control plane,
 word-stats function and warm-echo service in one recipe. The scenario selects
 word-stats through the function catalog; NanoLab also resolves the Java services
-declared by the recipe from `services/java/<name>/function.yaml`. No catalog
+declared by the recipe from `services/java/<name>/deploy.yaml` in the catalog. No catalog
 entry or new scenario field is needed for services.
 
 ```bash
@@ -308,8 +316,9 @@ matrix or Oracle G1 builds.
 ## Watchdog artifact validation
 
 `validate-container-watchdog.yaml` builds and publishes the JVM control plane,
-word-stats and the standalone Dockerfile watchdog. Its Docker build context is
-`runtimes/watchdog`, as required by the recipe `sdk: dockerfile` contract.
+word-stats and the standalone Dockerfile watchdog. Its `sdkEntry: bash` selects `runtimes/watchdog` in the SDK catalog.
+Set `NANOFAAS_SDKS_ROOT` to a clean checkout at `sources.sdks.rev`
+so the probe can read the pinned Cargo version.
 
 ```bash
 export NANOFAAS_ROOT=/path/to/nanofaas
@@ -319,7 +328,7 @@ export NANOFAAS_ROOT=/path/to/nanofaas
 
 The local `validate` workflow resolves `watchdog/dockerfile` separately from
 managed Java services. It runs the published image with `--version`, compares
-the output with the staged `Cargo.toml` version, checks the stopped container's
+the output with the pinned `Cargo.toml` version, checks the stopped container's
 image ID against `distribution.json` and requires process exit code zero.
 Evidence is saved as `image-service-watchdog.json`, including the expected and
 actual versions. Cleanup uses only the container ID returned by this run's
@@ -355,7 +364,9 @@ One `publishRecipe` builds and publishes the three application images from one
 immutable source snapshot. The profile preserves legacy control-plane Serial
 GC/C1 and Java function JVM defaults; the strict P24 validator rejects drift.
 
-Pinned `validateRecipe` and native ARM64 publication/receipt/runtime probes pass.
+The v3 preset passes `validateRecipe`. Platform plugin 0.1.13 rejects
+`publishRecipe` with `registry.platforms`. Keep the attested Buildx profile
+intact. The ARM64 publication and receipt probes below refer to the original build.
 Full preparation remains blocked by the undeclared Node diagnostic preload and
 missing automatic fault-capable prerequisite coverage. A short smoke or successful
 publication cannot qualify P24. See the [P24 verification gates](../../../../../../../docs/soak.md#p24-preparation-verification)

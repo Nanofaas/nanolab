@@ -86,7 +86,7 @@ for index,(kind,item) in enumerate([('control-plane',profile['controlPlane']),*[
     rows.append(row)
 revision=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
 dirty=bool(subprocess.check_output(['git','status','--porcelain']))
-report=dict(schemaVersion=2,recipe={'sha256':hashlib.sha256(profile_path.read_bytes()).hexdigest()},
+report=dict(schemaVersion=2,recipe={'schemaVersion':3,'sha256':hashlib.sha256(profile_path.read_bytes()).hexdigest()},
             source={'revision':revision,'dirty':dirty},tag=option('-PrecipeTag'),
             modules=profile['controlPlane']['modules'],components=rows)
 if mutation=='wrong-workspace':

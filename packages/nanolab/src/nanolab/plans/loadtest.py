@@ -100,7 +100,11 @@ from nanolab.core.deployment import REGISTRY_CONTAINER_NAME
 from nanolab.core.execution import ExecutionRole
 from nanolab.functions.catalog import configured_functions_root
 from nanolab.metrics.catalogue import queries_for
-from nanolab.plans.validate import recipe_run_tag, require_recipe_environment
+from nanolab.plans.validate import (
+    _require_pinned_catalog,
+    recipe_run_tag,
+    require_recipe_environment,
+)
 from nanolab.tasks.components.bootstrap import remote_project_dir
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
 from nanolab.tasks.compose import (
@@ -694,6 +698,8 @@ def _recipe_container_platform(
     additional_modules: tuple[str, ...],
 ) -> tuple[RecipeBinding, tuple[Any, ...]]:
     """Publish one staged distribution before starting the load-test stack."""
+    catalog = configured_functions_root()
+    pins = _require_pinned_catalog(root, catalog) if catalog else None
     if config.recipe_profile is None:
         raise ValueError("recipe loadtest requires a recipe profile")
     endpoints = compose_endpoints_lock(executor=executor, role="host")
@@ -705,8 +711,8 @@ def _recipe_container_platform(
     )
     selected = {
         function.name: (
-            resolve_function_definition(key, root).family,
-            resolve_function_definition(key, root).runtime,
+            resolve_function_definition(key, catalog or root).family,
+            resolve_function_definition(key, catalog or root).runtime,
         )
         for key, function in zip(config.functions, functions, strict=True)
     }
@@ -720,6 +726,7 @@ def _recipe_container_platform(
         tag=recipe_run_tag(run_dir),
         executor=executor,
         functions=tuple(selected.values()),
+        platform_sources=pins,
         requires=(registry,),
         required_modules=modules,
         exact_modules=True,
@@ -1393,12 +1400,12 @@ def build_loadtest_plan(
     container_metrics = container_metrics or function_runtime
     if function_runtime:
         snapshot_lead_seconds = 0.0
-    # Only local non-recipe builds can pass absolute catalog paths to Docker.
-    catalog = (
-        configured_functions_root()
-        if backend == "container" and config.recipe_profile is None
-        else None
-    )
+    # Recipe builds use the catalog for workload definitions and payloads only.
+    catalog = configured_functions_root() if backend == "container" else None
+    if config.recipe_profile and (root / "bom.yaml").is_file() and not catalog:
+        raise ValueError(
+            "Set NANOFAAS_FUNCTIONS_ROOT to the functions checkout in bom.yaml"
+        )
     functions, functions_prebuilt = _resolve_functions(
         config,
         catalog or repo_root,

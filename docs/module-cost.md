@@ -19,8 +19,15 @@ and cleanup. Use unique block names and a fresh result directory. Interrupted
 blocks are retained, not resumed or combined with replacement VMs.
 
 Eight arms combine JVM/native with Base, concurrency-control, autoscaler, or
-both modules. Base includes k8s-deployment-provider, async-queue and
-build-metadata. Native uses O3 and Serial GC; both modes have a 64 MiB maximum
+both modules. The v3 base includes k8s-deployment-provider, async-queue,
+build-metadata and forecasting. In the Java revision pinned by platform
+`63d56df`, concurrency-control requires forecasting. Earlier generated inputs
+omitted this dependency, so Gradle rejected four arms. Keeping forecasting
+in all eight arms isolates the cost of the selected modules. Compare results
+only within blocks that use the same base. Reproduce earlier blocks with their
+original NanoLab revision, source checkout and plugin.
+
+Native uses O3 and Serial GC. Both modes have a 64 MiB maximum
 heap. Every registration uses the same function image digest, concurrency 2,
 queue 20, no retries, NONE scaling and one replica. Control plane limits are
 2 CPUs/2048 MiB and function limits are 2 CPUs/512 MiB.

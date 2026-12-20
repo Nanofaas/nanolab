@@ -160,7 +160,8 @@ def command_case(tmp_path, monkeypatch, nanofaas_checkout):
                     {
                         "schemaVersion": 2,
                         "recipe": {
-                            "sha256": hashlib.sha256(profile.read_bytes()).hexdigest()
+                            "schemaVersion": 3,
+                            "sha256": hashlib.sha256(profile.read_bytes()).hexdigest(),
                         },
                         "tag": manifest.identity["tag"],
                         "source": {

@@ -28,7 +28,11 @@ from nanolab.tasks.recipes.workflow import (
     verify_recipe_identity,
 )
 from nanolab.tasks.resource_tasks import resource_of
-from nanolab.workspace.recipe import prepare_recipe_run, staged_source_identity
+from nanolab.workspace.recipe import (
+    prepare_recipe_run,
+    require_recipe_v3,
+    staged_source_identity,
+)
 
 MULTIARCH_PLATFORMS = frozenset({"linux/amd64", "linux/arm64"})
 
@@ -179,6 +183,7 @@ def read_buildx_distribution(
         raise ValueError("Multiarch recipe provenance is not supported")
     if type(data.get("schemaVersion")) is not int or data["schemaVersion"] != 2:
         raise ValueError("Unsupported multiarch distribution schemaVersion")
+    require_recipe_v3(data.get("recipe"))
     expected_sha = hashlib.sha256(recipe.read_bytes()).hexdigest()
     if (
         require_object(data.get("recipe"), "recipe").get("sha256") != expected_sha

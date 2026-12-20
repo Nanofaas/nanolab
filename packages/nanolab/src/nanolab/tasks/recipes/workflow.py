@@ -23,6 +23,7 @@ from nanolab.tasks.resource_tasks import resource_of
 from nanolab.workspace.recipe import (
     RecipeRun,
     prepare_recipe_run,
+    require_recipe_v3,
     staged_source_identity,
 )
 
@@ -140,6 +141,7 @@ def verify_recipe_identity(
     profile = require_object(
         yaml.safe_load(recipe.read_text(encoding="utf-8")), "profile"
     )
+    require_recipe_v3(profile)
     control = require_object(profile.get("controlPlane"), "profile controlPlane")
     selected_modules = control.get("modules", [])
     if sorted(modules) != sorted(selected_modules) or len(modules) != len(set(modules)):
@@ -282,6 +284,7 @@ def read_distribution(
     if type(data.get("schemaVersion")) is not int or data["schemaVersion"] != 2:
         raise ValueError("Unsupported recipe distribution schemaVersion")
     recipe_data = require_object(data.get("recipe"), "recipe")
+    require_recipe_v3(recipe_data)
     expected_sha = hashlib.sha256(recipe.read_bytes()).hexdigest()
     if recipe_data.get("sha256") != expected_sha:
         raise ValueError("Recipe distribution hash does not match profile")
@@ -589,7 +592,13 @@ def require_validation_distribution(
         raise ValueError("Recipe distribution needs one control plane")
     if platform_sources is not None:
         for component in distribution.components:
-            if component.kind in {"function", "service"}:
+            if (component.kind, component.name, component.sdk) == (
+                "service",
+                "watchdog",
+                "dockerfile",
+            ):
+                require_pinned_source(component.source, "sdks", platform_sources)
+            elif component.kind in {"function", "service"}:
                 require_pinned_source(component.source, "functions", platform_sources)
                 require_pinned_source(component.sdk_source, "sdks", platform_sources)
             else:
@@ -619,6 +628,7 @@ def recipe_distribution_resource(
         {"build-metadata", "container-deployment-provider"}
     ),
     exact_modules: bool = False,
+    platform_sources: Mapping[str, object] | None = None,
 ) -> Resource[RecipeDistribution]:
     """Publish a recipe after prerequisites are acquired and retain its report."""
 
@@ -633,6 +643,7 @@ def recipe_distribution_resource(
             services=services,
             required_modules=required_modules,
             exact_modules=exact_modules,
+            platform_sources=platform_sources,
         )
         return result
 

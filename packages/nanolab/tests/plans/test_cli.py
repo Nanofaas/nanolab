@@ -676,7 +676,7 @@ def test_provisioned_k8s_keep_preserves_the_vm_and_helm_but_not_the_function() -
 def _cli_recipe_profile(tmp_path):
     profile = tmp_path / "cli.yaml"
     profile.write_text(
-        "schemaVersion: 2\nname: cli\n"
+        "schemaVersion: 3\nname: cli\n"
         "registry: {repository: '127.0.0.1:5000/nanofaas', tag: cli}\n"
         "controlPlane:\n"
         "  modules: [k8s-deployment-provider, build-metadata, runtime-config]\n"

@@ -186,9 +186,6 @@ jobs:
       - name: Generate representative plans
         if: ${{ steps.sync.outputs.nanofaas == 'true' }}
         run: |
-          uv run --locked --package nanolab nanolab plan deployment-lifecycle-container.yaml --environment local.yaml
-          uv run --locked --package nanolab nanolab plan deployment-lifecycle-k8s.yaml --environment local.yaml
-          uv run --locked --package nanolab nanolab plan deployment-lifecycle-k8s.yaml --environment multipass.yaml
           uv run --locked --package nanolab nanolab plan cli-contract-k8s.yaml --control-plane-url http://control-plane.example:30080
           # Without the ordinal: the gate is that the plan releases the control
           # plane, not that it does so tenth. Pinning the number made this stale
@@ -268,12 +265,66 @@ jobs:
           remaining="$(docker ps --filter "name=nanofaas-" --format '{{.Names}}')"
           test -z "$remaining"
 
-      # The smoke build resolves the wrapper and plugins for this same pin.
-      # Reuse its Gradle home without a second trip to Maven Central.
-      - name: Validate the checked-in recipe profiles offline
-        if: ${{ steps.sync.outputs.nanofaas == 'true' }}
-        working-directory: .nanofaas-source
+  recipes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      NANOFAAS_ROOT: ${{ github.workspace }}/.nanofaas-platform
+      NANOFAAS_FUNCTIONS_ROOT: ${{ github.workspace }}/.nanofaas-functions
+      NANOFAAS_SDKS_ROOT: ${{ github.workspace }}/.nanofaas-sdks
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+        with:
+          gradle-cache: 'true'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Nanofaas/nanofaas
+          ref: 63d56dff12cab5de686d8a04a6f57ab8abbbc467
+          path: .nanofaas-platform
+          persist-credentials: false
+      - name: Read the platform pins
+        id: pins
         run: |
-          for profile in "$GITHUB_WORKSPACE"/packages/nanolab/src/nanolab/assets/presets/recipes/*.yaml; do
-            ./gradlew --offline validateRecipe -Precipe="$profile"
+          uv run --locked --package nanolab python - <<'PYTHON' >> "$GITHUB_OUTPUT"
+          import os, pathlib, yaml
+          bom = yaml.safe_load((pathlib.Path(os.environ["NANOFAAS_ROOT"]) / "bom.yaml").read_text())
+          for role in ("functions", "sdks"):
+              print(f"{role}={bom['sources'][role]['rev']}")
+          PYTHON
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Nanofaas/nanofaas-functions
+          ref: ${{ steps.pins.outputs.functions }}
+          path: .nanofaas-functions
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Nanofaas/nanofaas-sdks
+          ref: ${{ steps.pins.outputs.sdks }}
+          path: .nanofaas-sdks
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nanofaas-functions/.node-version
+      - name: Preview local and remote platform workflows
+        run: |
+          for scenario in deployment-lifecycle-container deployment-lifecycle-container-services               deployment-lifecycle-container-watchdog deployment-lifecycle-container-bash               deployment-lifecycle-k8s autoscaling-cycle-container cli-contract-k8s-native-parity; do
+            uv run --locked --package nanolab nanolab plan "$scenario.yaml" --environment local.yaml
+          done
+          uv run --locked --package nanolab nanolab plan deployment-lifecycle-k8s.yaml --environment multipass.yaml
+      - name: Validate presets and module-cost selections with the platform BOM
+        run: |
+          uv run --locked --package nanolab python - <<'PYTHON'
+          import os, pathlib, yaml
+          from nanolab.comparison.module_cost import module_cost_cells
+
+          target = pathlib.Path(os.environ["RUNNER_TEMP"]) / "module-cost"
+          target.mkdir()
+          for arm, recipe in module_cost_cells("block-1").items():
+              (target / f"{arm}.yaml").write_text(yaml.safe_dump(recipe))
+          PYTHON
+          cd "$NANOFAAS_ROOT"
+          for profile in "$GITHUB_WORKSPACE"/packages/nanolab/src/nanolab/assets/presets/recipes/*.yaml               "$RUNNER_TEMP"/module-cost/*.yaml; do
+            ./gradlew validateRecipe -Precipe="$profile"
           done

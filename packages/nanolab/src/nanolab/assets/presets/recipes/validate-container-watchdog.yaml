@@ -1,4 +1,4 @@
-schemaVersion: 2
+schemaVersion: 3
 name: validate-container-watchdog
 
 registry:
@@ -32,5 +32,6 @@ functions:
 services:
   - name: watchdog
     sdk: dockerfile
+    sdkEntry: bash
     container:
       image: watchdog

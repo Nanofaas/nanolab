@@ -11,6 +11,8 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+import yaml
+
 from nanolab.workspace.git import git_output
 
 
@@ -117,6 +119,13 @@ def staged_source_identity(run: RecipeRun) -> dict[str, object]:
     }
 
 
+def require_recipe_v3(profile: object) -> None:
+    """Check the input or report identity independently of the distribution format."""
+    version = profile.get("schemaVersion") if isinstance(profile, dict) else None
+    if type(version) is not int or version != 3:
+        raise ValueError("Expected Gradle recipe schemaVersion 3")
+
+
 def prepare_recipe_run(
     source: Path, recipe: Path, run_dir: Path, tag: str
 ) -> RecipeRun:
@@ -148,6 +157,7 @@ def prepare_recipe_run(
             raise ValueError("Recipe staged inputs differ from source: recipe.yaml")
         verify_stage(source, result.source_dir, revision)
         return result
+    require_recipe_v3(yaml.safe_load(profile))
     # Prepared beside the run directory and renamed into place only once whole,
     # so a killed preparation leaves nothing a retry would take for a stage.
     # ponytail: a kill leaves a hidden .<run>.* directory behind; harmless,

@@ -9,7 +9,7 @@ ARMS = tuple(
     for runtime in ("jvm", "native")
     for composition in ("base", "c", "s", "cs")
 )
-BASE = ("k8s-deployment-provider", "async-queue", "build-metadata")
+BASE = ("k8s-deployment-provider", "async-queue", "build-metadata", "forecasting")
 BUDGETS = {
     "control-plane": {
         "requests": {"cpu": 0.25, "memoryMiB": 512},

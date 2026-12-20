@@ -25,7 +25,7 @@ def smoke_data():
 
 def profile_data():
     return {
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "name": "soak-container-smoke-jvm",
         "registry": {
             "repository": "127.0.0.1:5000/nanofaas",

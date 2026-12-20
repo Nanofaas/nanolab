@@ -1,5 +1,5 @@
 # Derived from NanoFaaS b1aa7f65 recipe; built locally, never published.
-schemaVersion: 2
+schemaVersion: 3
 name: one-shot-multipass-jvm
 controlPlane:
   modules:
