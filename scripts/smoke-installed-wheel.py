@@ -132,7 +132,7 @@ def main() -> None:
             ],
         )
         assert planned.exit_code == 0, (planned.output, planned.exception)
-        workflows = CliRunner().invoke(app, ["workflow"])
+        workflows = CliRunner().invoke(app, ["workflows"])
         assert workflows.exit_code == 0 and "validate" in workflows.output, (
             workflows.output
         )

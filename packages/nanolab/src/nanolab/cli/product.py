@@ -587,7 +587,6 @@ def install_product_commands(
         for path in sorted((discover_tool_root() / "scenarios").glob("*.yaml")):
             typer.echo(path)
 
-    @app.command("workflow")
     @app.command("workflows")
     def workflows_command() -> None:
         scenarios_dir = discover_tool_root() / "scenarios"
