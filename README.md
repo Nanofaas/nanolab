@@ -196,7 +196,15 @@ Java runs keep their original launcher and dependency selection.
 ## CI gate
 
 `.github/workflows/ci.yml` runs on every push and pull request against
-`main`. The source checks, plans, CLI smoke test and recipe validation use
+`main`. A push can reuse a successful same-repository PR run when the merge
+tree, base revision and head revision match. Documentation-only changes still
+run the checks. The NanoLab job runs the one-shot observation workflow tests
+and other pure tests concurrently on the same runner. Both partitions must
+pass and produce coverage before the source contracts append to the combined
+report. Run the pure partitions locally
+with `uv run --locked --all-packages --all-groups bash scripts/test-pure.sh`.
+
+The source checks, plans, CLI smoke test and recipe validation use
 `Nanofaas/nanofaas` at `566c6a8f38b52a1406ee1cc2510fd1d5b53f28aa`.
 The setup action reads the Java and functions revisions from its BOM and
 checks the initialized SDK against the same BOM. The inventory test compares
