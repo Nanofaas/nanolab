@@ -226,23 +226,49 @@ jobs:
           fi
 
   smoke:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
       NANOFAAS_ROOT: ${{ github.workspace }}/.nanofaas-source
+      NANOFAAS_FUNCTIONS_ROOT: ${{ github.workspace }}/.nanofaas-functions
     steps:
       - name: Check out nanolab
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Check out Java without the bundled catalogs
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Nanofaas/nanofaas-control-plane-java
+          ref: 6fb3d15935efa40c34a29b4792ccb052280d67a7
+          path: .nanofaas-source
+          persist-credentials: false
+          # Drop the exclusions once the pinned revision has retired these copies.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/functions/
+            !/services/
+            !/sdks/
+            !/libraries/java/
+            !/shared/java/logging-runtime/
+            !/runtimes/watchdog/
+
+      - name: Check out the functions catalog and its pinned SDK
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Nanofaas/nanofaas-functions
+          ref: 8ac73b9dc2c68ab13058b047af2579ff79944d48
+          path: .nanofaas-functions
+          submodules: true
+          persist-credentials: false
+
       - name: Set up the workspace
-        id: sync
         uses: ./.github/actions/setup-workspace
         with:
-          checkout-nanofaas: 'true'
           gradle-cache: 'true'
 
       - name: Run cli-container smoke test
-        if: ${{ steps.sync.outputs.nanofaas == 'true' }}
         run: |
           if curl -sS -m 2 http://127.0.0.1:18080/v1/functions >/dev/null 2>&1; then
             echo "API port 18080 is already in use" >&2
