@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.catalog_fixture import make_function
+
 pytestmark = pytest.mark.usefixtures("simulated_one_shot_host")
 
 VECTORS = json.loads(
@@ -72,7 +74,7 @@ def test_six_nodes_register_five_explicit_handler_identities(tmp_path, monkeypat
     monkeypatch.setattr(one_shot_common, "recipe_run_resource", capture_recipe)
     names = [row["function"] for row in VECTORS[:5]]
     for name in names:
-        (tmp_path / "functions/rust" / name).mkdir(parents=True)
+        make_function(tmp_path, name, "rust")
     functions = {
         row["function"] + "-rust": {
             "input": row["input"],

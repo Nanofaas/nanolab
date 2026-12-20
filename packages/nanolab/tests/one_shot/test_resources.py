@@ -10,6 +10,7 @@ from nanolab.config import EnvironmentConfig
 from nanolab.config.one_shot import OneShotConfig
 from nanolab.one_shot.infrastructure import build_one_shot_resources
 from nanolab.tasks.resource_tasks import acquire_now, release_now, resource_of
+from tests.catalog_fixture import make_function
 
 pytestmark = pytest.mark.usefixtures("simulated_one_shot_host")
 
@@ -156,7 +157,7 @@ def test_runtime_plan_keeps_each_registration_on_its_own_vm(
     environment = EnvironmentConfig.model_validate(
         {"provider": "multipass", "roles": {"stack": {"name": "one-shot"}}}
     )
-    (tmp_path / "functions/rust/one-shot-workload").mkdir(parents=True)
+    make_function(tmp_path, "one-shot-workload", "rust")
     from pathlib import Path
 
     from nanolab.plans import one_shot_common
@@ -213,7 +214,7 @@ def test_platform_builder_puts_logging_on_the_workbench_platform(tmp_path, monke
             "roles": {"stack": {"name": "one-shot"}},
         }
     )
-    (tmp_path / "functions/rust/one-shot-workload").mkdir(parents=True)
+    make_function(tmp_path, "one-shot-workload", "rust")
     supervisor = CampaignSupervision(tmp_path / "run")
     assets = tmp_path / "deploy/observability"
     assets.mkdir(parents=True)
@@ -330,7 +331,7 @@ def test_site_nodes_are_scraped_through_their_published_exporters(
     monkeypatch.setattr(one_shot_common, "log_routes", log_routes)
     monkeypatch.setattr(one_shot_common, "one_shot_platform", platform)
     monkeypatch.setenv("NANOLAB_WORKSPACE", str(tmp_path / "workspace"))
-    (tmp_path / "functions/rust/one-shot-workload").mkdir(parents=True)
+    make_function(tmp_path, "one-shot-workload", "rust")
     assets = tmp_path / "deploy/observability"
     assets.mkdir(parents=True)
     for name in ("fluent-bit.conf", "parsers.conf"):
@@ -449,7 +450,7 @@ def test_image_archive_keeps_all_named_images_for_oci_import(
     environment = EnvironmentConfig.model_validate(
         {"provider": "multipass", "roles": {"stack": {"name": "one-shot"}}}
     )
-    (tmp_path / "functions/rust/one-shot-workload").mkdir(parents=True)
+    make_function(tmp_path, "one-shot-workload", "rust")
     workflow = Workflow("archive")
     topology = add_one_shot_platforms(
         workflow, scenario, environment, run_dir=tmp_path, repo_root=tmp_path

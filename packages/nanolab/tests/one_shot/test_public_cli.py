@@ -12,6 +12,7 @@ import nanolab.runner as runner_module
 from nanolab.application.inputs import load_scenario
 from nanolab.plans.dispatch import build_scenario_workflow
 from nanolab.workspace.paths import ToolPaths
+from tests.catalog_fixture import make_function
 
 pytestmark = pytest.mark.usefixtures("simulated_one_shot_host")
 
@@ -200,7 +201,7 @@ def test_public_one_shot_builder_selects_recipe_images(
     environment = EnvironmentConfig.model_validate(
         {"provider": "multipass", "roles": {"stack": {"name": "one-shot"}}}
     )
-    (tmp_path / "functions/rust/one-shot-workload").mkdir(parents=True)
+    make_function(tmp_path, "one-shot-workload", "rust")
     requests = []
     add = common.add_platform
     recipe_run = common.recipe_run_resource
