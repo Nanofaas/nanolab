@@ -77,6 +77,7 @@ def _catalog_operations(
         "validate",
         "cli",
         "module-cost",
+        "soak",
     }:
         return ()
     if scenario.recipe_profile is not None and scenario.payload_profile is None:
