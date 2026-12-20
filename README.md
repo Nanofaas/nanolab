@@ -230,7 +230,7 @@ Java runs keep their original launcher and dependency selection.
 `8715d53a23b027792e575533c5591a182d5b998f`. Set `NANOLAB_TEST_FUNCTIONS_ROOT`
 to that checkout to include the comparison in a local test run.
 The CLI smoke test uses `Nanofaas/nanofaas-control-plane-java` at
-`6fb3d15935efa40c34a29b4792ccb052280d67a7` without the bundled catalogs.
+`9cf0c3f54275b726691de1daf91b007dc2bb1c88` without the bundled catalogs.
 Set `NANOFAAS_FUNCTIONS_ROOT` to `Nanofaas/nanofaas-functions` at
 `8ac73b9dc2c68ab13058b047af2579ff79944d48` with its SDK submodule initialized
 when reproducing this test. Keep that variable unset for historical tests.
