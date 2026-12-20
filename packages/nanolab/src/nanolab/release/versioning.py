@@ -34,7 +34,6 @@ _COMMON_COUNTS = {
     Path("functions/python/mlimage/uv.lock"): 1,
     Path("functions/python/qr-code/uv.lock"): 1,
     Path("functions/python/roman-numeral/uv.lock"): 1,
-    Path("tools/fn-init/src/fn_init/main.py"): 1,
     Path(
         "clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java"
     ): 1,

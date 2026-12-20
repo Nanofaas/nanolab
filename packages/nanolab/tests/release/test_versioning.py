@@ -38,7 +38,6 @@ CURATED_FILES = (
     Path("functions/python/mlimage/uv.lock"),
     Path("functions/python/qr-code/uv.lock"),
     Path("functions/python/roman-numeral/uv.lock"),
-    Path("tools/fn-init/src/fn_init/main.py"),
     Path(
         "clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java"
     ),
@@ -193,6 +192,20 @@ def test_reject_stale_control_plane_tag(source_tree: Path) -> None:
     values.write_text(text.replace(tag, "tag: v0.0.1", 1))
     with pytest.raises(ValueError, match=r"values\.yaml"):
         verify_version_consistency(source_tree)
+
+
+def test_prepare_version_leaves_bundled_generator_untouched(
+    source_tree: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    generator = source_tree / "tools/fn-init/src/fn_init/main.py"
+    generator.parent.mkdir(parents=True)
+    original = f'SDK_VERSION = "{CURRENT_VERSION}"\n'
+    generator.write_text(original, encoding="utf-8")
+    install_lockfile_runner(monkeypatch, source_tree, [])
+
+    prepare_version(source_tree, NEXT_VERSION)
+
+    assert generator.read_text(encoding="utf-8") == original
 
 
 def test_prepare_version_updates_each_curated_location_without_reformatting(
