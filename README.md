@@ -155,7 +155,7 @@ file. Use a clean checkout at the BOM revision for remote and recipe builds.
 | Workflow | Source of functions and payloads |
 | --- | --- |
 | Local container validation and load tests without a recipe | Standalone catalog. Load tests read `functions/<family>/payloads/performance-<profile>.json`. Select a control-plane image with the modules the workload requires. |
-| CLI from source, container or Kubernetes without a recipe | Standalone catalog. Keep `NANOFAAS_ROOT` on Java for the CLI and local server build. Provisioned Kubernetes reads the chart from `NANOFAAS_PLATFORM_ROOT` and uses published images at its version. |
+| CLI from source, container or Kubernetes without a recipe | Standalone catalog. Keep `NANOFAAS_ROOT` on Java for the CLI and local server build. Provisioned CLI validation uses the chart shipped alongside the Java CLI and uses published images at its version. |
 | Container validation and load tests, Kubernetes and containerd validation with platform recipes | Clean catalog matching the platform BOM. Containerd also needs the pinned Java source. |
 | [Azure Rust calibration](docs/azure-rust-calibration.md) | Explicit `--functions-root` and its SDK submodule. |
 | Platform release and CLI with `--distribution` | Verified distribution and matching profile inputs. No source catalog required. |

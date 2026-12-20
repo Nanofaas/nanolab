@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from collections.abc import Callable, Generator
 from contextlib import AbstractContextManager, contextmanager, nullcontext
 from pathlib import Path
@@ -28,7 +27,6 @@ from nanolab.tasks.components.bootstrap import (
     plan_assets_sync_to_vm,
     plan_containerd_maven_sync_to_vm,
     plan_containerd_rootless_install,
-    plan_deploy_sync_to_vm,
     plan_k3s_configure_registry,
     plan_k3s_install,
     plan_loadtest_install_k6,
@@ -162,13 +160,6 @@ def _stack_operations(
             context, source=maven_source, destination=maven_destination
         )
     if include_repo_sync:
-        platform = os.environ.get("NANOFAAS_PLATFORM_ROOT", "").strip()
-        if (
-            platform
-            and scenario.backend == "k8s"
-            and Path(platform) != context.repo_root
-        ):
-            operations += plan_deploy_sync_to_vm(context, Path(platform))
         operations += _catalog_operations(scenario)
     return remote_operations(operations)
 

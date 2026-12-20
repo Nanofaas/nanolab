@@ -7,7 +7,6 @@ Helm release is installed, and the CLI is synced in and run from inside the VM.
 """
 
 import json
-import os
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
@@ -194,9 +193,7 @@ def _bootstrap_tasks(
     the VM resource has produced a real `VmInfo` — via `retarget_bootstrap_operation`,
     the same helper the legacy cloud-provider path already uses.
     """
-    # The chart lives in the platform. The CLI install tree is transferred separately.
-    platform = Path(os.environ.get("NANOFAAS_PLATFORM_ROOT", str(repo_root)))
-    placeholder_context = _placeholder_context(platform, vm_request)
+    placeholder_context = _placeholder_context(repo_root, vm_request)
     private_key: Path | None = None
     private_key_resolved = False
 

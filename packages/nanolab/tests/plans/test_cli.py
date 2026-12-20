@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import SimpleNamespace
@@ -454,19 +453,14 @@ def test_provisioned_k8s_bootstrap_sets_up_no_local_registry() -> None:
 
 @pytest.mark.nanofaas
 def test_provisioned_k8s_uses_the_published_release_images() -> None:
+    product_root = default_tool_paths().nanofaas_root
     values = yaml.safe_load(
-        (
-            Path(os.environ["NANOFAAS_PLATFORM_ROOT"])
-            / "deploy/helm/nanofaas/values.yaml"
-        ).read_text(encoding="utf-8")
+        (product_root / "deploy/helm/nanofaas/values.yaml").read_text(encoding="utf-8")
     )
     control_plane = values["controlPlane"]["image"]
     # Empty overrides select the Java defaults in nanofaas.controlPlane.image.
     chart = yaml.safe_load(
-        (
-            Path(os.environ["NANOFAAS_PLATFORM_ROOT"])
-            / "deploy/helm/nanofaas/Chart.yaml"
-        ).read_text(encoding="utf-8")
+        (product_root / "deploy/helm/nanofaas/Chart.yaml").read_text(encoding="utf-8")
     )
     repository = control_plane["repository"] or f"{GHCR_REPOSITORY}/control-plane"
     tag = control_plane["tag"] or f"v{chart['appVersion']}"
@@ -500,10 +494,7 @@ def test_published_image_maps_every_catalog_function_to_a_published_reference() 
         item.reference for item in (*publish_plan.manifests, *publish_plan.aliases)
     }
     helm_values = yaml.safe_load(
-        (
-            Path(os.environ["NANOFAAS_PLATFORM_ROOT"])
-            / "deploy/helm/nanofaas/values.yaml"
-        ).read_text(encoding="utf-8")
+        (product_root / "deploy/helm/nanofaas/values.yaml").read_text(encoding="utf-8")
     )
     helm_functions = {
         function["name"] for function in helm_values["demos"]["functions"]

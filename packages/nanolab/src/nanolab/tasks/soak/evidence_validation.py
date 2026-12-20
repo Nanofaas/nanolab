@@ -288,7 +288,7 @@ def verify_containerd_builds(
                 "catalog preparation command differs from role",
             )
             _require(
-                command[:7] == prefix + ["docker", "build", "-t"]
+                command[:7] == [*prefix, "docker", "build", "-t"]
                 and len(command) == 9
                 and command[-1] == project,
                 "function image context differs from role",
