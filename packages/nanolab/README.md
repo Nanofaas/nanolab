@@ -243,10 +243,8 @@ offline and `nanolab release run --distribution` to verify local images.
 See [platform release commands](../../README.md#amd64-and-arm64-release-recipes)
 for required inputs and explicit builds.
 
-The historical Azure workflow still uses the monorepo, a version prepared
-with `nanolab release prepare` and six archived v2 recipes supplied beside
-the scenario. Follow the [recovery steps](../../README.md#historical-azure-release)
-before selecting that scenario. GitHub Actions never publishes images.
+For the retired Azure workflow see the [archive](../../README.md#historical-azure-release).
+GitHub Actions never publishes images.
 
 ## Recipe runtime comparison
 

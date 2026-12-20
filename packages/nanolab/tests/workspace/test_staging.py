@@ -239,10 +239,6 @@ def test_a_run_frees_the_stage_when_it_ends(
         start=None,
         until=None,
         scenario=scenario_path,
-        release_request=None,
-        release_provider=None,
-        release_journal=None,
-        resume=False,
     )
 
     with (tmp_path / "runs/staged-source.lock").open("a") as other_process:

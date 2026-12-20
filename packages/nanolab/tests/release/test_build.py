@@ -14,10 +14,8 @@ from nanolab.images.plan import build_image_plan
 from nanolab.release import arm
 from nanolab.release import build as release_build
 from nanolab.release.model import ArtifactEvidence, digest_path
-from tests.conftest import historical_recipes
 
 from ._release_support import (
-    NANOFAAS_ROOT,
     _ArchiveProvider,
     _ArmFailureProvider,
     _plan,
@@ -77,27 +75,6 @@ def test_source_tests_reuse_gradle_and_uv_and_pin_container_toolchains() -> None
         image = next(value for value in command.argv if "@sha256:" in value)
         assert len(image.rsplit("@sha256:", 1)[1]) == 64
         assert command.options.remote_dir == "/srv/nanofaas-source"
-
-
-def test_amd64_commands_delegate_all_image_builds_to_root_recipes() -> None:
-    from nanolab.release.recipe import prepare_release_recipe_groups
-    from nanolab.release.recipe_execution import release_recipe_commands
-
-    plan = build_image_plan(NANOFAAS_ROOT, "v9.9.9", architectures=("amd64",))
-    groups = prepare_release_recipe_groups(
-        NANOFAAS_ROOT,
-        plan,
-        profiles_root=historical_recipes(),
-    )
-    commands = release_recipe_commands(
-        groups, source_dir="/remote/source", remote_root="/remote", builder_name="owned"
-    )
-    assert len(commands) == 3
-    assert all(c.argv[:2] == ("./gradlew", "assembleRecipe") for c in commands)
-    assert all(c.options.env["BUILDX_BUILDER"] == "owned" for c in commands)
-    assert {c.image for group in groups for c in group.cells} == {
-        c.image for c in plan.cells
-    }
 
 
 def _arm_registry_fixture(plan, provider):

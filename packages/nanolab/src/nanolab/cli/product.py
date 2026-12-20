@@ -9,12 +9,9 @@ read the local scenario catalogue, and `doctor` checks the host's tools.
 from __future__ import annotations
 
 import json
-import subprocess
-import tempfile
 from collections.abc import Iterator
-from contextlib import ExitStack, contextmanager
+from contextlib import contextmanager
 from dataclasses import replace
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import TypedDict, cast
 
@@ -56,12 +53,6 @@ from nanolab.plans.dispatch import (
     LOCAL_PROMETHEUS_URL,
     build_scenario_workflow,
 )
-from nanolab.plans.release import (
-    ReleaseRequest,
-    build_release_request,
-    build_release_workflow,
-    release_journal_config,
-)
 from nanolab.release.environment import (
     ReleaseRunInProgressError,
     release_lock_path,
@@ -71,6 +62,7 @@ from nanolab.release.resources import build_release_resources
 from nanolab.release.tasks import versioned_release_run_dir
 from nanolab.release.versioning import normalize_version
 from nanolab.runner import (
+    ARCHIVED_RELEASE_MESSAGE,
     SEALED_WORKFLOWS,
     RunInputError,
     check_run,
@@ -96,12 +88,7 @@ def _teardown_release(
 ) -> None:
     """Give back what a `--keep` run held on to, without re-running anything.
 
-    Deliberately skips `build_release_request`: that preflight wants a clean
-    nanoFaaS tree, a matching prepared version, credential files and a non-empty
-    image matrix. After a failed release the operator has usually dirtied the
-    tree or moved the version on -- and the VMs still need closing. The journal
-    already records what was retained and the values their releases need, so the
-    version in the scenario is enough to find it.
+    The scenario version identifies the journal of the archived Azure run.
     """
     if scenario_config.release is None:
         raise typer.BadParameter("--teardown requires a release scenario")
@@ -155,62 +142,6 @@ def _teardown_release(
         typer.echo("nothing to tear down: the journal records nothing still held")
 
 
-def _supersede_release_run(release_dir: Path) -> Path | None:
-    """Move a previous run aside so a fresh one starts clean, without erasing it.
-
-    Rotating rather than deleting, because the journal never sits alone: the phase
-    receipts the publication barriers read live beside it. Removing only the
-    journal would leave those unattributed, and removing the directory would
-    destroy the record of a failed release -- past the publish phases, the only
-    local trace of what was pushed. Returns the new location, or None when there
-    was nothing to move.
-    """
-    if not release_dir.is_dir() or not any(release_dir.iterdir()):
-        return None
-    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-    superseded = release_dir.with_name(f"{release_dir.name}.superseded-{stamp}")
-    attempt = 1
-    while superseded.exists():
-        attempt += 1
-        superseded = release_dir.with_name(
-            f"{release_dir.name}.superseded-{stamp}-{attempt}"
-        )
-    release_dir.rename(superseded)
-    return superseded
-
-
-def _release_request(
-    scenario_path: Path,
-    environment_path: Path | None,
-    release_config: Path | None,
-    run_dir: Path | None,
-    *,
-    executable: bool,
-    source_tree: Path,
-) -> tuple[ReleaseRequest, object]:
-    """Validate every local release input offline, then bind the VM provider."""
-    if environment_path is None:
-        raise typer.BadParameter("release workflow requires --environment")
-    paths = default_tool_paths()
-    try:
-        request = build_release_request(
-            repo_root=paths.tool_root,
-            nanofaas_root=paths.nanofaas_root,
-            scenario_path=scenario_path,
-            environment_path=environment_path,
-            release_config_path=release_config,
-            run_dir=run_dir or paths.runs_dir / "release",
-            performance_root=paths.nanofaas_root / "docs" / "performance",
-            source_tree=source_tree,
-            executable=executable,
-        )
-    except (ValueError, subprocess.CalledProcessError) as error:
-        raise typer.BadParameter(str(error)) from None
-    return request, provider_for(
-        vm_request_for_role(request.environment, "stack"), request.repo_root
-    )
-
-
 @contextmanager
 def _bad_parameter() -> Iterator[None]:
     """Report a failed option check as a usage error."""
@@ -244,82 +175,16 @@ def _run_teardown(
     only: str | None,
     start: str | None,
     until: str | None,
-    release_config: Path | None,
 ) -> None:
     if resume or keep or only or start or until:
         raise typer.BadParameter(
             "--teardown releases what a kept run held and runs nothing else; it "
             "cannot be combined with --resume, --keep, --only, --from or --until"
         )
-    if release_config is not None:
-        typer.echo("--teardown ignores --release-config; it releases resources only")
     try:
         _teardown_release(scenario_config, environment_config, run_dir)
     except ReleaseRunInProgressError as error:
         raise typer.BadParameter(str(error)) from None
-
-
-def prepare_run(
-    lifetime: ExitStack,
-    *,
-    release: bool,
-    scenario: Path,
-    environment: Path | None,
-    release_config: Path | None,
-    run_dir: Path | None,
-    resume: bool,
-    environment_config: EnvironmentConfig,
-    effective_run_dir: Path | None,
-) -> tuple[
-    ConsoleProgressSink,
-    Path | None,
-    ReleaseRequest | None,
-    object | None,
-    JournalConfig | None,
-]:
-    """Enter the release lock and scratch tree, and make the console sink.
-
-    Everything acquired here lives on `lifetime`; the caller closes it on every
-    exit path, so a preflight rejection cannot leak the extracted tree.
-    """
-    release_request: ReleaseRequest | None = None
-    release_provider: object | None = None
-    release_journal: JournalConfig | None = None
-    if release:
-        lifetime.enter_context(release_run_lock(release_lock_path(environment_config)))
-        source_tree = Path(
-            lifetime.enter_context(
-                tempfile.TemporaryDirectory(prefix="nanofaas-release-")
-            )
-        )
-        release_request, release_provider = _release_request(
-            scenario,
-            environment,
-            release_config,
-            run_dir,
-            executable=True,
-            source_tree=source_tree,
-        )
-        release_journal = release_journal_config(release_request)
-        # Evidence, receipts and metadata all live beside the journal, one
-        # directory per prepared version -- never a reused `latest`.
-        effective_run_dir = release_journal.path.parent
-        if resume and not release_journal.path.is_file():
-            # Outside the raised message on purpose: Rich hard-wraps a long
-            # path inside its error box and splits it across the borders.
-            typer.echo(f"no release journal at: {release_journal.path}")
-            raise typer.BadParameter("--resume requires an existing release journal")
-        if not resume:
-            superseded = _supersede_release_run(effective_run_dir)
-            if superseded is not None:
-                typer.echo(f"previous release run moved aside: {superseded}")
-    return (
-        ConsoleProgressSink(),
-        effective_run_dir,
-        release_request,
-        release_provider,
-        release_journal,
-    )
 
 
 def _supports_distribution(
@@ -414,7 +279,7 @@ def install_product_commands(
             "--teardown",
             help="Release what a --keep run held on to, then exit. Runs no workflow.",
         ),
-        resume: bool = typer.Option(False, "--resume"),
+        resume: bool = typer.Option(False, "--resume", hidden=True),
         only: str | None = typer.Option(
             None,
             "--only",
@@ -438,10 +303,7 @@ def install_product_commands(
         run_dir: Path | None = typer.Option(  # noqa: B008
             None,
             "--run-dir",
-            help=(
-                "Where results are written. A release treats this as a root and "
-                "writes each run under releases/<version>/."
-            ),
+            help="Where results are written.",
         ),
         profile_root: Path | None = typer.Option(  # noqa: B008
             None,
@@ -456,9 +318,6 @@ def install_product_commands(
         ),
         cli_distribution: Path | None = typer.Option(  # noqa: B008
             None, "--cli-distribution", exists=True, dir_okay=False, resolve_path=True
-        ),
-        release_config: Path | None = typer.Option(  # noqa: B008
-            None, "--release-config", exists=True
         ),
     ) -> None:
         scenario_config = load_scenario(scenario)
@@ -485,7 +344,6 @@ def install_product_commands(
                 control_plane_url=control_plane_url,
                 prometheus_url=prometheus_url,
                 run_dir=run_dir,
-                release_config=release_config,
             )
         if teardown and scenario_config.workflow == "soak":
             from nanolab.plans.soak import teardown_soak_run
@@ -511,7 +369,6 @@ def install_product_commands(
                 only=only,
                 start=start,
                 until=until,
-                release_config=release_config,
             )
             return
         paths = _scenario_paths(
@@ -523,37 +380,10 @@ def install_product_commands(
         )
         with _bad_parameter():
             effective_run_dir = run_directory(scenario_config, run_dir, paths)
-        # The extracted tree is throwaway but held for the whole release run.
-        # A preflight rejection here closes it without writing run metadata.
-        lifetime = ExitStack()
-        try:
-            (
-                sink,
-                effective_run_dir,
-                release_request,
-                release_provider,
-                release_journal,
-            ) = prepare_run(
-                lifetime,
-                release=scenario_config.workflow == "release",
-                scenario=scenario,
-                environment=environment,
-                release_config=release_config,
-                run_dir=run_dir,
-                resume=resume,
-                environment_config=environment_config,
-                effective_run_dir=effective_run_dir,
-            )
-        except ReleaseRunInProgressError as error:
-            lifetime.close()
-            raise typer.BadParameter(str(error)) from None
-        except BaseException:
-            lifetime.close()
-            raise
         sealed = scenario_config.workflow in SEALED_WORKFLOWS
         try:
             run_and_record(
-                sink=sink,
+                sink=ConsoleProgressSink(),
                 scenario_config=scenario_config,
                 environment_config=environment_config,
                 scenario_path=scenario,
@@ -566,13 +396,9 @@ def install_product_commands(
                 only=only,
                 start=start,
                 until=until,
-                release_request=release_request,
-                release_provider=release_provider,
-                release_journal=release_journal,
-                resume=resume,
                 say=typer.echo,
             )
-        except (ReleaseRunInProgressError, RunInputError) as error:
+        except RunInputError as error:
             raise typer.BadParameter(str(error)) from None
         except BaseException as exc:
             if sealed:
@@ -590,8 +416,6 @@ def install_product_commands(
                 typer.echo(f"{status}: {effective_run_dir}")
                 if status != "PASS":
                     raise typer.Exit(soak_exit_code(status))
-        finally:
-            lifetime.close()
 
     @app.command("plan")
     # See run_command: typer's parameter API, no shared mutable default.
@@ -623,10 +447,7 @@ def install_product_commands(
         run_dir: Path | None = typer.Option(  # noqa: B008
             None,
             "--run-dir",
-            help=(
-                "Where results are written. A release treats this as a root and "
-                "writes each run under releases/<version>/."
-            ),
+            help="Where results are written.",
         ),
         profile_root: Path | None = typer.Option(  # noqa: B008
             None,
@@ -642,11 +463,10 @@ def install_product_commands(
         cli_distribution: Path | None = typer.Option(  # noqa: B008
             None, "--cli-distribution", exists=True, dir_okay=False, resolve_path=True
         ),
-        release_config: Path | None = typer.Option(  # noqa: B008
-            None, "--release-config", exists=True
-        ),
     ) -> None:
         scenario_config = load_scenario(scenario)
+        if scenario_config.workflow == "release":
+            raise typer.BadParameter(ARCHIVED_RELEASE_MESSAGE)
         _require_direct_entry(scenario_config, scenario)
         environment_config = load_environment(environment)
         validate_distribution_options(
@@ -665,7 +485,6 @@ def install_product_commands(
                 until=until,
                 control_plane_url=control_plane_url,
                 prometheus_url=prometheus_url,
-                release_config=release_config,
             )
         with _bad_parameter():
             validate_scenario_environment(scenario_config, environment_config)
@@ -727,25 +546,6 @@ def install_product_commands(
                 prometheus_url=prometheus_url,
                 dry_run=True,
             )
-        if scenario_config.workflow == "release":
-            with tempfile.TemporaryDirectory(prefix="nanofaas-plan-") as source_tree:
-                request, provider = _release_request(
-                    scenario,
-                    environment,
-                    release_config,
-                    run_dir,
-                    executable=False,
-                    source_tree=Path(source_tree),
-                )
-                sonata_workflow = build_release_workflow(request, provider=provider)
-                try:
-                    compiled = sonata_workflow.compile(
-                        select=Selection(only=only, start=start, until=until)
-                    )
-                except SelectionError as error:
-                    raise typer.BadParameter(str(error)) from None
-            _render_compiled(compiled)
-            return
         try:
             planned = build_scenario_workflow(
                 scenario_config,

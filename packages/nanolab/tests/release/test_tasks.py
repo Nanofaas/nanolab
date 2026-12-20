@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import pytest
 from sonata_engine import (
@@ -11,7 +11,6 @@ from sonata_engine import (
     TaskOutcome,
     Workflow,
 )
-from sonata_tasks.execution.bindings import RoleBoundCommandTaskExecutor
 from sonata_tasks.tasks.models import CommandTaskSpec, TaskResult
 
 from nanolab.release import tasks as release_tasks
@@ -985,151 +984,6 @@ def test_run_image_steps_retries_the_read_only_matrix_inspection(monkeypatch) ->
 
     assert executor.calls == 2
     assert [item.digest for item in evidence] == [digest]
-
-
-def _arm_recipe_phases(tmp_path):
-    from nanolab.plans import release_phases
-    from nanolab.release.recipe_execution import capture_release_inventory
-    from tests.release.test_recipe import _report
-    from tests.release.test_recipe_execution import _recipe_phase
-
-    source = tmp_path / "vm/source"
-    source.mkdir(parents=True)
-    (source / "settings.gradle").write_text('rootProject.name="probe"\n')
-    (source / "build.gradle").write_text("plugins {}\n")
-    inventory = capture_release_inventory(source, tmp_path / "inventory.json")
-    phase, provider, _producer, prerequisite, arguments = _recipe_phase(
-        (source, inventory), tmp_path, architecture="arm64"
-    )
-    ids = {
-        row["image"]["reference"]: row["image"]["id"]
-        for group in provider.groups
-        for row in _report(group)["components"]
-        if row["image"]
-    }
-
-    class PushExecutor:
-        def __init__(self):
-            self.commands = []
-            self.replaced = False
-            self.platform = "linux|arm64"
-
-        def binding_key(self, role):
-            return "daemon:" + role
-
-        def run(self, task, **kwargs):
-            self.commands.append(task)
-            if task.argv[:3] == ("docker", "image", "inspect"):
-                assert task.role == "arm-builder"
-                stdout = "\n".join(
-                    self.platform
-                    + "|"
-                    + ("sha256:" + "f" * 64 if self.replaced else ids[image])
-                    for image in task.argv[4:]
-                )
-            elif task.argv[:2] == ("docker", "push"):
-                assert task.role == "arm-builder"
-                stdout = ""
-            elif task.argv[:2] == ("skopeo", "inspect"):
-                assert task.role == "arm-builder"
-                stdout = "sha256:" + "e" * 64
-            else:
-                assert task.role == "stack" and task.argv[:2] == ("sh", "-c")
-                stdout = "\n".join("sha256:" + "e" * 64 for _image in task.argv[4:])
-            return TaskResult("", "passed", 0, stdout=stdout)
-
-    executor = PushExecutor()
-    push = release_phases.build_registry_push_phase(
-        identity=phase.identity,
-        run_dir=arguments["run_dir"],
-        image_plan=arguments["image_plan"],
-        release_images=phase.expected_images,
-        executor=cast(RoleBoundCommandTaskExecutor, executor),
-        prerequisite_phases=(prerequisite,),
-        assembly=phase,
-        architecture="arm64",
-        role="arm-builder",
-    )
-    return phase, push, executor
-
-
-@pytest.mark.nanofaas
-def test_arm_assembly_and_push_have_distinct_receipts(tmp_path):
-    build, push, executor = _arm_recipe_phases(tmp_path)
-    build.run(TaskInputs.empty())
-    assert build.phase_inputs["recipeContract"] == 2
-    assert build.phase_inputs["architecture"] == "arm64"
-    assert build.phase_inputs["role"] == "arm-builder"
-    images = tuple("docker-daemon:" + image for image in build.expected_images)
-    assert (
-        len(
-            exact_receipt_artifacts(
-                build.receipt, "arm64-build", "local-image-digest", images
-            )
-        )
-        == 54
-    )
-    assert not receipt_artifacts(build.receipt, "arm64-build", "local-registry-digest")
-    workflow = Workflow("arm-push")
-    workflow.add(push)
-    workflow.run()
-    assert push.phase == "arm64-local-registry-push"
-    assert push.title == "Push ARM64 images to local registry"
-    refs = tuple("docker://" + image for image in build.expected_images)
-    assert (
-        len(
-            exact_receipt_artifacts(
-                push.receipt, push.phase, "local-registry-digest", refs
-            )
-        )
-        == 54
-    )
-    assert not receipt_artifacts(push.receipt, push.phase, "local-image-digest")
-    assert (
-        len([task for task in executor.commands if task.argv[:2] == ("docker", "push")])
-        == 54
-    )
-    assert executor.commands[0].role == "arm-builder"
-    assert executor.commands[-1].role == "stack"
-
-
-@pytest.mark.nanofaas
-@pytest.mark.parametrize("mutation", ["id", "windows", "amd64"])
-def test_changed_local_image_blocks_push_before_first_command(tmp_path, mutation):
-    build, push, executor = _arm_recipe_phases(tmp_path)
-    build.run(TaskInputs.empty())
-    if mutation == "id":
-        executor.replaced = True
-    else:
-        executor.platform = "windows|arm64" if mutation == "windows" else "linux|amd64"
-    with pytest.raises(RuntimeError, match=r"image|platform|architecture"):
-        push.run(TaskInputs.empty())
-    assert not any(task.argv[:2] == ("docker", "push") for task in executor.commands)
-    assert not push.receipt.exists()
-
-
-@pytest.mark.nanofaas
-def test_old_combined_arm_receipt_is_not_local_assembly_proof(tmp_path):
-    build, push, executor = _arm_recipe_phases(tmp_path)
-    build.receipt.parent.mkdir(parents=True, exist_ok=True)
-    build.receipt.write_text(
-        json.dumps(
-            {
-                "phase": "arm64-build",
-                "evidence": [
-                    {
-                        "kind": "local-registry-digest",
-                        "reference": "docker://" + image,
-                        "digest": "sha256:" + "e" * 64,
-                    }
-                    for image in build.expected_images
-                ],
-            }
-        )
-    )
-    with pytest.raises(RuntimeError, match="exact artifact coverage"):
-        push.run(TaskInputs.empty())
-    assert not executor.commands and not push.receipt.exists()
 
 
 @pytest.mark.parametrize("mutation", ["partial", "foreign", "duplicate"])

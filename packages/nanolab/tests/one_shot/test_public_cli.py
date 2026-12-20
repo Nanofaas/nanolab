@@ -162,10 +162,6 @@ def test_public_cli_load_failure_still_reports_and_preserves_original_error(
             start=None,
             until=None,
             scenario=preset,
-            release_request=None,
-            release_provider=None,
-            release_journal=None,
-            resume=False,
             provision=False,
         )
     assert calls == [tmp_path / "run"]

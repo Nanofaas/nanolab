@@ -18,7 +18,7 @@ import json
 import subprocess
 import threading
 from collections.abc import Callable, Iterator, Mapping
-from contextlib import ExitStack, contextmanager, nullcontext
+from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 from traceback import format_exception_only
@@ -38,7 +38,6 @@ from nanolab.application.vm_provider import (
     vm_request_for_role,
 )
 from nanolab.cli.catalogue import environment_input, scenario_input
-from nanolab.cli.product import prepare_run
 from nanolab.cli.progress import ConsoleProgressSink
 from nanolab.comparison.cells import (
     DIAGNOSTICS,
@@ -203,7 +202,6 @@ def _run_cell(
     *,
     scenario: Path,
     scenario_config: ScenarioConfig,
-    environment: Path,
     environment_config: EnvironmentConfig,
     paths: object,
     root: Path,
@@ -231,7 +229,6 @@ def _run_cell(
                 run_dir=run_dir,
                 scenario=scenario,
                 scenario_config=scenario_config,
-                environment=environment,
                 environment_config=environment_config,
                 paths=paths,
                 prepared=prepared,
@@ -260,49 +257,28 @@ def _run_attempt(
     run_dir: Path,
     scenario: Path,
     scenario_config: ScenarioConfig,
-    environment: Path,
     environment_config: EnvironmentConfig,
     paths: object,
     prepared: PreparedComparison,
 ) -> None:
     """Execute one cell's workflow into `run_dir`, building nothing."""
-    cell_dir = run_dir
-    lifetime = ExitStack()
-    try:
-        sink, *_rest = prepare_run(
-            lifetime,
-            release=False,
-            scenario=scenario,
-            environment=environment,
-            release_config=None,
-            run_dir=cell_dir,
-            resume=False,
-            environment_config=environment_config,
-            effective_run_dir=cell_dir,
-        )
-        execute_workflow(
-            sink=sink,
-            scenario_config=cell_scenario(scenario_config, cell),
-            environment_config=environment_config,
-            paths=paths,  # type: ignore[arg-type]
-            keep=True,
-            control_plane_url=None,
-            prometheus_url=None,
-            effective_run_dir=cell_dir,
-            only=None,
-            start=None,
-            until=None,
-            scenario=scenario,
-            release_request=None,
-            release_provider=None,
-            release_journal=None,
-            resume=False,
-            prepared_comparison=prepared,
-            provision=False,
-            say=typer.echo,
-        )
-    finally:
-        lifetime.close()
+    execute_workflow(
+        sink=ConsoleProgressSink(),
+        scenario_config=cell_scenario(scenario_config, cell),
+        environment_config=environment_config,
+        paths=paths,  # type: ignore[arg-type]
+        keep=True,
+        control_plane_url=None,
+        prometheus_url=None,
+        effective_run_dir=run_dir,
+        only=None,
+        start=None,
+        until=None,
+        scenario=scenario,
+        prepared_comparison=prepared,
+        provision=False,
+        say=typer.echo,
+    )
 
 
 def _pods(provider: VmCommandProvider, request: VmRequest) -> str:
@@ -719,7 +695,6 @@ def register(app: typer.Typer) -> None:
                             run_dir=run_dir,
                             scenario=scenario,
                             scenario_config=scenario_config,
-                            environment=environment,
                             environment_config=environment_config,
                             paths=paths,
                             prepared=prepared,
@@ -739,7 +714,6 @@ def register(app: typer.Typer) -> None:
                     cell,
                     scenario=scenario,
                     scenario_config=scenario_config,
-                    environment=environment,
                     environment_config=environment_config,
                     paths=paths,
                     root=root,
