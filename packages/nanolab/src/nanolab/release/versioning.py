@@ -10,7 +10,6 @@ from __future__ import annotations
 import hashlib
 import os
 import re
-import subprocess
 from pathlib import Path
 
 import yaml
@@ -27,14 +26,6 @@ _COMMON_COUNTS = {
     Path("deploy/helm/nanofaas/Chart.yaml"): 2,
     _VALUES: 10,  # Function images. The server may inherit Chart.appVersion.
     Path("deploy/k8s/control-plane-deployment.yaml"): 1,
-    Path("runtimes/watchdog/Cargo.toml"): 1,
-    Path("runtimes/watchdog/Cargo.lock"): 1,
-    Path("sdks/python/pyproject.toml"): 1,
-    Path("sdks/python/uv.lock"): 1,
-    Path("functions/python/mlimage/uv.lock"): 1,
-    Path("functions/python/qr-code/uv.lock"): 1,
-    Path("functions/python/roman-numeral/uv.lock"): 1,
-    Path("tools/fn-init/src/fn_init/main.py"): 1,
     Path(
         "clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java"
     ): 1,
@@ -45,21 +36,6 @@ _COMMON_COUNTS = {
     Path("openapi/core.yaml"): 1,
     Path("platform/modules/build-metadata/README.md"): 1,
 }
-_LOCKFILE_COMMANDS = (
-    (("cargo", "check"), Path("runtimes/watchdog")),
-    (("uv", "lock"), Path("sdks/python")),
-    (("uv", "lock"), Path("functions/python/mlimage")),
-    (("uv", "lock"), Path("functions/python/qr-code")),
-    (("uv", "lock"), Path("functions/python/roman-numeral")),
-)
-_LOCKFILE_PACKAGES = {
-    Path("runtimes/watchdog/Cargo.lock"): "nanofaas-watchdog",
-    Path("sdks/python/uv.lock"): "nanofaas-sdk",
-    Path("functions/python/mlimage/uv.lock"): "nanofaas-sdk",
-    Path("functions/python/qr-code/uv.lock"): "nanofaas-sdk",
-    Path("functions/python/roman-numeral/uv.lock"): "nanofaas-sdk",
-}
-_LOCKFILES = frozenset(_LOCKFILE_PACKAGES)
 _SNAPSHOT_EXCLUDED_DIRS = frozenset(
     {
         ".git",
@@ -147,8 +123,6 @@ def prepare_version(repo_root: Path, requested: str) -> tuple[Path, ...]:
         )
 
     before = _snapshot_regular_files(repo_root)
-    # Restored on failure, so a failed lock generation leaves a checkout the
-    # same command can retry instead of half-bumped version files.
     counts = _release_counts(repo_root, current)
     originals = {path: (repo_root / path).read_bytes() for path in counts}
     operation_error: BaseException | None = None
@@ -156,8 +130,6 @@ def prepare_version(repo_root: Path, requested: str) -> tuple[Path, ...]:
         updates = _prepared_updates(repo_root, current, requested_plain, counts)
         for path, content in updates:
             path.write_text(content, encoding="utf-8")
-        for command, relative_cwd in _LOCKFILE_COMMANDS:
-            _run_command(command, repo_root / relative_cwd)
         verify_version_consistency(repo_root)
     except BaseException as error:
         operation_error = error
@@ -177,36 +149,8 @@ def prepare_version(repo_root: Path, requested: str) -> tuple[Path, ...]:
 
 
 def _version_pattern(version: str) -> re.Pattern[str]:
-    """Match a whole version, never one that merely starts with it.
-
-    Lockfiles pin dependency versions beside our own, and a plain substring
-    search cannot tell them apart: releasing 0.17.1 finds two hits in
-    `runtimes/watchdog/Cargo.lock`, because `ring 0.17.14` starts with it.
-    Counting that way aborts a correct release; replacing that way would
-    silently rewrite the dependency's pin.
-
-    A dependency constraint at the same version as our own collides the same
-    way: `prometheus-client>=0.20.0` must not count as a `0.20.0` occurrence.
-    The lookbehind therefore also rejects version-comparison operators, which
-    a project-version assignment (`version = "0.20.0"`, `version: 0.20.0`)
-    never has immediately before the version.
-    """
+    """Match the full version, excluding longer versions and dependency constraints."""
     return re.compile(rf"(?<![\d.=><~!^]){re.escape(version)}(?![\d.])")
-
-
-def _lockfile_pattern(package: str, version: str) -> re.Pattern[str]:
-    """Match our own pin in a lockfile, never a dependency at the same version.
-
-    `_version_pattern` separates our version from a longer one that merely
-    starts with it, but nothing about the number alone separates it from a
-    dependency pinned at exactly the same version. The watchdog lockfile
-    carries `base64 0.22.1`, which is what the release after 0.22.0 is called,
-    so counting that way would abort it. Both lock formats spell a package as a
-    `name` line followed by its `version`, so anchoring on the name does.
-    """
-    return re.compile(
-        rf'(?<=name = "{re.escape(package)}"\nversion = "){re.escape(version)}(?=")'
-    )
 
 
 def _count_version(relative_path: Path, text: str, version: str) -> int:
@@ -215,13 +159,7 @@ def _count_version(relative_path: Path, text: str, version: str) -> int:
             value in (version, f"v{version}")
             for _, value in _CORE_PROPERTY.findall(text)
         )
-    package = _LOCKFILE_PACKAGES.get(relative_path)
-    pattern = (
-        _version_pattern(version)
-        if package is None
-        else _lockfile_pattern(package, version)
-    )
-    return len(pattern.findall(text))
+    return len(_version_pattern(version).findall(text))
 
 
 def _validate_replacement_counts(
@@ -248,8 +186,6 @@ def _prepared_updates(
     updates: list[tuple[Path, str]] = []
     pattern = _version_pattern(current)
     for relative_path, expected_count in counts.items():
-        if relative_path in _LOCKFILES:
-            continue
         path = repo_root / relative_path
         source = path.read_text(encoding="utf-8")
         actual_count = _count_version(relative_path, source, current)
@@ -266,10 +202,6 @@ def _prepared_updates(
             updated = pattern.sub(requested, source)
         updates.append((path, updated))
     return tuple(updates)
-
-
-def _run_command(command: tuple[str, ...], cwd: Path) -> None:
-    subprocess.run(command, cwd=cwd, check=True, capture_output=True, text=True)
 
 
 def _snapshot_regular_files(repo_root: Path) -> dict[Path, str]:

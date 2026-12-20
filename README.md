@@ -222,13 +222,18 @@ Java runs keep their original launcher and dependency selection.
 ## CI gate
 
 `.github/workflows/ci.yml` runs on every push and pull request against
-`main`. NanoLab contract tests, plans and smoke checks check out the public
+`main`. Historical contract tests and plans check out the public
 `Nanofaas/nanofaas-control-plane-java` at
 `9cb4b94ceb1817db6f7645baeb7b0170060e60e2` into `.nanofaas-source` and set
 `NANOFAAS_ROOT` to that directory. The contract test job also compares all
 42 implementations to `Nanofaas/nanofaas-functions` at
 `8715d53a23b027792e575533c5591a182d5b998f`. Set `NANOLAB_TEST_FUNCTIONS_ROOT`
 to that checkout to include the comparison in a local test run.
+The CLI smoke test uses `Nanofaas/nanofaas-control-plane-java` at
+`9cf0c3f54275b726691de1daf91b007dc2bb1c88` without the bundled catalogs.
+Set `NANOFAAS_FUNCTIONS_ROOT` to `Nanofaas/nanofaas-functions` at
+`8ac73b9dc2c68ab13058b047af2579ff79944d48` with its SDK submodule initialized
+when reproducing this test. Keep that variable unset for historical tests.
 The separate recipe job reads the functions and SDK pins from the platform BOM,
 previews local and remote plans and validates every preset with `validateRecipe`.
 A fresh worker needs network access to populate Gradle and the BOM checkouts.

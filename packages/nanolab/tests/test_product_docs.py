@@ -111,12 +111,14 @@ def test_readme_quotes_the_nanofaas_commit_ci_actually_pins() -> None:
     )
     workflow = yaml.safe_load((github / "workflows/ci.yml").read_text(encoding="utf-8"))
     steps = action["runs"]["steps"] + workflow["jobs"]["checks"]["steps"]
+    smoke = workflow["jobs"]["smoke"]
+    steps += smoke["steps"]
     pins = {
-        step["with"]["repository"]: step["with"]["ref"]
+        (step["with"]["repository"], step["with"]["ref"])
         for step in steps
         if "repository" in step.get("with", {})
     }
-    assert set(pins) == {
+    assert {repository for repository, _ in pins} == {
         "Nanofaas/nanofaas-control-plane-java",
         "Nanofaas/nanofaas-functions",
     }
@@ -125,7 +127,7 @@ def test_readme_quotes_the_nanofaas_commit_ci_actually_pins() -> None:
     # while another section quoted the right one.
     ci_gate = readme.split("## CI gate", 1)[1].split("\n## ", 1)[0]
     assert "NANOFAAS_CHECKOUT_TOKEN" not in ci_gate
-    for repository, sha in pins.items():
+    for repository, sha in pins:
         assert re.fullmatch(r"[0-9a-f]{40}", sha)
         assert f"`{repository}` at `{sha}`" in " ".join(ci_gate.split())
-    assert set(re.findall(r"\b[0-9a-f]{40}\b", ci_gate)) == set(pins.values())
+    assert set(re.findall(r"\b[0-9a-f]{40}\b", ci_gate)) == {sha for _, sha in pins}

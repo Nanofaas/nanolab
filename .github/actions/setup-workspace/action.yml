@@ -53,7 +53,7 @@ runs:
         cache: ${{ inputs.gradle-cache == 'true' && 'gradle' || '' }}
 
     - name: Verify the JDK matches the pinned nanoFaaS source
-      if: ${{ steps.source.outcome == 'success' }}
+      if: ${{ hashFiles('.nanofaas-source/gradle.properties') != '' }}
       shell: bash -euo pipefail {0}
       run: |
         # The runtime java must not be older than what the source compiles to,

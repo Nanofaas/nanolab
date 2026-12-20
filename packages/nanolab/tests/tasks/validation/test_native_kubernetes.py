@@ -196,7 +196,7 @@ def test_function_cleanup_uses_the_endpoint_reopened_after_rollout(native_api_se
         endpoint_overrides={old_url: url},
     )
     release_now(
-        resource, TaskInputs._for_resources({endpoint: old_url}, {endpoint}), None
+        resource, TaskInputs._for_resources({endpoint: old_url}, {endpoint}), "created"
     )
     assert state["registered"] is False
 

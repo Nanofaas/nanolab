@@ -2,8 +2,6 @@ from __future__ import annotations
 
 import inspect
 import shutil
-import subprocess
-from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -31,14 +29,6 @@ CURATED_FILES = (
     Path("deploy/helm/nanofaas/Chart.yaml"),
     Path("deploy/helm/nanofaas/values.yaml"),
     Path("deploy/k8s/control-plane-deployment.yaml"),
-    Path("runtimes/watchdog/Cargo.toml"),
-    Path("runtimes/watchdog/Cargo.lock"),
-    Path("sdks/python/pyproject.toml"),
-    Path("sdks/python/uv.lock"),
-    Path("functions/python/mlimage/uv.lock"),
-    Path("functions/python/qr-code/uv.lock"),
-    Path("functions/python/roman-numeral/uv.lock"),
-    Path("tools/fn-init/src/fn_init/main.py"),
     Path(
         "clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java"
     ),
@@ -49,29 +39,6 @@ CURATED_FILES = (
     Path("openapi/core.yaml"),
     Path("platform/modules/build-metadata/README.md"),
 )
-LOCKFILE_COMMANDS = (
-    (
-        ("cargo", "check"),
-        Path("runtimes/watchdog"),
-        Path("runtimes/watchdog/Cargo.lock"),
-    ),
-    (("uv", "lock"), Path("sdks/python"), Path("sdks/python/uv.lock")),
-    (
-        ("uv", "lock"),
-        Path("functions/python/mlimage"),
-        Path("functions/python/mlimage/uv.lock"),
-    ),
-    (
-        ("uv", "lock"),
-        Path("functions/python/qr-code"),
-        Path("functions/python/qr-code/uv.lock"),
-    ),
-    (
-        ("uv", "lock"),
-        Path("functions/python/roman-numeral"),
-        Path("functions/python/roman-numeral/uv.lock"),
-    ),
-)
 
 
 def _bump_minor(version: str) -> str:
@@ -79,17 +46,11 @@ def _bump_minor(version: str) -> str:
     return f"{major}.{minor + 1}.0"
 
 
-def _bump_patch(version: str) -> str:
-    major, minor, patch = (int(part) for part in version.split("."))
-    return f"{major}.{minor}.{patch + 1}"
-
-
 # Read from the checkout rather than pinned here. These tests copy the live
 # nanoFaaS tree, so a hard-coded version makes every release break them: eleven
 # failed the moment 0.17.1 was prepared, none of them pointing at a real defect.
 CURRENT_VERSION = read_project_version(NANOFAAS_ROOT)
 NEXT_VERSION = _bump_minor(CURRENT_VERSION)
-NEXT_PATCH_VERSION = _bump_patch(CURRENT_VERSION)
 # Safe forever: project versions only ever increase, so a fixed older one stays older.
 OLDER_VERSION = "0.16.9"
 
@@ -104,35 +65,6 @@ def source_tree(tmp_path: Path) -> Path:
     sentinel.parent.mkdir(parents=True, exist_ok=True)
     sentinel.write_text("must remain unchanged\n", encoding="utf-8")
     return tmp_path
-
-
-def lockfile_runner(
-    repo_root: Path, calls: list[tuple[tuple[str, ...], Path]]
-) -> Callable[[tuple[str, ...], Path], None]:
-    lockfiles = {cwd: lockfile for _, cwd, lockfile in LOCKFILE_COMMANDS}
-
-    def run(command: tuple[str, ...], cwd: Path) -> None:
-        calls.append((command, cwd.relative_to(repo_root)))
-        lockfile = repo_root / lockfiles[cwd.relative_to(repo_root)]
-        assert CURRENT_VERSION in lockfile.read_text(encoding="utf-8")
-        lockfile.write_text(
-            # Same whole-version match production uses: a plain replace would
-            # rewrite any dependency pinned at a version starting with ours.
-            versioning._version_pattern(CURRENT_VERSION).sub(
-                NEXT_VERSION, lockfile.read_text(encoding="utf-8")
-            ),
-            encoding="utf-8",
-        )
-
-    return run
-
-
-def install_lockfile_runner(
-    monkeypatch: pytest.MonkeyPatch,
-    repo_root: Path,
-    calls: list[tuple[tuple[str, ...], Path]],
-) -> None:
-    monkeypatch.setattr(versioning, "_run_command", lockfile_runner(repo_root, calls))
 
 
 def test_normalize_version_returns_plain_and_image_tag() -> None:
@@ -170,7 +102,7 @@ def test_verify_version_consistency_rejects_mismatched_source_tree(
 
 
 def test_prepare_property_version_preserves_provider_and_other_pins(
-    source_tree: Path, monkeypatch: pytest.MonkeyPatch
+    source_tree: Path,
 ) -> None:
     script = source_tree / "build.gradle"
     provider = "version = providers.gradleProperty('nanofaasCoreVersion').get()\n"
@@ -178,7 +110,6 @@ def test_prepare_property_version_preserves_provider_and_other_pins(
     properties = source_tree / "gradle.properties"
     other = f"otherVersion={CURRENT_VERSION}\n"
     properties.write_text(other + f"nanofaasCoreVersion = {CURRENT_VERSION}\n")
-    install_lockfile_runner(monkeypatch, source_tree, [])
     changed = prepare_version(source_tree, NEXT_VERSION)
     assert properties in changed and script not in changed
     assert script.read_text() == provider
@@ -195,16 +126,36 @@ def test_reject_stale_control_plane_tag(source_tree: Path) -> None:
         verify_version_consistency(source_tree)
 
 
+@pytest.mark.parametrize(
+    "relative",
+    [
+        "tools/fn-init/src/fn_init/main.py",
+        "runtimes/watchdog/Cargo.toml",
+        "runtimes/watchdog/Cargo.lock",
+        "sdks/python/pyproject.toml",
+        "sdks/python/uv.lock",
+        "functions/python/mlimage/uv.lock",
+    ],
+)
+def test_prepare_version_leaves_external_catalog_files_untouched(
+    source_tree: Path, relative: str
+) -> None:
+    path = source_tree / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    original = f'version = "{CURRENT_VERSION}"\n'
+    path.write_text(original, encoding="utf-8")
+    assert path not in prepare_version(source_tree, NEXT_VERSION)
+    assert path.read_text(encoding="utf-8") == original
+
+
 def test_prepare_version_updates_each_curated_location_without_reformatting(
     source_tree: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     before = {
         relative_path: (source_tree / relative_path).read_text(encoding="utf-8")
         for relative_path in CURATED_FILES
     }
 
-    install_lockfile_runner(monkeypatch, source_tree, [])
     changed = prepare_version(source_tree, f"v{NEXT_VERSION}")
 
     assert changed == tuple(
@@ -224,159 +175,25 @@ def test_prepare_version_updates_each_curated_location_without_reformatting(
     assert verify_version_consistency(source_tree) == NEXT_VERSION
 
 
-def test_prepare_version_ignores_dependency_pins_that_start_with_the_new_version(
+def test_prepare_version_ignores_other_versions_in_curated_files(
     source_tree: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A dependency pinned at a longer version starting with ours must not count.
-
-    The real case: releasing 0.17.1 found `ring 0.17.14` in the watchdog
-    lockfile beside our own pin, so a substring search reported two hits where
-    one was expected and aborted the release.
-    """
-    lockfile = source_tree / "runtimes" / "watchdog" / "Cargo.lock"
-    # A pin the target version is a strict prefix of, whatever the target is today.
-    colliding_pin = (
-        f'\n[[package]]\nname = "colliding-dep"\nversion = "{NEXT_PATCH_VERSION}4"\n'
-    )
-    lockfile.write_text(
-        lockfile.read_text(encoding="utf-8") + colliding_pin, encoding="utf-8"
-    )
-
-    def bump_lockfiles(_command: tuple[str, ...], cwd: Path) -> None:
-        for _, relative_cwd, relative_lockfile in LOCKFILE_COMMANDS:
-            if cwd.relative_to(source_tree) != relative_cwd:
-                continue
-            path = source_tree / relative_lockfile
-            path.write_text(
-                versioning._version_pattern(CURRENT_VERSION).sub(
-                    NEXT_PATCH_VERSION, path.read_text(encoding="utf-8")
-                ),
-                encoding="utf-8",
-            )
-
-    monkeypatch.setattr(versioning, "_run_command", bump_lockfiles)
-
-    prepare_version(source_tree, NEXT_PATCH_VERSION)
-
-    assert verify_version_consistency(source_tree) == NEXT_PATCH_VERSION
-    assert colliding_pin in lockfile.read_text(encoding="utf-8")
-
-
-def test_prepare_version_ignores_a_dependency_pinned_at_the_target_version(
-    source_tree: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """A dependency can sit at exactly the version being released.
-
-    The watchdog lockfile pins `base64 0.22.1`, which is the release right
-    after 0.22.0. Nothing about the number tells that pin apart from ours, so
-    counting every occurrence aborts a release on a file nobody edited by hand.
-    """
-    lockfile = source_tree / "runtimes" / "watchdog" / "Cargo.lock"
-    colliding_pin = (
-        f'\n[[package]]\nname = "colliding-dep"\nversion = "{NEXT_PATCH_VERSION}"\n'
-    )
-    lockfile.write_text(
-        lockfile.read_text(encoding="utf-8") + colliding_pin, encoding="utf-8"
-    )
-
-    def bump_lockfiles(_command: tuple[str, ...], cwd: Path) -> None:
-        # Regenerate the way cargo and uv do: our own entry, nothing beside it.
-        for _, relative_cwd, relative_lockfile in LOCKFILE_COMMANDS:
-            if cwd.relative_to(source_tree) != relative_cwd:
-                continue
-            path = source_tree / relative_lockfile
-            package = versioning._LOCKFILE_PACKAGES[relative_lockfile]
-            path.write_text(
-                versioning._lockfile_pattern(package, CURRENT_VERSION).sub(
-                    NEXT_PATCH_VERSION, path.read_text(encoding="utf-8")
-                ),
-                encoding="utf-8",
-            )
-
-    monkeypatch.setattr(versioning, "_run_command", bump_lockfiles)
-
-    prepare_version(source_tree, NEXT_PATCH_VERSION)
-
-    assert verify_version_consistency(source_tree) == NEXT_PATCH_VERSION
-    assert colliding_pin in lockfile.read_text(encoding="utf-8")
-
-
-def test_prepare_version_regenerates_lockfiles_after_primary_edits(
-    source_tree: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    calls: list[tuple[tuple[str, ...], Path]] = []
-    install_lockfile_runner(monkeypatch, source_tree, calls)
-
+    chart = source_tree / "deploy/helm/nanofaas/Chart.yaml"
+    extra = f"# pin >={CURRENT_VERSION} and {CURRENT_VERSION}1\n"
+    chart.write_text(chart.read_text() + extra)
     prepare_version(source_tree, NEXT_VERSION)
-
-    assert calls == [(command, cwd) for command, cwd, _ in LOCKFILE_COMMANDS]
+    assert chart.read_text().endswith(extra)
 
 
 def test_prepare_version_leaves_non_curated_sentinel_unchanged(
     source_tree: Path,
-    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     sentinel = source_tree / "docs" / "release-sentinel.txt"
     before = sentinel.read_bytes()
 
-    install_lockfile_runner(monkeypatch, source_tree, [])
     prepare_version(source_tree, NEXT_VERSION)
 
     assert sentinel.read_bytes() == before
-
-
-def test_prepare_version_rejects_runner_changes_outside_curated_files(
-    source_tree: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    calls: list[tuple[tuple[str, ...], Path]] = []
-    runner = lockfile_runner(source_tree, calls)
-    sentinel = source_tree / "docs" / "release-sentinel.txt"
-
-    def run(command: tuple[str, ...], cwd: Path) -> None:
-        runner(command, cwd)
-        sentinel.write_text("unexpected runner output\n", encoding="utf-8")
-
-    monkeypatch.setattr(versioning, "_run_command", run)
-
-    with pytest.raises(ValueError, match="outside curated") as error:
-        prepare_version(source_tree, NEXT_VERSION)
-
-    assert error.value.__cause__ is None
-
-
-def test_prepare_version_rejects_runner_scope_changes_when_runner_fails(
-    source_tree: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    sentinel = source_tree / "docs" / "release-sentinel.txt"
-
-    def run(command: tuple[str, ...], cwd: Path) -> None:
-        sentinel.write_text("unexpected runner output\n", encoding="utf-8")
-        raise subprocess.CalledProcessError(1, command)
-
-    monkeypatch.setattr(versioning, "_run_command", run)
-
-    with pytest.raises(ValueError, match="outside curated") as error:
-        prepare_version(source_tree, NEXT_VERSION)
-
-    assert isinstance(error.value.__cause__, subprocess.CalledProcessError)
-
-
-def test_prepare_version_preserves_runner_error_without_scope_changes(
-    source_tree: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    def run(command: tuple[str, ...], cwd: Path) -> None:
-        raise subprocess.CalledProcessError(1, command)
-
-    monkeypatch.setattr(versioning, "_run_command", run)
-
-    with pytest.raises(subprocess.CalledProcessError):
-        prepare_version(source_tree, NEXT_VERSION)
 
 
 def test_prepare_version_rejects_scope_changes_when_final_consistency_check_fails(
@@ -386,7 +203,6 @@ def test_prepare_version_rejects_scope_changes_when_final_consistency_check_fail
     sentinel = source_tree / "docs" / "release-sentinel.txt"
     checks = 0
     original_verify = versioning.verify_version_consistency
-    install_lockfile_runner(monkeypatch, source_tree, [])
 
     def verify(repo_root: Path) -> str:
         nonlocal checks
@@ -445,28 +261,22 @@ def test_prepare_version_rejects_unexpected_replacement_count_without_writing(
     } == before
 
 
-def test_a_failed_lock_generation_leaves_the_checkout_ready_for_a_retry(
-    source_tree: Path,
-    monkeypatch: pytest.MonkeyPatch,
+def test_failed_verification_restores_files_for_retry(
+    source_tree: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The primary edits and any lockfile already regenerated are rolled back."""
-    curated = {path: (source_tree / path).read_bytes() for path in CURATED_FILES}
-    regenerate = lockfile_runner(source_tree, [])
-    runs = 0
+    before = {path: (source_tree / path).read_bytes() for path in CURATED_FILES}
+    verify = versioning.verify_version_consistency
 
-    def run(command: tuple[str, ...], cwd: Path) -> None:
-        nonlocal runs
-        runs += 1
-        if runs == 2:
-            raise subprocess.CalledProcessError(1, command)
-        regenerate(command, cwd)
+    def reject_update(root: Path) -> str:
+        checked = verify(root)
+        if checked == NEXT_VERSION:
+            raise ValueError("simulated failure")
+        return checked
 
-    monkeypatch.setattr(versioning, "_run_command", run)
-
-    with pytest.raises(subprocess.CalledProcessError):
-        prepare_version(source_tree, NEXT_VERSION)
-
-    assert {path: (source_tree / path).read_bytes() for path in curated} == curated
-    install_lockfile_runner(monkeypatch, source_tree, [])
+    with monkeypatch.context() as patch:
+        patch.setattr(versioning, "verify_version_consistency", reject_update)
+        with pytest.raises(ValueError, match="simulated failure"):
+            prepare_version(source_tree, NEXT_VERSION)
+    assert {path: (source_tree / path).read_bytes() for path in CURATED_FILES} == before
     prepare_version(source_tree, NEXT_VERSION)
-    assert verify_version_consistency(source_tree) == NEXT_VERSION
+    assert verify(source_tree) == NEXT_VERSION

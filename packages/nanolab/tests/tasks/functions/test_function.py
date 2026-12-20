@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import pytest
@@ -184,7 +184,7 @@ def test_a_journal_from_before_ownership_still_deletes() -> None:
     """A run journalled before ownership was recorded released with None."""
     executor = ScriptedExecutor()
 
-    release_now(_resource(executor), TaskInputs.empty(), None)
+    _resource(executor).release.run(replace(TaskInputs.empty(), _upstream=None))
 
     assert executor.titles == ["Delete word-stats"]
 
