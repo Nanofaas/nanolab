@@ -150,14 +150,16 @@ def prepare_recipe_run(
     result = RecipeRun(
         run_dir / "source", run_dir / "recipe.yaml", run_dir / "distribution", tag
     )
-    if run_dir.exists():
+    reuse = run_dir.exists()
+    if reuse:
         if not metadata.is_file() or json.loads(metadata.read_text()) != identity:
             raise ValueError(f"Recipe run directory has different inputs: {run_dir}")
         if result.recipe.read_bytes() != profile:
             raise ValueError("Recipe staged inputs differ from source: recipe.yaml")
+    require_recipe_v3(yaml.safe_load(profile))
+    if reuse:
         verify_stage(source, result.source_dir, revision)
         return result
-    require_recipe_v3(yaml.safe_load(profile))
     # Prepared beside the run directory and renamed into place only once whole,
     # so a killed preparation leaves nothing a retry would take for a stage.
     # ponytail: a kill leaves a hidden .<run>.* directory behind; harmless,

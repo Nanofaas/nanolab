@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -255,3 +257,22 @@ def test_a_killed_preparation_does_not_block_its_retry(
 
     run = prepare_recipe_run(source, recipe, tmp_path / "run", "run-1")
     assert (run.source_dir / "tracked").read_text() == "one"
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_retry_rejects_legacy_recipe_even_with_matching_receipt(
+    tmp_path: Path, version: int
+) -> None:
+    source, recipe = _committed(tmp_path)
+    directory = tmp_path / "run"
+    run = prepare_recipe_run(source, recipe, directory, "run-1")
+    legacy = f"schemaVersion: {version}\n".encode()
+    recipe.write_bytes(legacy)
+    run.recipe.write_bytes(legacy)
+    metadata = directory / "recipe-inputs.json"
+    receipt = json.loads(metadata.read_text())
+    receipt["recipeSha256"] = hashlib.sha256(legacy).hexdigest()
+    metadata.write_text(json.dumps(receipt))
+
+    with pytest.raises(ValueError, match="schemaVersion 3"):
+        prepare_recipe_run(source, recipe, directory, "run-1")

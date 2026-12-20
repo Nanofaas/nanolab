@@ -309,7 +309,16 @@ jobs:
           node-version-file: .nanofaas-functions/.node-version
       - name: Preview local and remote platform workflows
         run: |
-          for scenario in deployment-lifecycle-container deployment-lifecycle-container-services               deployment-lifecycle-container-watchdog deployment-lifecycle-container-bash               deployment-lifecycle-k8s autoscaling-cycle-container cli-contract-k8s-native-parity; do
+          scenarios=(
+            deployment-lifecycle-container
+            deployment-lifecycle-container-services
+            deployment-lifecycle-container-watchdog
+            deployment-lifecycle-container-bash
+            deployment-lifecycle-k8s
+            autoscaling-cycle-container
+            cli-contract-k8s-native-parity
+          )
+          for scenario in "${scenarios[@]}"; do
             uv run --locked --package nanolab nanolab plan "$scenario.yaml" --environment local.yaml
           done
           uv run --locked --package nanolab nanolab plan deployment-lifecycle-k8s.yaml --environment multipass.yaml
@@ -325,6 +334,7 @@ jobs:
               (target / f"{arm}.yaml").write_text(yaml.safe_dump(recipe))
           PYTHON
           cd "$NANOFAAS_ROOT"
-          for profile in "$GITHUB_WORKSPACE"/packages/nanolab/src/nanolab/assets/presets/recipes/*.yaml               "$RUNNER_TEMP"/module-cost/*.yaml; do
+          for profile in "$GITHUB_WORKSPACE"/packages/nanolab/src/nanolab/assets/presets/recipes/*.yaml \
+              "$RUNNER_TEMP"/module-cost/*.yaml; do
             ./gradlew validateRecipe -Precipe="$profile"
           done
