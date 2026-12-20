@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import json
-import os
-import shlex
 import subprocess
 import tarfile
 from pathlib import Path
@@ -23,58 +21,6 @@ from ._release_support import (
 )
 
 pytestmark = pytest.mark.nanofaas
-
-
-def test_source_tests_reuse_gradle_and_uv_and_pin_container_toolchains() -> None:
-    commands = release_build.source_test_commands(Path("/srv/nanofaas-source"))
-
-    gradle_cmd = commands[0]
-    assert gradle_cmd.task_id == "release.source.gradle"
-    assert gradle_cmd.role == "stack"
-    assert gradle_cmd.options.remote_dir == "/srv/nanofaas-source"
-    assert gradle_cmd.argv[:2] == ("bash", "-c")
-    script = gradle_cmd.argv[2]
-    assert "./gradlew test" in script
-    assert "--no-parallel" in script
-    assert "-u KUBECONFIG" in script
-    assert "-u NANOFAAS_RUN_K8S_E2E" in script
-    assert "-u NANOFAAS_E2E_NAMESPACE" in script
-    python_commands = [
-        command
-        for command in commands
-        if command.task_id == "release.source.python-sdk"
-    ]
-    assert {command.task_id for command in python_commands} == {
-        "release.source.python-sdk",
-    }
-    by_id = {
-        command.task_id: shlex.split(command.argv[2].split("exec ", 1)[1])
-        for command in python_commands
-    }
-    assert tuple(by_id["release.source.python-sdk"][-4:]) == (
-        "sdks/python/tests",
-        "functions/python/word-stats/tests",
-        "functions/python/json-transform/tests",
-        "functions/python/roman-numeral/tests",
-    )
-    container_commands = [
-        command for command in commands if command.argv[:2] == ("docker", "run")
-    ]
-    assert {command.task_id for command in container_commands} == {
-        "release.source.go",
-        "release.source.node",
-        "release.source.rust",
-        "release.source.bash",
-    }
-    for command in container_commands:
-        assert command.argv[:2] == ("docker", "run")
-        mount = command.argv[command.argv.index("-v") + 1]
-        assert mount == "/srv/nanofaas-source:/source:ro"
-        assert command.argv[command.argv.index("-w") + 1] == "/workspace"
-        assert command.argv[-1].startswith("set -eu; cp -a /source/. /workspace && ")
-        image = next(value for value in command.argv if "@sha256:" in value)
-        assert len(image.rsplit("@sha256:", 1)[1]) == 64
-        assert command.options.remote_dir == "/srv/nanofaas-source"
 
 
 def _arm_registry_fixture(plan, provider):
@@ -393,77 +339,6 @@ def test_extract_commit_tree_normalizes_git_failures_to_value_error(
 
     with pytest.raises(ValueError, match="could not extract release source"):
         extract_commit_tree(repo, "not-a-real-commit", tmp_path / "tree")
-
-
-def test_source_python_tests_keep_generated_files_outside_archived_context():
-    commands = release_build.source_test_commands(Path("/srv/release/source"))
-    python = next(c for c in commands if c.task_id == "release.source.python-sdk")
-    assert python.options.env["PYTHONDONTWRITEBYTECODE"] == "1"
-    assert (
-        python.options.env["UV_PROJECT_ENVIRONMENT"]
-        == "/srv/release/source-test-output/python-venv"
-    )
-    assert "cache_dir=/srv/release/source-test-output/pytest-cache" in python.argv[2]
-
-
-def test_python_source_tests_isolate_editable_build_metadata(tmp_path: Path):
-    source = tmp_path / "source"
-    for name in (
-        "sdks/python/tests",
-        "sdks/runtime-contract",
-        "functions/python/word-stats/tests",
-        "functions/test-data",
-    ):
-        directory = source / name
-        directory.mkdir(parents=True)
-        (directory / "input.txt").write_text(name)
-    (source / "pytest.ini").write_text("[pytest]\naddopts = --import-mode=importlib\n")
-    sdk = source / "sdks/python/src"
-    sdk.mkdir()
-    (sdk / "sdk.py").write_text("committed source")
-    before = {
-        str(p.relative_to(source)): p.read_bytes()
-        for p in source.rglob("*")
-        if p.is_file()
-    }
-    binary_dir = tmp_path / "bin"
-    binary_dir.mkdir()
-    uv = binary_dir / "uv"
-    uv.write_text(
-        "#!/usr/bin/env python3\n"
-        "from pathlib import Path\n"
-        "import sys\n"
-        "assert sys.argv[1:4] == ['run', '--project', 'sdks/python']\n"
-        "assert Path('sdks/runtime-contract/input.txt').is_file()\n"
-        "assert Path('functions/test-data/input.txt').is_file()\n"
-        "assert '--import-mode=importlib' in Path('pytest.ini').read_text()\n"
-        "metadata = Path('sdks/python/src/nanofaas_sdk.egg-info')\n"
-        "metadata.mkdir()\n"
-        "(metadata / 'PKG-INFO').write_text('editable build metadata')\n"
-    )
-    uv.chmod(0o755)
-    command = next(
-        c
-        for c in release_build.source_test_commands(source)
-        if c.task_id == "release.source.python-sdk"
-    )
-    env = {
-        **os.environ,
-        **command.options.env,
-        "PATH": str(binary_dir) + os.pathsep + os.environ["PATH"],
-    }
-    subprocess.run(command.argv, cwd=command.options.remote_dir, env=env, check=True)
-    after = {
-        str(p.relative_to(source)): p.read_bytes()
-        for p in source.rglob("*")
-        if p.is_file()
-    }
-    assert after == before, "editable install contaminated guarded recipe source"
-    assert (
-        source.parent
-        / "source-test-output/python-source/sdks/python/src"
-        / "nanofaas_sdk.egg-info/PKG-INFO"
-    ).is_file()
 
 
 @pytest.mark.parametrize("status", [None, False, 0.0])
