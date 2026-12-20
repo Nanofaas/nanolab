@@ -412,9 +412,9 @@ def execute_workflow(
         stages_held(),
     ):
         try:
-            require_supported_runtimes(
-                tuple(scenario_config.functions), paths.nanofaas_root
-            )
+            # Contract selectors include family names, resolved by the contract matrix.
+            if scenario_config.workflow != "contract":
+                require_supported_runtimes(tuple(scenario_config.functions))
             require_validation_inputs(
                 scenario_config, environment_config, paths.nanofaas_root
             )

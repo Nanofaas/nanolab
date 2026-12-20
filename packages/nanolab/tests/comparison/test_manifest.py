@@ -21,6 +21,7 @@ from nanolab.config.environment import EnvironmentConfig, RoleTarget
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.images.control_plane_variants import resolve_variants
 from nanolab.workspace.paths import discover_tool_root
+from tests.catalog_fixture import make_function
 
 
 def git(root, *args):
@@ -39,12 +40,7 @@ def captured(tmp_path):
         (root / "tracked").write_text("initial")
         if name == "nanofaas":
             for sdk in ("java", "javascript"):
-                function = root / "functions" / sdk / "word-stats"
-                function.mkdir(parents=True)
-                (function / "function.yaml").write_text(
-                    f"name: word-stats-{sdk}\ncatalog:\n"
-                    f"  defaultImage: test/{sdk}:latest\n"
-                )
+                make_function(root, "word-stats", sdk)
         git(root, "add", ".")
         git(root, "commit", "-qm", "initial")
         roots[name] = root
@@ -149,10 +145,8 @@ def test_changed_effective_input_refuses_resume(captured, tmp_path, change):
             roles={"stack": RoleTarget(name="experiment", memory="16G")},
         )
     elif change == "function":
-        path = kwargs["nanofaas_root"] / "functions/java/word-stats/function.yaml"
-        path.write_text(
-            path.read_text().replace("name: word-stats-java", "name: changed")
-        )
+        path = kwargs["nanofaas_root"] / "functions/word-stats/java/deploy.yaml"
+        path.write_text(path.read_text().replace("word-stats-java", "changed"))
     elif change == "mixed":
         kwargs["scenario"] = kwargs["scenario"].model_copy(update={"async_share": 0.5})
     else:

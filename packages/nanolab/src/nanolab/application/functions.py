@@ -62,16 +62,15 @@ def resolve_function_payloads(
         return ()
     project = definition.example_dir
     paths: dict[str, Path] = {}
-    if definition.standalone:
-        paths.update(
-            (p.name, p)
-            for p in (project.parent / "payloads").glob("*.json")
-            if not p.name.startswith("performance-")
-        )
+    paths.update(
+        (p.name, p)
+        for p in (project.parent / "payloads").glob("*.json")
+        if not p.name.startswith("performance-")
+    )
     paths.update((p.name, p) for p in (project / "payloads").glob("*.json"))
     payloads: list[FunctionPayload] = []
     for _, path in sorted(paths.items()):
-        if definition.standalone and path.resolve() != path:
+        if path.resolve() != path:
             raise ValueError(f"Linked function payload: {path}")
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or not {"input", "expected"} <= data.keys():
@@ -93,71 +92,32 @@ def _function_image(definition: FunctionDefinition) -> str:
     return definition.default_image
 
 
-def _build_argv(definition: FunctionDefinition, image: str) -> tuple[str, ...]:
-    family = definition.family
-    runtime = definition.runtime
-    if definition.standalone and definition.example_dir:
-        project = definition.example_dir
-        if runtime in {"java", "java-lite"}:
-            task = "bootJar" if runtime == "java" else "installDist"
-            return (str(project / "gradlew"), "-p", str(project), task, "--quiet")
-        prepare = project.parents[2] / "scripts/prepare.py"
-        return ("python3", str(prepare), f"{family}/{project.name}")
-    if runtime == "java":
-        argv = (
-            "./gradlew",
-            f":functions:java:{family}:bootJar",
-            "--quiet",
-        )
-    else:
-        runtime_dir = {"java-lite": "java", "exec": "bash"}.get(runtime, runtime)
-        suffix = "-lite" if runtime == "java-lite" else ""
-        argv = (
-            "docker",
-            "build",
-            "-t",
-            image,
-            "-f",
-            f"functions/{runtime_dir}/{family}{suffix}/Dockerfile",
-            ".",
-        )
-    return argv
+def _build_argv(definition: FunctionDefinition) -> tuple[str, ...]:
+    project = definition.example_dir
+    if project is None:
+        raise ValueError(f"No build source for {definition.key}")
+    if definition.runtime in {"java", "java-lite"}:
+        task = "bootJar" if definition.runtime == "java" else "installDist"
+        return (str(project / "gradlew"), "-p", str(project), task, "--quiet")
+    prepare = project.parents[2] / "scripts/prepare.py"
+    return ("python3", str(prepare), f"{definition.family}/{project.name}")
 
 
-def _image_build_argv(
-    definition: FunctionDefinition, image: str
-) -> tuple[str, ...] | None:
-    if definition.standalone:
-        context = definition.standalone.context
-        args = ("docker", "build", "-t", image)
-        if context != definition.example_dir:
-            args += ("--build-arg", f"FUNCTION_HANDLER={definition.family}")
-        return (*args, str(context))
-    if definition.runtime != "java":
-        return None
-    family = definition.family
-    return (
-        "docker",
-        "build",
-        "-t",
-        image,
-        "-f",
-        f"functions/java/{family}/Dockerfile",
-        f"functions/java/{family}",
-    )
+def _image_build_argv(definition: FunctionDefinition, image: str) -> tuple[str, ...]:
+    if definition.standalone is None:
+        raise ValueError(f"No image source for {definition.key}")
+    context = definition.standalone.context
+    args = ("docker", "build", "-t", image)
+    if context != definition.example_dir:
+        args += ("--build-arg", f"FUNCTION_HANDLER={definition.family}")
+    return (*args, str(context))
 
 
 def _function_name(definition: FunctionDefinition) -> str:
-    if definition.standalone:
-        name = definition.standalone.name
-        # A family-level deploy name would collide in a multi-runtime scenario.
-        return definition.key if name == definition.family else name
-    if definition.example_dir is None:
-        return definition.key
-    manifest = yaml.safe_load(
-        (definition.example_dir / "function.yaml").read_text(encoding="utf-8")
-    )
-    return str(manifest.get("name", definition.key))
+    if definition.standalone is None:
+        raise ValueError(f"No registration source for {definition.key}")
+    name = definition.standalone.name
+    return definition.key if name == definition.family else name
 
 
 def _payload(definition: FunctionDefinition, tool_root: Path | None = None) -> str:
@@ -211,9 +171,7 @@ def resolve_recipe_services(
             raise ValueError(
                 f"Recipe service {name} needs the Java invocation contract"
             )
-        manifest_path = source_root / "services/java" / name / "function.yaml"
-        if (source_root / "catalog.yaml").is_file():
-            manifest_path = manifest_path.with_name("deploy.yaml")
+        manifest_path = source_root / "services/java" / name / "deploy.yaml"
         if not manifest_path.is_file():
             raise ValueError(f"Recipe service {name} lacks {manifest_path.name}")
         manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8"))
@@ -270,7 +228,7 @@ def resolve_function(
         key=key,
         name=_function_name(definition),
         image=image,
-        build_argv=_build_argv(definition, image),
+        build_argv=_build_argv(definition),
         image_build_argv=_image_build_argv(definition, image),
         payload=_payload(definition, tool_root),
         resources=(

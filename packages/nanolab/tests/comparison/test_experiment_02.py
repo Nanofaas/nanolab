@@ -35,6 +35,7 @@ from nanolab.config.environment import EnvironmentConfig, RoleTarget
 from nanolab.config.experiment_02 import Budget
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.workspace.paths import discover_tool_root
+from tests.catalog_fixture import make_function
 
 SCENARIOS = discover_tool_root() / "scenarios"
 BUDGETS = (
@@ -172,11 +173,7 @@ def _repositories(tmp_path: Path) -> tuple[Path, Path]:
         _git(root, "config", "user.name", "Tests")
         (root / "tracked").write_text("initial")
         if name == "nanofaas":
-            function = root / "functions" / "rust" / "qr-code"
-            function.mkdir(parents=True)
-            (function / "function.yaml").write_text(
-                "name: qr-code-rust\ncatalog:\n  defaultImage: test/rust:latest\n"
-            )
+            make_function(root, "qr-code", "rust")
         _git(root, "add", ".")
         _git(root, "commit", "-qm", "initial")
         roots.append(root)

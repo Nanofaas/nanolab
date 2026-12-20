@@ -3,7 +3,9 @@
 Run the distributed function images directly on a local Linux Docker host:
 
 ```sh
-export NANOFAAS_ROOT=/path/to/nanofaas
+export NANOFAAS_ROOT=/path/to/nanofaas-control-plane-java
+export NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions
+git -C "$NANOFAAS_FUNCTIONS_ROOT" submodule update --init .nanofaas/sdk
 nanolab plan artifact-contract-smoke-container.yaml
 nanolab run artifact-contract-smoke-container.yaml --run-dir /tmp/contracts-smoke
 nanolab run artifact-contract-container.yaml --run-dir /tmp/contracts-full

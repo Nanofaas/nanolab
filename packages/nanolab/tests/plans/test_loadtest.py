@@ -20,6 +20,7 @@ from nanolab.plans.loadtest import (
 from nanolab.plans.validate import recipe_run_tag
 from nanolab.tasks.loadtest.models import TimeWindow
 from nanolab.workspace.paths import bundled_assets_root, discover_tool_root
+from tests.catalog_fixture import make_function
 from tests.cli_responses import registration_stdout
 
 CONTROL_PLANE_LOG = "InternalScaler starting with poll interval 5000ms\n"
@@ -143,9 +144,7 @@ def test_remote_plan_recovers_events_before_a_run_or_summary_error(
     tmp_path, generator_fails
 ):
     source = tmp_path / "source"
-    function = source / "functions/java/word-stats"
-    function.mkdir(parents=True)
-    (function / "function.yaml").write_text("name: word-stats-java\n")
+    make_function(source, "word-stats", "java")
     remote_files: dict[str, str] = {}
     ledger = '{"t":"send","id":"in-flight"}\n'
 
