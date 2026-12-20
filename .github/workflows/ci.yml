@@ -274,15 +274,16 @@ jobs:
       NANOFAAS_SDKS_ROOT: ${{ github.workspace }}/.nanofaas-sdks
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup-workspace
-        with:
-          gradle-cache: 'true'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Nanofaas/nanofaas
           ref: 63d56dff12cab5de686d8a04a6f57ab8abbbc467
           path: .nanofaas-platform
           persist-credentials: false
+      # setup-java needs the platform wrapper when it computes the Gradle cache key.
+      - uses: ./.github/actions/setup-workspace
+        with:
+          gradle-cache: 'true'
       - name: Read the platform pins
         id: pins
         run: |
