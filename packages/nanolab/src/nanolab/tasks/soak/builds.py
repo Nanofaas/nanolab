@@ -51,6 +51,7 @@ class BuildImagesTask(Task[tuple[BuildReceipt, ...]]):
         output_dir: Path,
         collect: Callable[[BuildRecipe, Path, Path], ObservedBuild],
         artifact_limit_bytes: int,
+        builder: str | None = None,
     ) -> None:
         """Bind immutable recipes, an owned snapshot and observed provenance."""
         if not recipes or len({recipe.role for recipe in recipes}) != len(recipes):
@@ -60,6 +61,7 @@ class BuildImagesTask(Task[tuple[BuildReceipt, ...]]):
                 "build execution requires build recipes; "
                 "prebuilt needs receipt validation"
             )
+        self.builder = builder
         self.recipes = recipes
         self.snapshot = snapshot
         self.executor = executor
@@ -95,6 +97,7 @@ class BuildImagesTask(Task[tuple[BuildReceipt, ...]]):
                     "docker",
                     "buildx",
                     "bake",
+                    *(("--builder", self.builder) if self.builder else ()),
                     "-f",
                     str(bake.absolute()),
                     "--push",

@@ -115,4 +115,11 @@ def test_the_plan_acquires_a_builder_that_can_reach_the_local_registry(
     )
 
     assert len(seen) == 1
-    assert seen[0]["driver_options"] == ("network=host",)
+    assert seen[0]["driver_options"] == (
+        "network=host",
+        "image=moby/buildkit@sha256:"
+        "1e110c71d389d6d24f67b9438e2f7b8da749a6ff407b22a1631e025c95599368",
+    )
+    assert seen[0]["name"] != "nanolab-heap-analysis"
+    assert seen[0]["exclusive"] is True
+    assert seen[0]["use"] is False

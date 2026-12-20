@@ -311,6 +311,7 @@ def prepare_soak(
                     executor=executor,
                     output_dir=evidence / "builds",
                     collect=observer,
+                    builder=options.recipe_builder,
                     artifact_limit_bytes=options.build_artifact_limit_bytes,
                 )
                 receipts = task.run(inputs).value

@@ -146,6 +146,7 @@ def synthetic_build(
                 assert request["build_argv"] == list(argv)
                 assert kwargs["env"]["BUILDX_METADATA_PROVENANCE"] == "max"
                 assert "--progress=plain" in argv
+                assert argv[argv.index("--builder") + 1] == "builder"
                 metadata = Path(argv[argv.index("--metadata-file") + 1])
                 metadata.write_text(
                     json.dumps(
@@ -217,6 +218,7 @@ def synthetic_build(
     task = BuildImagesTask(
         (recipe,),
         snapshot=snapshot,
+        builder="builder",
         executor=executor,
         output_dir=output,
         collect=collector.collect,

@@ -48,6 +48,13 @@ _LOG_BYTES = 4 * 1024 * 1024
 # plan acquires a builder and the run builds through one: two literals drifting
 # apart means a run building with a builder nothing acquired.
 HELPER_BUILDER = "nanolab-heap-analysis"
+# BuildKit v0.27.1 supplies the provenance schema checked by build_provenance.
+# The build daemon must reach the run's registry on host loopback.
+BUILDKIT_DRIVER_OPTIONS = (
+    "network=host",
+    "image=moby/buildkit@sha256:"
+    "1e110c71d389d6d24f67b9438e2f7b8da749a6ff407b22a1631e025c95599368",
+)
 
 
 class HelperImageError(RuntimeError):

@@ -268,11 +268,25 @@ evidence, records `ABORTED`, and releases owned resources. It must not wait thro
 the normal 35-minute drain. Each new attempt gets a new run identifier; partial
 selection or resume cannot be presented as a continuous completed soak.
 
-The existing explicit `--keep` mechanism, once connected to this workflow, keeps
-the run's environment for investigation. It does not turn an interrupted run into
-a valid one. Teardown must release only owned resources and preserve evidence;
-it must not prune shared registries/caches or delete another run's containers.
-Verify the integrated CLI's supported teardown invocation before using it.
+For a local container soak, `--keep` preserves the run environment for
+investigation. To release resources recorded by the run, use the same scenario
+and directory, for example:
+
+```sh
+./nanolab.sh run memory-soak-smoke-container.yaml --teardown --run-dir /path/to/run
+```
+
+Cleanup checks ownership, preserves evidence and can retry a partial release.
+Containerd soaks always clean up automatically and reject both flags.
+
+Soak and heap analysis allocate a private BuildKit v0.27.1 builder pinned by
+digest. Build commands name that builder explicitly and leave the operator's
+selection unchanged. Registry connectivity uses host networking.
+
+The scheduler-switch P24 policy retains its strict zero RSS growth budget.
+Unlike a diagnostic spike, the campaign measures residual memory after drain.
+An exceedance is evidence to investigate, even when the JVM retains committed
+heap. Compare shrink diagnostics separately before proposing a different budget.
 
 Retain the resolved configuration and policy receipt, source/build identities,
 effective preflight, prerequisite receipts, target identities, phase/events and
