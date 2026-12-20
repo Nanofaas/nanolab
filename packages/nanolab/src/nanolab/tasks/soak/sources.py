@@ -9,13 +9,9 @@ from sonata_tasks.sources import SourceEntry as SourceEntry
 from sonata_tasks.sources import SourceSnapshot as SourceSnapshot
 from sonata_tasks.sources import capture_source_snapshot as _capture
 from sonata_tasks.sources import materialize_snapshot as materialize_snapshot
-from sonata_tasks.sources import source_entry
 from sonata_tasks.sources import verify_snapshot as verify_snapshot
 
 from nanolab.tasks.soak.artifacts import ArtifactWriter
-
-# Retain the former internal inspector name for existing callers.
-_entry = source_entry
 
 
 def capture_source_snapshot(
