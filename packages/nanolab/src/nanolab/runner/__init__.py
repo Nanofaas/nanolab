@@ -20,7 +20,6 @@ from uuid import uuid4
 
 from sonata_engine import Selection, SelectionError, WorkflowObserver
 from sonata_engine import Workflow as SonataWorkflow
-from sonata_engine.journal import JournalConfig
 from sonata_engine.workflow.context import bind_workflow_sink
 
 from nanolab.application.execution import build_role_bindings, forward_run_urls
@@ -39,11 +38,6 @@ from nanolab.plans.dispatch import (
     scenario_observers,
 )
 from nanolab.plans.offload_loadtest import format_offload_summary
-from nanolab.plans.release import (
-    ReleaseRequest,
-    build_release_workflow,
-    release_verifiers,
-)
 from nanolab.plans.soak import unique_soak_run_dir
 from nanolab.plans.validate import require_recipe_environment, require_validation_inputs
 from nanolab.runner.soak import (
@@ -59,6 +53,10 @@ from nanolab.workspace.staging import stages_held
 
 # A soak or heap analysis seals its verdict after every release.
 SEALED_WORKFLOWS = ("soak", "heap-analysis")
+
+ARCHIVED_RELEASE_MESSAGE = (
+    "Azure scenario archived.\nUse nanolab release plan or nanolab release run."
+)
 
 
 class RunInputError(ValueError):
@@ -93,7 +91,6 @@ def check_run(
     control_plane_url: str | None = None,
     prometheus_url: str | None = None,
     run_dir: Path | None = None,
-    release_config: Path | None = None,
 ) -> None:
     """Refuse, before anything starts, what this run cannot take."""
     try:
@@ -111,7 +108,6 @@ def check_run(
             control_plane_url=control_plane_url,
             prometheus_url=prometheus_url,
             run_dir=run_dir,
-            release_config=release_config,
         )
     except RunInputError:
         raise
@@ -134,9 +130,10 @@ def _check_run(
     control_plane_url: str | None,
     prometheus_url: str | None,
     run_dir: Path | None,
-    release_config: Path | None,
 ) -> None:
     workflow = scenario.workflow
+    if workflow == "release" and not teardown:
+        raise ValueError(ARCHIVED_RELEASE_MESSAGE)
     external_urls = control_plane_url is not None or prometheus_url is not None
     if scenario.experiment_01 is not None:
         raise ValueError(
@@ -165,7 +162,6 @@ def _check_run(
         until=until,
         control_plane_url=control_plane_url,
         prometheus_url=prometheus_url,
-        release_config=release_config,
     )
     if workflow in ("idle-reactivation", "module-cost"):
         from nanolab.config.module_cost import require_module_environment
@@ -223,8 +219,8 @@ def _check_run(
         raise ValueError("release workflow requires --environment")
     if teardown:
         return
-    if resume and workflow != "release":
-        raise ValueError("--resume is only supported for release workflows")
+    if resume:
+        raise ValueError("--resume is unsupported for scenario runs")
     validate_scenario_environment(scenario, environment, keep=keep)
     if (
         workflow == "loadtest"
@@ -317,8 +313,6 @@ def run_directory(
 
 def _build_run_workflow(
     *,
-    release_request: ReleaseRequest | None,
-    release_provider: object | None,
     scenario_config: ScenarioConfig,
     environment_config: EnvironmentConfig,
     control_plane_url: str | None,
@@ -328,8 +322,6 @@ def _build_run_workflow(
     prepared_comparison: PreparedComparison | None = None,
     scenario_path: Path | None = None,
 ) -> SonataWorkflow:
-    if release_request is not None:
-        return build_release_workflow(release_request, provider=release_provider)
     if prepared_comparison is not None:
         return cast(
             SonataWorkflow,
@@ -367,31 +359,10 @@ def _build_run_workflow(
 def _run_selected_workflow(
     sonata_workflow: SonataWorkflow,
     *,
-    release_request: ReleaseRequest | None,
-    release_provider: object | None,
-    release_journal: JournalConfig | None,
-    resume: bool,
     selection: Selection,
     observers: tuple[WorkflowObserver, ...],
 ) -> None:
-    if release_request is not None:
-        verifiers = release_verifiers(release_request, release_provider)
-        if observers:
-            sonata_workflow.run(
-                journal=release_journal,
-                resume=resume,
-                verifiers=verifiers,
-                select=selection,
-                observers=observers,
-            )
-        else:
-            sonata_workflow.run(
-                journal=release_journal,
-                resume=resume,
-                verifiers=verifiers,
-                select=selection,
-            )
-    elif observers:
+    if observers:
         sonata_workflow.run(select=selection, observers=observers)
     else:
         sonata_workflow.run(select=selection)
@@ -425,10 +396,6 @@ def execute_workflow(
     start: str | None,
     until: str | None,
     scenario: Path,
-    release_request: ReleaseRequest | None,
-    release_provider: object | None,
-    release_journal: JournalConfig | None,
-    resume: bool,
     prepared_comparison: PreparedComparison | None = None,
     provision: bool = True,
     say: Callable[[str], object] = print,
@@ -472,8 +439,6 @@ def execute_workflow(
             )
             try:
                 sonata_workflow = _build_run_workflow(
-                    release_request=release_request,
-                    release_provider=release_provider,
                     scenario_config=scenario_config,
                     environment_config=environment_config,
                     control_plane_url=control_plane_url,
@@ -508,10 +473,6 @@ def execute_workflow(
             try:
                 _run_selected_workflow(
                     sonata_workflow,
-                    release_request=release_request,
-                    release_provider=release_provider,
-                    release_journal=release_journal,
-                    resume=resume,
                     selection=selection,
                     observers=observers,
                 )
@@ -606,10 +567,6 @@ def run_and_record(
     only: str | None = None,
     start: str | None = None,
     until: str | None = None,
-    release_request: ReleaseRequest | None = None,
-    release_provider: object | None = None,
-    release_journal: JournalConfig | None = None,
-    resume: bool = False,
     say: Callable[[str], object] = print,
 ) -> None:
     """Execute the run, seal a soak's verdict and write its run metadata.
@@ -666,10 +623,6 @@ def run_and_record(
             start=start,
             until=until,
             scenario=scenario_path,
-            release_request=release_request,
-            release_provider=release_provider,
-            release_journal=release_journal,
-            resume=resume,
             say=say,
         )
     except BaseException as exc:

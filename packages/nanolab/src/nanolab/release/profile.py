@@ -13,9 +13,16 @@ from nanolab.release.catalog_assembly import (
     run_profile_task,
 )
 from nanolab.release.model import digest_path, git_state
-from nanolab.release.recipe import _ProfileLoader
 from nanolab.tasks.distribution import profile_revision
 from nanolab.tasks.recipes.workflow import require_object, require_string
+
+
+class _ProfileLoader(yaml.SafeLoader):
+    def construct_mapping(self, node, deep=False):
+        keys = [self.construct_object(key, deep=deep) for key, _ in node.value]
+        if len(keys) != len(set(keys)):
+            raise ValueError("Duplicate release recipe YAML key")
+        return super().construct_mapping(node, deep=deep)
 
 
 def _read(path: Path) -> dict[str, Any]:

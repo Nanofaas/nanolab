@@ -43,7 +43,7 @@ def test_profile_declares_runtime_and_only_baseline_functions(key):
     path = comparison_profiles(discover_tool_root(), (key,))[key]
     recipe = yaml.safe_load(path.read_text())
     options = declared_options(path)
-    assert recipe["schemaVersion"] == 2
+    assert recipe["schemaVersion"] == 3
     assert recipe["name"] == f"comparison-{key}"
     assert recipe["registry"]["repository"] == "127.0.0.1:5000/nanofaas"
     assert recipe["controlPlane"]["container"]["image"] == f"control-plane-{key}"
@@ -187,3 +187,13 @@ def test_august_settings_add_only_interpreter():
             "cpu": cpu,
             "memoryMiB": memory,
         }
+
+
+def test_all_gradle_presets_use_recipe_v3():
+    paths = sorted((discover_tool_root() / "recipes").glob("*.yaml"))
+    assert paths
+    for path in paths:
+        recipe = yaml.safe_load(path.read_text())
+        assert type(recipe["schemaVersion"]) is int and recipe["schemaVersion"] == 3, (
+            path
+        )

@@ -58,7 +58,7 @@ def validate_soak_recipe(profile: Path, config: SoakConfig, *, platform: str) ->
     modules = control.get("modules")
     if (
         type(data.get("schemaVersion")) is not int
-        or data["schemaVersion"] != 2
+        or data["schemaVersion"] != 3
         or config.purpose not in {"smoke", "p24"}
         or platform not in {"linux/amd64", "linux/arm64"}
         or registry.get("platforms") != [platform]

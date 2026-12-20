@@ -15,7 +15,7 @@ def test_scenario_resolves_recipe_relative_to_yaml(
     profiles = tmp_path / "recipes"
     profiles.mkdir()
     recipe = profiles / "profile.yaml"
-    recipe.write_text("schemaVersion: 2\n")
+    recipe.write_text("schemaVersion: 3\n")
     scenarios = tmp_path / "scenarios"
     scenarios.mkdir()
     scenario = scenarios / "validate.yaml"
@@ -53,7 +53,7 @@ def test_recipe_rejects_unsupported_scenario_options(
 
 def test_kubernetes_recipe_profile_is_accepted(tmp_path: Path) -> None:
     profile = tmp_path / "profile.yaml"
-    profile.write_text("schemaVersion: 2\n")
+    profile.write_text("schemaVersion: 3\n")
 
     config = ScenarioConfig.model_validate(
         {
@@ -70,7 +70,7 @@ def test_kubernetes_recipe_profile_is_accepted(tmp_path: Path) -> None:
 
 def test_container_loadtest_accepts_recipe_profile(tmp_path: Path) -> None:
     profile = tmp_path / "profile.yaml"
-    profile.write_text("schemaVersion: 2\n")
+    profile.write_text("schemaVersion: 3\n")
 
     config = ScenarioConfig.model_validate(
         {
@@ -101,7 +101,7 @@ def test_container_loadtest_recipe_rejects_incompatible_options(
     tmp_path: Path, settings: dict[str, object]
 ) -> None:
     profile = tmp_path / "profile.yaml"
-    profile.write_text("schemaVersion: 2\n")
+    profile.write_text("schemaVersion: 3\n")
     data: dict[str, object] = {
         "workflow": "loadtest",
         "backend": "container",

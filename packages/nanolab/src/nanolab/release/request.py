@@ -7,7 +7,6 @@ from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.images.plan import ImagePlan
 from nanolab.release.model import CredentialFiles, ReleaseIdentity, ReleaseSettings
-from nanolab.release.recipe import ReleaseRecipeGroup
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,9 +25,7 @@ class ReleaseRequest:
     credentials: CredentialFiles | None = None
     nanofaas_root: Path | None = None  # defaults to repo_root
     identity: ReleaseIdentity | None = None
-    recipe_groups: tuple[ReleaseRecipeGroup, ...] = ()
     arm_image_plan: ImagePlan | None = None
-    arm_recipe_groups: tuple[ReleaseRecipeGroup, ...] = ()
     source_archive: Path | None = None
     archive_digest: str = ""
     inventory_file: Path | None = None

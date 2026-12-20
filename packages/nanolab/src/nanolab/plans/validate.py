@@ -90,6 +90,7 @@ from nanolab.tasks.validation.workflow import (
 from nanolab.tasks.validation.workflow import ValidateFunction as SonataFunction
 from nanolab.workspace.paths import bundled_assets_root, operator_workspace_root
 from nanolab.workspace.provenance import source_fingerprint
+from nanolab.workspace.recipe import require_recipe_v3
 
 _QUEUE_NAME = "k8s-sync-queue"
 _QUEUE_SERVICE = ("warm-echo", "java")
@@ -147,6 +148,7 @@ def require_recipe_environment(
     """Reject recipe and environment combinations before provisioning."""
     if config.recipe_profile is None:
         return
+    require_recipe_v3(_read_profile(config.recipe_profile))
     if config.workflow == "soak":
         from nanolab.tasks.soak.recipe import validate_soak_recipe
 
@@ -379,14 +381,14 @@ def _validation_functions_root(
     if catalog is None:
         if (
             platform
-            and config.backend in {"k8s", "containerd"}
+            and config.backend in {"k8s", "containerd", "container"}
             and config.recipe_profile
         ):
             raise ValueError(
                 "Set NANOFAAS_FUNCTIONS_ROOT to the functions checkout in bom.yaml"
             )
         return repo_root
-    if config.backend in {"k8s", "containerd"} and config.recipe_profile is not None:
+    if config.recipe_profile is not None:
         return catalog
     if (
         environment.provider != "local"
@@ -420,6 +422,18 @@ def _require_pinned_catalog(platform: Path | None, catalog: Path) -> dict[str, o
     return sources
 
 
+def _watchdog_sdk(pins: dict[str, object]) -> Path:
+    path = os.environ.get("NANOFAAS_SDKS_ROOT", "").strip()
+    if not path:
+        raise ValueError("Set NANOFAAS_SDKS_ROOT to verify the watchdog version")
+    sdk = Path(path).resolve()
+    pin = require_object(pins.get("sdks"), "bom.yaml sdks")
+    state = git_state(sdk)
+    if not state.clean or state.commit != pin.get("rev"):
+        raise ValueError("Use a clean NANOFAAS_SDKS_ROOT at bom.yaml sources.sdks.rev")
+    return sdk
+
+
 def require_validation_inputs(
     config: ScenarioConfig, environment: EnvironmentConfig, repo_root: Path | None
 ) -> tuple[Path | None, dict[str, object] | None]:
@@ -431,7 +445,7 @@ def require_validation_inputs(
     if "NANOFAAS_FUNCTIONS_ROOT" not in os.environ or root is None:
         return root, None
     pins = None
-    if config.backend in {"k8s", "containerd"} and config.recipe_profile is not None:
+    if config.recipe_profile is not None:
         pins = _require_pinned_catalog(repo_root, root)
         if config.backend == "containerd" and repo_root is not None:
             platform_coordinates(repo_root)
@@ -485,9 +499,21 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
         )
         for key in config.functions
     }
+    watchdog_root = None
+    if (
+        platform_sources is not None
+        and config.backend == "container"
+        and config.recipe_profile
+    ):
+        for service in _read_profile(config.recipe_profile).get("services", []):
+            if service.get("name") == "watchdog":
+                watchdog_root = _watchdog_sdk(platform_sources)
     services, standalone_services = (
         resolve_recipe_services(
-            config.recipe_profile, source_root=root, tool_root=tool_root
+            config.recipe_profile,
+            source_root=functions_root or root,
+            tool_root=tool_root,
+            sdk_root=watchdog_root,
         )
         if config.recipe_profile is not None and config.backend == "container"
         else ({}, ())
@@ -904,11 +930,12 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
                     executor=RoleBoundCommandTaskExecutor(bindings),
                     functions=tuple(
                         (
-                            resolve_function_definition(key, root).family,
-                            resolve_function_definition(key, root).runtime,
+                            resolve_function_definition(key, functions_root).family,
+                            resolve_function_definition(key, functions_root).runtime,
                         )
                         for key in config.functions
                     ),
+                    platform_sources=platform_sources,
                     services=(
                         *((name, "java") for name in services),
                         *((name, "dockerfile") for name in standalone_services),
@@ -940,8 +967,10 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
                         },
                         **{
                             functions[key].name: (
-                                resolve_function_definition(key, root).family,
-                                resolve_function_definition(key, root).runtime,
+                                resolve_function_definition(key, functions_root).family,
+                                resolve_function_definition(
+                                    key, functions_root
+                                ).runtime,
                             )
                             for key in config.functions
                         },
@@ -971,7 +1000,7 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
             recipe_watchdog_resource(
                 distribution=distribution,
                 executor=RoleBoundCommandTaskExecutor(bindings),
-                source=recipe_run_dir / "recipe/source",
+                source=watchdog_root or recipe_run_dir / "recipe/source",
                 run_dir=recipe_run_dir,
                 container=f"nanolab-watchdog-{recipe_run_tag(recipe_run_dir)}",
             )

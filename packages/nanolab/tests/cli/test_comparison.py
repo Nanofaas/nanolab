@@ -160,7 +160,8 @@ def command_case(tmp_path, monkeypatch, nanofaas_checkout):
                     {
                         "schemaVersion": 2,
                         "recipe": {
-                            "sha256": hashlib.sha256(profile.read_bytes()).hexdigest()
+                            "schemaVersion": 3,
+                            "sha256": hashlib.sha256(profile.read_bytes()).hexdigest(),
                         },
                         "tag": manifest.identity["tag"],
                         "source": {
@@ -389,7 +390,6 @@ def test_cell_retry_preserves_prepared_artifacts_and_checks_each_attempt(
     prepared = PreparedComparison(PurePosixPath("/owned/source"), {})
     checks = []
     attempts = []
-    monkeypatch.setattr(comparison, "prepare_run", lambda *args, **kwargs: (None,))
 
     def execute(**kwargs):
         assert kwargs["prepared_comparison"] is prepared
@@ -412,7 +412,6 @@ def test_cell_retry_preserves_prepared_artifacts_and_checks_each_attempt(
             backend="k8s",
             functions=["word-stats-java", "word-stats-javascript"],
         ),
-        environment=tmp_path / "environment.yaml",
         environment_config=EnvironmentConfig.model_validate(
             {"provider": "multipass", "roles": {"stack": {"name": "original"}}}
         ),
@@ -869,7 +868,6 @@ def test_a_failed_gate_never_completes_a_cell(tmp_path, monkeypatch, failures):
     identity = {"tag": "recipe-1"}
     cell = build_matrix(resolve_variants(("jvm",)), 1)[0]
     runs: list[Path] = []
-    monkeypatch.setattr(comparison, "prepare_run", lambda *args, **kwargs: (None,))
 
     def execute(**kwargs):
         run_dir = kwargs["effective_run_dir"]
@@ -889,7 +887,6 @@ def test_a_failed_gate_never_completes_a_cell(tmp_path, monkeypatch, failures):
             scenario_config=ScenarioConfig(
                 workflow="loadtest", backend="k8s", functions=["word-stats-java"]
             ),
-            environment=tmp_path / "environment.yaml",
             environment_config=EnvironmentConfig.model_validate(
                 {"provider": "multipass", "roles": {"stack": {"name": "s"}}}
             ),

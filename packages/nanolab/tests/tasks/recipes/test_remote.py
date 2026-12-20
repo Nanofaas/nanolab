@@ -73,7 +73,7 @@ def test_remote_bundle_preserves_tracked_diff_and_executable_mode(
     (source / "script.sh").write_text("exit 1\n")
     (source / "script.sh").chmod(0o755)
     recipe = tmp_path / "profile.yaml"
-    recipe.write_text("schemaVersion: 2\n")
+    recipe.write_text("schemaVersion: 3\n")
     staged = prepare_recipe_run(source, recipe, tmp_path / "run", "recipe-123")
     archive = tmp_path / "source.tar.gz"
 
@@ -181,7 +181,7 @@ def _staged(
     subprocess.run(("git", "add", "."), cwd=source, check=True)
     subprocess.run(("git", "commit", "-qm", "initial"), cwd=source, check=True)
     recipe = tmp_path / "recipe.yaml"
-    recipe.write_text("schemaVersion: 2\n")
+    recipe.write_text("schemaVersion: 3\n")
     local = prepare_recipe_run(source, recipe, tmp_path / "run/recipe", "recipe-abc1")
     run = resource_of("local", lambda _inputs: local, lambda _inputs, _value: None)
     request = VmRequest(lifecycle="multipass", name="test", home=str(tmp_path / "vm"))

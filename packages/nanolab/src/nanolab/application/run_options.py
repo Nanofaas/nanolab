@@ -6,8 +6,6 @@ configuration error.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 from nanolab.config import EnvironmentConfig, ScenarioConfig
 from nanolab.config.environment import require_offload_environment
 
@@ -40,7 +38,6 @@ def validate_contract_options(
     until: str | None = None,
     control_plane_url: str | None = None,
     prometheus_url: str | None = None,
-    release_config: Path | None = None,
 ) -> None:
     """Refuse the options a contract run, which owns its whole lifecycle, ignores."""
     if scenario.workflow != "contract":
@@ -59,13 +56,12 @@ def validate_contract_options(
                 until,
                 control_plane_url,
                 prometheus_url,
-                release_config,
             )
         )
     ):
         raise ValueError(
             "contract requires its complete owned lifecycle; keep, resume, teardown, "
-            "partial selection, external endpoints and release settings are unsupported"
+            "partial selection and external endpoints are unsupported"
         )
 
 

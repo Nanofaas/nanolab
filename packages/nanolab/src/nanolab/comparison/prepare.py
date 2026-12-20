@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
+import yaml
 from sonata_engine import Resource, Task, TaskInputs, TaskOutcome, Workflow
 from sonata_tasks.vm.logged import run_remote_logged
 from sonata_tasks.vm.ports import VmCommandProvider
@@ -43,7 +44,7 @@ from nanolab.tasks.recipes.workflow import (
 from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.vm.models import VmRequest
 from nanolab.tasks.vm.runners import VmFileFetcher
-from nanolab.workspace.recipe import RecipeRun, prepare_recipe_run
+from nanolab.workspace.recipe import RecipeRun, prepare_recipe_run, require_recipe_v3
 
 
 # The matrix reuses one cluster for every cell, so a run that was interrupted
@@ -219,6 +220,7 @@ def stage_comparison(
     for key, profile in profiles.items():
         local_profile = profile_root / f"{key}.yaml"
         content = profile.read_bytes()
+        require_recipe_v3(yaml.safe_load(content))
         if local_profile.exists() and local_profile.read_bytes() != content:
             raise ValueError("Comparison staged profile differs from captured inputs")
         local_profile.write_bytes(content)

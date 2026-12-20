@@ -39,7 +39,7 @@ def test_invalid_source_checkout_stops_before_preparation(
     def unexpected(*args, **kwargs):
         pytest.fail("Invalid checkout must fail before workflow preparation")
 
-    monkeypatch.setattr(product_module, "prepare_run", unexpected)
+    monkeypatch.setattr(product_module, "run_and_record", unexpected)
     monkeypatch.setattr(product_module, "build_scenario_workflow", unexpected)
     result = CliRunner().invoke(
         app, [command, "cli-contract-container.yaml", "--environment", "local.yaml"]
@@ -297,33 +297,25 @@ def test_run_container_loadtest_requires_k6_before_building_the_workflow(
     build.assert_not_called()
 
 
-def test_generic_release_run_requires_an_environment_and_never_provisions(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+@pytest.mark.parametrize("command", ["plan", "run"])
+def test_archived_release_guides_users_before_provisioning(command, monkeypatch):
     provision = MagicMock(side_effect=AssertionError("must not provision"))
-    build = MagicMock(side_effect=AssertionError("must not build workflow"))
     monkeypatch.setattr(
         "nanolab.application.provisioning.provision_environment", provision
     )
-    monkeypatch.setattr(runner_module, "build_release_workflow", build)
-
-    result = CliRunner().invoke(
-        app,
-        ["run", "release.yaml"],
-    )
-
-    assert result.exit_code != 0
-    assert "release workflow requires --environment" in result.output
-    assert "Traceback" not in result.output
+    result = CliRunner().invoke(app, [command, "release.yaml"])
+    assert result.exit_code == 2, result.exception
+    assert "nanolab release plan" in result.output
+    assert "nanolab release run" in result.output
     provision.assert_not_called()
-    build.assert_not_called()
 
 
-def test_generic_run_help_exposes_resume() -> None:
+def test_generic_run_help_omits_retired_options() -> None:
     result = CliRunner().invoke(app, ["run", "--help"])
 
     assert result.exit_code == 0, result.output
-    assert "--resume" in result.output
+    assert "--resume" not in result.output
+    assert "--release-config" not in result.output
 
 
 def test_generic_run_rejects_resume_for_non_release_workflows(
@@ -338,7 +330,7 @@ def test_generic_run_rejects_resume_for_non_release_workflows(
     )
 
     assert result.exit_code != 0
-    assert "--resume is only supported for release workflows" in result.output
+    assert "--resume is unsupported for scenario runs" in result.output
     assert "Traceback" not in result.output
     build.assert_not_called()
 
@@ -866,10 +858,6 @@ def test_containerd_recipe_run_hands_keep_to_the_workflow(
         start=None,
         until=None,
         scenario=scenario_path,
-        release_request=None,
-        release_provider=None,
-        release_journal=None,
-        resume=False,
     )
 
     assert workflow.keep is keep
@@ -945,8 +933,4 @@ def test_platform_validation_rejects_missing_sources_before_vm(
             start=None,
             until=None,
             scenario=scenario_path,
-            release_request=None,
-            release_provider=None,
-            release_journal=None,
-            resume=False,
         )

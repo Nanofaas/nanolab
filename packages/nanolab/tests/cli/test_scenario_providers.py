@@ -167,6 +167,10 @@ def test_no_builder_refuses_a_provider_the_shared_rule_accepts(tmp_path, monkeyp
             shapes.setdefault(key, path)
     refused = []
     for (workflow, backend, recipe), scenario in shapes.items():
+        # The archived release scenario only supports retained-run teardown.
+        # test_archived_release_guides_users_before_provisioning covers plan/run.
+        if workflow == "release":
+            continue
         for name in _ONE_PER_PROVIDER:
             environment = presets / "environments" / name
             if load_environment(environment).provider not in supported_providers(

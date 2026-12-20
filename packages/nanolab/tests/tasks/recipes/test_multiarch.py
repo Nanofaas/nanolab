@@ -20,7 +20,7 @@ MANIFESTS = {"linux/amd64": "sha256:" + "b" * 64, "linux/arm64": "sha256:" + "c"
 def multiarch_fixture(tmp_path: Path) -> tuple[Path, Path, dict[str, Any]]:
     recipe = tmp_path / "recipe.yaml"
     profile = {
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "name": "multiarch",
         "registry": {
             "repository": "127.0.0.1:5000/nanofaas",
@@ -46,6 +46,7 @@ def multiarch_fixture(tmp_path: Path) -> tuple[Path, Path, dict[str, Any]]:
     data: dict[str, Any] = {
         "schemaVersion": 2,
         "recipe": {
+            "schemaVersion": 3,
             "name": "multiarch",
             "sha256": hashlib.sha256(recipe.read_bytes()).hexdigest(),
         },
@@ -351,3 +352,15 @@ def test_multiarch_source_change_fails_before_publish(
         acquire_now(publication, inputs)
     assert not commands
     assert not (run_dir / "runtime-images.json").exists()
+
+
+def test_multiarch_rejects_legacy_recipe_identity(tmp_path):
+    from nanolab.tasks.recipes.multiarch import read_multiarch_distribution
+
+    recipe, report, data = multiarch_fixture(tmp_path)
+    data["recipe"]["schemaVersion"] = 2
+    report.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="schemaVersion"):
+        read_multiarch_distribution(
+            report, recipe=recipe, tag="run-1", expected_source=SOURCE
+        )

@@ -19,13 +19,10 @@ from sonata_tasks.vm.azure import AzureVmProvider
 from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.config.environment import EnvironmentConfig, ExecutionRole
 from nanolab.core.deployment import CONTROL_PLANE_NODE_PORT, PROMETHEUS_NODE_PORT
-from nanolab.images.plan import ImageArchitecture
 from nanolab.release.build import (
     ArchiveProvider,
     create_source_archive,
     git_state,
-    provider_exec,
-    provider_transfer_to,
     stage_source_archive,
 )
 from nanolab.release.environment import (
@@ -33,7 +30,6 @@ from nanolab.release.environment import (
     verify_release_vm_facts,
 )
 from nanolab.release.model import ArtifactEvidence, digest_path
-from nanolab.release.recipe import ReleaseRecipeGroup
 from nanolab.release.secrets import (
     RemoteCosignCredentials,
     RemoteDockerCredentials,
@@ -436,81 +432,6 @@ def build_release_source_resources(
         local=local,
         stack=remote(stack_request, stack_requires),
         arm=remote(arm_request, arm_requires),
-    )
-
-
-def release_recipe_inputs_resource(
-    *,
-    groups: tuple[ReleaseRecipeGroup, ...],
-    max_parallelism: int,
-    run_dir: Path,
-    remote_root: str,
-    provider: object,
-    request: object,
-    requires: tuple[Resource[Any], ...] = (),
-    architecture: ImageArchitecture = "amd64",
-) -> Resource[Path]:
-    """Stage frozen profiles and configuration; retain local evidence on release."""
-    if (
-        architecture not in {"amd64", "arm64"}
-        or not groups
-        or any(
-            not group.cells
-            or any(cell.architecture != architecture for cell in group.cells)
-            for group in groups
-        )
-    ):
-        raise ValueError("Release recipe cells differ from input architecture")
-    remote_root = str(_release_remote_root(remote_root))
-    remote_inputs = f"{remote_root}/recipe-inputs/{architecture}"
-    remote_output = f"{remote_root}/recipe-output/{architecture}"
-    config = Path(run_dir) / f"buildkitd-{architecture}.toml"
-
-    def cleanup() -> None:
-        _require_remote_success(
-            provider.exec_argv(  # type: ignore[attr-defined]
-                request, ("rm", "-rf", "--", remote_inputs, remote_output)
-            ),
-            "release recipe cleanup",
-        )
-
-    def acquire(_inputs: TaskInputs) -> Path:
-        if max_parallelism < 1 or not groups:
-            raise ValueError("Release recipes require positive parallelism and groups")
-        config.parent.mkdir(parents=True, exist_ok=True)
-        config.write_text(f"[worker.oci]\n  max-parallelism = {max_parallelism}\n")
-        profiles = []
-        for group in groups:
-            profile = config.parent / f"{group.name}.yaml"
-            profile.write_bytes(group.profile_bytes)
-            profiles.append(profile)
-        try:
-            provider_exec(provider, request, ("mkdir", "-p", remote_inputs))
-            for path in (*profiles, config):
-                destination = f"{remote_inputs}/{path.name}"
-                provider_transfer_to(
-                    provider,
-                    request,
-                    source=path,
-                    destination=destination,
-                    action="release recipe input transfer",
-                )
-                result = provider_exec(provider, request, ("sha256sum", destination))
-                if str(getattr(result, "stdout", "")).split()[0] != digest_path(
-                    path
-                ).removeprefix("sha256:"):
-                    raise ValueError("Staged release recipe input digest differs")
-        except BaseException as error:
-            best_effort(error, cleanup, what="release recipe inputs failed acquire")
-            raise
-        return config
-
-    return resource_of(
-        f"Acquire {architecture.upper()} recipe and BuildKit inputs",
-        acquire,
-        lambda _inputs, _value: cleanup(),
-        requires=requires,
-        always_release=True,
     )
 
 

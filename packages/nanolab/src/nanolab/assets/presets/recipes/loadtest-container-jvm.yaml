@@ -1,4 +1,4 @@
-schemaVersion: 2
+schemaVersion: 3
 name: loadtest-container-jvm
 
 registry:

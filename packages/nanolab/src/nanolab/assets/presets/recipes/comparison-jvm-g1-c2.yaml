@@ -1,4 +1,4 @@
-schemaVersion: 2
+schemaVersion: 3
 name: comparison-jvm-g1-c2
 registry:
   repository: 127.0.0.1:5000/nanofaas

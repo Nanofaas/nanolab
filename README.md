@@ -14,11 +14,13 @@ not preserved.
 
 ## Development
 
-Point the tooling at a nanofaas checkout before running repository-dependent
-commands:
+Use the platform checkout for v3 recipes. Select a clean functions catalog at
+the commit in its `bom.yaml`. For the watchdog probe, also set
+`NANOFAAS_SDKS_ROOT` to a clean SDK checkout at `sources.sdks.rev`.
 
 ```bash
 export NANOFAAS_ROOT=/path/to/nanofaas
+export NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions
 ```
 
 For example:
@@ -33,6 +35,7 @@ arguments — equivalent to `uv run --package nanolab nanolab ...`:
 
 ```bash
 export NANOFAAS_ROOT=/path/to/nanofaas
+export NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions
 ./nanolab.sh plan deployment-lifecycle-container.yaml
 ```
 
@@ -64,7 +67,15 @@ their sibling recipe/payload files remain ordinary operator-owned inputs.
 
 ## Tests and supported NanoFaaS source
 
-The CI-tested NanoFaaS source revision is
+The CI recipe job selects [the platform at 63d56df](https://github.com/Nanofaas/nanofaas/tree/63d56dff12cab5de686d8a04a6f57ab8abbbc467)
+and published plugin `0.1.13`. The plugin delegates control-plane and workload
+selections to repositories pinned by the BOM. Use the functions checkout’s
+`.node-version` for JavaScript SDK archives and Linux for native host builders.
+NanoLab requires Gradle recipe v3. In `distribution.json` the report stays at
+`schemaVersion: 2` and the nested `recipe.schemaVersion` must be 3.
+Reproduce historical inputs with the original NanoLab, sources and plugin.
+
+The Java source revision used for non-recipe CI contracts is
 `9cb4b94ceb1817db6f7645baeb7b0170060e60e2`, which includes one-shot roulette routing, per-function sync
 queue limits, the forecast snapshot fixes of Nanofaas/nanofaas-control-plane-java#261, the
 word-stats runtime contracts read by the B5, B6, module-cost and offload
@@ -74,7 +85,7 @@ nearest-quantum plans (#262), forecast history kept across replica changes
 It also includes direct managed dispatch, optional WASM forecasting, and the
 Holt and ARI forecasters introduced by
 Nanofaas/nanofaas-control-plane-java#259 and used by
-`one-shot-observe.py prepare --forecast holt|ari`. It builds the recipes with the
+`one-shot-observe.py prepare --forecast holt|ari`. That historical checkout used the
 published Gradle plugin `io.github.nanofaas.build` 0.1.2 (Nanofaas/nanofaas-control-plane-java#258),
 resolved from the Gradle Plugin Portal, and includes the one-shot work of
 Nanofaas/nanofaas-control-plane-java#257: the five Rust one-shot
@@ -82,7 +93,7 @@ workloads, forecasting and peer discovery required by the bundled recipes, the
 nullable invocation-map fix (`e0c874b9`), terminal execution identity fixes and
 the native `maxHeap` recipe field (Nanofaas/nanofaas-control-plane-java#256).
 Newer revisions can be used when they
-preserve the CLI, recipe v2 and managed-container inspection contracts.
+preserve the CLI and managed-container inspection contracts.
 Docker validation selects running replicas by NanoFaaS function/replica labels
 and checks their full container IDs, so legacy and hashed container names work.
 Unsupported runtime directories do not
@@ -167,7 +178,7 @@ file. Leave it unset to reproduce a historical Java source run.
 | --- | --- |
 | Local container validation and load tests without a recipe | Standalone catalog. Load tests read `functions/<family>/payloads/performance-<profile>.json`. Select a control-plane image with the modules the workload requires. |
 | CLI from source, container or Kubernetes without a recipe | Standalone catalog. Keep `NANOFAAS_ROOT` on Java for the CLI and local server build. Provisioned Kubernetes still needs the chart in that checkout and uses published images at its version. |
-| Kubernetes and containerd validation with platform recipes | Clean catalog matching the platform BOM. Containerd also needs the pinned Java source. |
+| Container validation and load tests, Kubernetes and containerd validation with platform recipes | Clean catalog matching the platform BOM. Containerd also needs the pinned Java source. |
 | [Azure Rust calibration](docs/azure-rust-calibration.md) | Explicit `--functions-root` and its SDK submodule. |
 | Platform release and CLI with `--distribution` | Verified distribution and matching profile inputs. No source catalog required. |
 
@@ -185,11 +196,15 @@ NANOFAAS_ROOT=/path/to/nanofaas-platform \
 
 Keep the historical Java checkout for workflows that still build or stage
 the whole source tree. These include image and artifact-contract builds,
-legacy releases, CLI containerd, remote load tests, one-shot campaigns,
+CLI containerd, remote load tests, one-shot campaigns,
 offload, idle reactivation, module cost and soak. They still use bundled
 Gradle projects, Dockerfiles or `functions/test-data`. Keep the Java fixture
 for their CI contracts and the 42-key inventory comparison until replacement
-inputs cover them.
+inputs cover them. These dependencies still limit full execution of some
+experiments even when their generated recipes validate on the platform.
+Platform plugin 0.1.13 rejects publication with `registry.platforms`. The
+multiarch and attested soak presets can be validated but cannot be published
+through this platform version. Retain the original provenance requirements.
 
 ### Rootless containerd validation
 
@@ -214,10 +229,9 @@ Java runs keep their original launcher and dependency selection.
 42 implementations to `Nanofaas/nanofaas-functions` at
 `8715d53a23b027792e575533c5591a182d5b998f`. Set `NANOLAB_TEST_FUNCTIONS_ROOT`
 to that checkout to include the comparison in a local test run.
-The smoke job validates all checked-in
-recipe profiles. The CLI build
-populates the Gradle cache, then each profile runs through `validateRecipe`
-offline on the same runner. A cold smoke build still needs network access.
+The separate recipe job reads the functions and SDK pins from the platform BOM,
+previews local and remote plans and validates every preset with `validateRecipe`.
+A fresh worker needs network access to populate Gradle and the BOM checkouts.
 The local examples below allow Gradle to populate an empty cache.
 The checkout uses the job's read-only token and disables credential persistence.
 Pull requests from forks skip the Java checkout and source-dependent steps.
@@ -251,6 +265,8 @@ uv pip install dist/*.whl --python .wheel-smoke/bin/python
 .wheel-smoke/bin/python -c "import nanolab, sonata_tasks, tui_toolkit"
 .wheel-smoke/bin/nanolab --help
 
+export NANOFAAS_ROOT=/path/to/nanofaas-platform
+export NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions
 uv run --package nanolab nanolab plan deployment-lifecycle-container.yaml --environment local.yaml
 uv run --package nanolab nanolab plan deployment-lifecycle-k8s.yaml --environment local.yaml
 uv run --package nanolab nanolab plan deployment-lifecycle-k8s.yaml --environment multipass.yaml
@@ -331,70 +347,15 @@ the native worker. Use `--distribution` to reuse an earlier build.
 
 ### Historical Azure release
 
-The Azure workflow uses the old monorepo and v2 recipes. For that workflow
-only, use a separate Java checkout at `pre-multirepo-2026-12-18`. Keep the
-historical inputs outside the installed presets. From a NanoLab checkout
-with the archived commit available, create a new scenario directory.
-
-```sh
-set -eu
-legacy=4ede8708cfc05500a34c19efd0f4fee5b865cf9f
-presets=packages/nanolab/src/nanolab/assets/presets
-release_dir=$(mktemp -d)
-mkdir "$release_dir/recipes"
-git archive "$legacy:$presets/recipes" 'release-*.yaml' |
-  tar -xf - -C "$release_dir/recipes"
-git archive "$legacy:$presets/scenarios" release.yaml autoscaling-cycle-k8s.yaml |
-  tar -xf - -C "$release_dir"
-printf '%s\n' "$release_dir/release.yaml"
-```
-
-Use the printed scenario path for the historical `nanolab run` workflow.
-Set its version to the one committed by `nanolab release prepare` in the
-separate Java checkout. Keep the benchmark scenario alongside it and the
-six files in the adjacent `recipes/` directory. Missing recipes stop
-preflight before VM acquisition. The platform commands above need neither
-this directory nor Azure credentials.
-
-| Profiles (one per architecture) | Images with functions `8715d53` | Build policy |
-| --- | ---: | --- |
-| `release-{amd64,arm64}-jvm.yaml` | 9 per architecture | JVM G1/C2: control plane, Java functions and warm-echo |
-| `release-{amd64,arm64}-native.yaml` | 12 per architecture | Oracle/O3/G1/JFR for Spring; Community/O3/serial for Java-lite |
-| `release-{amd64,arm64}-default.yaml` | 33 per architecture | Bash, Go, JavaScript, Python, Rust and watchdog Dockerfiles |
-
-The default control plane is an artifact only. All six profiles select the
-same eleven explicit modules and receive the guarded release version as their
-tag. The frozen archive and profiles define 54 images per architecture.
-
-Both assembly phases use an owned Buildx builder with local loading. Separate
-staging phases verify local IDs before pushing to the stack registry. ARM64
-assembly needs no registry tunnel; ARM64 push and smoke acquire it. Retained
-profiles, source inventory, builder facts, complete logs and raw reports live
-under `<run-dir>/releases/<version>/recipe-evidence/<architecture>/`. Resume
-verifies retained files and each local image on its owning VM.
-
-CLI boundaries are `--until build-arm64-images` (assembly only),
-`--until push-arm64-images-to-local-registry` (also staging push), and
-`--until test-arm64-images` (also smoke, before public publication/signing).
-Journals from the previous combined ARM build/push DAG fail topology validation;
-use a new `--run-dir` to rerun the genuine source tests and benchmark gates.
-Existing journals are preserved. Source tests, the three benchmarks, regression,
-publication and signing retain their order and policies.
-
-**Verification status (2 October 2026):** all six pinned `validateRecipe` checks,
-local tests and executable preflight pass. The real canonical run reached stack
-VM acquisition, where Azure rejected network resource creation twice (including after renewed login) with
-`401 RequestDisallowedByAzure` because MFA was required. No image assembly,
-benchmark or ARM smoke ran. Native ARM64 capability, the isolated staging/runtime
-slice and real resume remain incomplete; AMD64 qualification is independently
-pending. These migrations are not release-qualified. Evidence is retained under
-`/tmp/nanolab-release-arm64-verification/`; see the
-[ARM64 plan](docs/archive/plans/2026-10-02-release-arm64-recipes.md) and
-[AMD64 plan](docs/archive/plans/2026-10-01-release-amd64-recipes.md).
+Use `nanolab release plan` and `nanolab release run` with a v3 platform profile.
+The former Azure release scenario required monorepo sources and six v2
+recipes. For historical reproduction, use the [archived instructions](https://github.com/Nanofaas/nanolab/blob/cc2c1e598761f4734af30f6fab9ce5ebd7dadaec/README.md#historical-azure-release)
+with that NanoLab revision and the original source and plugin versions.
+Existing retained environments can still be cleaned up with `--teardown`.
 
 ## Roadmap
 
-See the [recipes v2 roadmap](docs/recipes-roadmap.md) for the next NanoLab
+See the historical [recipes v2 roadmap](docs/recipes-roadmap.md) for earlier NanoLab
 workflow migrations and validation goals.
 
 ## Local SonarQube analysis

@@ -194,7 +194,10 @@ def publication(tmp_path):
             )
         data = {
             "schemaVersion": 2,
-            "recipe": {"sha256": hashlib.sha256(run.recipe.read_bytes()).hexdigest()},
+            "recipe": {
+                "schemaVersion": 3,
+                "sha256": hashlib.sha256(run.recipe.read_bytes()).hexdigest(),
+            },
             "tag": run.tag,
             "source": {"revision": inputs["nanofaas"]["revision"], "dirty": False},
             "modules": options["modules"],

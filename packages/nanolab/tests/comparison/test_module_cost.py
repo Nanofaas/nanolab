@@ -11,8 +11,10 @@ def test_matrix_preserves_base_and_fixed_build_parameters():
     cells = module_cost_cells("block-1")
     assert tuple(cells) == ARMS
     for key, recipe in cells.items():
+        assert recipe["schemaVersion"] == 3
         cp = recipe["controlPlane"]
         assert set(BASE) <= set(cp["modules"])
+        assert "forecasting" in cp["modules"]
         assert cp["container"]["image"] == key
         if key.startswith("jvm"):
             assert "-Xmx64m" in cp["jvm"]["args"]

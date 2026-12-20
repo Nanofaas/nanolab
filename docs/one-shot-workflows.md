@@ -620,12 +620,9 @@ uncertain phase assignments. The updated probe, sampler, package and protocol
 identity require a new fingerprint and fresh overhead/calibration/timing
 qualification; older runs remain evidence of their original configuration.
 
-The bundled release recipes also follow the current upstream catalogue:
-`forecasting` and `p2p-discovery` participate in the guarded `all` selection, and
-six one-shot Rust images join the default group (the generic workload plus the
-five campaign functions). The release matrix is now 9 JVM, 12 native and 33
-default images per architecture, 54 total. This updates future release inputs;
-older 48-image release evidence retains its original source. The deterministic
+The historical Azure matrix included six one-shot Rust images (the generic
+workload and five campaign functions). Use the [platform release profiles](../README.md#amd64-and-arm64-release-recipes)
+to determine the current selection. The deterministic
 handler-envelope scenario includes those six functions. NanoLab's metric
 catalogue collects the three node/peer P2P gauges without a function selector;
 forecasting publishes no separate Micrometer meters.

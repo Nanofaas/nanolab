@@ -1091,7 +1091,7 @@ def test_recipe_distribution_requires_explicit_rust_build_mode(tmp_path):
 
     def read(build_mode):
         recipe.write_text(
-            "schemaVersion: 2\nname: demo\ncontrolPlane:\n"
+            "schemaVersion: 3\nname: demo\ncontrolPlane:\n"
             f"  build: {{mode: {build_mode}}}\n"
             "  container: {image: control-plane}\n"
         )
@@ -1100,7 +1100,8 @@ def test_recipe_distribution_requires_explicit_rust_build_mode(tmp_path):
                 {
                     "schemaVersion": 2,
                     "recipe": {
-                        "sha256": hashlib.sha256(recipe.read_bytes()).hexdigest()
+                        "schemaVersion": 3,
+                        "sha256": hashlib.sha256(recipe.read_bytes()).hexdigest(),
                     },
                     "tag": "local",
                     "modules": [],

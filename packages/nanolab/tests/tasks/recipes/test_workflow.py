@@ -21,7 +21,7 @@ from nanolab.workspace.recipe import RecipeRun
 
 def _write_recipe(recipe: Path) -> None:
     recipe.write_text(
-        "schemaVersion: 2\nname: test\n"
+        "schemaVersion: 3\nname: test\n"
         "registry: {repository: '127.0.0.1:5000/nanofaas', tag: 'base'}\n"
         "controlPlane:\n"
         "  modules: [build-metadata, container-deployment-provider]\n"
@@ -43,7 +43,7 @@ def _report(recipe: Path, tag: str, status: str) -> dict[str, Any]:
         "recipe": {
             "name": "test",
             "sha256": hashlib.sha256(recipe.read_bytes()).hexdigest(),
-            "schemaVersion": 2,
+            "schemaVersion": 3,
         },
         "tag": tag,
         "source": {"revision": "123", "dirty": True},
@@ -557,3 +557,25 @@ def test_incomplete_server_source_cannot_disable_metadata_checks(tmp_path, sourc
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="source"):
         read_distribution(path, recipe=recipe, tag="run-1", published=False)
+
+
+@pytest.mark.parametrize("version", [None, 1, 2, 3.0, "3", True])
+@pytest.mark.parametrize("location", ["profile", "identity", "distribution"])
+def test_recipe_and_distribution_versions_are_independent(tmp_path, version, location):
+    import yaml
+
+    recipe = tmp_path / "recipe.yaml"
+    _write_recipe(recipe)
+    if location == "profile":
+        profile = yaml.safe_load(recipe.read_text())
+        profile["schemaVersion"] = version
+        recipe.write_text(yaml.safe_dump(profile))
+    data = _report(recipe, "run-1", "published")
+    if location == "identity":
+        data["recipe"]["schemaVersion"] = version
+    elif location == "distribution":
+        data["schemaVersion"] = 3 if version == 2 else version
+    report = tmp_path / "distribution.json"
+    report.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="schemaVersion"):
+        read_distribution(report, recipe=recipe, tag="run-1", published=True)
