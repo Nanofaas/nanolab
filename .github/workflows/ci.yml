@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+env:
+  NANOFAAS_PLATFORM_REV: f4d75c4d29af2c6df83ebf3d1622cb8a87ec7336
+
 permissions:
   contents: read
 
@@ -66,15 +69,6 @@ jobs:
             uv run --locked --all-packages --all-groups pytest -c packages/tui-toolkit/pyproject.toml packages/tui-toolkit/tests
           fi
 
-      - name: Check out the standalone functions inventory
-        if: ${{ !cancelled() && steps.sync.outcome == 'success' && matrix.package == 'nanolab' && steps.sync.outputs.nanofaas == 'true' }}
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: Nanofaas/nanofaas-functions
-          ref: 8715d53a23b027792e575533c5591a182d5b998f
-          path: .nanofaas-functions
-          persist-credentials: false
-
       # Both nanolab runs pass --cov-config: `-c` selects pytest's settings only,
       # and without it nanolab's [tool.coverage] (branch coverage, fail_under) is
       # never read. The pure run disables the threshold; this one enforces it on
@@ -82,7 +76,10 @@ jobs:
       - name: Run NanoFaaS contracts and combined coverage report
         if: ${{ !cancelled() && steps.sync.outcome == 'success' && matrix.package == 'nanolab' && steps.sync.outputs.nanofaas == 'true' }}
         env:
-          NANOLAB_TEST_FUNCTIONS_ROOT: ${{ github.workspace }}/.nanofaas-functions
+          NANOFAAS_FUNCTIONS_ROOT: ${{ github.workspace }}/.nanofaas-functions
+          NANOFAAS_JAVA_ROOT: ${{ github.workspace }}/.nanofaas-source
+          NANOFAAS_PLATFORM_ROOT: ${{ github.workspace }}/.nanofaas-platform
+          NANOFAAS_SDKS_ROOT: ${{ github.workspace }}/.nanofaas-functions/.nanofaas/sdk
         run: uv run --locked --all-packages --all-groups pytest -c packages/nanolab/pyproject.toml packages/nanolab/tests -m nanofaas --cov-config=packages/nanolab/pyproject.toml --cov-append
 
       - name: Type-check ${{ matrix.package }}
@@ -185,6 +182,11 @@ jobs:
 
       - name: Generate representative plans
         if: ${{ steps.sync.outputs.nanofaas == 'true' }}
+        env:
+          NANOFAAS_FUNCTIONS_ROOT: ${{ github.workspace }}/.nanofaas-functions
+          NANOFAAS_JAVA_ROOT: ${{ github.workspace }}/.nanofaas-source
+          NANOFAAS_PLATFORM_ROOT: ${{ github.workspace }}/.nanofaas-platform
+          NANOFAAS_SDKS_ROOT: ${{ github.workspace }}/.nanofaas-functions/.nanofaas/sdk
         run: |
           uv run --locked --package nanolab nanolab plan cli-contract-k8s.yaml --control-plane-url http://control-plane.example:30080
           # Without the ordinal: the gate is that the plan releases the control
@@ -236,26 +238,10 @@ jobs:
       - name: Check out nanolab
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Check out Java without the bundled catalogs
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: Nanofaas/nanofaas-control-plane-java
-          ref: 9cf0c3f54275b726691de1daf91b007dc2bb1c88
-          path: .nanofaas-source
-          persist-credentials: false
-
-      - name: Check out the functions catalog and its pinned SDK
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: Nanofaas/nanofaas-functions
-          ref: 8ac73b9dc2c68ab13058b047af2579ff79944d48
-          path: .nanofaas-functions
-          submodules: true
-          persist-credentials: false
-
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
         with:
+          checkout-nanofaas: 'true'
           gradle-cache: 'true'
 
       - name: Run cli-container smoke test
@@ -293,7 +279,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Nanofaas/nanofaas
-          ref: 63d56dff12cab5de686d8a04a6f57ab8abbbc467
+          ref: ${{ env.NANOFAAS_PLATFORM_REV }}
           path: .nanofaas-platform
           persist-credentials: false
       # setup-java needs the platform wrapper when it computes the Gradle cache key.
