@@ -110,24 +110,27 @@ def test_readme_quotes_the_nanofaas_commit_ci_actually_pins() -> None:
         (github / "actions/setup-workspace/action.yml").read_text(encoding="utf-8")
     )
     workflow = yaml.safe_load((github / "workflows/ci.yml").read_text(encoding="utf-8"))
-    steps = action["runs"]["steps"] + workflow["jobs"]["checks"]["steps"]
-    smoke = workflow["jobs"]["smoke"]
-    steps += smoke["steps"]
-    pins = {
-        (step["with"]["repository"], step["with"]["ref"])
-        for step in steps
+    sha = workflow["env"]["NANOFAAS_PLATFORM_REV"]
+    assert re.fullmatch(r"[0-9a-f]{40}", sha)
+    refs = {
+        step["with"]["repository"]: step["with"]["ref"]
+        for step in action["runs"]["steps"]
         if "repository" in step.get("with", {})
     }
-    assert {repository for repository, _ in pins} == {
-        "Nanofaas/nanofaas-control-plane-java",
-        "Nanofaas/nanofaas-functions",
+    assert refs == {
+        "Nanofaas/nanofaas": "${{ env.NANOFAAS_PLATFORM_REV }}",
+        "Nanofaas/nanofaas-control-plane-java": "${{ steps.pins.outputs.java }}",
+        "Nanofaas/nanofaas-functions": "${{ steps.pins.outputs.functions }}",
     }
+    for job in ("checks", "smoke", "plans"):
+        assert any(
+            step.get("with", {}).get("checkout-nanofaas")
+            for step in workflow["jobs"][job]["steps"]
+        )
     readme = (WORKSPACE_ROOT / "README.md").read_text(encoding="utf-8")
     # The CI section itself, not just any paragraph: it once named a stale pin
     # while another section quoted the right one.
     ci_gate = readme.split("## CI gate", 1)[1].split("\n## ", 1)[0]
     assert "NANOFAAS_CHECKOUT_TOKEN" not in ci_gate
-    for repository, sha in pins:
-        assert re.fullmatch(r"[0-9a-f]{40}", sha)
-        assert f"`{repository}` at `{sha}`" in " ".join(ci_gate.split())
-    assert set(re.findall(r"\b[0-9a-f]{40}\b", ci_gate)) == {sha for _, sha in pins}
+    assert f"`Nanofaas/nanofaas` at `{sha}`" in " ".join(ci_gate.split())
+    assert set(re.findall(r"\b[0-9a-f]{40}\b", ci_gate)) == {sha}

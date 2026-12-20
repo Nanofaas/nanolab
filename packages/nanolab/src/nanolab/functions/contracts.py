@@ -10,10 +10,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
+import yaml
+
 from nanolab.comparison.prepare import captured_source_state
-from nanolab.functions.catalog import list_functions
+from nanolab.functions.catalog import catalog_root, list_functions
 from nanolab.images.plan import ImageArchitecture, ImagePlan, build_image_plan
-from nanolab.release.versioning import read_project_version
 
 type JsonValue = (
     bool | int | float | str | list[JsonValue] | dict[str, JsonValue] | None
@@ -161,7 +162,7 @@ def resolve_contract_matrix(
     tag: str,
 ) -> ContractMatrix:
     """Validate selection and payloads before any Docker resource acquisition."""
-    source = source.resolve()
+    source = catalog_root(source).resolve()
     if not selectors:
         raise ValueError("empty contract selection")
     if architecture not in {"amd64", "arm64"} or not re.fullmatch(
@@ -197,13 +198,19 @@ def resolve_contract_matrix(
         function = known[key]
         family = function.family
         if family not in cases:
-            path = source / "functions/test-data" / family / "correctness.json"
+            path = source / "functions" / family / "tests/correctness.json"
             raw = _source_bytes(source, path)
             cases[family] = _cases(raw, family)
             hashes[str(path.relative_to(source))] = hashlib.sha256(raw).hexdigest()
         if function.example_dir is None:
             raise ValueError("contract implementation has no source")
-        for payload in sorted((function.example_dir / "payloads").glob("*.json")):
+        family_dir = function.example_dir.parent
+        for payload in sorted(
+            path
+            for directory in (family_dir, function.example_dir)
+            for path in (directory / "payloads").glob("*.json")
+            if not path.name.startswith("performance-")
+        ):
             raw = _source_bytes(source, payload)
             value = strict_json(raw)
             if (
@@ -228,7 +235,7 @@ def resolve_contract_matrix(
         targets.append(f"{prefix}-{family}")
     images = build_image_plan(
         source,
-        read_project_version(source),
+        yaml.safe_load((source / "catalog.yaml").read_bytes())["version"],
         registry=f"nanolab-contract/{tag}",
         selectors=targets,
         architectures=(architecture,),

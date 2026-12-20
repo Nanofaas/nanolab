@@ -16,6 +16,7 @@ from nanolab.images.plan import ImageArchitecture, ImageCell, ImageTarget
 from nanolab.tasks.resource_tasks import acquire_now, release_now, resource_of
 from nanolab.workspace.recipe import RecipeRun
 from tests.functions.test_contracts import frozen_fixture as frozen_fixture
+from tests.functions.test_contracts import implementation
 
 EMPTY = TaskInputs._for_resources({}, set())
 ARCH: ImageArchitecture = "arm64" if platform.machine() == "aarch64" else "amd64"
@@ -133,7 +134,9 @@ class DockerBoundary:
             header[18:20] = (62 if ARCH == "amd64" else 183).to_bytes(2, "little")
             Path(argv[-1]).write_bytes(header)
             return "", 0
-        if argv[0] == "./gradlew":
+        if argv[0].endswith("/gradlew") or (
+            argv[0] == "python3" and argv[1].endswith("/scripts/prepare.py")
+        ):
             return "built JVM", 0
         if argv[:2] == ("docker", "rm") or argv[:3] in (
             ("docker", "network", "rm"),
@@ -158,7 +161,7 @@ class DockerBoundary:
                     },
                 }
             if self.failure == "source-change":
-                (Path(config["cwd"]) / "build.gradle").write_text("version = '9.0.0'\n")
+                (Path(config["cwd"]) / "catalog.yaml").write_text("version = '9.0.0'\n")
             return "built", 0
         if argv[:3] == ("docker", "buildx", "build"):
             tag = argv[argv.index("--tag") + 1]
@@ -391,9 +394,7 @@ def test_each_image_build_has_deadline(frozen_fixture, tmp_path):
 
 
 def test_jvm_prerequisites_run_once(frozen_fixture, tmp_path):
-    java = frozen_fixture / "functions/java/word-stats"
-    java.mkdir(parents=True)
-    (java / "Dockerfile").write_text("FROM scratch\n")
+    implementation(frozen_fixture, "java")
     boundary = DockerBoundary()
     resource, inputs = image_resource(frozen_fixture, tmp_path, boundary)
     images = acquire_now(resource, inputs)
@@ -403,7 +404,7 @@ def test_jvm_prerequisites_run_once(frozen_fixture, tmp_path):
             [
                 command
                 for command in boundary.commands
-                if command["argv"][0] == "./gradlew"
+                if command["argv"][0].endswith("/gradlew")
             ]
         )
         == 1
@@ -412,9 +413,7 @@ def test_jvm_prerequisites_run_once(frozen_fixture, tmp_path):
 
 
 def test_java_lite_does_not_claim_unused_native_flags(frozen_fixture, tmp_path):
-    lite = frozen_fixture / "functions/java/word-stats-lite"
-    lite.mkdir(parents=True)
-    (lite / "Dockerfile").write_text("FROM scratch\n")
+    implementation(frozen_fixture, "java-lite")
     boundary = DockerBoundary()
     resource, inputs = image_resource(frozen_fixture, tmp_path, boundary)
     images = acquire_now(resource, inputs)
@@ -431,7 +430,10 @@ def test_java_lite_does_not_claim_unused_native_flags(frozen_fixture, tmp_path):
         for name, item in document["target"].items()
         if name.startswith("java-lite")
     ]
-    assert lite_args == [{}]
+    assert len(lite_args) == 1
+    assert lite_args[0]["NATIVE_TASK"] == "nativeCompile"
+    assert lite_args[0]["COMPONENT"] == "java-lite"
+    assert lite_args[0]["NATIVE_BINARY"].endswith("/word-stats-lite")
     release_now(resource, inputs, images)
 
 
@@ -627,9 +629,7 @@ def test_renamed_original_is_still_removed(tmp_path):
 
 
 def test_native_bake_supplies_empty_maven_context(frozen_fixture, tmp_path):
-    java = frozen_fixture / "functions/java/word-stats"
-    java.mkdir(parents=True)
-    (java / "Dockerfile").write_text("FROM scratch\n")
+    implementation(frozen_fixture, "java")
     boundary = DockerBoundary()
     resource, inputs = image_resource(frozen_fixture, tmp_path, boundary)
     images = acquire_now(resource, inputs)

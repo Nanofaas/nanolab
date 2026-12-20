@@ -5,6 +5,7 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
 from typing import Any, cast
 
@@ -435,6 +436,7 @@ def test_status_io_failure_interrupts_real_workflow_and_preserves_cleanup(
     supervisor = json_supervision(tmp_path, cadence=0.01)
     released = []
     completed = []
+    acquired = threading.Event()
     resource = supervisor.resource(
         resource_of(
             "Owned resource during status failure",
@@ -447,7 +449,7 @@ def test_status_io_failure_interrupts_real_workflow_and_preserves_cleanup(
     original = supervisor.record
 
     def fail_heartbeat(kind, **values):
-        if kind in {"heartbeat", "operational.failure"}:
+        if acquired.is_set() and kind in {"heartbeat", "operational.failure"}:
             raise OSError("status disk unavailable")
         return original(kind, **values)
 
@@ -455,7 +457,8 @@ def test_status_io_failure_interrupts_real_workflow_and_preserves_cleanup(
     workflow = Workflow("status-write-fault")
 
     def action(_):
-        time.sleep(0.2)
+        acquired.set()
+        time.sleep(5)
         completed.append(True)
 
     workflow.add(Action(action), requires=(resource,))

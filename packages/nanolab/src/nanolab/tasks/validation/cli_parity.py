@@ -22,6 +22,7 @@ from sonata_tasks.minikube import MinikubeTarget
 
 from nanolab.assets.diagnostics.native_k8s_runtime import LOG_LIMIT
 from nanolab.comparison.prepare import captured_source_state
+from nanolab.functions.catalog import family_input
 from nanolab.tasks.cli import CliFunction, CliWorkflowRequest, add_cli_contract
 from nanolab.tasks.cli_artifacts import (
     CLI_STREAM_LIMIT,
@@ -436,7 +437,7 @@ class CliParityTask(Task[None]):
                     raise RuntimeError(f"CLI artifact lacks verified {case} evidence")
         cases = json.loads(
             (
-                staged.source_dir / "functions/test-data/word-stats/correctness.json"
+                family_input(staged.source_dir, "word-stats", "correctness.json")
             ).read_text()
         ).get("cases", [])
         case = next(

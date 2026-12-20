@@ -377,7 +377,7 @@ def test_container_recipe_services_join_existing_validation_cycle(
     ("entries", "message"),
     [
         ([{"name": "unsupported", "sdk": "dockerfile"}], "Java invocation"),
-        ([{"name": "missing", "sdk": "java"}], "lacks function.yaml"),
+        ([{"name": "missing", "sdk": "java"}], "lacks deploy.yaml"),
         ([{"name": "../warm-echo", "sdk": "java"}], "simple component name"),
         ([{"name": "warm-echo", "sdk": "java"}] * 2, "unique registration"),
     ],
@@ -393,7 +393,7 @@ def test_invalid_recipe_service_fails_before_provisioning(
     with pytest.raises(ValueError, match=message):
         resolve_recipe_services(
             profile,
-            source_root=Path(os.environ["NANOFAAS_ROOT"]),
+            source_root=Path(os.environ["NANOFAAS_FUNCTIONS_ROOT"]),
             tool_root=discover_tool_root(),
         )
 

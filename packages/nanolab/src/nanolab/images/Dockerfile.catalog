@@ -1,0 +1,26 @@
+# Build from the family directory. JVM .dockerignore files omit the source.
+ARG BUILDER_IMAGE=container-registry.oracle.com/graalvm/native-image:25
+ARG RUNTIME_IMAGE=gcr.io/distroless/cc-debian13:nonroot
+FROM ${BUILDER_IMAGE} AS builder
+USER root
+RUN microdnf install -y git python3 gcc-c++ && microdnf clean all
+ARG COMPONENT
+WORKDIR /component
+COPY ${COMPONENT}/deploy.yaml ${COMPONENT}/gradlew ${COMPONENT}/build.gradle ${COMPONENT}/settings.gradle ./
+COPY ${COMPONENT}/gradle/ gradle/
+COPY ${COMPONENT}/src/ src/
+ENV NANOFAAS_SDK=/sdk
+RUN rev="$(python3 -c 'import json; print(json.load(open("deploy.yaml"))["sdkSource"]["rev"])')" && \
+    git init -q /sdk && git -C /sdk remote add origin https://github.com/Nanofaas/nanofaas-sdks && \
+    git -C /sdk fetch --depth=1 origin "$rev" && git -C /sdk checkout --detach "$rev"
+ARG NATIVE_TASK
+ARG NATIVE_BINARY
+ARG GRADLE_ARGS
+RUN --mount=type=cache,target=/root/.gradle,sharing=locked ./gradlew "$NATIVE_TASK" $GRADLE_ARGS --no-daemon && \
+    mkdir /export && cp "$NATIVE_BINARY" /export/application && \
+    find "$(dirname "$NATIVE_BINARY")" -maxdepth 1 -name '*.so' -exec cp -L {} /export/ \;
+FROM ${RUNTIME_IMAGE}
+WORKDIR /app
+COPY --from=builder --chown=nonroot:nonroot /export/ /app/
+EXPOSE 8080
+ENTRYPOINT ["/app/application"]

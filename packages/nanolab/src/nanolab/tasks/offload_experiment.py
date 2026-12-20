@@ -13,6 +13,7 @@ from sonata_tasks.tasks.models import CommandTaskSpec
 
 from nanolab.assets.diagnostics.idle_reactivation_probe import load_inputs
 from nanolab.config.scenario import ScenarioConfig
+from nanolab.functions.catalog import family_input
 from nanolab.tasks.k6 import K6Task
 from nanolab.tasks.loadtest import RunK6Task
 from nanolab.tasks.loadtest.models import K6Config
@@ -103,9 +104,7 @@ class RunOffloadExperiment(Task[dict[str, Any]]):
         (self.run_dir / "observations").mkdir(exist_ok=False)
         for name in ("performance-medium.json", "runtime-contract.json"):
             (destination / name).write_bytes(
-                (
-                    self.source_root / "functions/test-data/word-stats" / name
-                ).read_bytes()
+                (family_input(self.source_root, "word-stats", name)).read_bytes()
             )
         fixtures = load_inputs(
             destination / "performance-medium.json",

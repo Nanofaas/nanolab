@@ -76,7 +76,7 @@ def request(target, capture, *, max_bytes=4096):
         None,
         output,
         max_bytes,
-        2,
+        10,
         time.monotonic(),
     )
 

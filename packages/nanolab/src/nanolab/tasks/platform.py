@@ -26,6 +26,7 @@ from nanolab.core.deployment import (
     LOCAL_REGISTRY,
 )
 from nanolab.core.execution import ExecutionRole
+from nanolab.functions.catalog import remote_catalog_command
 from nanolab.tasks.function import Ownership, function_resource
 from nanolab.tasks.http_function import (
     Endpoint,
@@ -371,11 +372,14 @@ def _add_function_build(
     cwd: Path | None,
     requires: tuple[Resource[Any], ...],
 ) -> None:
+    def build_command(argv: tuple[str, ...]) -> tuple[str, ...]:
+        return argv if request.role == "host" else remote_catalog_command(argv)
+
     if function.image_build_argv is not None:
         workflow.add(
             CommandTask(
                 title=request.titled(f"Build application artifact: {function.name}"),
-                argv=function.build_argv,
+                argv=build_command(function.build_argv),
                 executor=executor,
                 role=request.role,
                 options=CommandOptions(cwd=cwd),
@@ -385,7 +389,7 @@ def _add_function_build(
     workflow.add(
         CommandTask(
             title=request.titled(f"Build image {function.name}"),
-            argv=function.image_build_argv or function.build_argv,
+            argv=build_command(function.image_build_argv or function.build_argv),
             executor=executor,
             role=request.role,
             options=CommandOptions(cwd=cwd),

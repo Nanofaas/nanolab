@@ -9,6 +9,7 @@ from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.assets.diagnostics.idle_reactivation_probe import load_inputs
 from nanolab.config import EnvironmentConfig, ScenarioConfig
 from nanolab.config.module_cost import require_module_environment
+from nanolab.functions.catalog import family_input
 from nanolab.tasks.components.bootstrap import remote_project_dir
 from nanolab.tasks.loadtest.ports import PrometheusClient, RemoteFileFetcher
 from nanolab.tasks.module_cost import AnalyzeModuleBlock, RunModuleArm
@@ -25,8 +26,10 @@ def require_module_inputs(repo_root: Path, run_dir: Path | None) -> None:
         raise ValueError(
             "module-cost requires fresh results; never resume a partial block"
         )
-    corpus = repo_root / "functions/test-data/word-stats"
-    load_inputs(corpus / "performance-medium.json", corpus / "runtime-contract.json")
+    load_inputs(
+        family_input(repo_root, "word-stats", "performance-medium.json"),
+        family_input(repo_root, "word-stats", "runtime-contract.json"),
+    )
 
 
 def build_module_cost_plan(

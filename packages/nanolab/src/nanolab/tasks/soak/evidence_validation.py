@@ -253,13 +253,12 @@ def verify_containerd_builds(
                     "build_options",
                 )
             )
-            and len(steps)
-            == (2 if spec.variant == "jvm" and role != "control-plane" else 1),
+            and len(steps) == (2 if role != "control-plane" else 1),
             "containerd build steps or requested image recipe differ",
         )
         expected_titles = (
             [f"Build application artifact: {role}", f"Build image {role}"]
-            if role != "control-plane" and spec.variant == "jvm"
+            if role != "control-plane"
             else [
                 "Build control plane"
                 if role == "control-plane"
@@ -275,13 +274,24 @@ def verify_containerd_builds(
             ],
             "containerd build task results differ from executed steps",
         )
-        if role != "control-plane" and spec.variant == "jvm":
+        if role != "control-plane":
+            family, runtime = role.rsplit("-", 1)
+            project = f"./functions/{family}/{runtime}"
+            prefix = ["sh", "-ec", 'cd "$HOME/nanolab-catalog" && exec "$@"', "catalog"]
+            prepare = (
+                [f"{project}/gradlew", "-p", project, "bootJar", "--quiet"]
+                if spec.variant == "jvm"
+                else ["python3", "./scripts/prepare.py", f"{family}/{runtime}"]
+            )
             _require(
-                len(steps[0]) >= 2
-                and steps[0][0] == "./gradlew"
-                and steps[0][1].startswith(":functions:java:")
-                and steps[0][1].endswith(":bootJar"),
-                "Java application artifact build is missing",
+                steps[0] == prefix + prepare,
+                "catalog preparation command differs from role",
+            )
+            _require(
+                command[:7] == [*prefix, "docker", "build", "-t"]
+                and len(command) == 9
+                and command[-1] == project,
+                "function image context differs from role",
             )
         if spec.artifact_kind == "process":
             _require(

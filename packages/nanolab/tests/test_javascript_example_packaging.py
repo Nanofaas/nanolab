@@ -8,21 +8,11 @@ NANOFAAS_ROOT = source_contract_root()
 
 
 def test_javascript_example_images_copy_local_sdk_dependency_target() -> None:
-    dockerfiles = (
-        NANOFAAS_ROOT / "functions" / "javascript" / "word-stats" / "Dockerfile",
-        NANOFAAS_ROOT / "functions" / "javascript" / "json-transform" / "Dockerfile",
-        NANOFAAS_ROOT / "functions" / "javascript" / "roman-numeral" / "Dockerfile",
-    )
+    from nanolab.functions.catalog import catalog_root
 
-    for dockerfile in dockerfiles:
-        text = dockerfile.read_text(encoding="utf-8")
-        if "COPY --from=build /src/sdks/javascript /sdks/javascript" in text:
-            continue
-        for runtime_path in ("package.json", "dist", "node_modules"):
-            assert (
-                f"COPY --from=build /src/sdks/javascript/{runtime_path} "
-                f"/sdks/javascript/{runtime_path}" in text
-            ), (
-                f"{dockerfile} must supply SDK {runtime_path} "
-                "at the dependency symlink target."
-            )
+    for family in ("word-stats", "json-transform", "roman-numeral"):
+        project = catalog_root(NANOFAAS_ROOT) / "functions" / family / "javascript"
+        text = (project / "Dockerfile").read_text(encoding="utf-8")
+        assert "sdk.tgz" in text
+        assert "file:sdk.tgz" in (project / "package.json").read_text()
+        assert "COPY --from=build /app/node_modules node_modules/" in text

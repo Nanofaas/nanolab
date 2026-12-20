@@ -16,7 +16,7 @@ from typing import Literal
 
 from nanolab.core.control_plane import control_plane_project
 from nanolab.core.deployment import LOCAL_REGISTRY
-from nanolab.functions.catalog import FunctionDefinition, list_functions
+from nanolab.functions.catalog import FunctionDefinition, catalog_root, list_functions
 from nanolab.images.control_plane_variants import VARIANTS_BY_KEY, jvm_optimization
 from nanolab.release.versioning import normalize_version
 
@@ -61,6 +61,9 @@ class ImageTarget:
     context: Path
     native_build: NativeBuild | None = None
     jvm_prerequisite_arguments: tuple[str, ...] = ()
+    prepare: tuple[str, ...] | None = None
+    handler: str | None = None
+    catalog_project: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -113,6 +116,8 @@ class ImageCell:
         # The shared native Dockerfile does `COPY . .` — it only builds from the
         # repository root, never from the target's own directory.
         native = self.native_build
+        if native and self.target.catalog_project:
+            return self.target.catalog_project.parent
         return Path() if native is not None else self.target.context
 
     @property
@@ -123,6 +128,8 @@ class ImageCell:
         compilation contract the shared Dockerfile reads, and cells of any
         other flavor none at all.
         """
+        if self.target.handler:
+            return {"FUNCTION_HANDLER": self.target.handler}
         if self.flavor == "jvm":
             return {"JVM_TUNING": JVM_RELEASE_PROFILE.build_env["JVM_TUNING"]}
         native = self.native_build
@@ -162,6 +169,10 @@ class ImageCell:
         JVM cells boot-jar the target first so the Dockerfile has an artifact
         to copy; native and default cells have no such prerequisite.
         """
+        if self.native_build is not None:
+            return None
+        if self.target.prepare:
+            return self.target.prepare
         if self.flavor != "jvm":
             return None
         identity_args = (
@@ -233,7 +244,10 @@ def _native_java_dockerfile(repo_root: Path) -> Path:
 
 
 def _all_targets(repo_root: Path) -> tuple[ImageTarget, ...]:
+    catalog = catalog_root(repo_root)
     project = control_plane_project(repo_root)
+    warm = catalog / "services/java/warm-echo"
+    watchdog = catalog / ".nanofaas/sdk/runtimes/watchdog"
     targets = [
         ImageTarget(
             name="control-plane",
@@ -250,38 +264,35 @@ def _all_targets(repo_root: Path) -> tuple[ImageTarget, ...]:
                 "-PcontrolPlaneModules=all",
             ),
         ),
-        ImageTarget(
-            name="java-warm-echo",
-            flavors=("jvm", "native"),
-            dockerfile=Path("services/java/warm-echo/Dockerfile"),
-            context=Path("services/java/warm-echo"),
-            native_build=NativeBuild(
-                task=":services:java:warm-echo:nativeCompile",
-                binary=Path(
-                    "services/java/warm-echo/build/native/nativeCompile/warm-echo"
-                ),
-            ),
-            jvm_prerequisite_arguments=(":services:java:warm-echo:bootJar",),
-        ),
+        _java_target("java-warm-echo", warm, "warm-echo"),
         ImageTarget(
             name="watchdog",
             flavors=("default",),
-            dockerfile=Path("runtimes/watchdog/Dockerfile"),
-            context=Path("runtimes/watchdog"),
+            dockerfile=watchdog / "Dockerfile",
+            context=watchdog,
         ),
         *(
-            _function_target(repo_root, function)
+            _function_target(function)
             for function in list_functions(repo_root)
             if function.example_dir is not None
         ),
     ]
-    native_dockerfile = _native_java_dockerfile(repo_root)
+    if (repo_root / "catalog.yaml").is_file():
+        # A standalone contract run selects only functions from its frozen tree.
+        targets = [
+            t
+            for t in targets
+            if t.name not in {"control-plane", "watchdog", "java-warm-echo"}
+        ]
+        native_dockerfile = NATIVE_JAVA_DOCKERFILE
+    else:
+        native_dockerfile = _native_java_dockerfile(repo_root)
     targets = [
         replace(
             target,
             native_build=replace(target.native_build, dockerfile=native_dockerfile),
         )
-        if target.native_build is not None
+        if target.name == "control-plane" and target.native_build is not None
         else target
         for target in targets
     ]
@@ -290,35 +301,43 @@ def _all_targets(repo_root: Path) -> tuple[ImageTarget, ...]:
     return tuple(targets)
 
 
-def _function_target(repo_root: Path, function: FunctionDefinition) -> ImageTarget:
-    if function.example_dir is None:
-        raise ValueError(f"function has no source directory: {function.key}")
-    source_dir = function.example_dir.resolve().relative_to(repo_root)
-    prefix = {"exec": "bash", "java-lite": "java-lite"}.get(
-        function.runtime, function.runtime
-    )
-    name = f"{prefix}-{function.family}"
-
-    if function.runtime == "java":
-        return ImageTarget(
-            name=name,
-            flavors=("jvm", "native"),
-            dockerfile=source_dir / "Dockerfile",
-            context=source_dir,
-            native_build=NativeBuild(
-                task=f":functions:java:{function.family}:nativeCompile",
-                binary=Path(
-                    f"functions/java/{function.family}"
-                    f"/build/native/nativeCompile/{function.family}"
-                ),
-            ),
-            jvm_prerequisite_arguments=(f":functions:java:{function.family}:bootJar",),
-        )
+def _java_target(
+    name: str, project: Path, binary: str, *, lite: bool = False
+) -> ImageTarget:
     return ImageTarget(
         name=name,
-        flavors=("native",) if function.runtime == "java-lite" else ("default",),
-        dockerfile=source_dir / "Dockerfile",
-        context=Path(),
+        flavors=("native",) if lite else ("jvm", "native"),
+        dockerfile=project / "Dockerfile",
+        context=project,
+        catalog_project=project,
+        native_build=NativeBuild(
+            task="nativeCompile",
+            binary=Path("build/native/nativeCompile") / binary,
+            dockerfile=Path(__file__).with_name("Dockerfile.catalog"),
+        ),
+        prepare=(str(project / "gradlew"), "-p", str(project), "bootJar"),
+    )
+
+
+def _function_target(function: FunctionDefinition) -> ImageTarget:
+    project = function.example_dir
+    if project is None or function.standalone is None:
+        raise ValueError(f"Expected a catalog implementation for {function.key}")
+    prefix = "bash" if function.runtime == "exec" else function.runtime
+    name = f"{prefix}-{function.family}"
+    if function.runtime in {"java", "java-lite"}:
+        lite = function.runtime == "java-lite"
+        binary = function.family + ("-lite" if lite else "")
+        return _java_target(name, project, binary, lite=lite)
+    context = function.standalone.context
+    prepare = project.parents[2] / "scripts/prepare.py"
+    return ImageTarget(
+        name=name,
+        flavors=("default",),
+        dockerfile=context / "Dockerfile",
+        context=context,
+        prepare=("python3", str(prepare), f"{function.family}/{project.name}"),
+        handler=function.family if context != project else None,
     )
 
 

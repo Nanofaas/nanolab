@@ -79,7 +79,7 @@ def _bake_name(cell: ImageCell) -> str:
 
 def _bake_target(cell: ImageCell) -> dict[str, list[str] | str | dict[str, str]]:
     dockerfile = cell.dockerfile
-    if cell.context != Path():
+    if cell.context != Path() and dockerfile.is_relative_to(cell.context):
         dockerfile = dockerfile.relative_to(cell.context)
     target: dict[str, list[str] | str | dict[str, str]] = {
         "context": cell.context.as_posix(),
@@ -87,7 +87,14 @@ def _bake_target(cell: ImageCell) -> dict[str, list[str] | str | dict[str, str]]
         "platforms": [cell.platform],
         "tags": [cell.image],
     }
+    if cell.native_build and cell.target.catalog_project:
+        target.pop("dockerfile")
+        target["dockerfile-inline"] = dockerfile.read_text(encoding="utf-8").replace(
+            "${", "$${"
+        )
     args = cell.build_args
+    if cell.native_build and cell.target.catalog_project:
+        args["COMPONENT"] = cell.target.catalog_project.name
     if args:
         target["args"] = args
     return target

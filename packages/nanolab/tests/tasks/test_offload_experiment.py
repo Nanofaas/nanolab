@@ -47,9 +47,12 @@ def test_real_corpus_staging_is_bounded_and_lossless(tmp_path):
         )
 
     task = make_task(tmp_path, SimpleNamespace(run=execute), None)
-    corpus = task.source_root / "functions/test-data/word-stats"
+    from nanolab.functions.catalog import catalog_root
+
+    corpus = catalog_root(task.source_root) / "functions/word-stats"
     fixtures = load_inputs(
-        corpus / "performance-medium.json", corpus / "runtime-contract.json"
+        corpus / "payloads/performance-medium.json",
+        corpus / "tests/runtime-contract.json",
     )
     remote = tmp_path / "staged"
     task._stage_inputs(remote, fixtures)

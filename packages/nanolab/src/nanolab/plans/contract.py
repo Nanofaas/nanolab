@@ -18,8 +18,9 @@ from sonata_tasks.execution.ports import CommandTaskExecutor
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
+from nanolab.functions.catalog import catalog_root
 from nanolab.functions.contracts import ContractCase, resolve_contract_matrix, same_json
-from nanolab.tasks.recipes.workflow import recipe_run_resource
+from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.validation.contract_resources import (
     contract_images_resource,
     contract_runtime_resource,
@@ -31,6 +32,8 @@ from nanolab.tasks.validation.function_contracts import (
     check_contract_logs,
     validate_case_observation,
 )
+from nanolab.workspace.git import git_output
+from nanolab.workspace.recipe import RecipeRun
 
 EXCLUSIONS = (
     "Other families, fixtures and service images have no approved independent corpus.",
@@ -38,6 +41,44 @@ EXCLUSIONS = (
     "QR qualification checks PNG structure and dimensions, not decoded QR text.",
     "Control-plane and CLI qualification are separate workflows.",
 )
+
+
+def _freeze_catalog(
+    root: Path, scenario: Path, destination: Path, tag: str
+) -> RecipeRun:
+    """Capture the clean functions and SDK revisions in an isolated tree."""
+    if destination.resolve().is_relative_to(root.resolve()):
+        raise ValueError("Contract outputs must be outside the catalog")
+    if git_output(root, "status", "--porcelain"):
+        raise ValueError("Contract qualification requires a clean functions catalog")
+    revision = git_output(root, "rev-parse", "HEAD").decode().strip()
+    sdk = Path(".nanofaas/sdk")
+    pin = git_output(root, "rev-parse", f"HEAD:{sdk}").decode().strip()
+    sdk_root = root / sdk
+    origin = "https://github.com/Nanofaas/nanofaas-sdks"
+    if (
+        not (sdk_root / ".git").exists()
+        or git_output(sdk_root, "config", "--get", "remote.origin.url")
+        .decode()
+        .strip()
+        .removesuffix(".git")
+        != origin
+    ):
+        raise ValueError("Initialize the catalog SDK submodule from its public origin")
+    destination.mkdir(parents=True, exist_ok=False)
+    stage = destination / "source"
+    git_output(root, "clone", "--no-hardlinks", "--no-checkout", str(root), str(stage))
+    git_output(stage, "checkout", "--detach", revision)
+    git_output(
+        stage, "clone", "--no-hardlinks", "--no-checkout", str(sdk_root), str(sdk)
+    )
+    git_output(stage / sdk, "remote", "set-url", "origin", origin)
+    git_output(stage / sdk, "checkout", "--detach", pin)
+    if git_output(stage, "status", "--porcelain"):
+        raise ValueError("Contract source differs from the selected commit")
+    profile = destination / "scenario.yaml"
+    profile.write_bytes(scenario.read_bytes())
+    return RecipeRun(stage, profile, destination / "distribution", tag)
 
 
 def build_contract_plan(
@@ -60,8 +101,11 @@ def build_contract_plan(
         repo_root, selectors, architecture=host_architecture(), tag=tag
     )
     executor = RoleBoundCommandTaskExecutor(bindings)
-    source = recipe_run_resource(
-        source=repo_root, recipe=scenario_path, run_dir=run_dir / "inputs", tag=tag
+    catalog = catalog_root(repo_root)
+    source = resource_of(
+        "Stage contract catalog",
+        lambda _: _freeze_catalog(catalog, scenario_path, run_dir / "inputs", tag),
+        lambda _inputs, _value: None,
     )
     images = contract_images_resource(
         source,

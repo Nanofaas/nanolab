@@ -11,6 +11,7 @@ from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskEx
 from nanolab.application.functions import resolve_function, sonata_function
 from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.config import EnvironmentConfig, ScenarioConfig
+from nanolab.functions.catalog import family_input
 from nanolab.tasks.components.bootstrap import remote_project_dir
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
 from nanolab.tasks.diagnostics import collect_control_plane_log
@@ -67,7 +68,7 @@ def build_idle_reactivation_plan(
         )
     )
     for name in ("performance-medium.json", "runtime-contract.json"):
-        if not (repo_root / "functions/test-data/word-stats" / name).is_file():
+        if not (family_input(repo_root, "word-stats", name)).is_file():
             raise ValueError(f"B6 requires the B5 corpus and oracle: {name}")
     executor = RoleBoundCommandTaskExecutor(bindings)
     workflow = Workflow("Idle footprint and reactivation")

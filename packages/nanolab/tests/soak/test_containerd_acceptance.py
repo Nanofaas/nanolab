@@ -63,28 +63,33 @@ def _case(tmp_path):
             if process
             else None
         )
-        command = (
-            [
+        if process:
+            command = [
                 "./gradlew",
                 ":control-plane:bootJar",
                 "-PcontrolPlaneModules=" + ",".join(spec.modules),
             ]
-            if process
-            else ["docker", "build", "-t", "127.0.0.1:5000/fn:soak-run123", "."]
-        )
-        steps = (
-            [["./gradlew", ":functions:java:word-stats:bootJar", "--quiet"], command]
-            if role == "word-stats-java"
-            else [command]
-        )
-        titles = (
-            [
-                "Build application artifact: word-stats-java",
-                "Build image word-stats-java",
+            steps = [command]
+            titles = ["Build control plane"]
+        else:
+            runtime = role.removeprefix("word-stats-")
+            project = f"./functions/word-stats/{runtime}"
+            prefix = ["sh", "-ec", 'cd "$HOME/nanolab-catalog" && exec "$@"', "catalog"]
+            command = [
+                *prefix,
+                "docker",
+                "build",
+                "-t",
+                "127.0.0.1:5000/fn:soak-run123",
+                project,
             ]
-            if role == "word-stats-java"
-            else ["Build control plane" if process else f"Build image {role}"]
-        )
+            preparation = (
+                [f"{project}/gradlew", "-p", project, "bootJar", "--quiet"]
+                if runtime == "java"
+                else ["python3", "./scripts/prepare.py", "word-stats/javascript"]
+            )
+            steps = [[*prefix, *preparation], command]
+            titles = [f"Build application artifact: {role}", f"Build image {role}"]
         results = [
             {"title": title, "argv": step, "status": "passed", "return_code": 0}
             for title, step in zip(titles, steps, strict=True)
@@ -175,25 +180,15 @@ def test_containerd_build_receipts_reject_different_repository_on_same_registry(
     for ref in (receipt_ref, recipe_ref):
         path = tmp_path / ref["path"]
         value = json.loads(path.read_text())
-        value["build_argv"] = [
-            "docker",
-            "build",
-            "-t",
-            "127.0.0.1:5000/foreign:soak-run123",
-            ".",
-        ]
+        value["build_argv"][-2] = "127.0.0.1:5000/foreign:soak-run123"
         value["build_steps"][-1] = value["build_argv"]
         if "build_results" in value:
             value["build_results"][-1]["argv"] = value["build_argv"]
         path.write_text(json.dumps(value))
         ref["sha256"] = describe_artifact(path)["sha256"]
-    observed["build_receipts"]["word-stats-java"]["build_argv"] = [
-        "docker",
-        "build",
-        "-t",
-        "127.0.0.1:5000/foreign:soak-run123",
-        ".",
-    ]
+    observed["build_receipts"]["word-stats-java"]["build_argv"][-2] = (
+        "127.0.0.1:5000/foreign:soak-run123"
+    )
     observed["build_receipts"]["word-stats-java"]["build_steps"][-1] = observed[
         "build_receipts"
     ]["word-stats-java"]["build_argv"]

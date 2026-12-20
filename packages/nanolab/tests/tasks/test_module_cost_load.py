@@ -9,6 +9,7 @@ import pytest
 
 from nanolab.assets.diagnostics.idle_reactivation_probe import load_inputs
 from nanolab.comparison.experiment_01 import read_events
+from nanolab.functions.catalog import family_input
 from nanolab.workspace.paths import bundled_assets_root
 from tests.conftest import source_contract_root
 
@@ -22,10 +23,10 @@ pytestmark = [
 
 @pytest.mark.parametrize("invalid", [False, True])
 def test_k6_exact_oracle_request_ledger_and_error_verdict(tmp_path, invalid):
-    root = source_contract_root() / "functions/test-data/word-stats"
-    fixtures = load_inputs(
-        root / "performance-medium.json", root / "runtime-contract.json"
-    )
+    root = source_contract_root()
+    payload_path = family_input(root, "word-stats", "performance-medium.json")
+    contract_path = family_input(root, "word-stats", "runtime-contract.json")
+    fixtures = load_inputs(payload_path, contract_path)
 
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
@@ -48,8 +49,8 @@ def test_k6_exact_oracle_request_ledger_and_error_verdict(tmp_path, invalid):
     env = os.environ | {
         "MC_SECONDS": "1",
         "MC_PHASE": "measurement",
-        "NANOFAAS_PAYLOAD": str(root / "performance-medium.json"),
-        "NANOFAAS_CONTRACT": str(root / "runtime-contract.json"),
+        "NANOFAAS_PAYLOAD": str(payload_path),
+        "NANOFAAS_CONTRACT": str(contract_path),
         "NANOFAAS_URL": f"http://127.0.0.1:{server.server_port}",
         "K6_CONSOLE_OUTPUT": str(tmp_path / "events.jsonl"),
     }
@@ -93,10 +94,14 @@ def test_k6_exact_oracle_request_ledger_and_error_verdict(tmp_path, invalid):
 
         from nanolab.tasks.module_cost_report import read_load
 
-        result = read_load(tmp_path, root, 1, "measurement")
+        inputs = tmp_path / "inputs"
+        inputs.mkdir()
+        for source in (payload_path, contract_path):
+            shutil.copyfile(source, inputs / source.name)
+        result = read_load(tmp_path, inputs, 1, "measurement")
         assert result["valid"] == len(terminals) - 4
         # Missing final responses must not appear as successful low resource use.
         lines = (tmp_path / "events.jsonl").read_text().splitlines()
         (tmp_path / "events.jsonl").write_text("\n".join(lines[:-1]))
         with pytest.raises(ValueError, match="missing"):
-            read_load(tmp_path, root, 1, "measurement")
+            read_load(tmp_path, inputs, 1, "measurement")

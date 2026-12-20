@@ -67,33 +67,11 @@ their sibling recipe/payload files remain ordinary operator-owned inputs.
 
 ## Tests and supported NanoFaaS source
 
-The CI recipe job selects [the platform at 63d56df](https://github.com/Nanofaas/nanofaas/tree/63d56dff12cab5de686d8a04a6f57ab8abbbc467)
-and published plugin `0.1.13`. The plugin delegates control-plane and workload
-selections to repositories pinned by the BOM. Use the functions checkout’s
-`.node-version` for JavaScript SDK archives and Linux for native host builders.
-NanoLab requires Gradle recipe v3. In `distribution.json` the report stays at
-`schemaVersion: 2` and the nested `recipe.schemaVersion` must be 3.
-Reproduce historical inputs with the original NanoLab, sources and plugin.
+Use the platform BOM to select compatible control-plane, SDK and function
+revisions. Keep the platform, Java and functions checkouts separate and run
+`git submodule update --init .nanofaas/sdk` in the functions checkout.
+The platform owns Compose, Helm, recipes and the pin for each implementation.
 
-The Java source revision used for non-recipe CI contracts is
-`9cb4b94ceb1817db6f7645baeb7b0170060e60e2`, which includes one-shot roulette routing, per-function sync
-queue limits, the forecast snapshot fixes of Nanofaas/nanofaas-control-plane-java#261, the
-word-stats runtime contracts read by the B5, B6, module-cost and offload
-checkout contracts, one-shot replica lease recovery after a skipped epoch,
-nearest-quantum plans (#262), forecast history kept across replica changes
-(#263), plans that route until the next activation, and a 10 s lead.
-It also includes direct managed dispatch, optional WASM forecasting, and the
-Holt and ARI forecasters introduced by
-Nanofaas/nanofaas-control-plane-java#259 and used by
-`one-shot-observe.py prepare --forecast holt|ari`. That historical checkout used the
-published Gradle plugin `io.github.nanofaas.build` 0.1.2 (Nanofaas/nanofaas-control-plane-java#258),
-resolved from the Gradle Plugin Portal, and includes the one-shot work of
-Nanofaas/nanofaas-control-plane-java#257: the five Rust one-shot
-workloads, forecasting and peer discovery required by the bundled recipes, the
-nullable invocation-map fix (`e0c874b9`), terminal execution identity fixes and
-the native `maxHeap` recipe field (Nanofaas/nanofaas-control-plane-java#256).
-Newer revisions can be used when they
-preserve the CLI and managed-container inspection contracts.
 Docker validation selects running replicas by NanoFaaS function/replica labels
 and checks their full container IDs, so legacy and hashed container names work.
 Unsupported runtime directories do not
@@ -172,12 +150,12 @@ image. See the [recipe requirements](packages/nanolab/src/nanolab/assets/presets
 
 Scope `NANOFAAS_FUNCTIONS_ROOT` to the command using it. It selects the
 catalog independently of the checkout that owns the server, CLI or Compose
-file. Leave it unset to reproduce a historical Java source run.
+file. Use a clean checkout at the BOM revision for remote and recipe builds.
 
 | Workflow | Source of functions and payloads |
 | --- | --- |
 | Local container validation and load tests without a recipe | Standalone catalog. Load tests read `functions/<family>/payloads/performance-<profile>.json`. Select a control-plane image with the modules the workload requires. |
-| CLI from source, container or Kubernetes without a recipe | Standalone catalog. Keep `NANOFAAS_ROOT` on Java for the CLI and local server build. Provisioned Kubernetes still needs the chart in that checkout and uses published images at its version. |
+| CLI from source, container or Kubernetes without a recipe | Standalone catalog. Keep `NANOFAAS_ROOT` on Java for the CLI and local server build. Provisioned CLI validation uses the chart shipped alongside the Java CLI and uses published images at its version. |
 | Container validation and load tests, Kubernetes and containerd validation with platform recipes | Clean catalog matching the platform BOM. Containerd also needs the pinned Java source. |
 | [Azure Rust calibration](docs/azure-rust-calibration.md) | Explicit `--functions-root` and its SDK submodule. |
 | Platform release and CLI with `--distribution` | Verified distribution and matching profile inputs. No source catalog required. |
@@ -194,17 +172,13 @@ NANOFAAS_ROOT=/path/to/nanofaas-platform \
   nanolab plan concurrency-cycle-container.yaml
 ```
 
-Keep the historical Java checkout for workflows that still build or stage
-the whole source tree. These include image and artifact-contract builds,
-CLI containerd, remote load tests, one-shot campaigns,
-offload, idle reactivation, module cost and soak. They still use bundled
-Gradle projects, Dockerfiles or `functions/test-data`. Keep the Java fixture
-for their CI contracts and the 42-key inventory comparison until replacement
-inputs cover them. These dependencies still limit full execution of some
-experiments even when their generated recipes validate on the platform.
-Platform plugin 0.1.13 rejects publication with `registry.platforms`. The
-multiarch and attested soak presets can be validated but cannot be published
-through this platform version. Retain the original provenance requirements.
+Catalog builds resolve each project's wrapper or preparation script and Docker
+context. Artifact contracts freeze the catalog and its SDK before building.
+Managed VMs fetch the selected public catalog commit into `~/nanolab-catalog`.
+An external load generator needs the same tree there. Payloads live under
+`functions/<family>/payloads` and oracles under `functions/<family>/tests`.
+Check each release and soak preset's platform and provenance requirements
+before using it. Planning does not establish that an image is publishable.
 
 ### Rootless containerd validation
 
@@ -222,18 +196,11 @@ Java runs keep their original launcher and dependency selection.
 ## CI gate
 
 `.github/workflows/ci.yml` runs on every push and pull request against
-`main`. Historical contract tests and plans check out the public
-`Nanofaas/nanofaas-control-plane-java` at
-`9cb4b94ceb1817db6f7645baeb7b0170060e60e2` into `.nanofaas-source` and set
-`NANOFAAS_ROOT` to that directory. The contract test job also compares all
-42 implementations to `Nanofaas/nanofaas-functions` at
-`8715d53a23b027792e575533c5591a182d5b998f`. Set `NANOLAB_TEST_FUNCTIONS_ROOT`
-to that checkout to include the comparison in a local test run.
-The CLI smoke test uses `Nanofaas/nanofaas-control-plane-java` at
-`9cf0c3f54275b726691de1daf91b007dc2bb1c88` without the bundled catalogs.
-Set `NANOFAAS_FUNCTIONS_ROOT` to `Nanofaas/nanofaas-functions` at
-`8ac73b9dc2c68ab13058b047af2579ff79944d48` with its SDK submodule initialized
-when reproducing this test. Keep that variable unset for historical tests.
+`main`. The source checks, plans, CLI smoke test and recipe validation use
+`Nanofaas/nanofaas` at `f4d75c4d29af2c6df83ebf3d1622cb8a87ec7336`.
+The setup action reads the Java and functions revisions from its BOM and
+checks the initialized SDK against the same BOM. The inventory test compares
+42 implementations and nine benchmark corpora to frozen migration digests.
 The separate recipe job reads the functions and SDK pins from the platform BOM,
 previews local and remote plans and validates every preset with `validateRecipe`.
 A fresh worker needs network access to populate Gradle and the BOM checkouts.
@@ -244,7 +211,11 @@ To reproduce the gate locally, run the commands below against a local
 nanoFaaS checkout.
 
 ```bash
-export NANOFAAS_ROOT=/path/to/nanofaas
+export NANOFAAS_ROOT=/path/to/nanofaas-control-plane-java
+export NANOFAAS_JAVA_ROOT="$NANOFAAS_ROOT"
+export NANOFAAS_PLATFORM_ROOT=/path/to/nanofaas
+export NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions
+export NANOFAAS_SDKS_ROOT="$NANOFAAS_FUNCTIONS_ROOT/.nanofaas/sdk"
 
 uv lock --check
 uv sync --locked --all-packages --all-groups

@@ -17,6 +17,7 @@ from sonata_tasks.tasks.models import CommandTaskSpec
 
 from nanolab.config.idle_reactivation import IdleReactivationConfig
 from nanolab.config.scenario import ScenarioConfig
+from nanolab.functions.catalog import family_input
 from nanolab.metrics.catalogue import queries_for
 from nanolab.tasks.idle_reactivation import (
     parse_observation,
@@ -51,9 +52,7 @@ class RecordIdleInputs(Task[None]):
         destination.mkdir(parents=True, exist_ok=False)
         for name in ("performance-medium.json", "runtime-contract.json"):
             (destination / name).write_bytes(
-                (
-                    self.source_root / "functions/test-data/word-stats" / name
-                ).read_bytes()
+                (family_input(self.source_root, "word-stats", name)).read_bytes()
             )
         _write_json(
             self.run_dir / "protocol.json",
@@ -175,7 +174,7 @@ class RunIdleReactivation(Task[dict[str, Any]]):
         )
         corpus = (
             self.remote_home
-            / "nanofaas/functions/test-data/word-stats/performance-medium.json"
+            / "nanolab-catalog/functions/word-stats/payloads/performance-medium.json"
         )
         argv = (
             "python3",
@@ -190,7 +189,7 @@ class RunIdleReactivation(Task[dict[str, Any]]):
             "--corpus",
             str(corpus),
             "--contract",
-            str(corpus.with_name("runtime-contract.json")),
+            str(corpus.parent.parent / "tests/runtime-contract.json"),
             "--phase",
             phase,
             "--cycle",

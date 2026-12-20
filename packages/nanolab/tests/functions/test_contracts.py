@@ -15,20 +15,30 @@ def resolve(source: Path, selectors=("word-stats",)):
     )
 
 
+def implementation(root, runtime):
+    project = root / "functions/word-stats" / runtime
+    project.mkdir(parents=True)
+    (project / "Dockerfile").write_text("FROM scratch\n")
+    (project / "deploy.yaml").write_text(
+        json.dumps(
+            {
+                "name": "word-stats",
+                "catalog": {"family": "word-stats", "runtime": runtime},
+                "x-cli": {"build": {"dockerfile": "Dockerfile", "context": "."}},
+            }
+        )
+    )
+
+
 @pytest.fixture
 def frozen_fixture(tmp_path):
-    for name in (
-        "platform/control-plane",
-        "services/java/warm-echo",
-        "runtimes/watchdog",
-        "tools/native-java",
-        "functions/python/word-stats",
-    ):
-        directory = tmp_path / name
-        directory.mkdir(parents=True)
-        (directory / "Dockerfile").write_text("FROM scratch\n")
-    (tmp_path / "build.gradle").write_text("version = '1.0.0'\n")
-    corpus = tmp_path / "functions/test-data/word-stats/correctness.json"
+    implementation(tmp_path, "python")
+    (tmp_path / "catalog.yaml").write_text(
+        "schemaVersion: 1\nversion: 1.0.0\n"
+        "entries: {word-stats: {path: functions/word-stats}}\n"
+    )
+    (tmp_path / "functions/word-stats/function.yaml").write_text("name: word-stats\n")
+    corpus = tmp_path / "functions/word-stats/tests/correctness.json"
     corpus.parent.mkdir(parents=True)
     corpus.write_text(
         json.dumps({"cases": [{"name": "one", "input": {}, "expected": {"answer": 1}}]})
@@ -53,7 +63,7 @@ def frozen_fixture(tmp_path):
 
 
 def corpus(source):
-    return source / "functions/test-data/word-stats/correctness.json"
+    return source / "functions/word-stats/tests/correctness.json"
 
 
 def test_empty_selection(frozen_fixture):
@@ -117,7 +127,7 @@ def test_unknown_and_missing_selectors_rejected(frozen_fixture, selector):
 
 
 def test_payload_expected_cannot_override_oracle(frozen_fixture):
-    payload = frozen_fixture / "functions/python/word-stats/payloads/one.json"
+    payload = frozen_fixture / "functions/word-stats/python/payloads/one.json"
     payload.parent.mkdir()
     payload.write_text(json.dumps({"input": {}, "expected": {"answer": 2}}))
     with pytest.raises(ValueError, match="oracle"):
@@ -127,9 +137,7 @@ def test_payload_expected_cannot_override_oracle(frozen_fixture):
 def test_catalog_addition_changes_matrix(frozen_fixture):
     first = resolve(frozen_fixture)
     assert [cell.target.name for cell in first.images.cells] == ["python-word-stats"]
-    added = frozen_fixture / "functions/go/word-stats"
-    added.mkdir(parents=True)
-    (added / "Dockerfile").write_text("FROM scratch\n")
+    implementation(frozen_fixture, "go")
     second = resolve(frozen_fixture)
     assert {cell.target.name for cell in second.images.cells} == {
         "go-word-stats",
@@ -138,9 +146,7 @@ def test_catalog_addition_changes_matrix(frozen_fixture):
 
 
 def test_rust_catalog_addition_joins_family_and_explicit_contracts(frozen_fixture):
-    added = frozen_fixture / "functions/rust/word-stats"
-    added.mkdir(parents=True)
-    (added / "Dockerfile").write_text("FROM scratch\n")
+    implementation(frozen_fixture, "rust")
     family = resolve(frozen_fixture)
     assert {cell.target.name for cell in family.images.cells} == {
         "rust-word-stats",
@@ -157,7 +163,7 @@ def test_escaped_corpus_or_payload_rejected(frozen_fixture, tmp_path, target):
     path = (
         corpus(frozen_fixture)
         if target == "corpus"
-        else frozen_fixture / "functions/python/word-stats/payloads/escaped.json"
+        else frozen_fixture / "functions/word-stats/python/payloads/escaped.json"
     )
     path.parent.mkdir(exist_ok=True)
     path.unlink(missing_ok=True)

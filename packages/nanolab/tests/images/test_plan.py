@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from nanolab.functions.catalog import list_functions
+from nanolab.functions.catalog import catalog_root, list_functions
 from nanolab.images.plan import NATIVE_JAVA_DOCKERFILE, build_image_plan
 from tests.conftest import source_contract_root
 
@@ -122,19 +122,18 @@ def test_all_amd64_cells_precede_all_arm64_cells() -> None:
 
 def test_each_discovered_function_dockerfile_maps_to_one_target() -> None:
     plan = _plan()
-    function_dockerfiles = {
-        function.example_dir.relative_to(NANOFAAS_ROOT) / "Dockerfile"
-        for function in list_functions()
-        if function.example_dir is not None
-    }
-    mapped = [
-        target.dockerfile
-        for target in plan.targets
-        if target.dockerfile in function_dockerfiles
-    ]
-
-    assert set(mapped) == function_dockerfiles
-    assert len(mapped) == len(function_dockerfiles)
+    for function in list_functions():
+        if function.standalone is None:
+            continue
+        name = _function_image_name(function.runtime, function.family)
+        matches = [target for target in plan.targets if target.name == name]
+        assert len(matches) == 1
+        assert matches[0].dockerfile == function.standalone.context / "Dockerfile"
+        assert matches[0].handler == (
+            function.family
+            if function.example_dir != function.standalone.context
+            else None
+        )
 
 
 def test_plan_cells_expand_symmetrically_per_architecture() -> None:
@@ -200,8 +199,13 @@ def test_spring_jvm_cells_require_boot_jar_before_bake() -> None:
             "-PnanofaasBuildVariant=jvm-g1-c2",
             "-PnanofaasBuildOptimization=c2",
         ),
-        "java-warm-echo": ("./gradlew", ":services:java:warm-echo:bootJar"),
-        "java-roman-numeral": ("./gradlew", ":functions:java:roman-numeral:bootJar"),
+        **{
+            name: (str(directory / "gradlew"), "-p", str(directory), "bootJar")
+            for name, directory in {
+                "java-warm-echo": catalog_root() / "services/java/warm-echo",
+                "java-roman-numeral": catalog_root() / "functions/roman-numeral/java",
+            }.items()
+        },
     }
 
 
@@ -219,31 +223,20 @@ def test_plan_discovers_functions_under_the_given_root(tmp_path: Path) -> None:
     computed example_dir.relative_to(repo_root), so a divergence raised an
     opaque ValueError instead of planning the given tree.
     """
-    for relative in (
-        "platform/control-plane",
-        "services/java/warm-echo",
-        "runtimes/watchdog",
-        "functions/python/solo",
-    ):
-        target = tmp_path / relative
-        target.mkdir(parents=True)
-        (target / "Dockerfile").write_text("FROM scratch\n", encoding="utf-8")
-    (tmp_path / "functions/python/solo/function.yaml").write_text(
-        "name: solo\nruntime: python\nfamily: solo\n", encoding="utf-8"
+    family = tmp_path / "functions/solo"
+    project = family / "python"
+    project.mkdir(parents=True)
+    (tmp_path / "catalog.yaml").write_text(
+        "schemaVersion: 1\nentries: {solo: {path: functions/solo}}\n"
     )
-    # control-plane and java-warm-echo carry a native_build, so the shared
-    # native Dockerfile must exist too, or _validate_targets rejects the tree.
-    (tmp_path / NATIVE_JAVA_DOCKERFILE).parent.mkdir(parents=True, exist_ok=True)
-    (tmp_path / NATIVE_JAVA_DOCKERFILE).write_text("FROM scratch\n", encoding="utf-8")
-
+    (family / "function.yaml").write_text("name: solo\n")
+    (project / "deploy.yaml").write_text(
+        "name: solo\ncatalog: {family: solo, runtime: python}\n"
+        "x-cli: {build: {context: '.', dockerfile: Dockerfile}}\n"
+    )
+    (project / "Dockerfile").write_text("FROM scratch\n")
     plan = build_image_plan(tmp_path, "v0.0.1", registry=REGISTRY)
-
-    # control-plane, java-warm-echo and watchdog are hardcoded platform targets;
-    # everything else must come from the given root, so nothing from the real
-    # NANOFAAS_ROOT checkout may appear here.
-    assert plan.target_names == frozenset(
-        {"control-plane", "java-warm-echo", "watchdog", "python-solo"}
-    )
+    assert plan.target_names == {"python-solo"}
 
 
 def test_java_native_cells_build_from_the_shared_native_dockerfile() -> None:
@@ -255,6 +248,10 @@ def test_java_native_cells_build_from_the_shared_native_dockerfile() -> None:
     ]
     assert native, "expected Java native cells in the matrix"
     for cell in native:
+        if cell.target.catalog_project:
+            assert cell.dockerfile.name == "Dockerfile.catalog"
+            assert cell.context == cell.target.catalog_project.parent
+            continue
         assert cell.dockerfile == (
             Path("tools/native-java/Dockerfile")
             if (NANOFAAS_ROOT / "tools/native-java/Dockerfile").is_file()
@@ -336,10 +333,10 @@ def test_java_function_native_cells_derive_task_and_binary_from_the_family() -> 
         ):
             continue
         family = cell.target.name.removeprefix("java-")
-        assert native.task == f":functions:java:{family}:nativeCompile"
-        assert native.binary == Path(
-            f"functions/java/{family}/build/native/nativeCompile/{family}"
-        )
+        if family.startswith("lite-"):
+            family = family.removeprefix("lite-") + "-lite"
+        assert native.task == "nativeCompile"
+        assert native.binary == Path(f"build/native/nativeCompile/{family}")
         checked += 1
     assert checked, "expected Java function native cells in the matrix"
 
@@ -356,6 +353,9 @@ def test_jvm_and_default_cells_keep_their_own_dockerfile_and_context() -> None:
             continue
         assert cell.dockerfile == cell.target.dockerfile
         assert cell.context == cell.target.context
+        if cell.target.handler:
+            assert cell.build_args == {"FUNCTION_HANDLER": cell.target.handler}
+            continue
         assert cell.build_args == (
             {"JVM_TUNING": "-XX:+UseG1GC"} if cell.flavor == "jvm" else {}
         )
@@ -429,7 +429,7 @@ def test_each_plan_keeps_its_native_path_after_another_root_is_planned(tmp_path)
     for plan, expected, project in plans:
         rendered = render_bake(plan)["target"]
         for cell in plan.cells:
-            if cell.native_build is not None:
+            if cell.native_build is not None and cell.target.name == "control-plane":
                 assert cell.dockerfile == Path(expected)
                 assert cell.context == Path()
         assert rendered["control-plane-amd64-native"]["dockerfile"] == expected

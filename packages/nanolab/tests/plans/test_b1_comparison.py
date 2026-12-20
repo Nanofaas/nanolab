@@ -230,11 +230,11 @@ def test_payload_uses_the_synced_loadgen_repository(tmp_path, monkeypatch):
 
     monkeypatch.setattr(
         "nanolab.application.loadtest_policy.resolve_function_definition",
-        lambda function: SimpleNamespace(family="word-stats"),
+        lambda function, root: SimpleNamespace(family="word-stats"),
     )
     from nanolab.application.loadtest_policy import payload_corpus_path
 
-    corpus = tmp_path / "functions/test-data/word-stats/performance-medium.json"
+    corpus = tmp_path / "functions/word-stats/payloads/performance-medium.json"
     corpus.parent.mkdir(parents=True)
     corpus.write_text("{}")
     config = ScenarioConfig.model_validate(
@@ -250,7 +250,7 @@ def test_payload_uses_the_synced_loadgen_repository(tmp_path, monkeypatch):
         "word-stats-java",
         destination_root=Path("/home/azureuser/nanofaas"),
     ) == Path(
-        "/home/azureuser/nanofaas/functions/test-data/word-stats/performance-medium.json"
+        "/home/azureuser/nanofaas/functions/word-stats/payloads/performance-medium.json"
     )
 
 

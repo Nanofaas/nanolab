@@ -102,6 +102,7 @@ from nanolab.functions.catalog import configured_functions_root
 from nanolab.metrics.catalogue import queries_for
 from nanolab.plans.validate import (
     _require_pinned_catalog,
+    platform_root,
     recipe_run_tag,
     require_recipe_environment,
 )
@@ -699,6 +700,7 @@ def _recipe_container_platform(
 ) -> tuple[RecipeBinding, tuple[Any, ...]]:
     """Publish one staged distribution before starting the load-test stack."""
     catalog = configured_functions_root()
+    root = (platform_root(root) or root) if catalog else root
     pins = _require_pinned_catalog(root, catalog) if catalog else None
     if config.recipe_profile is None:
         raise ValueError("recipe loadtest requires a recipe profile")
@@ -800,7 +802,7 @@ def _build_run_k6(
                 **(
                     {
                         "NANOFAAS_CONTRACT": str(
-                            payload_path.with_name("runtime-contract.json")
+                            payload_path.parent.parent / "tests/runtime-contract.json"
                         )
                     }
                     if config.load_profile == "function-runtime"
@@ -1526,7 +1528,7 @@ def build_loadtest_plan(
             catalog or root,
             config.functions[0],
             destination_root=(
-                Path(environment.target(load_role).remote_home) / "nanofaas"
+                Path(environment.target(load_role).remote_home) / "nanolab-catalog"
                 if environment.provider != "local"
                 else None
             ),

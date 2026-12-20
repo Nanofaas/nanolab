@@ -58,13 +58,12 @@ def test_all_required_images_have_recipes_without_existing_tags():
     )
     assert "-PcontrolPlaneModules=all" not in cp.prerequisite_argv  # pyright: ignore[reportOperatorIssue]
     assert (  # pyright: ignore[reportOperatorIssue]
-        ":functions:java:word-stats:bootJar"
-        in recipes["word-stats-java"].prerequisite_argv
+        "bootJar" in recipes["word-stats-java"].prerequisite_argv
     )
     js = recipes["word-stats-javascript"]
     target = next(iter(js.bake["target"].values()))  # pyright: ignore[reportOptionalSubscript]
-    assert target["context"] == "."
-    assert target["dockerfile"] == "functions/javascript/word-stats/Dockerfile"
+    assert target["context"].endswith("/functions/word-stats/javascript")
+    assert target["dockerfile"] == "Dockerfile"
 
 
 @pytest.mark.nanofaas
@@ -73,14 +72,9 @@ def test_native_function_is_compiled_not_replaced_with_jvm():
     java = recipes["word-stats-java"]
     target = next(iter(java.bake["target"].values()))  # pyright: ignore[reportOptionalSubscript]
     assert java.prerequisite_argv is None
-    assert target["dockerfile"] == (
-        "tools/native-java/Dockerfile"
-        if (
-            default_tool_paths().nanofaas_root / "tools/native-java/Dockerfile"
-        ).is_file()
-        else "deploy/native-java/Dockerfile"
-    )
-    assert target["args"]["NATIVE_TASK"] == ":functions:java:word-stats:nativeCompile"
+    assert "NATIVE_TASK" in target["dockerfile-inline"]
+    assert target["args"]["COMPONENT"] == "java"
+    assert target["args"]["NATIVE_TASK"] == "nativeCompile"
     assert target["args"]["GRAALVM_DISTRIBUTION"] == "community"
     assert "-PnativeOptimization=3" in target["args"]["GRADLE_ARGS"]
     assert "-PnativeGc=G1" not in target["args"]["GRADLE_ARGS"]

@@ -21,6 +21,7 @@ from nanolab.assets.diagnostics.idle_reactivation_probe import load_inputs
 from nanolab.comparison.cells import write_json_atomically
 from nanolab.comparison.module_cost import module_cost_cells
 from nanolab.config.module_cost import ModuleCostConfig
+from nanolab.functions.catalog import family_input
 from nanolab.release.recipe_execution import (
     _INVENTORY_SCRIPT,
     capture_release_inventory,
@@ -94,9 +95,10 @@ class BuildModuleCost(Task[dict[str, Any]]):
         self.run_dir.mkdir(parents=True, exist_ok=True)
         evidence = self.run_dir / "inputs"
         evidence.mkdir(exist_ok=False)
-        corpus = self.source / "functions/test-data/word-stats"
         for name in ("performance-medium.json", "runtime-contract.json"):
-            shutil.copyfile(corpus / name, evidence / name)
+            shutil.copyfile(
+                family_input(self.source, "word-stats", name), evidence / name
+            )
         load_inputs(
             evidence / "performance-medium.json", evidence / "runtime-contract.json"
         )

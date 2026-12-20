@@ -5,6 +5,7 @@ Read the standalone catalog or a historical checkout, then append fixtures.
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -69,7 +70,11 @@ _IGNORED_DISCOVERY_DIRS = frozenset({"build", "building", "test-data"})
 def _load_function_manifest(path: Path) -> dict[str, object]:
     if not path.exists():
         return {}
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    raw = path.read_text(encoding="utf-8")
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        data = yaml.safe_load(raw) or {}
     if not isinstance(data, dict):
         raise ValueError(f"Invalid function manifest: {path}")
     return data
@@ -344,8 +349,48 @@ _FIXTURE_FUNCTIONS: tuple[FunctionDefinition, ...] = (
 )
 
 
+def catalog_root(root: Path | None = None) -> Path:
+    """Prefer a supplied catalog (including staged snapshots) to operator paths."""
+    if root is not None and (
+        (root / "catalog.yaml").exists() or (root / "catalog.yaml").is_symlink()
+    ):
+        return root.resolve()
+    return configured_functions_root() or root or nanofaas_root_from_env()
+
+
+def family_input(root: Path, family: str, name: str) -> Path:
+    """Resolve performance samples and independent test oracles by family."""
+    section = "payloads" if name.startswith("performance-") else "tests"
+    path = catalog_root(root).resolve() / "functions" / family / section / name
+    if path.resolve() != path:
+        raise ValueError(f"Linked function input: {path}")
+    return path
+
+
+def remote_catalog_command(argv: tuple[str, ...]) -> tuple[str, ...]:
+    """Rebase only catalog arguments, passing values as positional shell parameters."""
+    root = configured_functions_root()
+    if root is None:
+        return argv
+    translated = tuple(
+        "./" + str(Path(arg).relative_to(root))
+        if arg.startswith(str(root) + "/")
+        else arg
+        for arg in argv
+    )
+    if translated == argv:
+        return argv
+    return (
+        "sh",
+        "-ec",
+        'cd "$HOME/nanolab-catalog" && exec "$@"',
+        "catalog",
+        *translated,
+    )
+
+
 def _load_functions(root: Path | None = None) -> tuple[FunctionDefinition, ...]:
-    source = Path(root) if root is not None else nanofaas_root_from_env()
+    source = catalog_root(root)
     index = source / "catalog.yaml"
     if index.exists() or index.is_symlink():
         discovered = _standalone_functions(source.resolve())

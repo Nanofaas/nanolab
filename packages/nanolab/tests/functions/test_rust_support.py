@@ -12,23 +12,26 @@ FAMILIES = ("word-stats", "json-transform", "roman-numeral", "qr-code")
 
 @pytest.fixture
 def rust_source(tmp_path: Path) -> Path:
-    for directory in (
-        "platform/control-plane",
-        "services/java/warm-echo",
-        "runtimes/watchdog",
-        "tools/native-java",
-    ):
-        path = tmp_path / directory
-        path.mkdir(parents=True)
-        (path / "Dockerfile").write_text("FROM scratch\n")
+    import json
+
+    (tmp_path / "catalog.yaml").write_text(
+        json.dumps(
+            {
+                "schemaVersion": 1,
+                "entries": {name: {"path": f"functions/{name}"} for name in FAMILIES},
+            }
+        )
+    )
     for family in FAMILIES:
-        path = tmp_path / "functions/rust" / family
+        path = tmp_path / "functions" / family / "rust"
         path.mkdir(parents=True)
+        (path.parent / "function.yaml").write_text(f"name: {family}\n")
         (path / "Dockerfile").write_text("FROM scratch\n")
-        (path / "function.yaml").write_text(
+        (path / "deploy.yaml").write_text(
             f"name: {family}-rust\ncatalog:\n  runtime: rust\n"
             f"  family: {family}\n"
             f"  defaultImage: 127.0.0.1:5000/nanofaas/rust-{family}:e2e\n"
+            "x-cli: {build: {context: '.', dockerfile: Dockerfile}}\n"
         )
     return tmp_path
 
@@ -55,15 +58,17 @@ def test_rust_build_and_deployment_use_the_root_context(
     )
     function = resolve_function(config, f"{family}-rust", source_root=rust_source)
     assert function.build_argv == (
+        "python3",
+        str(rust_source / "scripts/prepare.py"),
+        f"{family}/rust",
+    )
+    assert function.image_build_argv == (
         "docker",
         "build",
         "-t",
         f"127.0.0.1:5000/nanofaas/rust-{family}:e2e",
-        "-f",
-        f"functions/rust/{family}/Dockerfile",
-        ".",
+        str(rust_source / "functions" / family / "rust"),
     )
-    assert function.image_build_argv is None
     deployment = sonata_function(function)
     assert deployment.name == f"{family}-rust"
     assert deployment.image == f"127.0.0.1:5000/nanofaas/rust-{family}:e2e"
@@ -92,11 +97,11 @@ def test_rust_images_use_default_flavor_on_both_architectures(
     assert {c.architecture for c in plan.cells} == {"amd64", "arm64"}
     for cell in plan.cells:
         assert cell.flavor == "default"
-        assert cell.context == Path()
-        assert (
-            cell.dockerfile
-            == Path("functions/rust")
-            / cell.target.name.removeprefix("rust-")
-            / "Dockerfile"
+        family = cell.target.name.removeprefix("rust-")
+        assert cell.context == rust_source / "functions" / family / "rust"
+        assert cell.dockerfile == cell.context / "Dockerfile"
+        assert cell.prerequisite_command == (
+            "python3",
+            str(rust_source / "scripts/prepare.py"),
+            f"{family}/rust",
         )
-        assert cell.prerequisite_command is None

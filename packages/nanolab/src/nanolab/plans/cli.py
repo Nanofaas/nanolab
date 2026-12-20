@@ -35,7 +35,7 @@ from nanolab.core.deployment import (
     REGISTRY_CONTAINER_NAME,
 )
 from nanolab.core.execution import ExecutionRole
-from nanolab.functions.catalog import configured_functions_root
+from nanolab.functions.catalog import configured_functions_root, remote_catalog_command
 from nanolab.plans import _local_control_plane
 from nanolab.release.environment import secure_release_endpoints
 from nanolab.release.publish import GHCR_REPOSITORY
@@ -421,8 +421,10 @@ def _build_containerd_plan(
                 json.loads(resolved.payload)["input"], separators=(",", ":")
             ),
             resources=resolved.resources,
-            build_argv=resolved.build_argv,
-            image_build_argv=resolved.image_build_argv,
+            build_argv=remote_catalog_command(resolved.build_argv),
+            image_build_argv=remote_catalog_command(resolved.image_build_argv)
+            if resolved.image_build_argv
+            else None,
         )
         for key in config.functions
         for resolved in (resolve_function(config, key, source_root=repo_root),)

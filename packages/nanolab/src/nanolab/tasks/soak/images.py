@@ -77,7 +77,7 @@ def _target_for(role: str, root: Path, targets: tuple[ImageTarget, ...]) -> Imag
     definition = resolve_function_definition(role, root)
     if definition.example_dir is None:
         raise ValueError(f"function {role} has no buildable example")
-    dockerfile = definition.example_dir.relative_to(root) / "Dockerfile"
+    dockerfile = definition.example_dir / "Dockerfile"
     matches = [target for target in targets if target.dockerfile == dockerfile]
     if len(matches) != 1:
         raise ValueError(f"function {role} must resolve to exactly one image target")
@@ -111,7 +111,7 @@ def _java_recipe(
             )
         return (
             {"JVM_TUNING": variant.build_env.get("JVM_TUNING", DEFAULT_JVM_TUNING)},
-            ("./gradlew", *prerequisite, "--no-daemon"),
+            (*(cell.target.prepare or ("./gradlew", *prerequisite)), "--no-daemon"),
         )
     gradle_args = list(native.gradle_args)
     if role == "control-plane":
@@ -218,9 +218,11 @@ def plan_images(
         rendered = next(iter(bake["target"].values()))
         rendered["platforms"] = [spec.platform]
         if runtime == "node":
-            args, prerequisite = {}, None
+            args, prerequisite = {}, cell.prerequisite_command
         else:
             args, prerequisite = _java_recipe(role, spec, cell)
+        if cell.native_build and target.catalog_project:
+            args["COMPONENT"] = target.catalog_project.name
         args.update(spec.build_options)
         rendered["args"] = args
         recipe_identity = fingerprint(
