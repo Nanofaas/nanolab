@@ -3,7 +3,9 @@
 Run the distributed function images directly on a local Linux Docker host:
 
 ```sh
-export NANOFAAS_ROOT=/path/to/nanofaas
+export NANOFAAS_ROOT=/path/to/nanofaas-control-plane-java
+export NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions
+git -C "$NANOFAAS_FUNCTIONS_ROOT" submodule update --init .nanofaas/sdk
 nanolab plan artifact-contract-smoke-container.yaml
 nanolab run artifact-contract-smoke-container.yaml --run-dir /tmp/contracts-smoke
 nanolab run artifact-contract-container.yaml --run-dir /tmp/contracts-full
@@ -62,6 +64,39 @@ qualification receipt, not a tamper-proof signature.
 Other families, fixtures, service images, cross-architecture execution and
 watchdog FILE/HTTP supervision remain outside this workflow. Control-plane,
 Kubernetes lifecycle and CLI parity are separate validation gates.
+
+## Core API conformance
+
+The platform owns the HTTP expectations and report format in
+`scripts/core_contract.py`. Use a trusted platform checkout containing the
+pilot, pinned to a reviewed revision. A separate disposable server must already
+be running. The pilot registers, invokes and deletes a function on that server.
+
+```sh
+nanolab conformance --platform-root "$NANOFAAS_PLATFORM_ROOT" \
+  --base-url http://127.0.0.1:8080 --target-revision "$SERVER_SHA" \
+  --output "$RUN_DIR/core-java.json"
+```
+
+Set `SERVER_SHA` to the full server commit, and choose a new output file in an
+existing directory. Run against Rust with its own SHA and output. For a server
+outside the local network namespace, supply `--upstream-url` pointing to an
+echo implementation reachable from that server, following the platform
+script's response contract. NanoLab forwards the arguments and exit status.
+The same script runs independently with Python using the same options except
+`--platform-root`. This pilot is opt-in and does not build or start a server.
+
+## Native CLI qualification
+
+Use `cli-contract-k8s-native-parity.yaml` on a disposable Linux Kubernetes
+environment for the installed JVM and native CLI comparison. Its required
+operations include registration, list/get, update, replica changes, invocation,
+control-plane inspection, config-file parsing and deletion. The package checks
+reject runtime, serialization, traceback and panic diagnostics in bounded logs
+even when a command exits successfully. Use `nanolab workflows` to list the
+bundled scenarios and providers.
+
+## Historical measurements
 
 The previous installed ARM64 full preset qualifies on NanoFaaS candidate `84a8f0ce`:
 all 27 cells and 137 cases pass, with 119 real artifact callbacks and verified

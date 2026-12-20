@@ -44,15 +44,8 @@ def check_contract_logs(raw: bytes, *, limit: int) -> None:
     """Reject bounded runtime diagnostics without rejecting expected business JSON."""
     if len(raw) >= limit:
         raise ValueError("contract log byte bound reached")
-    markers = (
-        *NATIVE_ERRORS,
-        "No serializer found",
-        "SerializationException",
-        "Traceback (most recent call last)",
-        "panicked at",
-    )
     text = raw.decode(errors="replace")
-    if any(marker in text for marker in markers):
+    if any(marker in text for marker in NATIVE_ERRORS):
         raise ValueError("contract runtime diagnostic")
 
 

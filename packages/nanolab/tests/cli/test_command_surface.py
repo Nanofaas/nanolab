@@ -116,7 +116,7 @@ def test_top_level_exposes_only_the_intended_product_commands() -> None:
         "run",
         "plan",
         "list",
-        "workflow",
+        "conformance",
         "workflows",
         "inspect",
         "doctor",
@@ -191,7 +191,7 @@ def test_workflows_lists_supported_environment_providers() -> None:
 
 
 def test_workflow_lists_scenarios_in_a_formatted_table() -> None:
-    result = CliRunner().invoke(app, ["workflow"])
+    result = CliRunner().invoke(app, ["workflows"])
 
     assert result.exit_code == 0, result.output
     assert "Workflow" in result.output

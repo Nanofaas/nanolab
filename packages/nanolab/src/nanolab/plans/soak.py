@@ -2,13 +2,12 @@
 
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, override
+from typing import Any
 from uuid import uuid4
 
 from sonata_engine import Workflow
 from sonata_tasks.buildx import buildx_builder_resource
 from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskExecutor
-from sonata_tasks.execution.models import CommandTaskSpec, TaskResult
 from sonata_tasks.registry import docker_registry_resource
 
 from nanolab.config.environment import EnvironmentConfig
@@ -22,24 +21,9 @@ from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.soak.composition import (
     compose_frozen_soak_workflow as compose_frozen_soak_workflow,
 )
-from nanolab.tasks.soak.helper_build import HELPER_BUILDER
+from nanolab.tasks.soak.helper_build import BUILDKIT_DRIVER_OPTIONS, HELPER_BUILDER
 from nanolab.tasks.soak.runtime import RunSingleVersionSoak, RuntimeOptions
 from nanolab.tasks.soak.teardown import build_teardown_workflow
-
-SOAK_BUILDKIT_IMAGE = (
-    "moby/buildkit@sha256:"
-    "1e110c71d389d6d24f67b9438e2f7b8da749a6ff407b22a1631e025c95599368"
-)
-
-
-class _RecipeBuilderExecutor(RoleBoundCommandTaskExecutor):
-    """Keep Sonata builder ownership without changing global builder selection."""
-
-    @override
-    def run(self, task: CommandTaskSpec, *, dry_run: bool = False) -> TaskResult:
-        if task.argv[:3] == ("docker", "buildx", "create"):
-            task = replace(task, argv=tuple(arg for arg in task.argv if arg != "--use"))
-        return super().run(task, dry_run=dry_run)
 
 
 def unique_soak_run_dir(runs_dir: Path) -> Path:
@@ -133,26 +117,21 @@ def build_soak_plan(
                 lambda inputs, value: None,
             ),
         )
-        executor = _RecipeBuilderExecutor(bindings)
         builder_config = str(config_path)
-    # Both are acquired before the task runs, because preparation and the helper
-    # build push into the registry and build with the builder -- acquiring them
-    # inside the frozen deployment's own resources would be too late.
-    #
-    # Each removes only what it created and leaves what it found running alone, so
-    # an operator's own registry or builder is never torn down by a run. The
-    # builder name comes from the same options the run builds with, so the two
-    # cannot name different builders.
+    else:
+        name = "nanolab-soak-" + uuid4().hex
+        actual_options = replace(
+            actual_options,
+            helper_builder=name,
+            preparation=replace(actual_options.preparation, recipe_builder=name),
+        )
     builder = buildx_builder_resource(
         name=actual_options.helper_builder,
         executor=executor,
         role="host",
-        # A `docker-container` builder has a `localhost` of its own, so without
-        # this the push into the registry above cannot resolve.
-        driver_options=(
-            "network=host",
-            *((f"image={SOAK_BUILDKIT_IMAGE}",) if recipe_profile is not None else ()),
-        ),
+        driver_options=BUILDKIT_DRIVER_OPTIONS,
+        exclusive=True,
+        use=False,
         requires=recipe_requires,
         buildkitd_config=builder_config,
     )

@@ -12,6 +12,7 @@ from nanolab.comparison.evidence import (
     verify_comparison_scheduler,
 )
 from nanolab.tasks.resource_tasks import resource_of
+from tests.catalog_fixture import make_function
 
 
 @pytest.mark.parametrize(
@@ -144,9 +145,7 @@ def test_prepared_cell_verifies_all_identities_before_k6(tmp_path, failure):
     )
     source_root = tmp_path / "source"
     for runtime in ("java", "javascript"):
-        function = source_root / "functions" / runtime / "word-stats"
-        function.mkdir(parents=True)
-        (function / "function.yaml").write_text(f"name: word-stats-{runtime}\n")
+        make_function(source_root, "word-stats", runtime)
     scenario = ScenarioConfig(
         workflow="loadtest",
         backend="k8s",

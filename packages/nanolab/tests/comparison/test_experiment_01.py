@@ -52,6 +52,7 @@ from nanolab.plans.runtime_comparison import (
     script_for,
 )
 from nanolab.workspace.paths import discover_tool_root
+from tests.catalog_fixture import make_function
 
 TOOL_ROOT = discover_tool_root()
 KEYS = tuple(EXPERIMENT_01_VARIANTS_BY_KEY)
@@ -737,11 +738,7 @@ def experiment_inputs(tmp_path):
         _git(root, "config", "user.name", "Tests")
         (root / "tracked").write_text("initial")
         if name == "nanofaas":
-            function = root / "functions" / "rust" / "qr-code"
-            function.mkdir(parents=True)
-            (function / "function.yaml").write_text(
-                "name: qr-code-rust\ncatalog:\n  defaultImage: test/qr:latest\n"
-            )
+            make_function(root, "qr-code", "rust")
         _git(root, "add", ".")
         _git(root, "commit", "-qm", "initial")
         roots[name] = root

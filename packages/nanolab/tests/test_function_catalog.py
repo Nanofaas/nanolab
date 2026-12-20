@@ -5,39 +5,21 @@ import yaml
 
 from nanolab.core.deployment import LOCAL_REGISTRY
 from nanolab.functions.catalog import (
-    _discover_example_functions,
     catalog_root,
     list_functions,
     resolve_function_definition,
 )
 from nanolab.workspace.paths import discover_tool_root
+from tests.catalog_fixture import make_function
 
 
-def _write(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-
-
-def test_explicit_catalog_root_does_not_require_operator_checkout(
-    tmp_path, monkeypatch
-):
-    monkeypatch.delenv("NANOFAAS_ROOT", raising=False)
-    _write(tmp_path / "functions/go/echo/function.yaml", "name: echo\n")
-    assert {item.key for item in list_functions(tmp_path)} == {
-        "echo-go",
-        "tool-metrics-echo",
-    }
-
-
-def test_supported_functions_survive_unsupported_runtime_directories(tmp_path):
-    _write(tmp_path / "functions/go/echo/function.yaml", "name: echo\n")
-    _write(
-        tmp_path / "functions/swift/echo/function.yaml",
-        "name: echo-swift\ncatalog:\n  runtime: swift\n",
-    )
-    assert resolve_function_definition("echo-go", tmp_path).runtime == "go"
-    with pytest.raises(ValueError, match=r"Unsupported function runtime: swift"):
-        resolve_function_definition("echo-swift", tmp_path)
+def test_runtime_first_tree_without_catalog_is_rejected(tmp_path, monkeypatch):
+    monkeypatch.delenv("NANOFAAS_FUNCTIONS_ROOT", raising=False)
+    folder = tmp_path / "functions/go/echo"
+    folder.mkdir(parents=True)
+    (folder / "function.yaml").write_text("name: echo")
+    with pytest.raises(ValueError, match=r"catalog\.yaml"):
+        list_functions(tmp_path)
 
 
 @pytest.mark.nanofaas
@@ -145,161 +127,11 @@ def test_every_demo_function_declares_a_resolvable_default_payload() -> None:
         assert (payloads_root / declared).is_file()
 
 
-def test_discovers_function_from_manifest_catalog_metadata(tmp_path: Path) -> None:
-    examples = tmp_path / "functions"
-    payloads = tmp_path / "payloads"
-    _write(payloads / "roman-numeral-sample.json", "{}")
-    _write(
-        examples / "go" / "roman-numeral" / "function.yaml",
-        """
-name: roman-numeral
-image: nanofaas/roman-numeral:latest
-catalog:
-  family: roman-numeral
-  runtime: go
-  description: Go roman numeral demo.
-  defaultImage: localhost:5000/nanofaas/go-roman-numeral:e2e
-  defaultPayload: roman-numeral-sample.json
-""".strip(),
-    )
-
-    functions = _discover_example_functions(examples, payloads)
-
-    assert [function.key for function in functions] == ["roman-numeral-go"]
-    function = functions[0]
-    assert function.family == "roman-numeral"
-    assert function.runtime == "go"
-    assert function.description == "Go roman numeral demo."
-    assert function.default_image == "localhost:5000/nanofaas/go-roman-numeral:e2e"
-    assert function.default_payload_file == "roman-numeral-sample.json"
-    assert function.example_dir == examples / "go" / "roman-numeral"
-
-
-def test_discovers_function_with_convention_fallback(tmp_path: Path) -> None:
-    examples = tmp_path / "functions"
-    payloads = tmp_path / "payloads"
-    _write(examples / "bash" / "word-stats" / "Dockerfile", "FROM scratch")
-    _write(payloads / "word-stats-sample.json", "{}")
-
-    functions = _discover_example_functions(examples, payloads)
-
-    assert [function.key for function in functions] == ["word-stats-exec"]
-    function = functions[0]
-    assert function.family == "word-stats"
-    assert function.runtime == "exec"
-    assert function.default_image == "127.0.0.1:5000/nanofaas/bash-word-stats:e2e"
-    assert function.default_payload_file == "word-stats-sample.json"
-
-
-def test_discovery_ignores_generated_build_directories(tmp_path: Path) -> None:
-    examples = tmp_path / "functions"
-    payloads = tmp_path / "payloads"
-    _write(examples / "build" / "tmp.txt", "")
-    _write(examples / "java" / "word-stats" / "Dockerfile", "FROM scratch")
-    _write(examples / "java" / "word-stats" / "build" / "tmp.txt", "")
-    _write(payloads / "word-stats-sample.json", "{}")
-
-    functions = _discover_example_functions(examples, payloads)
-
-    assert [function.key for function in functions] == ["word-stats-java"]
-
-
-def test_discovery_ignores_shared_function_test_data(tmp_path: Path) -> None:
-    examples = tmp_path / "functions"
-    payloads = tmp_path / "payloads"
-    _write(examples / "test-data" / "word-stats" / "correctness.json", "{}")
-    _write(examples / "go" / "word-stats" / "Dockerfile", "FROM scratch")
-
-    functions = _discover_example_functions(examples, payloads)
-
-    assert [function.key for function in functions] == ["word-stats-go"]
-
-
-def test_discovers_java_lite_function_with_convention_fallback(tmp_path: Path) -> None:
-    examples = tmp_path / "functions"
-    payloads = tmp_path / "payloads"
-    _write(examples / "java" / "word-stats-lite" / "Dockerfile", "FROM scratch")
-    _write(payloads / "word-stats-sample.json", "{}")
-
-    functions = _discover_example_functions(examples, payloads)
-
-    assert [function.key for function in functions] == ["word-stats-java-lite"]
-    function = functions[0]
-    assert function.family == "word-stats"
-    assert function.runtime == "java-lite"
-    assert function.default_image == "127.0.0.1:5000/nanofaas/java-lite-word-stats:e2e"
-    assert function.default_payload_file == "word-stats-sample.json"
-
-
-def test_discovery_rejects_duplicate_keys(tmp_path: Path) -> None:
-    examples = tmp_path / "functions"
-    payloads = tmp_path / "payloads"
-    _write(examples / "go" / "same" / "Dockerfile", "FROM scratch")
-    _write(
-        examples / "go" / "other" / "function.yaml",
-        """
-catalog:
-  family: same
-  runtime: go
-  description: duplicate
-""".strip(),
-    )
-
-    with pytest.raises(ValueError, match="Duplicate function key: same-go"):
-        _discover_example_functions(examples, payloads)
-
-
-def test_discovery_rejects_non_mapping_catalog_metadata(tmp_path: Path) -> None:
-    examples = tmp_path / "functions"
-    payloads = tmp_path / "payloads"
-    _write(
-        examples / "go" / "bad" / "function.yaml",
-        """
-catalog: invalid
-""".strip(),
-    )
-
-    with pytest.raises(ValueError, match="Invalid function catalog metadata"):
-        _discover_example_functions(examples, payloads)
-
-
-def test_discovery_rejects_invalid_catalog_runtime(tmp_path: Path) -> None:
-    examples = tmp_path / "functions"
-    payloads = tmp_path / "payloads"
-    _write(
-        examples / "go" / "bad" / "function.yaml",
-        """
-catalog:
-  runtime: ruby
-""".strip(),
-    )
-
-    with pytest.raises(ValueError, match="Unsupported function runtime: ruby"):
-        _discover_example_functions(examples, payloads)
-
-
-def test_catalog_discovers_from_an_explicit_root(tmp_path: Path) -> None:
-    """An explicit root makes discovery independent of NANOFAAS_ROOT."""
-    example = tmp_path / "functions" / "python" / "solo"
-    example.mkdir(parents=True)
-    (example / "function.yaml").write_text(
-        "name: solo\nruntime: python\nfamily: solo\n", encoding="utf-8"
-    )
-
-    keys = {function.key for function in list_functions(tmp_path)}
-
-    assert "solo-python" in keys
-
-
 def test_catalog_roots_do_not_leak_into_each_other(tmp_path: Path) -> None:
     first = tmp_path / "first"
     second = tmp_path / "second"
     for root, family in ((first, "alpha"), (second, "beta")):
-        example = root / "functions" / "python" / family
-        example.mkdir(parents=True)
-        (example / "function.yaml").write_text(
-            f"name: {family}\nruntime: python\nfamily: {family}\n", encoding="utf-8"
-        )
+        make_function(root, family, "python")
 
     first_keys = {function.key for function in list_functions(first)}
     second_keys = {function.key for function in list_functions(second)}

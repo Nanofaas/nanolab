@@ -16,6 +16,7 @@ from nanolab.config.scenario import ScenarioConfig
 from nanolab.functions.catalog import list_functions
 from nanolab.plans.validate import build_validate_plan
 from nanolab.workspace.paths import discover_tool_root
+from tests.catalog_fixture import make_function
 from tests.cli_responses import registration_stdout
 
 DEPLOYMENT_PAYLOAD = '{"spec":{"template":{"spec":{"containers":[{"resources":{}}]}}}}'
@@ -599,12 +600,7 @@ def test_async_load_enables_async_modules_on_the_compose_control_plane(
     checkout.mkdir()
     (checkout / "build.gradle").touch()
     (checkout / "settings.gradle").touch()
-    function_dir = checkout / "functions/java/word-stats"
-    function_dir.mkdir(parents=True)
-    (function_dir / "function.yaml").write_text(
-        "name: word-stats-java\ncatalog:\n  defaultImage: registry.example/ws\n",
-        encoding="utf-8",
-    )
+    make_function(checkout, "word-stats", "java")
 
     host = RecordingExecutor()
     plan = build_validate_plan(
@@ -636,12 +632,7 @@ def test_async_load_builds_an_async_check_for_every_payload_file(
     checkout.mkdir(parents=True)
     (checkout / "build.gradle").touch()
     (checkout / "settings.gradle").touch()
-    function_dir = checkout / "functions/java/word-stats"
-    function_dir.mkdir(parents=True)
-    (function_dir / "function.yaml").write_text(
-        "name: word-stats-java\ncatalog:\n  defaultImage: registry.example/ws\n",
-        encoding="utf-8",
-    )
+    function_dir = make_function(checkout, "word-stats", "java")
     payloads = function_dir / "payloads"
     payloads.mkdir()
     (payloads / "happy-path.json").write_text(
@@ -770,18 +761,13 @@ def test_validate_plan_resolves_function_manifest_from_its_repo_root(
     checkout_a = tmp_path / "checkout-a"
     checkout_b = tmp_path / "checkout-b"
     for checkout, name, image in (
-        (checkout_a, "from-checkout-a", "registry.example/from-a"),
-        (checkout_b, "from-checkout-b", "registry.example/from-b"),
+        (checkout_a, "from-checkout-a", "127.0.0.1:5000/from-a"),
+        (checkout_b, "from-checkout-b", "127.0.0.1:5000/from-b"),
     ):
         (checkout / "build.gradle").parent.mkdir(parents=True)
         (checkout / "build.gradle").touch()
         (checkout / "settings.gradle").touch()
-        manifest = checkout / "functions/java/word-stats/function.yaml"
-        manifest.parent.mkdir(parents=True)
-        manifest.write_text(
-            f"name: {name}\ncatalog:\n  defaultImage: {image}\n",
-            encoding="utf-8",
-        )
+        make_function(checkout, "word-stats", "java", name=name, image=image)
     monkeypatch.setenv("NANOFAAS_ROOT", str(checkout_b))
 
     config = ScenarioConfig(
@@ -802,7 +788,7 @@ def test_validate_plan_resolves_function_manifest_from_its_repo_root(
 
     assert _argv(plan, "Invoke from-checkout-a")
     assert '"name":"from-checkout-a"' in manifest
-    assert '"image":"registry.example/from-a"' in manifest
+    assert '"image":"127.0.0.1:5000/from-a"' in manifest
 
 
 @pytest.mark.nanofaas

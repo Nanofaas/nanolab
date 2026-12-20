@@ -1,6 +1,6 @@
 """The catalogue of nanoFaaS example functions and the presets over them.
 
-Read the standalone catalog or a historical checkout, then append fixtures.
+Load the declared catalog entries and append NanoLab fixtures.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import yaml
 
 from nanolab.core.deployment import LOCAL_REGISTRY
 from nanolab.core.models import FunctionRuntimeKind
-from nanolab.workspace.paths import discover_tool_root, nanofaas_root_from_env
+from nanolab.workspace.paths import nanofaas_root_from_env
 
 
 def configured_functions_root() -> Path | None:
@@ -53,18 +53,9 @@ class FunctionDefinition:
     standalone: StandaloneSource | None = None
 
 
-_RUNTIME_DIR_TO_CATALOG_RUNTIME: dict[str, FunctionRuntimeKind] = {
-    "bash": "exec",
-    "go": "go",
-    "java": "java",
-    "javascript": "javascript",
-    "python": "python",
-    "rust": "rust",
-}
 _DISCOVERABLE_RUNTIMES: frozenset[FunctionRuntimeKind] = frozenset(
     {"java", "java-lite", "go", "rust", "python", "exec", "javascript"}
 )
-_IGNORED_DISCOVERY_DIRS = frozenset({"build", "building", "test-data"})
 
 
 def _load_function_manifest(path: Path) -> dict[str, object]:
@@ -117,23 +108,6 @@ def _catalog_runtime(
     return cast(FunctionRuntimeKind, runtime)
 
 
-def _runtime_from_dir(runtime_dir: str, family: str) -> FunctionRuntimeKind:
-    if runtime_dir == "java" and family.endswith("-lite"):
-        return "java-lite"
-    try:
-        return _RUNTIME_DIR_TO_CATALOG_RUNTIME[runtime_dir]
-    except KeyError as exc:
-        raise ValueError(
-            f"Unsupported function runtime directory: {runtime_dir}"
-        ) from exc
-
-
-def _family_from_dir(function_dir_name: str, runtime: FunctionRuntimeKind) -> str:
-    if runtime == "java-lite" and function_dir_name.endswith("-lite"):
-        return function_dir_name.removesuffix("-lite")
-    return function_dir_name
-
-
 def _image_runtime_prefix(runtime_dir: str, runtime: FunctionRuntimeKind) -> str:
     if runtime == "exec":
         return "bash"
@@ -147,78 +121,10 @@ def _default_image(runtime_dir: str, runtime: FunctionRuntimeKind, family: str) 
     return f"{LOCAL_REGISTRY}/nanofaas/{prefix}-{family}:e2e"
 
 
-def _default_payload(payloads_root: Path, family: str) -> str | None:
-    candidate = f"{family}-sample.json"
-    return candidate if (payloads_root / candidate).exists() else None
-
-
 def _record_function_key(seen: set[str], key: str) -> None:
     if key in seen:
         raise ValueError(f"Duplicate function key: {key}")
     seen.add(key)
-
-
-def _discover_example_function(
-    runtime_dir: str,
-    example_dir: Path,
-    payloads_root: Path,
-) -> FunctionDefinition | None:
-    if example_dir.name in _IGNORED_DISCOVERY_DIRS:
-        return None
-
-    manifest_path = example_dir / "function.yaml"
-    manifest = _load_function_manifest(manifest_path)
-    catalog = _catalog_metadata(manifest, manifest_path)
-
-    fallback_runtime = _runtime_from_dir(runtime_dir, example_dir.name)
-    runtime = _catalog_runtime(catalog, manifest_path) or fallback_runtime
-    family = _catalog_string(catalog, "family", manifest_path) or _family_from_dir(
-        example_dir.name, runtime
-    )
-    key = f"{family}-{runtime}"
-
-    return FunctionDefinition(
-        key=key,
-        family=family,
-        runtime=runtime,
-        description=_catalog_string(catalog, "description", manifest_path)
-        or f"{family} {runtime} example function.",
-        example_dir=example_dir,
-        default_image=_catalog_string(catalog, "defaultImage", manifest_path)
-        or _default_image(runtime_dir, runtime, family),
-        default_payload_file=_catalog_string(catalog, "defaultPayload", manifest_path)
-        or _default_payload(payloads_root, family),
-    )
-
-
-def _discover_example_functions(
-    examples_root: Path,
-    payloads_root: Path,
-) -> list[FunctionDefinition]:
-    if not examples_root.exists():
-        return []
-
-    discovered: list[FunctionDefinition] = []
-    seen: set[str] = set()
-
-    for runtime_root in sorted(
-        path for path in examples_root.iterdir() if path.is_dir()
-    ):
-        runtime_dir = runtime_root.name
-        if runtime_dir not in _RUNTIME_DIR_TO_CATALOG_RUNTIME:
-            continue
-
-        for example_dir in sorted(
-            path for path in runtime_root.iterdir() if path.is_dir()
-        ):
-            definition = _discover_example_function(
-                runtime_dir, example_dir, payloads_root
-            )
-            if definition is not None:
-                _record_function_key(seen, definition.key)
-                discovered.append(definition)
-
-    return discovered
 
 
 def _read_catalog_file(path: Path) -> dict[str, object]:
@@ -391,13 +297,7 @@ def remote_catalog_command(argv: tuple[str, ...]) -> tuple[str, ...]:
 
 def _load_functions(root: Path | None = None) -> tuple[FunctionDefinition, ...]:
     source = catalog_root(root)
-    index = source / "catalog.yaml"
-    if index.exists() or index.is_symlink():
-        discovered = _standalone_functions(source.resolve())
-    else:
-        discovered = _discover_example_functions(
-            source / "functions", discover_tool_root() / "scenarios" / "payloads"
-        )
+    discovered = _standalone_functions(source.resolve())
     functions = (*discovered, *_FIXTURE_FUNCTIONS)
     seen: set[str] = set()
     for function in functions:
@@ -431,12 +331,12 @@ def resolve_function_definition(
 
     Raises ValueError when no function has that key.
     """
-    require_supported_runtimes((key,), root)
+    require_supported_runtimes((key,))
     index = _function_index(root)
     return _definition_from_index(index, key)
 
 
-def require_supported_runtimes(keys: tuple[str, ...], root: Path | None = None) -> None:
+def require_supported_runtimes(keys: tuple[str, ...]) -> None:
     """Reject explicitly selected unsupported runtimes before VM acquisition."""
     for key in keys:
         if any(key == fixture.key for fixture in _FIXTURE_FUNCTIONS):
@@ -444,9 +344,4 @@ def require_supported_runtimes(keys: tuple[str, ...], root: Path | None = None) 
         runtime = key.rsplit("-", 1)[-1]
         if runtime in _DISCOVERABLE_RUNTIMES or key.endswith("-java-lite"):
             continue
-        source = Path(root) if root is not None else nanofaas_root_from_env()
-        if (source / "functions" / runtime).is_dir():
-            raise ValueError(
-                f"Unsupported function runtime: {runtime} for {key}; "
-                "select a supported function"
-            )
+        raise ValueError(f"Unsupported function runtime: {runtime} for {key}")

@@ -9,7 +9,7 @@ from nanolab.workspace.paths import ToolPaths
 
 def test_unsupported_runtime_fails_before_provisioning(tmp_path, monkeypatch):
     source = tmp_path / "source"
-    (source / "functions/swift/echo").mkdir(parents=True)
+    source.mkdir()
     scenario = tmp_path / "scenario.yaml"
     scenario.write_text("workflow: validate\nbackend: k8s\nfunctions: [echo-swift]\n")
     environment = tmp_path / "environment.yaml"

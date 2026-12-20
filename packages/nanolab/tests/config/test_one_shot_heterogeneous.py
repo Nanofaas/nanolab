@@ -7,6 +7,7 @@ import pytest
 
 from nanolab.config import one_shot as config
 from nanolab.one_shot import infrastructure
+from tests.catalog_fixture import make_function
 
 
 def test_external_vm_inventory_uses_supported_command_and_counts_running_cpus(
@@ -160,7 +161,7 @@ def test_registration_uses_effective_node_limits(tmp_path, monkeypatch):
             "oneShot": data,
         }
     )
-    (tmp_path / "functions/rust/one-shot-workload").mkdir(parents=True)
+    make_function(tmp_path, "one-shot-workload", "rust")
     monkeypatch.setenv("NANOFAAS_ROOT", str(tmp_path))
     monkeypatch.setattr(infrastructure, "host_capacity", lambda: (20, 100000))
     monkeypatch.setattr(infrastructure, "external_vm_cpus", lambda: 4)

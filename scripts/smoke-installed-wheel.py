@@ -1,5 +1,6 @@
 """Smoke-test installed catalogue, presets and writable outputs without a checkout."""
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -17,13 +18,32 @@ def main() -> None:
         source.mkdir()
         (source / "build.gradle").write_text("version = '0.18.0'\n")
         (source / "settings.gradle").write_text("rootProject.name = 'nanofaas'\n")
+        catalog = workspace / "functions"
+        entries = {}
         for runtime, family, name in (
             ("go", "echo", "echo"),
             ("java", "word-stats", "word-stats-java"),
         ):
-            function = source / "functions" / runtime / family
+            entries[family] = {"path": f"functions/{family}"}
+            function = catalog / "functions" / family / runtime
             function.mkdir(parents=True)
-            (function / "function.yaml").write_text(f"name: {name}\n")
+            (function.parent / "function.yaml").write_text(f"name: {family}\n")
+            (function / "Dockerfile").touch()
+            (function / "deploy.yaml").write_text(
+                json.dumps(
+                    {
+                        "name": name,
+                        "catalog": {"family": family, "runtime": runtime},
+                        "x-cli": {
+                            "build": {"context": ".", "dockerfile": "Dockerfile"}
+                        },
+                    }
+                )
+            )
+        (catalog / "catalog.yaml").write_text(
+            json.dumps({"schemaVersion": 1, "entries": entries})
+        )
+        os.environ["NANOFAAS_FUNCTIONS_ROOT"] = str(catalog)
         os.environ["NANOFAAS_ROOT"] = str(source)
         os.environ.pop("NANOLAB_WORKSPACE", None)
         operator = workspace / "operator"
@@ -112,7 +132,7 @@ def main() -> None:
             ],
         )
         assert planned.exit_code == 0, (planned.output, planned.exception)
-        workflows = CliRunner().invoke(app, ["workflow"])
+        workflows = CliRunner().invoke(app, ["workflows"])
         assert workflows.exit_code == 0 and "validate" in workflows.output, (
             workflows.output
         )

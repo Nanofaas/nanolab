@@ -24,12 +24,9 @@ def _checkout_with_function(tmp_path: Path, *, with_payloads: bool) -> Path:
     checkout.mkdir()
     (checkout / "build.gradle").touch()
     (checkout / "settings.gradle").touch()
-    function_dir = checkout / "functions/java/word-stats"
-    function_dir.mkdir(parents=True)
-    (function_dir / "function.yaml").write_text(
-        "name: word-stats-java\ncatalog:\n  defaultImage: registry.example/ws\n",
-        encoding="utf-8",
-    )
+    from tests.catalog_fixture import make_function
+
+    function_dir = make_function(checkout, "word-stats", "java")
     if with_payloads:
         payloads = function_dir / "payloads"
         payloads.mkdir()

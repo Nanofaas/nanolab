@@ -193,7 +193,14 @@ def test_the_plan_acquires_a_builder_that_can_reach_the_local_registry(
     )
 
     assert len(seen) == 1
-    assert seen[0]["driver_options"] == ("network=host",)
+    assert seen[0]["driver_options"] == (
+        "network=host",
+        "image=moby/buildkit@sha256:"
+        "1e110c71d389d6d24f67b9438e2f7b8da749a6ff407b22a1631e025c95599368",
+    )
+    assert seen[0]["name"] != "nanolab-heap-analysis"
+    assert seen[0]["exclusive"] is True
+    assert seen[0]["use"] is False
 
 
 @pytest.mark.nanofaas
@@ -558,17 +565,26 @@ def test_recipe_owned_resources_cleanup_preserves_selection(
 
         def run(self, task, **kwargs):
             seen.append(task.argv)
-            missing = (
-                task.argv[:3] == ("docker", "buildx", "inspect")
-                and "--bootstrap" not in task.argv
+            stdout = "test"
+            create = next(
+                (args for args in seen if args[:3] == ("docker", "buildx", "create")),
+                None,
             )
-            missing |= task.argv[:2] == ("docker", "inspect")
+            if task.argv[:3] == ("docker", "buildx", "ls"):
+                stdout = create[create.index("--name") + 1] if create else ""
+            if create and task.argv[:3] == ("docker", "buildx", "inspect"):
+                name = create[create.index("--name") + 1]
+                node = create[create.index("--node") + 1]
+                stdout = (
+                    f"Name: {name}\nDriver: docker-container\nNodes:\nName: {node}\n"
+                )
+            missing = task.argv[:2] == ("docker", "inspect")
             failure = bootstrap_failure and "--bootstrap" in task.argv
             return TaskResult(
                 task.task_id,
                 "failed" if failure else "passed",
                 1 if missing or failure else 0,
-                stdout="test",
+                stdout=stdout,
                 stderr="bootstrap failed" if failure else "",
             )
 

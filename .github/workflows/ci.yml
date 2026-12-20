@@ -1,4 +1,5 @@
 name: CI
+run-name: CI ${{ github.sha }}
 
 on:
   push:
@@ -26,13 +27,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - id: scope
+        uses: Nanofaas/.github/actions/ci-scope@2367e959e1472d421f33510030565e70b62275d5
+
   # Per package, in parallel: the two local packages' tests, type checks and import
   # contracts differ only by a name, and a matrix says that once.
   checks:
+    needs: scope
+    if: needs.scope.outputs.scope != 'reused'
     runs-on: ubuntu-latest
-    # The nanolab leg takes 17-19 minutes on a typical runner, 7-9 of them in
-    # tests/one_shot/test_observation_workflow.py; one about a fifth slower
-    # overran 20 and was cancelled in the middle of the contracts.
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -64,7 +80,7 @@ jobs:
         if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
         run: |
           if [ "${{ matrix.package }}" = nanolab ]; then
-            NANOFAAS_ROOT= uv run --locked --all-packages --all-groups pytest -c packages/nanolab/pyproject.toml packages/nanolab/tests -m 'not nanofaas' --cov-config=packages/nanolab/pyproject.toml --cov-fail-under=0
+            uv run --locked --all-packages --all-groups bash scripts/test-pure.sh
           else
             uv run --locked --all-packages --all-groups pytest -c packages/tui-toolkit/pyproject.toml packages/tui-toolkit/tests
           fi
@@ -91,6 +107,8 @@ jobs:
         run: uv run --locked --all-packages --all-groups lint-imports --config packages/${{ matrix.package }}/.importlinter --no-cache
 
   lint:
+    needs: scope
+    if: needs.scope.outputs.scope != 'reused'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -110,6 +128,8 @@ jobs:
   # generic file hygiene, and the guarantee that local and CI cannot drift.
   # ---------------------------------------------------------------------------
   pre-commit:
+    needs: scope
+    if: needs.scope.outputs.scope != 'reused'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -119,19 +139,21 @@ jobs:
       - name: Set up the workspace
         uses: ./.github/actions/setup-workspace
 
-      - name: Install pre-commit
-        run: python -m pip install --upgrade pip pre-commit
-
       - name: Cache pre-commit environments
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/pre-commit
-          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.python-version', '.pre-commit-config.yaml') }}
 
       - name: Run pre-commit
-        run: pre-commit run --all-files --show-diff-on-failure --color=always
+        env:
+          # Equivalent commands run once per package in checks.
+          SKIP: basedpyright-nanolab,basedpyright-tui-toolkit,import-linter-nanolab,import-linter-tui-toolkit
+        run: uv run --locked --all-packages --all-groups pre-commit run --all-files --show-diff-on-failure --color=always
 
   package:
+    needs: scope
+    if: needs.scope.outputs.scope != 'reused'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -166,6 +188,8 @@ jobs:
           .wheel-smoke/bin/python scripts/smoke-installed-wheel.py
 
   plans:
+    needs: scope
+    if: needs.scope.outputs.scope != 'reused'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -228,7 +252,8 @@ jobs:
           fi
 
   smoke:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: scope
+    if: needs.scope.outputs.scope != 'reused' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -268,6 +293,8 @@ jobs:
           test -z "$remaining"
 
   recipes:
+    needs: scope
+    if: needs.scope.outputs.scope != 'reused'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:

@@ -9,6 +9,7 @@ from rich.traceback import install as install_rich_tracebacks
 
 from nanolab.cli.calibration import install_calibration_commands
 from nanolab.cli.comparison import register as install_comparison_commands
+from nanolab.cli.conformance import conformance
 from nanolab.cli.product import install_product_commands
 from nanolab.cli.release import install_release_commands
 from nanolab.tui.app import NanofaasTUI
@@ -31,6 +32,7 @@ def tui() -> None:
     _launch_tui()
 
 
+app.command("conformance")(conformance)
 install_calibration_commands(app)
 install_product_commands(app)
 install_release_commands(app)

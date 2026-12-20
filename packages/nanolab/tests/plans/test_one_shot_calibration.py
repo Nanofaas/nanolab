@@ -4,6 +4,7 @@ import pytest
 
 from nanolab.config import EnvironmentConfig, ScenarioConfig
 from nanolab.plans.one_shot_calibration import build_one_shot_calibration_plan
+from tests.catalog_fixture import make_function
 
 pytestmark = pytest.mark.usefixtures("simulated_one_shot_host")
 
@@ -43,7 +44,7 @@ def environment():
 
 
 def test_calibration_compiles_without_provisioning(tmp_path, monkeypatch):
-    (tmp_path / "functions/rust/one-shot-workload").mkdir(parents=True)
+    make_function(tmp_path, "one-shot-workload", "rust")
     monkeypatch.setenv("NANOFAAS_ROOT", str(tmp_path))
     workflow = build_one_shot_calibration_plan(
         scenario(),
@@ -75,7 +76,7 @@ def test_logical_calibration_wires_diagnostic_clock_into_monitor_and_preflight(
     config = scenario()
     assert config.one_shot is not None
     config.one_shot.protocol_version = 2
-    (tmp_path / "functions/rust/one-shot-workload").mkdir(parents=True)
+    make_function(tmp_path, "one-shot-workload", "rust")
     monkeypatch.setenv("NANOFAAS_ROOT", str(tmp_path))
     versions = []
     original_clock = module.clock_health_resource
@@ -112,7 +113,7 @@ def test_logging_compiles_one_collector_for_every_node(tmp_path, monkeypatch):
         }
     }
     config = ScenarioConfig.model_validate(data)
-    (tmp_path / "functions/rust/one-shot-workload").mkdir(parents=True)
+    make_function(tmp_path, "one-shot-workload", "rust")
     assets = tmp_path / "deploy/observability"
     assets.mkdir(parents=True)
     for filename in ["fluent-bit.conf", "parsers.conf"]:
@@ -172,7 +173,7 @@ def test_multi_function_calibration_qualifies_trace_mixes_before_publication(
     monkeypatch.setattr(one_shot_calibration, "Steps", steps)
     names = list(settings.functions)
     for name in names:
-        (tmp_path / "functions/rust" / name).mkdir(parents=True)
+        make_function(tmp_path, name, "rust")
     config = ScenarioConfig.model_validate(
         {
             "workflow": "one-shot-calibration",
@@ -217,7 +218,7 @@ def test_calibration_preflight_measures_each_node_against_its_own_inputs(
 
     config = scenario()
     assert config.one_shot is not None
-    (tmp_path / "functions/rust/one-shot-workload").mkdir(parents=True)
+    make_function(tmp_path, "one-shot-workload", "rust")
     monkeypatch.setenv("NANOFAAS_ROOT", str(tmp_path))
     seen = []
     original = module.CollectTopologyTask
@@ -242,7 +243,7 @@ def test_calibration_clock_runs_under_the_configured_limits(tmp_path, monkeypatc
     from nanolab.plans import one_shot_common
 
     config = scenario()
-    (tmp_path / "functions/rust/one-shot-workload").mkdir(parents=True)
+    make_function(tmp_path, "one-shot-workload", "rust")
     monkeypatch.setenv("NANOFAAS_ROOT", str(tmp_path))
     seen = []
     original = one_shot_common.clock_health_resource

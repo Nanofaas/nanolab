@@ -18,8 +18,12 @@ from sonata_tasks.registry import docker_registry_resource
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.core.deployment import REGISTRY_CONTAINER_NAME
-from nanolab.tasks.heap_analysis.runtime import RunControlPlaneHeapAnalysis
-from nanolab.tasks.soak.helper_build import HELPER_BUILDER
+from nanolab.tasks.heap_analysis.runtime import (
+    HeapAnalysisOptions,
+    RunControlPlaneHeapAnalysis,
+)
+from nanolab.tasks.soak.helper_build import BUILDKIT_DRIVER_OPTIONS
+from nanolab.tasks.soak.preparation import PreparationOptions
 
 
 def unique_heap_analysis_run_dir(runs_dir: Path) -> Path:
@@ -43,24 +47,19 @@ def build_heap_analysis_plan(
         raise ValueError("heap analysis currently requires a local environment")
 
     workflow = Workflow(workflow_id="heap-analysis")
-    # Both are acquired before the task runs, because preparation pushes the
-    # application images and the helper build pushes the helper -- the first into
-    # the registry and the second through the builder. Each removes only what it
-    # created and leaves what it found running alone, so an operator's own
-    # registry or builder is never torn down by a run.
+    name = "nanolab-heap-analysis-" + uuid4().hex
     registry = docker_registry_resource(
         executor=RoleBoundCommandTaskExecutor(bindings),
         role="host",
         container=REGISTRY_CONTAINER_NAME,
     )
     builder = buildx_builder_resource(
-        # The run builds through this name, and `HeapAnalysisOptions` defaults to
-        # the same constant, so a plan cannot acquire a different builder than the
-        # one the build uses.
-        name=HELPER_BUILDER,
+        name=name,
         executor=RoleBoundCommandTaskExecutor(bindings),
         role="host",
-        driver_options=("network=host",),
+        driver_options=BUILDKIT_DRIVER_OPTIONS,
+        exclusive=True,
+        use=False,
     )
     workflow.add(
         RunControlPlaneHeapAnalysis(
@@ -69,6 +68,9 @@ def build_heap_analysis_plan(
             run_dir=run_dir,
             repo_root=repo_root,
             tool_root=tool_root,
+            options=HeapAnalysisOptions(
+                helper_builder=name, preparation=PreparationOptions(recipe_builder=name)
+            ),
         ),
         requires=(registry, builder),
     )
