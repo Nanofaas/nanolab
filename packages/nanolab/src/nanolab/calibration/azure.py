@@ -61,7 +61,7 @@ def run_azure(
     run_dir: Path,
     root: Path,
     *,
-    functions_root: Path | None = None,
+    functions_root: Path,
 ) -> None:
     """Own a pair, preserve raw evidence, and compensate only these new VMs."""
     require_pair(environment)
@@ -69,17 +69,10 @@ def run_azure(
     assert azure is not None  # nosec B101: validated above
     if run_dir.exists():
         raise ValueError("refusing to overwrite an existing run directory")
-    legacy = "functions/rust/one-shot-workload/Dockerfile"
-    workload = run_dir / "rust-workload.tar" if functions_root is not None else None
-    revisions = {}
+    workload = run_dir / "rust-workload.tar"
     with TemporaryDirectory() as work:
         staged = Path(work) / "rust-workload.tar"
-        if functions_root is not None:
-            revisions = prepare_rust_workload(functions_root, staged)
-        elif not (root / legacy).is_file():
-            raise ValueError(
-                "Missing Rust workloads. Supply --functions-root for a separate catalog"
-            )
+        revisions = prepare_rust_workload(functions_root, staged)
         existing = json.loads(
             command(
                 "az",
@@ -96,8 +89,7 @@ def run_azure(
         if set(existing) & {target.name for target in environment.roles.values()}:
             raise ValueError("refusing to adopt or delete an existing Azure VM")
         run_dir.mkdir(parents=True)
-        if workload is not None:
-            shutil.move(staged, workload)
+        shutil.move(staged, workload)
     write_json(run_dir / "protocol.json", config.model_dump())
     write_json(run_dir / "environment.json", environment.model_dump(mode="json"))
     commit = command("git", "-C", str(root), "rev-parse", "HEAD")
@@ -121,11 +113,8 @@ def run_azure(
     ]
     digests = {}
     for artifact in (archive, package, workload):
-        if artifact is not None:
-            with artifact.open("rb") as stream:
-                digests[artifact.name] = hashlib.file_digest(
-                    stream, "sha256"
-                ).hexdigest()
+        with artifact.open("rb") as stream:
+            digests[artifact.name] = hashlib.file_digest(stream, "sha256").hexdigest()
     write_json(
         run_dir / "provenance.json",
         {
@@ -317,15 +306,13 @@ def run_azure(
             "-C",
             server,
         )
-        rust_context, rust_dockerfile = server, legacy
-        if workload is not None:
-            path = upload("stack", workload, workload.name)
-            digest = remote("stack", "sha256sum", "--", path).partition(" ")[0]
-            if digest != digests[workload.name]:
-                raise RuntimeError("Rust workload SHA-256 mismatch on stack")
-            rust_context, rust_dockerfile = "/opt/nanofaas-workload", "Dockerfile"
-            remote("stack", "sudo", "mkdir", "-p", rust_context)
-            remote("stack", "sudo", "tar", "-xf", path, "-C", rust_context)
+        path = upload("stack", workload, workload.name)
+        digest = remote("stack", "sha256sum", "--", path).partition(" ")[0]
+        if digest != digests[workload.name]:
+            raise RuntimeError("Rust workload SHA-256 mismatch on stack")
+        rust_context, rust_dockerfile = "/opt/nanofaas-workload", "Dockerfile"
+        remote("stack", "sudo", "mkdir", "-p", rust_context)
+        remote("stack", "sudo", "tar", "-xf", path, "-C", rust_context)
         for name, context, dockerfile, args in (
             (
                 "cp",

@@ -26,8 +26,8 @@ NanoLab records both revisions and the workload archive SHA-256 in
 `provenance.json`. Only the stack receives this archive and checks its digest
 before extracting it separately from the control plane.
 
-Omit `--functions-root` only for historical server checkouts containing
-`functions/rust/one-shot-workload`. Calibration ignores `NANOFAAS_FUNCTIONS_ROOT`.
+Calibration requires an explicit `--functions-root` and ignores
+`NANOFAAS_FUNCTIONS_ROOT`. The control-plane checkout supplies only the server.
 
 Copy the packaged `assets/calibration/azure-rust.yaml` as `protocol.yaml`.
 An environment must declare exactly two distinct, newly managed roles, `stack`

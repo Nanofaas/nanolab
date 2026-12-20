@@ -204,8 +204,13 @@ def test_calibration_cli_only_uses_explicit_catalog(tmp_path, monkeypatch, expli
     if explicit:
         args.extend(["--functions-root", str(tmp_path / "functions")])
     result = CliRunner().invoke(app, args)
-    assert result.exit_code == 0, result.output
-    assert calls == [tmp_path / "functions" if explicit else None]
+    if explicit:
+        assert result.exit_code == 0, result.output
+        assert calls == [tmp_path / "functions"]
+    else:
+        assert result.exit_code == 2, result.output
+        assert "functions-root" in result.output
+        assert not calls
 
 
 @pytest.mark.parametrize(
@@ -220,15 +225,8 @@ def test_workflow_compensates_partial_acquire_and_preserves_unretrieved_data(
     from nanolab.calibration.rust import RustCalibrationConfig
 
     root = tmp_path / "source"
-    dockerfile = root / "functions/rust/one-shot-workload/Dockerfile"
-    dockerfile.parent.mkdir(parents=True)
-    catalog = (
-        request.getfixturevalue("functions")
-        if failure in ("standalone", "checksum", "upload")
-        else None
-    )
-    if catalog is None:
-        dockerfile.touch()
+    root.mkdir()
+    catalog = request.getfixturevalue("functions")
     uploads = []
     builds = []
     checksum_calls = []
@@ -332,7 +330,7 @@ def test_workflow_compensates_partial_acquire_and_preserves_unretrieved_data(
             root,
             functions_root=catalog,
         )
-    if catalog:
+    if failure != "second-vm":
         assert uploads == ["cal-stack"]
         assert checksum_calls == ([] if failure == "upload" else ["cal-stack"])
         evidence = json.loads((tmp_path / "run/provenance.json").read_text())
@@ -356,14 +354,10 @@ def test_workflow_compensates_partial_acquire_and_preserves_unretrieved_data(
         assert set(removed) == {"cal-stack", "cal-load"}
     else:
         assert builds[0][-1] == "/opt/nanofaas"
-        assert builds[1] == (
-            ["/opt/nanofaas-workload/Dockerfile", "/opt/nanofaas-workload"]
-            if catalog
-            else [
-                "/opt/nanofaas/functions/rust/one-shot-workload/Dockerfile",
-                "/opt/nanofaas",
-            ]
-        )
+        assert builds[1] == [
+            "/opt/nanofaas-workload/Dockerfile",
+            "/opt/nanofaas-workload",
+        ]
         assert not removed
         assert set(retrieved) == {"cal-stack", "cal-load"}
         assert set(ssh_updates) == {"cal-stack-nsg", "cal-load-nsg"}
