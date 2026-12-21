@@ -3,12 +3,21 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, cast
+from typing import Any, Literal, cast, override
 
-from sonata_engine import Resource, Steps, TaskInputs, TaskOutcome, Workflow
+from sonata_engine import (
+    Evidence,
+    Resource,
+    ReusableTask,
+    Steps,
+    TaskInputs,
+    TaskOutcome,
+    Workflow,
+)
 from sonata_tasks.command import CommandTask
 from sonata_tasks.compensation import compensated_resource
 from sonata_tasks.docker import DockerBuildTask, DockerPushTask
@@ -409,6 +418,55 @@ def _add_function_build(
         )
 
 
+class VerifiedImageBuild(ReusableTask):
+    """Reuse only a source-keyed image still on the same execution role."""
+
+    idempotent = True
+
+    def __init__(self, build: DockerBuildTask, image: str, source: str) -> None:
+        """Bind the probe to the build executor and its source fingerprint."""
+        self.title = build.title
+        self.build = build
+        self.image = image
+        self.source = source
+
+    @property
+    @override
+    def reuse_key(self) -> str:
+        return f"{self.build.role}:{self.image}:{self.source}"
+
+    def _identity(self) -> str | None:
+        probe = CommandTask(
+            title="Inspect built image",
+            argv=("docker", "image", "inspect", "--format", "{{.Id}}", self.image),
+            executor=self.build.executor,
+            role=self.build.role,
+            options=self.build.options,
+        )
+        try:
+            result = probe.run(TaskInputs.empty()).value
+        except (RuntimeError, OSError):
+            return None
+        identity = result.stdout.strip() if result else ""
+        return identity if re.fullmatch(r"sha256:[0-9a-f]{64}", identity) else None
+
+    def verify(self, evidence: Evidence) -> bool:
+        """Never pass a reference read from a journal to Docker."""
+        return (
+            evidence.reference == self.image
+            and evidence.digest is not None
+            and self._identity() == evidence.digest
+        )
+
+    @override
+    def run(self, inputs: TaskInputs) -> TaskOutcome[None]:
+        self.build.run(inputs)
+        identity = self._identity()
+        if identity is None:
+            return TaskOutcome()
+        return TaskOutcome(evidence=(Evidence(self.reuse_key, self.image, identity),))
+
+
 def _add_build_tasks(
     workflow: Workflow,
     request: PlatformRequest,
@@ -431,18 +489,22 @@ def _add_build_tasks(
                 image.rsplit(":", 1)[0] if ":" in image.rsplit("/", 1)[-1] else image
             )
             project = control_plane_project(cwd or Path.cwd())
-            workflow.add(
-                DockerBuildTask(
-                    image=image,
-                    dockerfile=str(project / "Dockerfile"),
-                    context=str(project),
-                    executor=executor,
-                    role=request.role,
-                    title=request.titled(f"Build image {repository}"),
-                    options=CommandOptions(cwd=cwd),
-                ),
-                requires=requires,
+            build = DockerBuildTask(
+                image=image,
+                dockerfile=str(project / "Dockerfile"),
+                context=str(project),
+                executor=executor,
+                role=request.role,
+                title=request.titled(f"Build image {repository}"),
+                options=CommandOptions(cwd=cwd),
             )
+            if request.source_fingerprint and request.control_plane_image is None:
+                workflow.add(
+                    VerifiedImageBuild(build, image, request.source_fingerprint),
+                    requires=requires,
+                )
+            else:
+                workflow.add(build, requires=requires)
             workflow.add(
                 DockerPushTask(
                     image=image,

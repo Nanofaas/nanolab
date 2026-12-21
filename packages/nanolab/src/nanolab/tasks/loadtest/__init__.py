@@ -100,6 +100,9 @@ class RunK6Task(Task[LoadtestOutcome]):
     start before the load and stop after it, whatever the load does.
     """
 
+    # Measurements never qualify for Sonata evidence-based reuse.
+    reusable = False
+
     def __init__(
         self,
         *,

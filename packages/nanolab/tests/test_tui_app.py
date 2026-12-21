@@ -627,7 +627,11 @@ def test_run_passes_phase_titles_and_exact_summary_to_live_controller(
         "Cleanup: cleanup",
     ]
     assert workflow.run_calls == 1
-    assert workflow.run_kwargs == {"select": Selection(), "observers": observers}
+    assert workflow.run_kwargs["select"] == Selection()
+    assert workflow.run_kwargs["observers"] == observers
+    assert workflow.run_kwargs["journal"].path.name == "workflow.jsonl"
+    assert workflow.run_kwargs["resume"] is False
+    assert workflow.run_kwargs["verifiers"] == {}
     loaded_scenario = next(call[1] for call in helper_calls if call[0] == "workflow")
     assert loaded_scenario.backend == "container"
 

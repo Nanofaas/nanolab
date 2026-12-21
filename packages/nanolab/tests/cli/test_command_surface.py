@@ -3,7 +3,7 @@ import subprocess
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import ANY, MagicMock
 
 import pytest
 from sonata_engine import Selection, Task, TaskInputs, TaskOutcome
@@ -314,11 +314,11 @@ def test_generic_run_help_omits_retired_options() -> None:
     result = CliRunner().invoke(app, ["run", "--help"])
 
     assert result.exit_code == 0, result.output
-    assert "--resume" not in result.output
+    assert "--resume" in result.output
     assert "--release-config" not in result.output
 
 
-def test_generic_run_rejects_resume_for_non_release_workflows(
+def test_generic_run_rejects_resume_without_previous_journal(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     build = MagicMock()
@@ -330,7 +330,7 @@ def test_generic_run_rejects_resume_for_non_release_workflows(
     )
 
     assert result.exit_code != 0
-    assert "--resume is unsupported for scenario runs" in result.output
+    assert "--resume requires --run-dir" in result.output
     assert "Traceback" not in result.output
     build.assert_not_called()
 
@@ -347,6 +347,22 @@ def test_run_requires_an_explicit_url_for_k8s_cli(
     assert "--control-plane-url is required for a k8s cli scenario" in result.output
     assert "Traceback" not in result.output
     build.assert_not_called()
+
+
+@pytest.mark.nanofaas
+def test_cli_resumes_from_the_explicit_run_directory(monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        runner_module, "build_scenario_workflow", lambda *a, **kw: _sonata_workflow()
+    )
+    args = ["run", "cli-contract-container.yaml", "--run-dir", str(tmp_path)]
+    first = CliRunner().invoke(app, args)
+    assert first.exit_code == 0, first.exception
+    journal = tmp_path / "workflow.jsonl"
+    before = journal.read_bytes()
+    resumed = CliRunner().invoke(app, [*args, "--resume"])
+    assert resumed.exit_code == 0, resumed.exception
+    assert journal.read_bytes().startswith(before)
+    assert journal.stat().st_size > len(before)
 
 
 @pytest.mark.nanofaas
@@ -490,7 +506,11 @@ def test_run_provisioned_k8s_cli_skips_the_legacy_provisioning_context(
     assert build_cli_plan.call_args.kwargs["endpoint"] is None
     assert build_cli_plan.call_args.kwargs["environment"].provider == "multipass"
     workflow.run.assert_called_once_with(
-        select=Selection(only=None, start=None, until=None)
+        select=Selection(only=None, start=None, until=None),
+        observers=(),
+        journal=ANY,
+        resume=False,
+        verifiers={},
     )
 
 
@@ -796,6 +816,9 @@ def test_run_passes_the_requested_selection_to_sonata(
     workflow.run.assert_called_once_with(
         select=Selection(only="list-functions", start=None, until=None),
         observers=observers,
+        journal=ANY,
+        resume=False,
+        verifiers={},
     )
 
 
