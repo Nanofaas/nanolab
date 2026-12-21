@@ -143,3 +143,66 @@ def test_gradle_cache_retries_only_throttling(tmp_path, error, attempts):
     calls = (tmp_path / "calls").read_text().splitlines()
     assert sum(line.endswith(".nanofaas-platform") for line in calls) == attempts
     assert (result.returncode == 0) == (attempts == 2)
+
+
+@pytest.mark.parametrize(
+    ("evidence", "change", "selected"),
+    [
+        ("success", "", []),
+        ("success", "recipe", ["b.yaml"]),
+        ("success", "workflow", ["a.yaml", "b.yaml"]),
+        ("failure", "", ["a.yaml", "b.yaml"]),
+        ("offline", "", ["a.yaml", "b.yaml"]),
+        ("success", "missing-base", ["a.yaml", "b.yaml"]),
+    ],
+)
+def test_recipe_validation_selection(tmp_path, evidence, change, selected):
+    workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+    steps = workflow["jobs"]["recipes"]["steps"]
+    assert steps[0]["with"]["fetch-depth"] == 2
+    assert "GH_TOKEN" not in steps[-1].get("env", {})
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=tmp_path, text=True).strip()
+
+    git("init", "-q")
+    ci = tmp_path / ".github/workflows/ci.yml"
+    ci.parent.mkdir(parents=True)
+    ci.write_text("original")
+    presets = tmp_path / "packages/nanolab/src/nanolab/assets/presets/recipes"
+    presets.mkdir(parents=True)
+    for name in ("a.yaml", "b.yaml"):
+        (presets / name).write_text(name)
+    git("add", ".")
+    git(
+        "-c", "user.name=CI", "-c", "user.email=ci@example.org", "commit", "-qm", "base"
+    )
+    base = git("rev-parse", "HEAD")
+    if change == "workflow":
+        ci.write_text("changed")
+    if change == "recipe":
+        (presets / "b.yaml").write_text("changed")
+    if change == "missing-base":
+        base = "0" * 40
+    subprocess.run(
+        [
+            "bash",
+            "-euo",
+            "pipefail",
+            "-c",
+            'gh() { [[ "$EVIDENCE" != offline ]] && echo "$EVIDENCE"; }\n'
+            + steps[-2]["run"],
+        ],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "RUNNER_TEMP": str(tmp_path),
+            "BASE_SHA": base,
+            "GITHUB_REPOSITORY": "example/project",
+            "EVIDENCE": evidence,
+        },
+        check=True,
+    )
+    paths = (tmp_path / "validate-presets").read_bytes().split(b"\0")
+    assert [Path(item.decode()).name for item in paths if item] == selected
+    assert "module-cost/*.yaml" in steps[-1]["run"]

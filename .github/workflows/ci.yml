@@ -359,6 +359,9 @@ jobs:
 
   recipes:
     needs: [scope, gradle]
+    permissions:
+      contents: read
+      actions: read
     if: needs.scope.outputs.scope != 'reused'
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -368,6 +371,9 @@ jobs:
       NANOFAAS_SDKS_ROOT: ${{ github.workspace }}/.nanofaas-sdks
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Nanofaas/nanofaas
@@ -415,6 +421,27 @@ jobs:
             uv run --locked --package nanolab nanolab plan "$scenario.yaml" --environment local.yaml
           done
           uv run --locked --package nanolab nanolab plan deployment-lifecycle-k8s.yaml --environment multipass.yaml
+      - name: Select presets against the last verified base
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          full=true
+          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] &&
+             git diff --quiet "$BASE_SHA" -- .github uv.lock pyproject.toml &&
+             result=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&head_sha=$BASE_SHA&per_page=1" \
+               --jq '.workflow_runs[0].conclusion') && [[ "$result" == success ]]; then
+            full=false
+          fi
+          presets=packages/nanolab/src/nanolab/assets/presets/recipes
+          for profile in "$presets"/*.yaml; do
+            if [[ "$full" == true ]] || ! git cat-file -e "$BASE_SHA:$profile" ||
+               ! git diff --quiet "$BASE_SHA" -- "$profile"; then
+              printf '%s\0' "$PWD/$profile"
+            else
+              echo "Verified on $BASE_SHA: $profile" >&2
+            fi
+          done > "$RUNNER_TEMP/validate-presets"
       - name: Validate presets and module-cost selections with the platform BOM
         run: |
           uv run --locked --package nanolab python - <<'PYTHON'
@@ -427,7 +454,8 @@ jobs:
               (target / f"{arm}.yaml").write_text(yaml.safe_dump(recipe))
           PYTHON
           cd "$NANOFAAS_ROOT"
-          for profile in "$GITHUB_WORKSPACE"/packages/nanolab/src/nanolab/assets/presets/recipes/*.yaml \
-              "$RUNNER_TEMP"/module-cost/*.yaml; do
+          mapfile -d '' -t presets < "$RUNNER_TEMP/validate-presets"
+          for profile in "${presets[@]}" "$RUNNER_TEMP"/module-cost/*.yaml; do
+            echo "Validating $profile"
             ./gradlew validateRecipe -Precipe="$profile"
           done
