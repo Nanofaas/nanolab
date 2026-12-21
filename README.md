@@ -66,15 +66,26 @@ Start with an explicit directory, for example
 same command with `--resume` after an interruption. Only use a trusted
 directory from the same scenario, source and environment.
 
-Validation, load tests, CLI and offload scenarios append Sonata task outcomes
-to `workflow.jsonl`. A source-keyed Kubernetes control-plane image build can
+Each scenario run records Sonata task outcomes in `workflow.jsonl`.
+Validation, load tests, CLI and offload scenarios resume in place.
+A source-keyed Kubernetes control-plane image build can
 be skipped only if Docker still reports the recorded image ID on its build
 role. Push, deployment and registration are checked or run again. Measurements
 always run again. If a non-idempotent step was interrupted, reconcile its
 side effects and start a fresh run. A different workflow fingerprint also
 requires a new directory. Do not combine resume with partial selection or
-`--keep`. Paired, sealed, contract, one-shot and multiarch runs retain their
-own lifecycle constraints.
+`--keep` or `--teardown`.
+
+Paired measurements (module cost and idle reactivation), one-shot, contract,
+heap, soak and multiarch scenarios require a complete lifetime. Here
+`--resume --run-dir runs/check` verifies an unsuccessful attempt's metadata,
+configuration, journal and failed task identity. It then repeats **all** work,
+including provisioning, in a new sibling directory named `check-retry-<id>`.
+Budget for a full run. Earlier measurements and verdicts stay untouched.
+A completed run, missing metadata, ambiguous task state, retained resources
+or a failed acquisition or release cannot be retried this way. Reconcile
+resources before starting a fresh run. The archived release command and
+the separate comparison commands retain their own lifecycle rules.
 
 The previous checkout directories (`scenarios-v2`, `recipes`, `environments`)
 are replaced by preset names or explicit operator paths. For example,
