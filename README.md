@@ -385,6 +385,9 @@ Control-plane heap analysis: see the [operator guide](docs/heap-analysis.md) for
 
 ## Runtime comparison with recipes
 
+See [benchmark campaigns](docs/benchmark-campaigns.md) for k6 load profiles,
+paired baseline statistics and the JSON comparison report.
+
 `./nanolab.sh compare` publishes reusable comparison recipes on the measured VM
 and verifies images and scheduling before load. See the [usage and resume
 contract](packages/nanolab/README.md#recipe-runtime-comparison),

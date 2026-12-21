@@ -122,8 +122,11 @@ def test_real_k6_exports_agree_across_reports_and_release(tmp_path, filename, fa
         summary["metrics"]["http_req_failed"] = (
             {"values": failed} if filename == "handle-summary.json" else failed
         )
-    cell = tmp_path / "jvm/run-1"
+    cell = tmp_path / "jvm/run-1/attempts/1"
     cell.mkdir(parents=True)
+    (tmp_path / "jvm/run-1/cell-result.json").write_text(
+        json.dumps({"attempt": 1, "outcome": "measured"})
+    )
     (cell / "k6-summary.json").write_text(json.dumps(summary))
     actual = read_cell(tmp_path, "jvm", 1)
     assert actual is not None
