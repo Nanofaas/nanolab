@@ -66,8 +66,6 @@ from nanolab.runner import (
     SEALED_WORKFLOWS,
     RunInputError,
     check_run,
-    requires_full_attempt,
-    retry_directory,
     run_and_record,
     run_directory,
 )
@@ -336,20 +334,6 @@ def install_product_commands(
             profile_root,
         )
         with _bad_parameter():
-            if (
-                resume
-                and run_dir is not None
-                and not teardown
-                and (run_dir / "workflow.jsonl").is_file()
-                and requires_full_attempt(scenario_config)
-            ):
-                if keep or only or start or until:
-                    raise ValueError(
-                        "--resume requires a complete run with automatic cleanup"
-                    )
-                run_dir = retry_directory(scenario_config, environment_config, run_dir)
-                typer.echo(f"Repeating the complete measurement in {run_dir}")
-                resume = False
             check_run(
                 scenario_config,
                 environment_config,

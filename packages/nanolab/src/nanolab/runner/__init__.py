@@ -8,7 +8,6 @@ provisions, forwards, builds, runs and finalizes. Presentation only maps a
 
 from __future__ import annotations
 
-import hashlib
 import json
 import shutil
 import sys
@@ -85,80 +84,6 @@ class _ComparisonArguments(TypedDict, total=False):
 def missing_executables(required: tuple[str, ...]) -> list[str]:
     """Return the names in `required` that are not on the host's PATH."""
     return [name for name in required if shutil.which(name) is None]
-
-
-def retry_directory(
-    scenario: ScenarioConfig, environment: EnvironmentConfig, original: Path
-) -> Path:
-    """Restart an indivisible measurement in isolation after a recorded task failure."""
-    metadata = original / "run-metadata.json"
-    journal = original / "workflow.jsonl"
-    if original.is_symlink() or any(
-        p.is_symlink() or not p.is_file() for p in (metadata, journal)
-    ):
-        raise RunInputError("Expected a previous run with metadata and workflow.jsonl")
-    try:
-        prior = json.loads(metadata.read_text(encoding="utf-8"))
-        if (
-            prior["schema_version"] != 1
-            or prior["status"] not in ("failed", "aborted", "inconclusive")
-            or prior["scenario"]["config"]
-            != scenario.model_dump(mode="json", by_alias=True)
-            or prior["environment"]["config"]
-            != environment.model_dump(mode="json", by_alias=True)
-        ):
-            raise RunInputError(
-                "Expected an unsuccessful run of the same scenario and environment"
-            )
-        with journal.open("rb") as stream:
-            digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        if prior.get("retry_journal_sha256") != digest:
-            raise RunInputError("Journal changed or the run did not finish cleanup")
-    except (OSError, KeyError, TypeError, UnicodeError, json.JSONDecodeError) as exc:
-        raise RunInputError("Cannot verify the previous workflow attempt") from exc
-    return original.with_name(f"{original.name}-retry-{uuid4().hex}")
-
-
-def _retry_digest(workflow: SonataWorkflow, journal: Path) -> str | None:
-    """Bind the eligibility decision to the exact failed journal, including cleanup."""
-    from sonata_engine.journal import SCHEMA_VERSION
-
-    compiled = workflow.compile()
-    fingerprint = compiled.fingerprint
-    tasks = {unit.task_id: unit.kind for unit in compiled.tasks}
-    states: dict[str, str] = {}
-    digest = hashlib.sha256()
-    with journal.open("rb") as stream:
-        for line in stream:
-            digest.update(line)
-            record = json.loads(line)
-            if (
-                record.get("kind") == "retained"
-                or record["schema_version"] != SCHEMA_VERSION
-                or record["workflow_fingerprint"] != fingerprint
-            ):
-                return None
-            states[record["task_id"]] = record["status"]
-    failed = {task for task, status in states.items() if status == "failed"}
-    if (
-        not failed
-        or states.keys() != tasks.keys()
-        or any(tasks[task] != "consumer" for task in failed)
-        or any(
-            status not in {"passed", "failed", "skipped", "pending"}
-            for status in states.values()
-        )
-    ):
-        return None
-    return digest.hexdigest()
-
-
-def requires_full_attempt(scenario: ScenarioConfig) -> bool:
-    """Paired measurements and owned lifecycles must restart as a unit."""
-    return scenario.workflow not in JOURNALED_WORKFLOWS or (
-        scenario.recipe_profile is not None
-        and is_multiarch_recipe(scenario.recipe_profile)
-    )
 
 
 def check_run(
@@ -312,7 +237,7 @@ def _check_run(
                 "--resume requires --run-dir with a previous workflow.jsonl"
             )
     elif run_dir is not None and (run_dir / "workflow.jsonl").exists():
-        raise ValueError("Choose a fresh --run-dir or use --resume")
+        raise ValueError("Existing workflow journal. Choose a fresh --run-dir")
     validate_scenario_environment(scenario, environment, keep=keep)
     if (
         workflow == "loadtest"
@@ -528,7 +453,6 @@ def execute_workflow(
     scenario: Path,
     prepared_comparison: PreparedComparison | None = None,
     provision: bool = True,
-    attempt_metadata: dict[str, object] | None = None,
     say: Callable[[str], object] = print,
 ) -> None:
     """Provision what the scenario needs, then build and run its workflow.
@@ -639,19 +563,6 @@ def execute_workflow(
                 one_shot_workflow_completed = True
             except SelectionError as error:
                 raise RunInputError(str(error)) from None
-            except BaseException:
-                # Never mask a workflow failure if its journal cannot be verified.
-                with suppress(Exception):
-                    if (
-                        attempt_metadata is not None
-                        and journal_path is not None
-                        and not (keep or only or start or until)
-                        and requires_full_attempt(scenario_config)
-                    ):
-                        attempt_metadata["retry_journal_sha256"] = _retry_digest(
-                            sonata_workflow, journal_path
-                        )
-                raise
             finally:
                 if (
                     scenario_config.workflow == "one-shot-experiment"
@@ -778,7 +689,6 @@ def run_and_record(
             start=start,
             until=until,
             scenario=scenario_path,
-            attempt_metadata=provenance,
             say=say,
         )
     except BaseException as exc:

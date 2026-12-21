@@ -49,11 +49,7 @@ smaller than 8 MiB. Capture retains fewer than 1000 records and less than 32 MiB
 of bodies. Reaching a bound fails qualification. These budgets can be changed in
 the explicit `contract` block of a copied preset.
 
-After a recorded task failure, [resume](../README.md#resume-an-interrupted-scenario)
-starts a complete new attempt in a separate directory. It never combines cases
-from different runs or reuses a qualification.
-
-`--keep`, `--teardown`, task selection, external endpoints, release
+`--keep`, `--resume`, `--teardown`, task selection, external endpoints, release
 settings, remote providers, Kubernetes and containerd are unsupported. A failed
 run keeps its evidence and exits nonzero. Resource cleanup checks owner labels
 and recorded identities, preserves replacements, and independently checks

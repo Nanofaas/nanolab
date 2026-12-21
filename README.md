@@ -77,15 +77,11 @@ requires a new directory. Do not combine resume with partial selection or
 `--keep` or `--teardown`.
 
 Paired measurements (module cost and idle reactivation), one-shot, contract,
-heap, soak and multiarch scenarios require a complete lifetime. Here
-`--resume --run-dir runs/check` verifies an unsuccessful attempt's metadata,
-configuration, journal and failed task identity. It then repeats **all** work,
-including provisioning, in a new sibling directory named `check-retry-<id>`.
-Budget for a full run. Earlier measurements and verdicts stay untouched.
-A completed run, missing metadata, ambiguous task state, retained resources
-or a failed acquisition or release cannot be retried this way. Reconcile
-resources before starting a fresh run. The archived release command and
-the separate comparison commands retain their own lifecycle rules.
+heap, soak and multiarch scenarios require a complete lifetime. Their journals
+are for diagnosis only. `--resume` is rejected even after a recorded task
+failure. Reconcile any remaining resources and explicitly start a new run
+in a fresh directory. The archived release command and the separate comparison
+commands retain their own lifecycle rules.
 
 The previous checkout directories (`scenarios-v2`, `recipes`, `environments`)
 are replaced by preset names or explicit operator paths. For example,

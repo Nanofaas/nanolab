@@ -1,5 +1,3 @@
-import json
-
 import pytest
 from typer.testing import CliRunner
 
@@ -134,32 +132,9 @@ def test_contract_skips_control_plane_provisioning_and_finalizes_after_release(
 
     args = ["run", str(scenario), "--run-dir", str(run_dir), "--resume"]
     events.clear()
-    if failure == "task":
-        failure = False
-        # Reject truncated evidence, changed inputs and retention before acquisition.
-        journal.write_bytes(previous + b"{")
-        assert CliRunner().invoke(app, args).exit_code == 2
-        journal.write_bytes(previous + b'{"kind":"retained"}\n')
-        assert CliRunner().invoke(app, args).exit_code == 2
-        journal.write_bytes(previous)
-        original = scenario.read_text()
-        scenario.write_text(original.replace("word-stats", "json-transform"))
-        assert CliRunner().invoke(app, args).exit_code == 2
-        scenario.write_text(original)
-        assert events == []
-        result = CliRunner().invoke(app, args)
-        assert result.exit_code == 0, result.output
-        assert events == ["cases", "released", "qualified"]
-        (attempt,) = tmp_path.glob("run-retry-*")
-        assert (attempt / "qualification.json").exists()
-        assert (attempt / "workflow.jsonl").read_bytes() != previous
-        assert (
-            json.loads((run_dir / "run-metadata.json").read_text())["status"]
-            == "failed"
-        )
-    else:
-        assert CliRunner().invoke(app, args).exit_code == 2
-        assert events == []
+    assert CliRunner().invoke(app, args).exit_code == 2
+    assert events == []
+    assert not list(tmp_path.glob("run-retry-*"))
     assert journal.read_bytes() == previous
 
 
