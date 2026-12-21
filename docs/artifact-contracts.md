@@ -102,6 +102,11 @@ only. A positive server qualification needs the corresponding live target.
 
 ## Native CLI qualification
 
+Set `NANOFAAS_ROOT` to the platform checkout containing `bom.yaml` and the Helm
+chart. Set `NANOFAAS_JAVA_ROOT` to a clean Java checkout at `sources.java.rev`
+and `NANOFAAS_FUNCTIONS_ROOT` to the matching functions catalog. NanoLab stages
+the CLI separately and checks its revision and version before building it.
+
 Use `cli-contract-k8s-native-parity.yaml` on a disposable Linux Kubernetes
 environment for the installed JVM and native CLI comparison. Its required
 operations include registration, list/get, update, replica changes, invocation,
