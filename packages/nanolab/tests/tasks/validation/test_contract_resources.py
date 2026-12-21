@@ -399,16 +399,12 @@ def test_jvm_prerequisites_run_once(frozen_fixture, tmp_path):
     resource, inputs = image_resource(frozen_fixture, tmp_path, boundary)
     images = acquire_now(resource, inputs)
     assert len(images) == 3
-    assert (
-        len(
-            [
-                command
-                for command in boundary.commands
-                if command["argv"][0].endswith("/gradlew")
-            ]
-        )
-        == 1
-    )
+    (gradle,) = [
+        command["argv"]
+        for command in boundary.commands
+        if command["argv"][0].endswith("/gradlew")
+    ]
+    assert gradle.count("--no-daemon") == 1
     release_now(resource, inputs, images)
 
 
