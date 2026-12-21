@@ -3,6 +3,8 @@
 NanoLab owns the measurements in [Java issue 240](https://github.com/Nanofaas/nanofaas-control-plane-java/issues/240).
 Keep the Java and Rust control planes responsible for their API and metrics.
 Use the platform BOM to choose the implementations, SDK and function catalog.
+See [local Rust measurements](../scripts/rust/README.md) for footprint, queue,
+timer, concurrency, catalog and keyed retry workloads.
 
 ## Run one virtual-user profile
 
