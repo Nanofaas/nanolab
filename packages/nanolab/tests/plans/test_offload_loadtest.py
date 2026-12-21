@@ -235,6 +235,30 @@ def test_local_provider_uses_one_compose_platform_with_distinct_endpoints(
     commands = _run(workflow, executor)
     command_lines = [" ".join(command.argv) for command in commands]
 
+    stack = bundled_assets_root() / "compose/offload-loadtest.yaml"
+    compose = [cmd for cmd in commands if cmd.argv[:2] == ("docker", "compose")]
+    assert compose
+    for cmd in compose:
+        assert str(stack) in cmd.argv
+        assert cmd.options.env["NANOFAAS_JAVA_ROOT"] == str(NANOFAAS_ROOT.resolve())
+    services = yaml.safe_load(stack.read_text())["services"]
+    edge, cloud = services["edge-control-plane"], services["cloud-control-plane"]
+    assert edge["ports"] == ["8080:8080", "8081:8081"]
+    assert cloud["ports"] == ["19090:8080", "19091:8081"]
+    assert (
+        edge["environment"]["NANOFAAS_OFFLOAD_TARGETURL"]
+        == "http://cloud-control-plane:8080"
+    )
+    assert (
+        cloud["environment"]["NANOFAAS_CONTAINER_LOCAL_NETWORK_NAME"]
+        == "nanofaas-offload-loadtest"
+    )
+    assert "/var/run/docker.sock:/var/run/docker.sock" in cloud["volumes"]
+    for name, service in services.items():
+        assert f"{name}-data:/var/lib/nanofaas" in service["volumes"]
+        assert "CALLBACK_URL" not in service["environment"]
+        assert service["build"]["context"].startswith("${NANOFAAS_JAVA_ROOT:?")
+        assert (NANOFAAS_ROOT / service["build"]["dockerfile"]).is_file()
     assert any(task.endswith("acquire-local-registry") for task in ids)
     assert any(
         "acquire-docker-compose-project-nanofaas-offload-loadtest" in task
