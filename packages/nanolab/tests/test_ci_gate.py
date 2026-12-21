@@ -26,7 +26,8 @@ def test_only_verified_main_merges_skip_the_existing_checks():
         "recipes",
         "smoke",
     ):
-        assert jobs[name]["needs"] == "scope"
+        expected = ["scope", "gradle"] if name in {"smoke", "recipes"} else "scope"
+        assert jobs[name]["needs"] == expected
         assert "needs.scope.outputs.scope != 'reused'" in jobs[name]["if"]
     assert (
         "github.event.pull_request.head.repo.full_name == github.repository"
@@ -77,3 +78,68 @@ def test_workspace_hooks_skipped_only_when_covered_by_package_matrix():
     }
     for tool in ("basedpyright", "lint-imports"):
         assert any(tool in step.get("run", "") for step in checks["steps"])
+
+
+def test_gradle_cache_tracks_build_inputs():
+    jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+    gradle = jobs["gradle"]
+    assert "if" not in gradle  # Reused main merges must also seed the cache.
+    lookup, seed = gradle["steps"][:2]
+    assert lookup["with"]["lookup-only"] is True
+    assert "head.repo.full_name == github.repository" in lookup["if"]
+    assert "cache-hit != 'true'" in seed["if"]
+    sdk = gradle["steps"][-1]["env"]
+    assert sdk == jobs["smoke"]["steps"][-1]["env"]
+    assert sdk["ORG_GRADLE_PROJECT_nanofaasProtocolSdkDir"].endswith("/.nanofaas/sdk")
+    assert (
+        "outputs.sdk-revision" in sdk["ORG_GRADLE_PROJECT_nanofaasProtocolSdkRevision"]
+    )
+    shared = seed["with"]
+    assert shared["key"].startswith(shared["restore-keys"])
+    assert "NANOFAAS_PLATFORM_REV" in shared["key"]
+    assert "modules-2" in shared["path"] and "wrapper/dists" in shared["path"]
+    for job in ("smoke", "recipes"):
+        restore = next(
+            step
+            for step in jobs[job]["steps"]
+            if "cache/restore@" in step.get("uses", "")
+        )
+        for field in ("path", "key"):
+            assert restore["with"][field] == lookup["with"][field] == shared[field]
+        assert "restore-keys" not in restore["with"]
+
+
+@pytest.mark.parametrize(("error", "attempts"), [("HTTP 429", 2), ("Build failed", 1)])
+def test_gradle_cache_retries_only_throttling(tmp_path, error, attempts):
+    jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+    script = jobs["gradle"]["steps"][-1]["run"]
+    for folder in (".nanofaas-source", ".nanofaas-platform"):
+        directory = tmp_path / folder
+        directory.mkdir()
+        wrapper = directory / "gradlew"
+        wrapper.write_text(
+            '#!/bin/bash\necho "$PWD" >> "$RUNNER_TEMP/calls"\n'
+            'if [[ ! -e "$RUNNER_TEMP/attempt" ]]; then\n'
+            '  touch "$RUNNER_TEMP/attempt"; echo "$ERROR"; exit 1\nfi\n'
+        )
+        wrapper.chmod(0o700)
+    result = subprocess.run(
+        [
+            "bash",
+            "-euo",
+            "pipefail",
+            "-c",
+            "sleep() { :; }\n" + script,
+        ],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "RUNNER_TEMP": str(tmp_path),
+            "ERROR": error,
+            "ORG_GRADLE_PROJECT_nanofaasProtocolSdkDir": "sdk",
+        },
+        check=False,
+    )
+    calls = (tmp_path / "calls").read_text().splitlines()
+    assert sum(line.endswith(".nanofaas-platform") for line in calls) == attempts
+    assert (result.returncode == 0) == (attempts == 2)

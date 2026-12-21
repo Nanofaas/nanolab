@@ -251,8 +251,62 @@ jobs:
             exit 1
           fi
 
-  smoke:
+  # A reused merge still seeds main. PR caches are private to each PR.
+  gradle:
     needs: scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Look up the pinned Gradle cache
+        id: lookup
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          lookup-only: true
+          key: &gradle-key nanolab-v1-${{ runner.os }}-${{ runner.arch }}-jdk25-${{ env.NANOFAAS_PLATFORM_REV }}
+          path: &gradle-path |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches/modules-2
+            !~/.gradle/**/*.lock
+            !~/.gradle/**/gc.properties
+      - name: Seed from the previous platform revision
+        if: &cold steps.lookup.outcome == 'success' && steps.lookup.outputs.cache-hit != 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: *gradle-key
+          path: *gradle-path
+          restore-keys: nanolab-v1-${{ runner.os }}-${{ runner.arch }}-jdk25-
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: *cold
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        id: workspace
+        if: *cold
+        with:
+          checkout-nanofaas: 'true'
+      - name: Resolve dependencies without running the smoke scenario
+        if: *cold
+        env: &protocol-sdk
+          ORG_GRADLE_PROJECT_nanofaasProtocolSdkDir: ${{ github.workspace }}/.nanofaas-functions/.nanofaas/sdk
+          ORG_GRADLE_PROJECT_nanofaasProtocolSdkRevision: ${{ steps.workspace.outputs.sdk-revision }}
+        run: |
+          prepare() {
+            (cd .nanofaas-platform && ./gradlew --no-daemon help) &&
+            (cd .nanofaas-source && ./gradlew --no-daemon --max-workers=3 \
+              -I gradle/ci-dependencies.gradle -PcontrolPlaneModules=container-deployment-provider,runtime-config ciPrepareDependencies) &&
+            .nanofaas-source/gradlew --no-daemon --max-workers=3 -p "$ORG_GRADLE_PROJECT_nanofaasProtocolSdkDir" \
+              -I "$PWD/.nanofaas-source/gradle/ci-dependencies.gradle" ciPrepareDependencies
+          }
+          log="$RUNNER_TEMP/gradle-prepare.log"
+          if ! prepare 2>&1 | tee "$log"; then
+            grep -Eq 'Received status code 429|HTTP 429' "$log" || exit 1
+            sleep 30
+            prepare
+          fi
+
+  smoke:
+    needs: [scope, gradle]
     if: needs.scope.outputs.scope != 'reused' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -264,12 +318,19 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up the workspace
+        id: workspace
         uses: ./.github/actions/setup-workspace
         with:
           checkout-nanofaas: 'true'
-          gradle-cache: 'true'
+      - &restore-gradle
+        name: Restore pinned Gradle dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          key: *gradle-key
+          path: *gradle-path
 
       - name: Run cli-container smoke test
+        env: *protocol-sdk
         run: |
           if curl -sS -m 2 http://127.0.0.1:18080/v1/functions >/dev/null 2>&1; then
             echo "API port 18080 is already in use" >&2
@@ -293,7 +354,7 @@ jobs:
           test -z "$remaining"
 
   recipes:
-    needs: scope
+    needs: [scope, gradle]
     if: needs.scope.outputs.scope != 'reused'
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -309,10 +370,8 @@ jobs:
           ref: ${{ env.NANOFAAS_PLATFORM_REV }}
           path: .nanofaas-platform
           persist-credentials: false
-      # setup-java needs the platform wrapper when it computes the Gradle cache key.
       - uses: ./.github/actions/setup-workspace
-        with:
-          gradle-cache: 'true'
+      - *restore-gradle
       - name: Read the platform pins
         id: pins
         run: |
