@@ -90,6 +90,16 @@ script's response contract. NanoLab forwards the arguments and exit status.
 The same script runs independently with Python using the same options except
 `--platform-root`. This pilot is opt-in and does not build or start a server.
 
+Platform maintainers review expectations with the Java and Rust owners.
+The platform's profile matrix runs the same cases against the two servers.
+NanoLab verifies the integration against the platform commit pinned in
+`.github/workflows/ci.yml`. With `NANOFAAS_PLATFORM_ROOT` pointing to that
+trusted checkout, the source contract test runs the script both directly and
+through the CLI. For both BOM revisions it injects an unavailable endpoint
+on loopback and checks that the two failed verdicts agree byte for byte,
+including the target revision and the runner digest. This tests delegation
+only. A positive server qualification needs the corresponding live target.
+
 ## Native CLI qualification
 
 Use `cli-contract-k8s-native-parity.yaml` on a disposable Linux Kubernetes
