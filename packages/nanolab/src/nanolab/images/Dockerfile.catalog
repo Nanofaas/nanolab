@@ -3,7 +3,9 @@ ARG BUILDER_IMAGE=container-registry.oracle.com/graalvm/native-image:25
 ARG RUNTIME_IMAGE=gcr.io/distroless/cc-debian13:nonroot
 FROM ${BUILDER_IMAGE} AS builder
 USER root
-RUN microdnf install -y git python3 gcc-c++ && microdnf clean all
+# GraalVM ships libstdc++-static tied to its installed GCC release.
+RUN gcc_version="$(rpm -q --qf '%{VERSION}-%{RELEASE}' gcc)" && \
+    microdnf install -y git python3 "gcc-c++-$gcc_version" && microdnf clean all
 ARG COMPONENT
 WORKDIR /component
 COPY ${COMPONENT}/deploy.yaml ${COMPONENT}/gradlew ${COMPONENT}/build.gradle ${COMPONENT}/settings.gradle ./
