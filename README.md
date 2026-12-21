@@ -387,6 +387,8 @@ Control-plane heap analysis: see the [operator guide](docs/heap-analysis.md) for
 
 See [benchmark campaigns](docs/benchmark-campaigns.md) for k6 load profiles,
 paired baseline statistics and the JSON comparison report.
+See [local Rust measurements](scripts/rust/README.md) for footprint, queue,
+timer, concurrency, catalog and keyed retry workloads.
 
 `./nanolab.sh compare` publishes reusable comparison recipes on the measured VM
 and verifies images and scheduling before load. See the [usage and resume

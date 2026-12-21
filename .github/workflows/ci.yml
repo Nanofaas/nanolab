@@ -75,6 +75,10 @@ jobs:
           -r packages/nanolab/src/nanolab/tasks/infra/ansible_assets/requirements.yml
           -p .ansible/collections
 
+      - name: Test Rust measurement drivers with loopback fixtures
+        if: matrix.package == 'nanolab'
+        run: uv run --locked --all-packages --all-groups python -m unittest discover -s scripts/rust/tests
+
       # Pure tests also run on forks without a nanoFaaS checkout.
       - name: Run ${{ matrix.package }} tests
         if: ${{ !cancelled() && steps.sync.outcome == 'success' }}
