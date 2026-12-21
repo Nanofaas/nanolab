@@ -778,6 +778,7 @@ class LiveEvidenceCollector:
         self.run, self.inputs, self.receipts = run, inputs, receipts
         self.stop = Event()
         self.error = None
+        self._failure_reported = False
         self.event_cursors = {}
         self.pending: dict[str, dict] = {}
         self.expired: set[str] = set()
@@ -950,6 +951,7 @@ class LiveEvidenceCollector:
     def require_healthy(self):
         """Surface failures of the independent evidence sampler."""
         if self.error is not None:
+            self._failure_reported = True
             # The supervisor reports only the message: carry the cause in it.
             raise RuntimeError(
                 "live physical evidence collector failed: "
@@ -968,6 +970,10 @@ class LiveEvidenceCollector:
         )
         if self.thread.is_alive():
             raise RuntimeError("live evidence collector cleanup unconfirmed")
+        # A final sample can fail between the last supervision poll and join.
+        # Avoid re-raising an already observed failure during resource release.
+        if not self._failure_reported:
+            self.require_healthy()
 
 
 def evidence_collector_resource(run, generator) -> Resource[LiveEvidenceCollector]:

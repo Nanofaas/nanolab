@@ -83,7 +83,10 @@ def _json(path: Path) -> dict[str, Any]:
     with path.open("rb") as stream:
         body = stream.read(_LIMIT + 1)
     _require(len(body) <= _LIMIT, "receipt exceeds JSON size limit")
-    value = json.loads(body, object_pairs_hook=_pairs, parse_constant=_constant)
+    try:
+        value = json.loads(body, object_pairs_hook=_pairs, parse_constant=_constant)
+    except RecursionError as error:
+        raise ValueError("receipt exceeds JSON nesting limit") from error
     _require(isinstance(value, dict), "receipt must be a JSON object")
     return value
 

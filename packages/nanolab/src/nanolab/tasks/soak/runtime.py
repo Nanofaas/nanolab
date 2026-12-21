@@ -14,7 +14,7 @@ import shutil
 import socket
 import time
 from collections.abc import Callable, Iterable, Mapping
-from contextlib import suppress
+from contextlib import ExitStack, suppress
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
@@ -204,12 +204,6 @@ _DERIVED_PREREQUISITE_COVERAGE = frozenset(
 # deadline would read its legitimately held outcome as a leak.
 _OUTCOME_POPULATIONS = frozenset({"outcomes", "expiry_queue_depth"})
 _KEYED_OUTCOME_COVERAGE = frozenset({"idempotent-replay"})
-
-
-def _close_all(leases: list[socket.socket]) -> None:
-    """Release every reserved port, so none of them leaks past the run."""
-    for lease in leases:
-        lease.close()
 
 
 def _runtime_preparation_options(config, options: RuntimeOptions) -> PreparationOptions:
@@ -1110,6 +1104,31 @@ def create_local_deployment(
     avoids managed containers escaping Compose ownership or sharing a bridge.
     Each service gets Docker-enforced limits and loopback-only metrics ports.
     """
+    leases = ExitStack()
+    try:
+        # Ownership transfers to the deployment only after all inputs are ready.
+        return _prepare_local_deployment(
+            prepared,
+            run_dir,
+            leases,
+            docker_socket,
+            allow_diagnostic_target_stop_on_cancel,
+        )
+    except BaseException as error:
+        try:
+            leases.close()
+        except OSError as cleanup:
+            error.add_note(f"Port lease cleanup failed: {cleanup}")
+        raise
+
+
+def _prepare_local_deployment(
+    prepared: PreparedSoak,
+    run_dir: Path,
+    leases: ExitStack,
+    docker_socket: str,
+    allow_diagnostic_target_stop_on_cancel: bool,
+) -> RuntimeDeployment:
     config = prepared.config
     diagnostic_inputs = _diagnostic_resource_inputs(
         prepared, allow_target_stop=allow_diagnostic_target_stop_on_cancel
@@ -1153,12 +1172,11 @@ def create_local_deployment(
             decision["controller"] = controller
     if diagnostic_inputs:
         prepared.writer.write_json("diagnostic-resource-inputs.json", diagnostic_inputs)
-    leases: list[socket.socket] = []
     ports: dict[str, int] = {}
     for name in ("api", *config.roles):
         lease = socket.socket()
+        leases.callback(lease.close)
         lease.bind(("127.0.0.1", 0))
-        leases.append(lease)
         ports[name] = lease.getsockname()[1]
     network = prepared.run_id + "_owned"
     services = {}
@@ -1242,16 +1260,11 @@ def create_local_deployment(
                     }
                 )
     compose_path = run_dir.absolute() / "soak-compose.json"
-    try:
-        with compose_path.open("x") as stream:
-            json.dump(
-                {"services": services, "networks": {"owned": {}}, "volumes": volumes},
-                stream,
-            )
-    except BaseException:
-        for lease in leases:
-            lease.close()
-        raise
+    with compose_path.open("x") as stream:
+        json.dump(
+            {"services": services, "networks": {"owned": {}}, "volumes": volumes},
+            stream,
+        )
     prepared.writer.write_json(
         "ownership-intent.json",
         {
@@ -1285,8 +1298,7 @@ def create_local_deployment(
     def acquire(inputs):
         # Port leases prevent other local preparers choosing these ports. Docker
         # performs the final exclusive bind; a collision is a deployment failure.
-        for lease in leases:
-            lease.close()
+        leases.close()
         return {
             "schema": "nanolab-soak-endpoints-v1",
             "project": project.name,
@@ -1296,7 +1308,7 @@ def create_local_deployment(
     owner = resource_of(
         "Own exclusive soak endpoint allocation",
         acquire,
-        lambda inputs, value: _close_all(leases),
+        lambda inputs, value: leases.close(),
         always_release=True,
     )
 
