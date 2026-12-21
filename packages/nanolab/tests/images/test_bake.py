@@ -142,7 +142,17 @@ def test_generated_json_roundtrips_through_buildx_print(tmp_path: Path) -> None:
     )
 
     assert rendered.returncode == 0, rendered.stderr
-    assert len(json.loads(rendered.stdout)["target"]) == len(plan.cells)
+    targets = json.loads(rendered.stdout)["target"]
+    assert len(targets) == len(plan.cells)
+    for cell in plan.cells:
+        if cell.native_build and cell.target.catalog_project:
+            name = f"{cell.target.name}-{cell.architecture}-{cell.flavor}"
+            # --print emits a reusable Bake definition, including HCL escapes.
+            inline = targets[name]["dockerfile-inline"]
+            assert (
+                inline.replace("$${", "${").replace("%%{", "%{")
+                == cell.dockerfile.read_text()
+            )
 
 
 def test_native_cells_render_with_root_context_and_build_args(
