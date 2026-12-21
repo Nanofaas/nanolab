@@ -293,6 +293,7 @@ def test_p24_recipe_preset_preserves_experiment():
     assert actual.pop("completion_latency") is False
     assert actual.pop("concurrency_total_budget") is None
     assert actual.pop("fixed_concurrency") is None
+    assert actual.pop("load_seconds") is None
     assert actual.pop("idle_reactivation") is None
     assert actual.pop("module_cost") is None
     assert actual.pop("offload_experiment") is None

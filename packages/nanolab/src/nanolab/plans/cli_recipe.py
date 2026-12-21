@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from uuid import uuid4
 
 import yaml
-from sonata_engine import Workflow
+from sonata_engine import TaskInputs, Workflow
 from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskExecutor
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.core.deployment import LOCAL_NANOFAAS_REPOSITORY
+from nanolab.release.profile import _read as _read_profile
+from nanolab.release.versioning import read_project_version
 from nanolab.tasks.cli_artifacts import (
     CliArtifactCheckTask,
     cli_artifact_resource,
@@ -33,8 +36,11 @@ from nanolab.tasks.recipes.workflow import (
     RecipeBinding,
     assembled_recipe_distribution_resource,
     recipe_run_resource,
+    require_object,
 )
+from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.validation.cli_parity import CliParityTask
+from nanolab.workspace.recipe import RecipeRun, prepare_recipe_run, tracked_state
 
 _MODULES = frozenset({"k8s-deployment-provider", "build-metadata", "runtime-config"})
 
@@ -113,9 +119,38 @@ def build_recipe_cli_plan(
         run_dir=attempt / "recipe",
         tag=tag,
     )
+
+    def stage_java(inputs: TaskInputs) -> RecipeRun:
+        platform = inputs.resource(staged)
+        bom = _read_profile(platform.source_dir / "bom.yaml")
+        sources = require_object(bom.get("sources"), "bom.yaml sources")
+        java = require_object(sources.get("java"), "bom.yaml java")
+        checkout = os.getenv("NANOFAAS_JAVA_ROOT", "").strip()
+        if not checkout:
+            raise ValueError(
+                "Set NANOFAAS_JAVA_ROOT to the Java checkout pinned in bom.yaml"
+            )
+        cli = prepare_recipe_run(
+            Path(checkout).expanduser(), platform.recipe, attempt / "java-cli", tag
+        )
+        revision, patch = tracked_state(cli.source_dir)
+        if (
+            patch
+            or revision != java.get("rev")
+            or read_project_version(cli.source_dir) != java.get("version")
+        ):
+            raise ValueError("Java CLI sources differ from bom.yaml")
+        return cli
+
+    staged_cli = resource_of(
+        "Stage Java CLI from the platform BOM",
+        stage_java,
+        lambda _inputs, _value: None,
+        requires=(staged,),
+    )
     artifacts = tuple(
         cli_artifact_resource(
-            staged, mode=mode, executor=host, evidence_dir=attempt / "artifacts"
+            staged_cli, mode=mode, executor=host, evidence_dir=attempt / "artifacts"
         )
         for mode in modes
     )
@@ -169,11 +204,11 @@ def build_recipe_cli_plan(
     workflow = Workflow(workflow_id="cli")
     for artifact in artifacts:
         workflow.add(
-            CliArtifactCheckTask(staged, artifact), requires=(staged, artifact)
+            CliArtifactCheckTask(staged_cli, artifact), requires=(staged_cli, artifact)
         )
     workflow.add(
         CliParityTask(
-            staged,
+            staged_cli,
             distribution,
             artifacts,
             runtime=config.cli_runtime,
@@ -190,7 +225,7 @@ def build_recipe_cli_plan(
             else None,
         ),
         requires=(
-            staged,
+            staged_cli,
             *artifacts,
             distribution,
             target,

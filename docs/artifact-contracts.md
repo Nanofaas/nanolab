@@ -1,6 +1,8 @@
 # Packaged function and watchdog contracts
 
-Run the distributed function images directly on a local Linux Docker host:
+Use a Linux Docker host with Buildx, Git, JDK 25, Go, Cargo, Python and npm.
+Match Node to the functions catalog's `.node-version` for SDK archive integrity.
+The host prepares dependencies before the isolated image builds.
 
 ```sh
 export NANOFAAS_ROOT=/path/to/nanofaas-control-plane-java
@@ -21,14 +23,17 @@ qualification marker identifies the exact subset; a subset does not qualify the
 full catalog.
 
 The CI-pinned catalog produces 31 full-preset cells, 137 HTTP invocations and 18
-fresh bash one-shot containers. SDK invocations require exactly one actual
-callback. Bash warm invocations require zero callbacks; one-shot invocations
-require exit 0 and exactly one callback. The expected totals are derived from
+fresh bash one-shot containers. All HTTP invocations (SDK 0.25.0 and warm Bash)
+require zero callbacks.
+Bash one-shot invocations require exit 0 and exactly one callback. The expected totals are derived from
 frozen source, rather than these illustrative numbers. Outputs and status codes
 are checked against the independent correctness corpus; example payload
-expectations are checked for consistency and never become the oracle. QR checks
-cover PNG structure, dimensions, content type, encoding and identical HTTP and
-callback bytes within an invocation. They do not decode the QR text.
+expectations are checked for consistency and never become the oracle.
+Both family and runtime-specific payloads must agree with the independent
+body and integer `expectedStatusCode` (default 200). A 400 or 422 error
+example therefore needs an explicit status even when its JSON body matches.
+QR checks cover PNG structure, dimensions, content type, encoding and payload
+bytes on the applicable transport. They do not decode the QR text.
 
 The workflow freezes tracked source and the selected scenario, builds one image
 at a time with the existing Bake planner, and uses a private Buildx builder,
@@ -86,7 +91,22 @@ script's response contract. NanoLab forwards the arguments and exit status.
 The same script runs independently with Python using the same options except
 `--platform-root`. This pilot is opt-in and does not build or start a server.
 
+Platform maintainers review expectations with the Java and Rust owners.
+The platform's profile matrix runs the same cases against the two servers.
+NanoLab verifies the integration against the platform commit pinned in
+`.github/workflows/ci.yml`. With `NANOFAAS_PLATFORM_ROOT` pointing to that
+trusted checkout, the source contract test runs the script both directly and
+through the CLI. For both BOM revisions it injects an unavailable endpoint
+on loopback and checks that the two failed verdicts agree byte for byte,
+including the target revision and the runner digest. This tests delegation
+only. A positive server qualification needs the corresponding live target.
+
 ## Native CLI qualification
+
+Set `NANOFAAS_ROOT` to the platform checkout containing `bom.yaml` and the Helm
+chart. Set `NANOFAAS_JAVA_ROOT` to a clean Java checkout at `sources.java.rev`
+and `NANOFAAS_FUNCTIONS_ROOT` to the matching functions catalog. NanoLab stages
+the CLI separately and checks its revision and version before building it.
 
 Use `cli-contract-k8s-native-parity.yaml` on a disposable Linux Kubernetes
 environment for the installed JVM and native CLI comparison. Its required

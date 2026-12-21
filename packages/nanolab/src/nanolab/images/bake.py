@@ -89,9 +89,9 @@ def _bake_target(cell: ImageCell) -> dict[str, list[str] | str | dict[str, str]]
     }
     if cell.native_build and cell.target.catalog_project:
         target.pop("dockerfile")
-        target["dockerfile-inline"] = dockerfile.read_text(encoding="utf-8").replace(
-            "${", "$${"
-        )
+        # Bake parses both interpolation and directive markers in inline Dockerfiles.
+        content = dockerfile.read_text(encoding="utf-8")
+        target["dockerfile-inline"] = content.replace("${", "$${").replace("%{", "%%{")
     args = cell.build_args
     if cell.native_build and cell.target.catalog_project:
         args["COMPONENT"] = cell.target.catalog_project.name

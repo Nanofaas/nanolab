@@ -74,6 +74,11 @@ def _matrix(
     for variant, runs in data.items():
         for index, (rate, p95, memory) in enumerate(runs, start=1):
             cell = root / variant / f"run-{index}"
+            cell.mkdir(parents=True)
+            (cell / "cell-result.json").write_text(
+                json.dumps({"attempt": 1, "outcome": "measured"})
+            )
+            cell = cell / "attempts/1"
             (cell / "metrics").mkdir(parents=True, exist_ok=True)
             (cell / "k6-summary.json").write_text(
                 json.dumps(_k6(rate, p95)), encoding="utf-8"
@@ -187,7 +192,7 @@ def test_a_run_without_container_metrics_reads_as_missing_not_zero(
 ) -> None:
     """Zero would claim the control plane used no memory; it means nobody asked."""
     _matrix(tmp_path, {"jvm": [(400.0, 100.0, [500.0])]})
-    (tmp_path / "jvm" / "run-1" / "metrics" / "prometheus-snapshot.json").write_text(
+    (tmp_path / "jvm/run-1/attempts/1/metrics" / "prometheus-snapshot.json").write_text(
         json.dumps({"start": "2026-08-17T09:00:00+00:00", "end": "…", "queries": {}}),
         encoding="utf-8",
     )
@@ -252,7 +257,7 @@ def test_failed_rate_formats_render_twenty_five_percent(
     tmp_path: Path, failed: dict
 ) -> None:
     _matrix(tmp_path, {"jvm": [(400.0, 100.0, [500.0])]})
-    path = tmp_path / "jvm" / "run-1" / "k6-summary.json"
+    path = tmp_path / "jvm/run-1/attempts/1/k6-summary.json"
     summary = _k6(400, 100)
     summary["metrics"]["http_req_failed"] = failed
     path.write_text(json.dumps(summary))
@@ -266,7 +271,7 @@ def test_failed_rate_formats_render_twenty_five_percent(
 
 def test_missing_required_k6_data_is_not_zero(tmp_path: Path) -> None:
     _matrix(tmp_path, {"jvm": [(400.0, 100.0, [500.0])]})
-    path = tmp_path / "jvm" / "run-1" / "k6-summary.json"
+    path = tmp_path / "jvm/run-1/attempts/1/k6-summary.json"
     summary = _k6(400, 100)
     del summary["metrics"]["http_req_failed"]
     path.write_text(json.dumps(summary))
@@ -284,7 +289,9 @@ def test_a_receipted_cell_is_read_from_the_attempt_it_selects(tmp_path: Path) ->
         (selected / "metrics/prometheus-snapshot.json").write_text(
             json.dumps(_snapshot([1.0]))
         )
-    (cell / "cell-result.json").write_text(json.dumps({"attempt": 2}))
+    (cell / "cell-result.json").write_text(
+        json.dumps({"attempt": 2, "outcome": "measured"})
+    )
 
     selected = read_cell(tmp_path, "jvm", 1)
 
@@ -298,3 +305,55 @@ def test_an_attempt_without_a_receipt_is_absent(tmp_path: Path) -> None:
     (selected / "k6-summary.json").write_text(json.dumps(_k6(1.0, 10.0)))
 
     assert read_cell(tmp_path, "jvm", 1) is None
+
+
+def test_unreceipted_or_failed_cell_does_not_contribute_stale_data(tmp_path):
+    cell = tmp_path / "jvm/run-1"
+    cell.mkdir(parents=True)
+    (cell / "k6-summary.json").write_text(json.dumps(_k6(1, 1)))
+    assert read_cell(tmp_path, "jvm", 1) is None
+    (cell / "attempts/1").mkdir(parents=True)
+    (cell / "attempts/1/k6-summary.json").write_text(json.dumps(_k6(1, 1)))
+    (cell / "cell-result.json").write_text(json.dumps({"attempt": 1, "outcome": "oom"}))
+    assert read_cell(tmp_path, "jvm", 1) is None
+
+
+def test_comparison_exports_paired_campaign_deltas(tmp_path):
+    _matrix(
+        tmp_path,
+        {
+            "base": [(90, 120, []), (92, 140, []), (0, 999, [])],
+            "cand": [(100, 100, []), (102, 110, [])],
+        },
+    )
+    for name in ("base", "cand"):
+        for rep in (1, 2):
+            snapshot = (
+                tmp_path
+                / name
+                / f"run-{rep}/attempts/1/metrics/prometheus-snapshot.json"
+            )
+            payload = json.loads(snapshot.read_text())
+            points = [{"value": v} for v in (1, 5, 2)]
+            payload["queries"]["jvm_gc_pause_sum"] = {"points": points}
+            if name == "base":
+                payload["queries"]["jvm_heap_used_bytes"] = {"points": points}
+            snapshot.write_text(json.dumps(payload))
+    WriteComparisonReport("", "Comparison", tmp_path).run()
+    report = json.loads((tmp_path / "comparison-report.json").read_text())
+    assert report["schemaVersion"] == 1
+    assert report["baseline"] == "base"
+    result = report["comparisons"]["cand"]
+    assert result["repetitions"] == [1, 2]
+    metrics = result["metrics"]
+    assert metrics["p95Ms"]["baseline"]["median"] == 130
+    assert metrics["p95Ms"]["candidate"]["median"] == 105
+    assert metrics["p95Ms"]["delta"]["median"] == -25
+    assert metrics["throughputRps"]["delta"] == {
+        "mean": 10,
+        "median": 10,
+        "min": 10,
+        "max": 10,
+    }
+    assert metrics["gcPauseSeconds"]["candidate"]["median"] == 6
+    assert "heapPeakBytes" not in metrics

@@ -100,16 +100,33 @@ def test_gauge_statistics_follow_timestamp_order_and_can_decrease():
     assert stats["delta"] == -5
 
 
+@pytest.mark.parametrize(
+    "failed",
+    [
+        None,
+        {"passes": 1},
+        {"fails": 3},
+        {"passes": 1, "fails": 3},
+        {"value": 0.25, "passes": 999},
+    ],
+)
 @pytest.mark.parametrize("filename", ["summary-export.json", "handle-summary.json"])
-def test_real_k6_exports_agree_across_reports_and_release(tmp_path, filename):
+def test_real_k6_exports_agree_across_reports_and_release(tmp_path, filename, failed):
     from nanolab.release.metrics import _k6_value
     from nanolab.tasks.loadtest.comparison_report import read_cell
 
     summary = json.loads(
         (Path(__file__).parents[1] / "fixtures/k6" / filename).read_text()
     )
-    cell = tmp_path / "jvm/run-1"
+    if failed:
+        summary["metrics"]["http_req_failed"] = (
+            {"values": failed} if filename == "handle-summary.json" else failed
+        )
+    cell = tmp_path / "jvm/run-1/attempts/1"
     cell.mkdir(parents=True)
+    (tmp_path / "jvm/run-1/cell-result.json").write_text(
+        json.dumps({"attempt": 1, "outcome": "measured"})
+    )
     (cell / "k6-summary.json").write_text(json.dumps(summary))
     actual = read_cell(tmp_path, "jvm", 1)
     assert actual is not None
@@ -148,3 +165,23 @@ def test_malformed_publisher_labels_do_not_conflate_singleton_evidence():
     ]
     assert counter_delta(points) is None
     assert "delta" not in _point_stats(points, counter=True)
+
+
+@pytest.mark.parametrize(
+    ("failed", "total"),
+    [
+        ({"passes": 0}, 0),
+        ({"fails": 1}, None),
+        ({"passes": 5}, 4),
+        ({"passes": 1.5}, 4),
+        ({"passes": 1, "fails": 2}, 4),
+        ({"value": "NaN", "passes": 1}, 4),
+        ({"fails": True}, 4),
+    ],
+)
+def test_bad_k6_samples_never_qualify_as_zero_errors(failed, total):
+    from nanolab.release.metrics import _k6_value
+
+    metrics = {"http_req_failed": failed, "http_reqs": {"count": total}}
+    with pytest.raises(ValueError, match="k6"):
+        _k6_value(metrics, "http_req_failed", "rate", "value")

@@ -825,7 +825,10 @@ def test_direct_recipe_cli_guards_have_no_effects(tmp_path, fault):
     assert not (tmp_path / "run").exists()
 
 
-def test_recipe_cli_build_only_slice_never_acquires_cluster(tmp_path):
+@pytest.mark.parametrize("drift", ["none", "revision", "dirty", "version"])
+def test_recipe_cli_build_only_slice_never_acquires_cluster(
+    tmp_path, monkeypatch, drift
+):
     import subprocess
 
     from tests.tasks.validation.test_cli_artifacts import BuildExecutor
@@ -848,11 +851,43 @@ def test_recipe_cli_build_only_slice_never_acquires_cluster(tmp_path):
     ):
         subprocess.run(("git", *args), cwd=source, check=True)
 
+    monkeypatch.setenv("NANOFAAS_JAVA_ROOT", str(source))
+    revision = subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=source, text=True
+    ).strip()
+    if drift == "revision":
+        revision = "0" * 40
+    if drift == "dirty":
+        (source / "build.gradle").write_text("version = '0.22.0'\n// changed\n")
+    version = "0.23.0" if drift == "version" else "0.22.0"
+    platform = tmp_path / "platform"
+    platform.mkdir()
+    (platform / "bom.yaml").write_text(
+        f"sources:\n  java:\n    rev: '{revision}'\n    version: {version}\n"
+    )
+    subprocess.run(["git", "init", "-q"], cwd=platform, check=True)
+    subprocess.run(["git", "add", "."], cwd=platform, check=True)
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "commit",
+            "-qm",
+            "platform",
+        ],
+        cwd=platform,
+        check=True,
+    )
+
     class FrozenBuildBoundary(BuildExecutor):
         def run(self, task, *, dry_run=False):
             assert task.options.cwd is not None
             assert task.options.cwd != source
             assert task.options.cwd.is_relative_to(tmp_path / "run")
+            assert (task.options.cwd / "build.gradle").is_file()
             self.source = task.options.cwd
             return super().run(task, dry_run=dry_run)
 
@@ -869,10 +904,16 @@ def test_recipe_cli_build_only_slice_never_acquires_cluster(tmp_path):
     plan = build_cli_plan(
         config,
         RoleBindings({"host": executor, "stack": executor}),
-        repo_root=source,
+        repo_root=platform,
         run_dir=tmp_path / "run",
     )
-    plan.run(select=Selection(only="build-and-verify-jvm-cli"))
+    selection = Selection(only="build-and-verify-jvm-cli")
+    if drift != "none":
+        with pytest.raises(ValueError, match="Java CLI sources differ"):
+            plan.run(select=selection)
+        assert not executor.specs
+        return
+    plan.run(select=selection)
     assert len(executor.specs) == 3
     assert executor.specs[0].argv[1] == ":nanofaas-cli:installDist"
     assert not list((tmp_path / "run").rglob("selected-kubeconfig.json"))

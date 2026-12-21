@@ -71,7 +71,6 @@ def finished_attempt(tmp_path, request):
     }
     execution = "case-one"
     raw = json.dumps(case.expected).encode()
-    callback_raw = json.dumps({"success": True, "output": case.expected}).encode()
     identifier = f"{runtime}-word-stats-default/sdk/000"
     receipt = {
         "id": identifier,
@@ -88,14 +87,7 @@ def finished_attempt(tmp_path, request):
             "headers": {},
             "bodyBase64": base64.b64encode(raw).decode(),
         },
-        "callbacks": [
-            {
-                "executionId": execution,
-                "method": "POST",
-                "path": f"/v1/executions/{execution}:complete",
-                "bodyBase64": base64.b64encode(callback_raw).decode(),
-            }
-        ],
+        "callbacks": [],
     }
     path = root / "cases" / identifier / "receipt.json"
     path.parent.mkdir(parents=True)
@@ -109,7 +101,7 @@ def finished_attempt(tmp_path, request):
                 "audited": True,
                 "expectedHttp": 1,
                 "expectedOneShot": 0,
-                "expectedCallbacks": 1,
+                "expectedCallbacks": 0,
                 "cases": [
                     {
                         "path": str(path.relative_to(root)),
@@ -171,31 +163,19 @@ def finished_attempt(tmp_path, request):
         name = f"{kind}-helper.json"
         (root / "ownership" / name).write_text(json.dumps(owned))
         (root / "cleanup" / name).write_text(json.dumps({"absent": True}))
-    cb = dict(
-        receipt["callbacks"][0],
-        sequence=1,
-        bodySha256=hashlib.sha256(callback_raw).hexdigest(),
-        bodyBytes=len(callback_raw),
-    )
-    receipt["callbacks"] = [cb]
-    path.write_text(json.dumps(receipt))
-    (root / "capture/0001.raw").write_bytes(callback_raw)
-    (root / "capture/0001.json").write_text(
-        json.dumps({k: v for k, v in cb.items() if k != "bodyBase64"})
-    )
     audit = root / "capture/final.json"
     startup_raw = b'{"success":true,"output":{"probe":true}}'
     startup = {
         "executionId": "probe-test",
-        "sequence": 2,
+        "sequence": 1,
         "method": "POST",
         "path": "/v1/executions/probe-test:complete",
         "bodyBytes": len(startup_raw),
         "bodySha256": hashlib.sha256(startup_raw).hexdigest(),
         "bodyBase64": base64.b64encode(startup_raw).decode(),
     }
-    (root / "capture/0002.raw").write_bytes(startup_raw)
-    (root / "capture/0002.json").write_text(
+    (root / "capture/0001.raw").write_bytes(startup_raw)
+    (root / "capture/0001.json").write_text(
         json.dumps({k: v for k, v in startup.items() if k != "bodyBase64"})
     )
     audit.write_text(
@@ -204,7 +184,7 @@ def finished_attempt(tmp_path, request):
                 "violations": [],
                 "activeCallbacks": 0,
                 "activeRequests": 0,
-                "records": [cb, startup],
+                "records": [startup],
             }
         )
     )
@@ -226,7 +206,7 @@ def test_subset_reports_exact_matrix(finished_attempt):
     root, _, executor = finished_attempt
     marker = finalize_contract_run(root, executor=executor)
     value = json.loads(marker.read_text())
-    assert value["counts"] == {"http": 1, "oneShot": 0, "callbacks": 1}
+    assert value["counts"] == {"http": 1, "oneShot": 0, "callbacks": 0}
     assert value["subset"] == ["word-stats-python"]
     assert value["cleanupVerified"] is True
     assert value["source"] == {"revision": "frozen"}

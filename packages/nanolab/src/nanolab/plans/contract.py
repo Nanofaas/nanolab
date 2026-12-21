@@ -232,7 +232,7 @@ def finalize_contract_run(run_dir: Path, *, executor: CommandTaskExecutor) -> Pa
                 expected[identifier] = ContractCase(**value), mode
                 image_ids[identifier] = image_id
                 counts["oneShot" if mode == "one-shot" else "http"] += 1
-                counts["callbacks"] += mode != "warm"
+    counts["callbacks"] = counts["oneShot"]
     if not expected or any(
         index.get(key) != counts[count]
         for key, count in (
@@ -295,9 +295,7 @@ def finalize_contract_run(run_dir: Path, *, executor: CommandTaskExecutor) -> Pa
             limit=settings["log_bytes"],
         )
         actual = capture_records.pop(execution, None)
-        if (mode == "warm" and actual is not None) or (
-            mode != "warm" and (actual is None or receipt["callbacks"] != [actual])
-        ):
+        if receipt["callbacks"] != ([] if actual is None else [actual]):
             raise ValueError("contract final callback audit disagrees with case")
         receipts.append(item)
     if observed != expected.keys():

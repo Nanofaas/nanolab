@@ -200,7 +200,13 @@ def test_spring_jvm_cells_require_boot_jar_before_bake() -> None:
             "-PnanofaasBuildOptimization=c2",
         ),
         **{
-            name: (str(directory / "gradlew"), "-p", str(directory), "bootJar")
+            name: (
+                str(directory / "gradlew"),
+                "-p",
+                str(directory),
+                "bootJar",
+                "--no-daemon",
+            )
             for name, directory in {
                 "java-warm-echo": catalog_root() / "services/java/warm-echo",
                 "java-roman-numeral": catalog_root() / "functions/roman-numeral/java",

@@ -331,7 +331,8 @@ def _local_requirements(
     compose = docker_compose_resource(
         DockerComposeProject(
             name="nanofaas-offload-loadtest",
-            file=Path("deploy/compose/offload-loadtest.yaml"),
+            file=bundled_assets_root() / "compose/offload-loadtest.yaml",
+            env={"NANOFAAS_JAVA_ROOT": str(root.resolve())},
             ready_url="http://127.0.0.1:8081/actuator/health/readiness",
         ),
         executor=RoleBoundCommandTaskExecutor(bindings),

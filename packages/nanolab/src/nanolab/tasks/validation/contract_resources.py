@@ -410,9 +410,9 @@ def contract_images_resource(
                 target["contexts"] = {"containerd_maven_repo": str(empty_maven)}
                 args = target["args"]
                 parallelism = max(1, settings.builder_cpu_quota // 100000)
-                args["GRADLE_ARGS"] += (
-                    f" -PnativeBuildMemory={settings.builder_memory_bytes // 2}"
-                    f" -PnativeParallelism={parallelism}"
+                args["NATIVE_IMAGE_OPTIONS"] = (
+                    f"-J-Xmx{settings.builder_memory_bytes // 2}"
+                    f" --parallelism={parallelism}"
                 )
             bake_path = run_dir / "builds" / f"{index:03d}.json"
             write_receipt(bake_path, bake)

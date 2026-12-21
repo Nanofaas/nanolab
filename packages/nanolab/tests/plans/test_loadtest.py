@@ -771,13 +771,26 @@ def test_a_remote_run_dir_must_be_an_absolute_run_child(tmp_path: Path) -> None:
         )
 
 
+@pytest.mark.parametrize(
+    ("profile", "expected"),
+    [
+        ("cycle", "--stage 15s:1 --stage 30s:3"),
+        ("quick", "--stage 5s:3 --stage 15s:8 --stage 15s:12 --stage 5s:0"),
+    ],
+)
 def test_local_loadtest_reads_k6_script_from_the_nanolab_package(
-    tmp_path: Path, nanofaas_root: Path
+    tmp_path: Path, nanofaas_root: Path, profile: str, expected: str
 ) -> None:
     tool_root = tmp_path / "nanolab"
     executor = RecordingExecutor()
     workflow = build_loadtest_plan(
-        SCENARIO,
+        ScenarioConfig.model_validate(
+            {
+                "workflow": "loadtest",
+                "functions": ["word-stats-java"],
+                "loadProfile": profile,
+            }
+        ),
         EnvironmentConfig(provider="local"),
         RoleBindings({"host": executor, "stack": executor}),
         control_plane_url="http://stack:30080",
@@ -790,6 +803,7 @@ def test_local_loadtest_reads_k6_script_from_the_nanolab_package(
     k6 = next(
         command for command in _run(workflow, executor) if command.startswith("k6 run")
     )
+    assert expected in k6
     assert str(bundled_assets_root() / "k6/two-vm-function-invoke.js") in k6
 
 

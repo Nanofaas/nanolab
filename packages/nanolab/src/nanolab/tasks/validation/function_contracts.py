@@ -196,7 +196,6 @@ def validate_case_observation(
         raise ValueError("unknown artifact mode")
     if http is not None and (http.get("error") or http.get("truncated")):
         raise ValueError("failed or truncated HTTP transport observation")
-    http_png = None
     if mode == "one-shot":
         if http is not None or type(exit_code) is not int or exit_code != 0:
             raise ValueError("one-shot exit must be zero without an HTTP response")
@@ -212,7 +211,7 @@ def validate_case_observation(
             headers = _headers(http.get("headers"))
             if headers.get("x-nanofaas-function-status") != "true":
                 raise ValueError("PNG envelope marker missing")
-            http_png = _png_output(
+            _png_output(
                 body,
                 http.get("headers"),
                 headers.get("x-nanofaas-encoding"),
@@ -220,9 +219,8 @@ def validate_case_observation(
             )
         elif not same_json(body, case.expected):
             raise ValueError("HTTP body disagrees with oracle")
-    if mode == "warm":
         if callbacks:
-            raise ValueError("warm watchdog must have zero callbacks")
+            raise ValueError("HTTP invocation must have zero callbacks")
         return
     if len(callbacks) != 1:
         raise ValueError("exactly one callback required")
@@ -232,7 +230,6 @@ def validate_case_observation(
         not isinstance(execution_id, str)
         or callback.get("method") != "POST"
         or callback.get("path") != f"/v1/executions/{execution_id}:complete"
-        or (http is not None and execution_id != http.get("executionId"))
     ):
         raise ValueError("callback execution identity disagrees")
     payload = strict_json(_raw(callback.get("bodyBase64")))
@@ -247,14 +244,12 @@ def validate_case_observation(
     if type(status) is not int or status != case.status:
         raise ValueError("callback status disagrees with oracle")
     if case.png_size is not None:
-        raw = _png_output(
+        _png_output(
             payload["output"],
             payload.get("headers"),
             payload.get("encoding"),
             case.png_size,
         )
-        if http_png is not None and raw != http_png:
-            raise ValueError("HTTP and callback PNG bytes differ")
     elif not same_json(payload["output"], case.expected):
         raise ValueError("callback body disagrees with oracle")
 
@@ -504,7 +499,7 @@ class FunctionContractsTask(Task[ContractEvidence]):
                 if http.get("error") or http.get("truncated"):
                     raise ValueError("failed HTTP transport observation")
             callbacks = self._callbacks(
-                inputs, execution_id, 0 if mode == "warm" else 1
+                inputs, execution_id, self.expected_ids[execution_id]
             )
             self._identity(inputs, image, container_id)
             validate_case_observation(
@@ -566,7 +561,7 @@ class FunctionContractsTask(Task[ContractEvidence]):
             for case_index, case in selected:
                 current_id = execution_id or uuid4().hex
                 if execution_id is None:
-                    self._register(inputs, current_id, 0 if mode == "warm" else 1)
+                    self._register(inputs, current_id, 0)
                 self._case(
                     inputs,
                     image,
@@ -622,7 +617,6 @@ class FunctionContractsTask(Task[ContractEvidence]):
             for family in matrix.cases
             if image.cell.target.name == "bash-" + family
         )
-        expected_callbacks = expected_http
         status, audited = "failed", False
         try:
             self._ready(inputs, "http://capture:8081/health")
@@ -675,7 +669,7 @@ class FunctionContractsTask(Task[ContractEvidence]):
                     tuple(self.case_paths),
                     expected_http,
                     expected_one_shot,
-                    expected_callbacks,
+                    expected_one_shot,
                 )
             )
         finally:
@@ -696,7 +690,7 @@ class FunctionContractsTask(Task[ContractEvidence]):
                     else None,
                     "expectedHttp": expected_http,
                     "expectedOneShot": expected_one_shot,
-                    "expectedCallbacks": expected_callbacks,
+                    "expectedCallbacks": expected_one_shot,
                     "cases": [
                         {
                             "path": str(path.relative_to(self.run_dir)),

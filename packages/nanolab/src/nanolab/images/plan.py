@@ -166,15 +166,15 @@ class ImageCell:
     def prerequisite_command(self) -> tuple[str, ...] | None:
         """The command that must finish before this cell's image build, or None.
 
-        JVM cells boot-jar the target first so the Dockerfile has an artifact
-        to copy; native and default cells have no such prerequisite.
+        Catalog JVM builds must not leave a daemon for the command supervisor
+        to terminate. Other catalog runtimes use their own preparation scripts.
         """
         if self.native_build is not None:
             return None
-        if self.target.prepare:
-            return self.target.prepare
         if self.flavor != "jvm":
-            return None
+            return self.target.prepare
+        if self.target.prepare:
+            return (*self.target.prepare, "--no-daemon")
         identity_args = (
             (
                 "-PnanofaasBuildType=jvm",

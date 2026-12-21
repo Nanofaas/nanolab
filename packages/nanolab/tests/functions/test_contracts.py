@@ -200,3 +200,25 @@ def test_nonfinite_exponent_rejected(frozen_fixture):
     )
     with pytest.raises(ValueError, match="finite"):
         resolve(frozen_fixture)
+
+
+@pytest.mark.parametrize("scope", ["", "python"])
+@pytest.mark.parametrize("status", [400, 422])
+def test_payload_status_must_match_the_independent_oracle(
+    frozen_fixture, scope, status
+):
+    example = {"input": {}, "expected": {"answer": 1}}
+    case = {**example, "name": "one", "expectedStatusCode": status}
+    corpus(frozen_fixture).write_text(json.dumps({"cases": [case]}))
+    payload = frozen_fixture / "functions/word-stats" / scope / "payloads/one.json"
+    payload.parent.mkdir()
+    for wrong in (
+        {},
+        {"expectedStatusCode": 200},
+        {"expectedStatusCode": float(status)},
+    ):
+        payload.write_text(json.dumps({**example, **wrong}))
+        with pytest.raises(ValueError, match="oracle"):
+            resolve(frozen_fixture)
+    payload.write_text(json.dumps({**example, "expectedStatusCode": status}))
+    assert resolve(frozen_fixture).cases["word-stats"][0].status == status

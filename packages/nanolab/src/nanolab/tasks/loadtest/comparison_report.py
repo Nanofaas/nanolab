@@ -15,6 +15,7 @@ because a matrix that lost one run to a flaky VM is still worth reading.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import statistics
@@ -27,9 +28,9 @@ import pandas as pd
 import plotly.graph_objects as go
 import plotly.io as pio
 
-from nanolab.comparison.cells import CELL_RESULT, attempt_dir
+from nanolab.comparison.cells import CELL_RESULT, attempt_dir, write_json_atomically
 from nanolab.metrics.interpretation import k6_value as _required_k6_value
-from nanolab.metrics.interpretation import k6_values
+from nanolab.metrics.interpretation import k6_values, point_stats
 from nanolab.tasks.loadtest.report import _STYLE, _scalar, _table_html
 
 _SNAPSHOT = "metrics/prometheus-snapshot.json"
@@ -51,6 +52,9 @@ class CellData:
     p99_ms: float
     failed_rate: float
     series: dict[str, pd.DataFrame] = field(default_factory=dict)
+
+    heap_peak_bytes: float | None = None
+    gc_pause_seconds: float | None = None
 
     def peak(self, metric: str) -> float:
         """Return the highest value the metric reached in this run."""
@@ -89,15 +93,15 @@ def _series(snapshot: dict[str, Any], name: str) -> pd.DataFrame:
 
 
 def read_cell(root: Path, variant: str, repetition: int) -> CellData | None:
-    """One cell, or None when it never produced a summary.
-
-    A receipted cell is read from the attempt its receipt selects; a cell from
-    before receipts existed keeps its artefacts directly in its directory.
-    """
+    """Read only the measured attempt selected by a completed cell."""
     cell = root / variant / f"run-{repetition}"
     receipt = cell / CELL_RESULT
-    if receipt.is_file():
-        cell = attempt_dir(cell, int(json.loads(receipt.read_bytes())["attempt"]))
+    if not receipt.is_file():
+        return None
+    result = json.loads(receipt.read_bytes())
+    if result["outcome"] != "measured":
+        return None
+    cell = attempt_dir(cell, int(result["attempt"]))
     k6_path = cell / _K6
     if not k6_path.is_file():
         return None
@@ -115,6 +119,11 @@ def read_cell(root: Path, variant: str, repetition: int) -> CellData | None:
         for name in snapshot.get("queries", {})
         if name.startswith("container_")
     }
+    queries = snapshot.get("queries", {})
+    heap = point_stats(queries.get("jvm_heap_used_bytes", {}).get("points", []))
+    gc = point_stats(
+        queries.get("jvm_gc_pause_sum", {}).get("points", []), counter=True
+    )
     return CellData(
         variant=variant,
         repetition=repetition,
@@ -125,7 +134,62 @@ def read_cell(root: Path, variant: str, repetition: int) -> CellData | None:
         p99_ms=_required_k6_value(duration, "http_req_duration", "p(99)"),
         failed_rate=_required_k6_value(failed, "http_req_failed", "rate", "value"),
         series=series,
+        heap_peak_bytes=heap.get("max"),
+        gc_pause_seconds=gc.get("delta"),
     )
+
+
+def _statistics(values: list[float]) -> dict[str, float]:
+    return {
+        "median": statistics.median(values),
+        "mean": statistics.mean(values),
+        "min": min(values),
+        "max": max(values),
+    }
+
+
+def _campaign_report(
+    cells: list[CellData], labels: dict[str, str], manifest: bytes
+) -> dict[str, Any]:
+    """Compare equally paired repetitions, never unlike sets of surviving runs."""
+    rows: dict[str, dict[int, dict[str, float]]] = {name: {} for name in labels}
+    for cell in cells:
+        values = {
+            "p95Ms": cell.p95_ms,
+            "p99Ms": cell.p99_ms,
+            "throughputRps": cell.rps,
+            "failureRate": cell.failed_rate,
+        }
+        if cell.heap_peak_bytes is not None:
+            values["heapPeakBytes"] = cell.heap_peak_bytes
+        if cell.gc_pause_seconds is not None:
+            values["gcPauseSeconds"] = cell.gc_pause_seconds
+        rows[cell.variant][cell.repetition] = values
+    baseline, *variants = labels
+    comparisons = {}
+    for variant in variants:
+        before, after = rows[baseline], rows[variant]
+        paired = sorted(before.keys() & after.keys())
+        metrics = {}
+        if paired:
+            keys = set.intersection(
+                *(set(data[i]) for data in (before, after) for i in paired)
+            )
+            for key in sorted(keys):
+                left = _statistics([before[i][key] for i in paired])
+                right = _statistics([after[i][key] for i in paired])
+                metrics[key] = {
+                    "baseline": left,
+                    "candidate": right,
+                    "delta": {k: right[k] - left[k] for k in left},
+                }
+        comparisons[variant] = {"repetitions": paired, "metrics": metrics}
+    return {
+        "schemaVersion": 1,
+        "manifestSha256": hashlib.sha256(manifest).hexdigest(),
+        "baseline": baseline,
+        "comparisons": comparisons,
+    }
 
 
 def _spread(values: list[float]) -> tuple[float, float]:
@@ -349,7 +413,8 @@ class WriteComparisonReport:
         manifest_path = self.root / "comparison-manifest.json"
         if not manifest_path.is_file():
             raise FileNotFoundError(f"no comparison manifest under {self.root}")
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        raw_manifest = manifest_path.read_bytes()
+        manifest = json.loads(raw_manifest)
         labels = {entry["key"]: entry["label"] for entry in manifest["variants"]}
         repetitions = int(manifest["repetitions"])
 
@@ -415,5 +480,8 @@ Functions held fixed: {", ".join(manifest["functions"])}.</p>
 """
         output = self.output_path or self.root / "comparison-report.html"
         output.parent.mkdir(parents=True, exist_ok=True)
+        write_json_atomically(
+            output.with_suffix(".json"), _campaign_report(cells, labels, raw_manifest)
+        )
         output.write_text(html, encoding="utf-8")
         return output

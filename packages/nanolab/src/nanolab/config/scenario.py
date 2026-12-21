@@ -133,6 +133,10 @@ ConcurrencyMode = Literal["ADAPTIVE_PER_POD", "BUDGETED", "SOJOURN", "FIXED"]
 # `experiment-02` sends the same calendar to complete platforms on Docker, each
 # under the CPU/memory budgets declared in its `experiment02` block.
 LoadProfile = Literal[
+    "quick",
+    "standard",
+    "stress",
+    "custom",
     "function-runtime",
     "cycle",
     "saturation",
@@ -308,6 +312,9 @@ class ScenarioConfig(BaseModel):
     # from a latency budget censored the 2x and 3x arms of 2026-08-23 at 98% and
     # 100% of their pool, which makes "VUs used" a floor rather than a demand.
     load_vus: int | None = Field(default=None, alias="loadVus", gt=0)
+    load_seconds: int | None = Field(
+        default=None, alias="loadSeconds", ge=30, strict=True
+    )
     release: ReleaseConfig | None = None
     soak: SoakConfig | None = None
     heap_analysis: HeapAnalysisConfig | None = Field(default=None, alias="heapAnalysis")
@@ -332,6 +339,20 @@ class ScenarioConfig(BaseModel):
         the backend, the autoscaler, the concurrency governor and the load
         profile. Returns the instance unchanged once every rule holds.
         """
+        if (self.load_profile == "custom") != (self.load_seconds is not None):
+            raise ValueError("loadSeconds is required only for loadProfile custom")
+        if self.load_profile in {"quick", "standard", "stress", "custom"} and (
+            self.workflow != "loadtest"
+            or len(self.functions) != 1
+            or self.autoscaling
+            or self.concurrency_control
+            or self.load_scale != 1
+            or self.soak_minutes is not None
+        ):
+            raise ValueError(
+                "A staged benchmark requires a single-function loadtest "
+                "without scaling or a concurrency controller"
+            )
         if self.offload_experiment is not None:
             self._validate_offload_experiment()
             return self

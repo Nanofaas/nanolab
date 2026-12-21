@@ -831,11 +831,40 @@ def _build_run_k6(
     )
 
 
+_BENCHMARK_STAGES = {
+    "quick": ((5, 3), (15, 8), (15, 12), (5, 0)),
+    "standard": ((10, 5), (30, 10), (30, 20), (30, 20), (10, 0)),
+    "stress": ((20, 10), (60, 20), (60, 35), (60, 35), (20, 0)),
+}
+
+
+def _benchmark_stages(config: ScenarioConfig) -> tuple[tuple[str, int], ...]:
+    seconds = config.load_seconds
+    if seconds is None:
+        stages = _BENCHMARK_STAGES[config.load_profile]
+    else:
+        # Keep the minimum duration of each phase even for a short request.
+        up = max(5, seconds // 10)
+        low = max(10, seconds * 30 // 100)
+        high = max(10, seconds * 40 // 100)
+        sustain = max(5, seconds * 15 // 100)
+        down = max(5, seconds - up - low - high - sustain)
+        stages = ((up, 5), (low, 10), (high, 20), (sustain, 20), (down, 0))
+    peak = max(target for _, target in stages)
+    limit = config.load_vus or peak
+    return tuple(
+        (f"{duration}s", max(1, round(target / peak * limit)) if target else 0)
+        for duration, target in stages
+    )
+
+
 def _default_stages(
     config: ScenarioConfig,
 ) -> tuple[
     tuple[str, int], ...
 ]:  # NOSONAR (S8495): stage count depends on the selected profile
+    if config.load_profile in _BENCHMARK_STAGES or config.load_profile == "custom":
+        return _benchmark_stages(config)
     if config.load_profile == "function-runtime":
         return ()
     if is_co_tenancy(config):

@@ -20,7 +20,7 @@ from tests.tasks.validation.test_contract_resources import ARCH, DockerBoundary
 
 
 @contextmanager
-def artifact_server(capture_base, *, wrong=False):
+def artifact_server(*, wrong=False):
     class Artifact(http.server.BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: object) -> None:
             pass
@@ -36,15 +36,7 @@ def artifact_server(capture_base, *, wrong=False):
                 "input": {}
             }
             payload = {"answer": 2 if wrong else 1}
-            execution_id = self.headers["X-Execution-Id"]
-            assert (
-                request(
-                    capture_base,
-                    f"/v1/executions/{execution_id}:complete",
-                    {"success": True, "output": payload},
-                )[0]
-                == 200
-            )
+            assert self.headers["X-Execution-Id"]
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
@@ -188,18 +180,18 @@ def execute(source_root, run_dir, boundary):
 
 
 @pytest.mark.parametrize(
-    "fault", ["none", "body", "late-duplicate", "pending", "pending-headers"]
+    "fault", ["none", "body", "late-callback", "pending", "pending-headers"]
 )
 def test_runtime_exchange_and_final_audit(frozen_fixture, tmp_path, fault):
     run_dir = tmp_path / "run"
     with (
         capture(request_seconds=1) as callback_base,
-        artifact_server(callback_base, wrong=fault == "body") as artifact_base,
+        artifact_server(wrong=fault == "body") as artifact_base,
     ):
         boundary = HttpBoundary(
             callback_base,
             artifact_base,
-            duplicate=fault == "late-duplicate",
+            duplicate=fault == "late-callback",
             pending=fault in {"pending", "pending-headers"},
             pending_headers=fault == "pending-headers",
         )
@@ -207,7 +199,7 @@ def test_runtime_exchange_and_final_audit(frozen_fixture, tmp_path, fault):
             result = execute(frozen_fixture, run_dir, boundary)
             assert result is not None
             assert result.expected_http == 1
-            assert result.expected_callbacks == 1
+            assert result.expected_callbacks == 0
             assert (
                 json.loads((run_dir / "case-index.json").read_text())["status"]
                 == "passed"
