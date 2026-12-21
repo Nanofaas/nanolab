@@ -211,7 +211,13 @@ checks the initialized SDK against the same BOM. The inventory test compares
 42 implementations and nine benchmark corpora to frozen migration digests.
 The separate recipe job reads the functions and SDK pins from the platform BOM,
 previews local and remote plans and validates every preset with `validateRecipe`.
-A fresh worker needs network access to populate Gradle and the BOM checkouts.
+Smoke and recipe validation share Gradle dependencies and wrapper distributions
+keyed by platform revision, JDK and runner architecture. On a miss, the preparation
+job starts from the previous cache and resolves dependencies for the pinned BOM.
+It retries HTTP 429 once before either consumer starts. Verified merges also
+populate the main cache because other PRs cannot read a PR's cache.
+Forks can read the cache without running Java preparation. Fresh dependencies
+and BOM checkouts still need network access.
 The local examples below allow Gradle to populate an empty cache.
 The checkout uses the job's read-only token and disables credential persistence.
 Pull requests from forks skip the Java checkout and source-dependent steps.
