@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 env:
-  NANOFAAS_PLATFORM_REV: 546855cf58d6cc2cf8e63b1bc73d6316291bed83
+  NANOFAAS_PLATFORM_REV: 3f1e6a191f445c9bbbde8166a3aaa74aaff979a2
 
 permissions:
   contents: read
