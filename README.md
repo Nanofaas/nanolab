@@ -210,7 +210,11 @@ The setup action reads the Java and functions revisions from its BOM and
 checks the initialized SDK against the same BOM. The inventory test compares
 42 implementations and nine benchmark corpora to frozen migration digests.
 The separate recipe job reads the functions and SDK pins from the platform BOM,
-previews local and remote plans and validates every preset with `validateRecipe`.
+previews local and remote plans and runs `validateRecipe` for all eight generated
+module-cost profiles. On pull requests it reuses unchanged static presets only
+when the exact base commit passed CI on main and the workflow, actions and
+workspace dependency inputs match. A new platform pin, missing history or
+unavailable CI evidence triggers full validation.
 Smoke and recipe validation share Gradle dependencies and wrapper distributions
 keyed by platform revision, JDK and runner architecture. On a miss, the preparation
 job starts from the previous cache and resolves dependencies for the pinned BOM.
