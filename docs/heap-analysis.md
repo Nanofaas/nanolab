@@ -39,14 +39,11 @@ driver) because the build publishes `--provenance=mode=max`, and it must reach
 its `localhost` is its own — so a builder the run creates carries
 `--driver-opt network=host`. It owns its own
 endpoints: `--environment`, `--control-plane-url` and
-`--prometheus-url` overrides are rejected, as is `--only`/`--from`/
+`--prometheus-url` overrides are rejected, as is `--resume`/`--only`/`--from`/
 `--until` partial selection. There is no `--teardown` mode and no `--keep`:
 cleanup is automatic on every terminal path, and MAT cannot start until the
 deployment is released, so there is nothing a kept run would let you inspect
 that the artifacts below don't already give you.
-After a recorded task failure, [resume](../README.md#resume-an-interrupted-scenario)
-starts a new deployment with a fresh baseline and final dump in a sibling
-directory. Existing dumps and reports are never reused.
 
 Exit codes mirror soak's: `PASS` is 0, `FAIL` is 1, `INCONCLUSIVE` is 2,
 `ABORTED` (Ctrl-C) is 130.
