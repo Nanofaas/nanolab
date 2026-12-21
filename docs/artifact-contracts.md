@@ -1,6 +1,8 @@
 # Packaged function and watchdog contracts
 
-Run the distributed function images directly on a local Linux Docker host:
+Use a Linux Docker host with Buildx, Git, JDK 25, Go, Cargo, Python and npm.
+Match Node to the functions catalog's `.node-version` for SDK archive integrity.
+The host prepares dependencies before the isolated image builds.
 
 ```sh
 export NANOFAAS_ROOT=/path/to/nanofaas-control-plane-java
@@ -21,18 +23,17 @@ qualification marker identifies the exact subset; a subset does not qualify the
 full catalog.
 
 The CI-pinned catalog produces 31 full-preset cells, 137 HTTP invocations and 18
-fresh bash one-shot containers. SDK invocations require exactly one actual
-callback. Bash warm invocations require zero callbacks; one-shot invocations
-require exit 0 and exactly one callback. The expected totals are derived from
+fresh bash one-shot containers. All HTTP invocations (SDK 0.25.0 and warm Bash)
+require zero callbacks.
+Bash one-shot invocations require exit 0 and exactly one callback. The expected totals are derived from
 frozen source, rather than these illustrative numbers. Outputs and status codes
 are checked against the independent correctness corpus; example payload
 expectations are checked for consistency and never become the oracle.
 Both family and runtime-specific payloads must agree with the independent
 body and integer `expectedStatusCode` (default 200). A 400 or 422 error
 example therefore needs an explicit status even when its JSON body matches.
-QR checks
-cover PNG structure, dimensions, content type, encoding and identical HTTP and
-callback bytes within an invocation. They do not decode the QR text.
+QR checks cover PNG structure, dimensions, content type, encoding and payload
+bytes on the applicable transport. They do not decode the QR text.
 
 The workflow freezes tracked source and the selected scenario, builds one image
 at a time with the existing Bake planner, and uses a private Buildx builder,
