@@ -222,8 +222,11 @@ def resolve_contract_matrix(
             matching = [
                 case for case in cases[family] if same_json(case.input, value["input"])
             ]
+            status = value.get("expectedStatusCode", 200)
             if (
                 len(matching) != 1
+                or type(status) is not int
+                or status != matching[0].status
                 or matching[0].png_size is not None
                 or not same_json(matching[0].expected, value["expected"])
             ):

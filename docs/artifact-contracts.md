@@ -26,7 +26,11 @@ callback. Bash warm invocations require zero callbacks; one-shot invocations
 require exit 0 and exactly one callback. The expected totals are derived from
 frozen source, rather than these illustrative numbers. Outputs and status codes
 are checked against the independent correctness corpus; example payload
-expectations are checked for consistency and never become the oracle. QR checks
+expectations are checked for consistency and never become the oracle.
+Both family and runtime-specific payloads must agree with the independent
+body and integer `expectedStatusCode` (default 200). A 400 or 422 error
+example therefore needs an explicit status even when its JSON body matches.
+QR checks
 cover PNG structure, dimensions, content type, encoding and identical HTTP and
 callback bytes within an invocation. They do not decode the QR text.
 
