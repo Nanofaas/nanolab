@@ -154,27 +154,24 @@ def test_png_crc_dimensions_and_base64(fault, mode):
         "X-NanoFaaS-Encoding": "base64",
         "X-NanoFaaS-Function-Status": "true",
     }
-    args = (
-        {"response": http(encoded, headers=headers)}
-        if mode == "sdk"
-        else {
-            "mode": "one-shot",
-            "exit_code": 0,
-            "callbacks": (
-                callback(
-                    encoded,
-                    statusCode=200,
-                    headers={"Content-Type": "image/png"},
-                    encoding="base64",
-                ),
-            ),
-        }
-    )
+
+    def check():
+        if mode == "sdk":
+            validate(case, response=http(encoded, headers=headers))
+        else:
+            result = callback(
+                encoded,
+                statusCode=200,
+                headers={"Content-Type": "image/png"},
+                encoding="base64",
+            )
+            validate(case, mode="one-shot", exit_code=0, callbacks=(result,))
+
     if fault == "valid":
-        validate(case, **args)
+        check()
     else:
         with pytest.raises(ValueError, match=r"PNG|base64"):
-            validate(case, **args)
+            check()
 
 
 @pytest.mark.parametrize(
