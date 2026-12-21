@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from typer.testing import CliRunner
 
@@ -53,7 +55,7 @@ def test_installed_contract_preset_resolution(name):
     assert config.backend == "container"
 
 
-@pytest.mark.parametrize("failure", [False, True])
+@pytest.mark.parametrize("failure", [False, "release", "task"])
 def test_contract_skips_control_plane_provisioning_and_finalizes_after_release(
     tmp_path, monkeypatch, failure
 ):
@@ -81,7 +83,7 @@ def test_contract_skips_control_plane_provisioning_and_finalizes_after_release(
 
     def release(inputs, value):
         events.append("released")
-        if failure:
+        if failure == "release":
             raise RuntimeError("release failed")
 
     resource = resource_of("owned test resource", lambda inputs: None, release)
@@ -91,6 +93,8 @@ def test_contract_skips_control_plane_provisioning_and_finalizes_after_release(
 
         def run(self, inputs: TaskInputs) -> TaskOutcome[None]:
             events.append("cases")
+            if failure == "task":
+                raise RuntimeError("measurement failed")
             return TaskOutcome()
 
     workflow = Workflow(workflow_id="contract-test")
@@ -120,10 +124,43 @@ def test_contract_skips_control_plane_provisioning_and_finalizes_after_release(
     monkeypatch.setattr(contract, "finalize_contract_run", finalize)
     result = CliRunner().invoke(app, ["run", str(scenario), "--run-dir", str(run_dir)])
     assert result.exit_code == (1 if failure else 0), result.output
-    assert (run_dir / "qualification.json").exists() is not failure
+    assert (run_dir / "qualification.json").exists() == (not failure)
+    journal = run_dir / "workflow.jsonl"
+    previous = journal.read_bytes()
+    assert previous
     assert events == (
         ["cases", "released"] if failure else ["cases", "released", "qualified"]
     )
+
+    args = ["run", str(scenario), "--run-dir", str(run_dir), "--resume"]
+    events.clear()
+    if failure == "task":
+        failure = False
+        # Reject truncated evidence, changed inputs and retention before acquisition.
+        journal.write_bytes(previous + b"{")
+        assert CliRunner().invoke(app, args).exit_code == 2
+        journal.write_bytes(previous + b'{"kind":"retained"}\n')
+        assert CliRunner().invoke(app, args).exit_code == 2
+        journal.write_bytes(previous)
+        original = scenario.read_text()
+        scenario.write_text(original.replace("word-stats", "json-transform"))
+        assert CliRunner().invoke(app, args).exit_code == 2
+        scenario.write_text(original)
+        assert events == []
+        result = CliRunner().invoke(app, args)
+        assert result.exit_code == 0, result.output
+        assert events == ["cases", "released", "qualified"]
+        (attempt,) = tmp_path.glob("run-retry-*")
+        assert (attempt / "qualification.json").exists()
+        assert (attempt / "workflow.jsonl").read_bytes() != previous
+        assert (
+            json.loads((run_dir / "run-metadata.json").read_text())["status"]
+            == "failed"
+        )
+    else:
+        assert CliRunner().invoke(app, args).exit_code == 2
+        assert events == []
+    assert journal.read_bytes() == previous
 
 
 def test_remote_provider_rejected_before_acquisition(tmp_path, monkeypatch):
