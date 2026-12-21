@@ -427,6 +427,7 @@ def test_java_lite_does_not_claim_unused_native_flags(frozen_fixture, tmp_path):
         if name.startswith("java-lite")
     ]
     assert len(lite_args) == 1
+    assert lite_args[0]["NATIVE_IMAGE_OPTIONS"] == "-J-Xmx8589934592 --parallelism=4"
     assert lite_args[0]["NATIVE_TASK"] == "nativeCompile"
     assert lite_args[0]["COMPONENT"] == "java-lite"
     assert lite_args[0]["NATIVE_BINARY"].endswith("/word-stats-lite")
@@ -636,7 +637,12 @@ def test_native_bake_supplies_empty_maven_context(frozen_fixture, tmp_path):
         if target.get("args", {}).get("NATIVE_TASK")
     ]
     assert len(targets) == 1
-    context = Path(targets[0]["contexts"]["containerd_maven_repo"])
+    target = targets[0]
+    assert "ARG NATIVE_IMAGE_OPTIONS" in target["dockerfile-inline"]
+    assert target["args"]["NATIVE_IMAGE_OPTIONS"] == "-J-Xmx8589934592 --parallelism=4"
+    assert "-PnativeBuildMemory" not in target["args"]["GRADLE_ARGS"]
+    assert "-PnativeParallelism" not in target["args"]["GRADLE_ARGS"]
+    context = Path(target["contexts"]["containerd_maven_repo"])
     assert context.is_dir()
     assert not list(context.iterdir())
     native_commands = [

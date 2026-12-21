@@ -18,6 +18,7 @@ RUN rev="$(python3 -c 'import json; print(json.load(open("deploy.yaml"))["sdkSou
 ARG NATIVE_TASK
 ARG NATIVE_BINARY
 ARG GRADLE_ARGS
+ARG NATIVE_IMAGE_OPTIONS
 RUN --mount=type=cache,target=/root/.gradle,sharing=locked ./gradlew "$NATIVE_TASK" $GRADLE_ARGS --no-daemon && \
     mkdir /export && cp "$NATIVE_BINARY" /export/application && \
     find "$(dirname "$NATIVE_BINARY")" -maxdepth 1 -name '*.so' -exec cp -L {} /export/ \;
