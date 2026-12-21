@@ -279,7 +279,11 @@ def install_product_commands(
             "--teardown",
             help="Release what a --keep run held on to, then exit. Runs no workflow.",
         ),
-        resume: bool = typer.Option(False, "--resume", hidden=True),
+        resume: bool = typer.Option(
+            False,
+            "--resume",
+            help="Resume a supported scenario from --run-dir and repeat measurements.",
+        ),
         only: str | None = typer.Option(
             None,
             "--only",
@@ -391,6 +395,7 @@ def install_product_commands(
                 paths=paths,
                 keep=keep,
                 run_dir=effective_run_dir,
+                resume=resume,
                 control_plane_url=control_plane_url,
                 prometheus_url=prometheus_url,
                 only=only,

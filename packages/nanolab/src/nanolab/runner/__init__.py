@@ -18,7 +18,16 @@ from pathlib import Path
 from typing import Any, TypedDict, cast
 from uuid import uuid4
 
-from sonata_engine import Selection, SelectionError, WorkflowObserver
+from sonata_engine import (
+    AmbiguousTaskStateError,
+    CorruptJournalError,
+    JournalConfig,
+    Selection,
+    SelectionError,
+    UnsupportedJournalSchemaError,
+    WorkflowObserver,
+    WorkflowTopologyMismatchError,
+)
 from sonata_engine import Workflow as SonataWorkflow
 from sonata_engine.workflow.context import bind_workflow_sink
 
@@ -53,6 +62,7 @@ from nanolab.workspace.staging import stages_held
 
 # A soak or heap analysis seals its verdict after every release.
 SEALED_WORKFLOWS = ("soak", "heap-analysis")
+JOURNALED_WORKFLOWS = {"validate", "loadtest", "cli", "offload", "offload-loadtest"}
 
 ARCHIVED_RELEASE_MESSAGE = (
     "Azure scenario archived.\nUse nanolab release plan or nanolab release run."
@@ -220,7 +230,18 @@ def _check_run(
     if teardown:
         return
     if resume:
-        raise ValueError("--resume is unsupported for scenario runs")
+        if workflow not in JOURNALED_WORKFLOWS or keep or only or start or until:
+            raise ValueError("--resume requires a complete scenario without --keep")
+        if run_dir is None or not (run_dir / "workflow.jsonl").is_file():
+            raise ValueError(
+                "--resume requires --run-dir with a previous workflow.jsonl"
+            )
+    elif (
+        workflow in JOURNALED_WORKFLOWS
+        and run_dir is not None
+        and (run_dir / "workflow.jsonl").exists()
+    ):
+        raise ValueError("Choose a fresh --run-dir or use --resume")
     validate_scenario_environment(scenario, environment, keep=keep)
     if (
         workflow == "loadtest"
@@ -361,8 +382,45 @@ def _run_selected_workflow(
     *,
     selection: Selection,
     observers: tuple[WorkflowObserver, ...],
+    journal_path: Path | None = None,
+    resume: bool = False,
 ) -> None:
-    if observers:
+    if journal_path is not None:
+        from nanolab.tasks.platform import VerifiedImageBuild
+
+        if (
+            journal_path.is_symlink()
+            or resume != journal_path.is_file()
+            or (resume and not journal_path.stat().st_size)
+        ):
+            raise RunInputError(
+                "Use --resume with an existing journal or choose a fresh --run-dir"
+            )
+        verifiers = {}
+        if resume:
+            verifiers = {
+                unit.task.reuse_key: unit.task.verify
+                for unit in sonata_workflow.compile(select=selection).tasks
+                if isinstance(unit.task, VerifiedImageBuild)
+            }
+        try:
+            sonata_workflow.run(
+                select=selection,
+                observers=observers,
+                journal=JournalConfig(journal_path),
+                resume=resume,
+                verifiers=verifiers,
+            )
+        except (
+            AmbiguousTaskStateError,
+            CorruptJournalError,
+            UnsupportedJournalSchemaError,
+            WorkflowTopologyMismatchError,
+        ) as error:
+            raise RunInputError(str(error)) from error
+    elif resume:
+        raise RunInputError("--resume requires an existing journal")
+    elif observers:
         sonata_workflow.run(select=selection, observers=observers)
     else:
         sonata_workflow.run(select=selection)
@@ -388,6 +446,7 @@ def execute_workflow(
     scenario_config: ScenarioConfig,
     environment_config: EnvironmentConfig,
     paths: ToolPaths,
+    resume: bool = False,
     keep: bool,
     control_plane_url: str | None,
     prometheus_url: str | None,
@@ -469,12 +528,21 @@ def execute_workflow(
             sonata_workflow.keep = keep
             selection = Selection(only=only, start=start, until=until)
             observers = scenario_observers(scenario)
+            journal_path = None
+            if provision and scenario_config.workflow in JOURNALED_WORKFLOWS:
+                directory = (
+                    effective_run_dir
+                    or paths.runs_dir / f"{scenario_config.workflow}-{uuid4().hex}"
+                )
+                journal_path = directory / "workflow.jsonl"
             one_shot_workflow_completed = False
             try:
                 _run_selected_workflow(
                     sonata_workflow,
                     selection=selection,
                     observers=observers,
+                    journal_path=journal_path,
+                    resume=resume,
                 )
                 if scenario_config.workflow == "contract":
                     from sonata_tasks.execution.bindings import (
@@ -560,6 +628,7 @@ def run_and_record(
     scenario_path: Path,
     environment_path: Path | None,
     paths: ToolPaths,
+    resume: bool = False,
     keep: bool,
     run_dir: Path | None,
     control_plane_url: str | None = None,
@@ -619,6 +688,7 @@ def run_and_record(
             control_plane_url=control_plane_url,
             prometheus_url=prometheus_url,
             effective_run_dir=run_dir,
+            resume=resume,
             only=only,
             start=start,
             until=until,
@@ -626,7 +696,9 @@ def run_and_record(
             say=say,
         )
     except BaseException as exc:
-        if paths.distribution is not None and isinstance(exc, RunInputError):
+        if (resume or paths.distribution is not None) and isinstance(
+            exc, RunInputError
+        ):
             raise
         if sealed:
             assert run_dir is not None  # nosec B101 - narrowed by `sealed`

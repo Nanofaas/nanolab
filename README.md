@@ -59,6 +59,23 @@ editing them; environment `.yaml.example` files contain placeholders and require
 operator configuration. The TUI combines distributed environment presets with
 operator environment files, with operator files taking precedence.
 
+### Resume an interrupted scenario
+
+Start with an explicit directory, for example
+`nanolab run cli-contract-container.yaml --run-dir runs/check`. Repeat the
+same command with `--resume` after an interruption. Only use a trusted
+directory from the same scenario, source and environment.
+
+Validation, load tests, CLI and offload scenarios append Sonata task outcomes
+to `workflow.jsonl`. A source-keyed Kubernetes control-plane image build can
+be skipped only if Docker still reports the recorded image ID on its build
+role. Push, deployment and registration are checked or run again. Measurements
+always run again. If a non-idempotent step was interrupted, reconcile its
+side effects and start a fresh run. A different workflow fingerprint also
+requires a new directory. Do not combine resume with partial selection or
+`--keep`. Paired, sealed, contract, one-shot and multiarch runs retain their
+own lifecycle constraints.
+
 The previous checkout directories (`scenarios-v2`, `recipes`, `environments`)
 are replaced by preset names or explicit operator paths. For example,
 `nanolab plan scenarios-v2/deployment-lifecycle-container.yaml` becomes
