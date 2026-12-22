@@ -146,6 +146,13 @@ keep local registry tags even when deployment defaults refer to remote images.
 Implementation payloads override family cases by filename. Benchmark corpora
 and raw requests without an expected result do not supply async checks.
 
+For local container validation, set
+`functionImages: {word-stats-java: registry.example/word-stats:tested}`
+to use an existing image for that function. Other selected functions still
+build from source. NanoLab pushes a shared tag under `127.0.0.1:5000/` once
+and uses external references and digests without pushing them. Use the
+catalog key for each selected function. Recipe profiles cannot override images.
+
 ### Kubernetes validation with the platform
 
 Point `NANOFAAS_ROOT` at the platform checkout containing the chart and
