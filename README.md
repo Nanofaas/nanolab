@@ -132,7 +132,7 @@ commands preview the same scenario without starting containers.
 
 ```bash
 for demo in local-demo local-demo-rust; do
-  NANOFAAS_ROOT=/path/to/nanofaas-platform \
+  NANOFAAS_ROOT=/path/to/nanofaas \
   NANOFAAS_CONTROL_PLANE_IMAGE=nanofaas/$demo/control-plane:local \
   NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions \
     uv run --package nanolab nanolab plan handler-envelope-container.yaml
@@ -165,7 +165,7 @@ BOM URLs. A source override on the host does not configure the VM.
 ```bash
 for env in local multipass; do
   for scenario in deployment-lifecycle-k8s deployment-lifecycle-k8s-native; do
-    NANOFAAS_ROOT=/path/to/nanofaas-platform \
+    NANOFAAS_ROOT=/path/to/nanofaas \
     NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions \
       nanolab plan "$scenario.yaml" --environment "$env.yaml"
   done
@@ -186,7 +186,7 @@ file. Use a clean checkout at the BOM revision for remote and recipe builds.
 | Workflow | Source of functions and payloads |
 | --- | --- |
 | Local container validation and load tests without a recipe | Standalone catalog. Load tests read `functions/<family>/payloads/performance-<profile>.json`. Select a control-plane image with the modules the workload requires. |
-| CLI from source, container or Kubernetes without a recipe | Standalone catalog. Keep `NANOFAAS_ROOT` on Java for the CLI and local server build. Provisioned CLI validation uses the chart shipped alongside the Java CLI and uses published images at its version. |
+| CLI from source, container or Kubernetes without a recipe | Standalone catalog. Keep `NANOFAAS_ROOT` on Java for the CLI and local server build. For provisioned Kubernetes set `NANOFAAS_PLATFORM_ROOT` to the platform checkout for Helm. NanoLab copies the compiled Java CLI separately and selects published images at the Java version. |
 | Container validation and load tests, Kubernetes and containerd validation with platform recipes | Clean catalog matching the platform BOM. Containerd also needs the pinned Java source. |
 | [Azure Rust calibration](docs/azure-rust-calibration.md) | Explicit `--functions-root` and its SDK submodule. |
 | Platform release and CLI with `--distribution` | Verified distribution and matching profile inputs. No source catalog required. |
@@ -198,7 +198,7 @@ when run. The load test uses the Compose project from the platform checkout.
 NANOFAAS_ROOT=/path/to/nanofaas-control-plane-java \
   NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions \
   nanolab plan cli-contract-container.yaml
-NANOFAAS_ROOT=/path/to/nanofaas-platform \
+NANOFAAS_ROOT=/path/to/nanofaas \
   NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions \
   nanolab plan concurrency-cycle-container.yaml
 ```
@@ -290,7 +290,7 @@ uv pip install dist/*.whl --python .wheel-smoke/bin/python
 .wheel-smoke/bin/python -c "import nanolab, sonata_tasks, tui_toolkit"
 .wheel-smoke/bin/nanolab --help
 
-export NANOFAAS_ROOT=/path/to/nanofaas-platform
+export NANOFAAS_ROOT=/path/to/nanofaas
 export NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions
 uv run --package nanolab nanolab plan deployment-lifecycle-container.yaml --environment local.yaml
 uv run --package nanolab nanolab plan deployment-lifecycle-k8s.yaml --environment local.yaml

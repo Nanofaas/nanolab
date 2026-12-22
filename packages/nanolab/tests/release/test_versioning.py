@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from nanolab.plans.validate import platform_root
 from nanolab.release import versioning
 from nanolab.release.versioning import (
     normalize_version,
@@ -60,7 +61,10 @@ def source_tree(tmp_path: Path) -> Path:
     for relative_path in {*CURATED_FILES, Path("build.gradle")}:
         destination = tmp_path / relative_path
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(NANOFAAS_ROOT / relative_path, destination)
+        source = NANOFAAS_ROOT / relative_path
+        if not source.exists() and relative_path.is_relative_to("deploy/helm"):
+            source = (platform_root(NANOFAAS_ROOT) or NANOFAAS_ROOT) / relative_path
+        shutil.copy2(source, destination)
     sentinel = tmp_path / "docs" / "release-sentinel.txt"
     sentinel.parent.mkdir(parents=True, exist_ok=True)
     sentinel.write_text("must remain unchanged\n", encoding="utf-8")
@@ -84,6 +88,13 @@ def test_read_project_version_reads_root_gradle_version(source_tree: Path) -> No
 
 def test_verify_version_consistency_returns_current_version(source_tree: Path) -> None:
     assert verify_version_consistency(source_tree) == CURRENT_VERSION
+
+
+def test_prepare_version_without_helm(source_tree: Path) -> None:
+    shutil.rmtree(source_tree / "deploy/helm")
+    prepare_version(source_tree, NEXT_VERSION)
+    assert verify_version_consistency(source_tree) == NEXT_VERSION
+    assert not (source_tree / "deploy/helm").exists()
 
 
 def test_verify_version_consistency_rejects_mismatched_source_tree(
