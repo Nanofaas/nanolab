@@ -18,6 +18,7 @@ from nanolab.config.scenario import ScenarioConfig
 from nanolab.functions.catalog import list_functions
 from nanolab.plans import cli
 from nanolab.plans.cli import PROVISIONED_ENDPOINT, build_cli_plan
+from nanolab.plans.validate import platform_root
 from nanolab.release.publish import (
     GHCR_REPOSITORY,
     build_publish_plan,
@@ -452,15 +453,27 @@ def test_provisioned_k8s_bootstrap_sets_up_no_local_registry() -> None:
 
 
 @pytest.mark.nanofaas
+def test_provisioned_k8s_requires_chart_before_provisioning(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(tmp_path))
+    with pytest.raises(ValueError, match="NANOFAAS_PLATFORM_ROOT"):
+        _provisioned_plan(
+            RoleBindings({"host": RecordingExecutor(), "stack": RecordingExecutor()})
+        )
+
+
+@pytest.mark.nanofaas
 def test_provisioned_k8s_uses_the_published_release_images() -> None:
     product_root = default_tool_paths().nanofaas_root
+    chart_root = platform_root(product_root) or product_root
     values = yaml.safe_load(
-        (product_root / "deploy/helm/nanofaas/values.yaml").read_text(encoding="utf-8")
+        (chart_root / "deploy/helm/nanofaas/values.yaml").read_text(encoding="utf-8")
     )
     control_plane = values["controlPlane"]["image"]
     # Empty overrides select the Java defaults in nanofaas.controlPlane.image.
     chart = yaml.safe_load(
-        (product_root / "deploy/helm/nanofaas/Chart.yaml").read_text(encoding="utf-8")
+        (chart_root / "deploy/helm/nanofaas/Chart.yaml").read_text(encoding="utf-8")
     )
     repository = control_plane["repository"] or f"{GHCR_REPOSITORY}/control-plane"
     tag = control_plane["tag"] or f"v{chart['appVersion']}"
@@ -484,6 +497,7 @@ def test_provisioned_k8s_uses_the_published_release_images() -> None:
 @pytest.mark.nanofaas
 def test_published_image_maps_every_catalog_function_to_a_published_reference() -> None:
     product_root = default_tool_paths().nanofaas_root
+    chart_root = platform_root(product_root) or product_root
     _, version_tag = normalize_version(read_project_version(product_root))
     publish_plan = build_publish_plan(
         product_root,
@@ -494,7 +508,7 @@ def test_published_image_maps_every_catalog_function_to_a_published_reference() 
         item.reference for item in (*publish_plan.manifests, *publish_plan.aliases)
     }
     helm_values = yaml.safe_load(
-        (product_root / "deploy/helm/nanofaas/values.yaml").read_text(encoding="utf-8")
+        (chart_root / "deploy/helm/nanofaas/values.yaml").read_text(encoding="utf-8")
     )
     helm_functions = {
         function["name"] for function in helm_values["demos"]["functions"]
@@ -545,6 +559,9 @@ def test_provisioned_k8s_builds_the_cli_on_host_and_runs_everything_else_on_stac
 
     _provisioned_plan(RoleBindings({"host": host, "stack": stack})).run()
 
+    java = default_tool_paths().nanofaas_root
+    assert f"{platform_root(java)}/" in host.seen[3].argv
+    assert f"{java}/./clients/cli/build/install/" in host.seen[4].argv
     assert [spec.summary for spec in host.seen] == [
         "Build nanofaas-cli",
         "Provision base VM dependencies",

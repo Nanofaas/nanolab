@@ -37,6 +37,7 @@ from nanolab.core.deployment import (
 from nanolab.core.execution import ExecutionRole
 from nanolab.functions.catalog import configured_functions_root, remote_catalog_command
 from nanolab.plans import _local_control_plane
+from nanolab.plans.validate import platform_root
 from nanolab.release.environment import secure_release_endpoints
 from nanolab.release.publish import GHCR_REPOSITORY
 from nanolab.release.versioning import normalize_version, read_project_version
@@ -193,7 +194,12 @@ def _bootstrap_tasks(
     the VM resource has produced a real `VmInfo` — via `retarget_bootstrap_operation`,
     the same helper the legacy cloud-provider path already uses.
     """
-    placeholder_context = _placeholder_context(repo_root, vm_request)
+    deployment = platform_root(repo_root) or repo_root
+    if not (deployment / _HELM_CHART / "Chart.yaml").is_file():
+        raise ValueError(
+            "Set NANOFAAS_PLATFORM_ROOT to the checkout with the Helm chart"
+        )
+    placeholder_context = _placeholder_context(deployment, vm_request)
     private_key: Path | None = None
     private_key_resolved = False
 
