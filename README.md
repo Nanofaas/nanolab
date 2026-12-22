@@ -236,7 +236,7 @@ report. Run the pure partitions locally
 with `uv run --locked --all-packages --all-groups bash scripts/test-pure.sh`.
 
 The source checks, plans, CLI smoke test and recipe validation use
-`Nanofaas/nanofaas` at `3f1e6a191f445c9bbbde8166a3aaa74aaff979a2`.
+`Nanofaas/nanofaas` at `e2d4831fea4110c44772256338b15c78c0d67c53`.
 The setup action reads the Java and functions revisions from its BOM and
 checks the initialized SDK against the same BOM. The inventory test compares
 42 implementations and nine benchmark corpora to frozen migration digests.
