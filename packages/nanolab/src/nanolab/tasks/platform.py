@@ -93,6 +93,7 @@ class PlatformFunction:
     env: dict[str, str] | None = None
     runtime_mode: str | None = None
     execution_mode: str = "DEPLOYMENT"
+    prebuilt: bool = False
 
     def manifest(self) -> FunctionManifest:
         """Build the manifest this function is registered with."""
@@ -405,17 +406,6 @@ def _add_function_build(
         ),
         requires=requires,
     )
-    if request.backend == "k8s" or request.push_function_images:
-        workflow.add(
-            DockerPushTask(
-                image=function.image,
-                executor=executor,
-                role=request.role,
-                title=request.titled(f"Push image {function.image}"),
-                options=CommandOptions(cwd=cwd),
-            ),
-            requires=requires,
-        )
 
 
 class VerifiedImageBuild(ReusableTask):
@@ -515,8 +505,32 @@ def _add_build_tasks(
                 ),
                 requires=requires,
             )
+        local_tags: set[str] = set()
         for function in request.functions:
-            _add_function_build(workflow, request, function, executor, cwd, requires)
+            if function.prebuilt:
+                image = function.image
+                if (
+                    not image.startswith(f"{request.registry}/")
+                    or "@" in image
+                    or image in local_tags
+                ):
+                    continue
+                local_tags.add(image)
+            else:
+                _add_function_build(
+                    workflow, request, function, executor, cwd, requires
+                )
+            if request.backend == "k8s" or request.push_function_images:
+                workflow.add(
+                    DockerPushTask(
+                        image=function.image,
+                        executor=executor,
+                        role=request.role,
+                        title=request.titled(f"Push image {function.image}"),
+                        options=CommandOptions(cwd=cwd),
+                    ),
+                    requires=requires,
+                )
 
 
 def resolve_platform_endpoint(

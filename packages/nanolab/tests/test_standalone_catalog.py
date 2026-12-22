@@ -625,3 +625,111 @@ def test_containerd_platform_plan_registers_from_catalog_and_pins_java(
     assert captured[0]["functions"] == (("demo", "java-lite"),)
     assert captured[0]["platform_sources"] == pins
     assert not executor.seen
+
+
+def _image_plan(root, overrides):
+    from sonata_tasks.execution.bindings import RoleBindings
+
+    from nanolab.plans.validate import build_validate_plan
+    from tests.plans.test_validate import RecordingExecutor
+
+    config = ScenarioConfig.model_validate(
+        {
+            "workflow": "validate",
+            "backend": "container",
+            "functions": ["demo-java-lite", "demo-rust"],
+            "functionImages": overrides,
+        }
+    )
+    return build_validate_plan(
+        config,
+        RoleBindings({"host": RecordingExecutor(), "stack": RecordingExecutor()}),
+        repo_root=root,
+    )
+
+
+@pytest.mark.parametrize(
+    ("image", "publish"),
+    [
+        ("registry.example/worker:external", False),
+        ("127.0.0.1:5000/nanofaas/worker:native", True),
+        ("127.0.0.1:5000/worker@sha256:" + "f" * 64, False),
+    ],
+)
+def test_validate_uses_selected_image_without_building_over_it(
+    catalog, tmp_path, monkeypatch, image, publish
+):
+    from unittest.mock import patch
+
+    from nanolab.plans import validate
+
+    monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(catalog))
+    with patch.object(
+        validate, "build_validate_workflow", wraps=validate.build_validate_workflow
+    ) as builder:
+        plan = _image_plan(tmp_path, {"demo-java-lite": image})
+    request = builder.call_args.args[0]
+    manifests = {fn.name: json.loads(fn.manifest().json()) for fn in request.functions}
+    assert manifests["registered-java-lite"]["image"] == image
+    assert (
+        manifests["registered-rust"]["image"] == "127.0.0.1:5000/nanofaas/rust-demo:e2e"
+    )
+    titles = [item.task.title for item in plan.compile().tasks]
+    assert "Build application artifact: registered-java-lite" not in titles
+    assert "Build image registered-java-lite" not in titles
+    assert (f"Push image {image}" in titles) is publish
+    assert "Build image registered-rust" in titles
+    assert "Push image 127.0.0.1:5000/nanofaas/rust-demo:e2e" in titles
+
+
+@pytest.mark.parametrize(
+    "overrides", [{"typo-java": "demo:v1"}, {"demo-rust": " "}, {"demo-rust": "--help"}]
+)
+def test_bad_validate_image_override_never_falls_back_to_build(
+    catalog, tmp_path, monkeypatch, overrides
+):
+    monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(catalog))
+    with pytest.raises(ValueError, match="functionImages"):
+        _image_plan(tmp_path, overrides)
+
+
+def test_shared_prebuilt_tag_is_published_once(catalog, tmp_path, monkeypatch):
+    monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(catalog))
+    image = "127.0.0.1:5000/shared:demo"
+    plan = _image_plan(tmp_path, {"demo-java-lite": image, "demo-rust": image})
+    titles = [item.task.title for item in plan.compile().tasks]
+    assert titles.count(f"Push image {image}") == 1
+    assert "Invoke registered-rust" in titles
+    assert "Invoke registered-java-lite" in titles
+
+
+def test_overrides_cannot_be_overwritten_by_another_build(
+    catalog, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(catalog))
+    with pytest.raises(ValueError, match=r"functionImages.*demo-rust"):
+        _image_plan(
+            tmp_path, {"demo-java-lite": "127.0.0.1:5000/nanofaas/rust-demo:e2e"}
+        )
+
+
+def test_validate_rejects_function_images_outside_local_container(
+    catalog, tmp_path, monkeypatch
+):
+    from sonata_tasks.execution.bindings import RoleBindings
+
+    from nanolab.plans.validate import build_validate_plan
+    from tests.plans.test_validate import RecordingExecutor
+
+    monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(catalog))
+    config = ScenarioConfig.model_validate(
+        {
+            "workflow": "validate",
+            "backend": "k8s",
+            "functions": ["demo-rust"],
+            "functionImages": {"demo-rust": "demo:v1"},
+        }
+    )
+    bindings = RoleBindings({"host": RecordingExecutor(), "stack": RecordingExecutor()})
+    with pytest.raises(ValueError, match="functionImages requires local container"):
+        build_validate_plan(config, bindings, repo_root=tmp_path)

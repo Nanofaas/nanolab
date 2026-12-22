@@ -373,6 +373,24 @@ def _async_checks(
     return tuple(checks)
 
 
+def _apply_function_images(
+    functions: dict[str, SonataFunction], overrides: dict[str, str]
+) -> None:
+    for key, image in overrides.items():
+        if key not in functions:
+            raise ValueError(f"functionImages contains an unselected function: {key}")
+        if not image or image.startswith("-") or any(c.isspace() for c in image):
+            raise ValueError(f"Invalid functionImages reference for {key}")
+        functions[key] = replace(functions[key], image=image, prebuilt=True)
+
+    prebuilt = set(overrides.values())
+    for key, function in functions.items():
+        if not function.prebuilt and function.image in prebuilt:
+            raise ValueError(
+                f"functionImages would be overwritten by the build for {key}"
+            )
+
+
 def _validation_functions_root(
     config: ScenarioConfig, environment: EnvironmentConfig, repo_root: Path | None
 ) -> Path | None:
@@ -499,6 +517,10 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
         )
         for key in config.functions
     }
+    if config.function_images:
+        if config.backend != "container" or selected_environment.provider != "local":
+            raise ValueError("functionImages requires local container validation")
+        _apply_function_images(functions, config.function_images)
     watchdog_root = None
     if (
         platform_sources is not None
