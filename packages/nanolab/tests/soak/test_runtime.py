@@ -158,6 +158,49 @@ def test_the_sampler_declares_a_unit_for_every_population_it_records():
     assert _metric_unit(declared, "control-plane", "process_threads") == "unknown"
 
 
+@pytest.mark.parametrize("failure", ["bind", "intent", "release"])
+def test_failed_port_allocation_releases_every_lease(tmp_path, monkeypatch, failure):
+    value = prepared(tmp_path)
+    closed = []
+    opened = []
+
+    class Lease:
+        def __init__(self):
+            self.index = len(opened)
+            opened.append(self.index)
+
+        def bind(self, address):
+            if failure == "bind" and self.index == 1:
+                raise OSError("bind failed")
+
+        def getsockname(self):
+            return "127.0.0.1", 20000 + self.index
+
+        def close(self):
+            closed.append(self.index)
+            if self.index == 1:
+                raise OSError("release failed")
+
+    def fail_intent(writer, name, payload):
+        assert name == "ownership-intent.json"
+        raise OSError("intent failed")
+
+    monkeypatch.setattr("nanolab.tasks.soak.runtime.socket.socket", Lease)
+    if failure == "intent":
+        monkeypatch.setattr(ArtifactWriter, "write_json", fail_intent)
+
+    def allocate():
+        deployment = create_local_deployment(value, tmp_path)
+        acquire_now(deployment.ownership, TaskInputs.empty())
+
+    with pytest.raises(OSError, match=failure + " failed") as caught:
+        allocate()
+    assert len(opened) >= 2
+    assert sorted(closed) == opened
+    if failure != "release":
+        assert "release failed" in str(caught.value.__notes__)
+
+
 @pytest.mark.parametrize(
     ("scenario", "expected_profile"),
     [

@@ -23,7 +23,8 @@ def test_live_collector_failure_is_visible_and_owned_thread_is_joined(
         SimpleNamespace(run_dir=tmp_path), object(), receipts=False
     )
     assert called.wait(2)
-    collector.close()
+    with pytest.raises(RuntimeError, match="collector failed"):
+        collector.close()
     with pytest.raises(RuntimeError, match="collector failed"):
         collector.require_healthy()
     assert not collector.thread.is_alive()

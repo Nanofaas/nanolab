@@ -1345,7 +1345,16 @@ def test_admission_reconciliation_allows_only_the_unticked_edges():
     )
 
 
-@pytest.mark.parametrize("manifest", [None, "{", "{}", '{"schema":"unknown"}'])
+@pytest.mark.parametrize(
+    "manifest",
+    [
+        pytest.param("[" * 10000 + "]" * 10000, id="excessive-nesting"),
+        None,
+        "{",
+        "{}",
+        '{"schema":"unknown"}',
+    ],
+)
 def test_invalid_acceptance_manifest_is_inconclusive_without_output(tmp_path, manifest):
     from nanolab.tasks.soak.acceptance import evaluate_acceptance
 
