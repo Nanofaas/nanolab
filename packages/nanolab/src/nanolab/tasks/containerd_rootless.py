@@ -16,7 +16,7 @@ from nanolab.config.environment import EnvironmentConfig
 from nanolab.core.execution import ExecutionRole
 from nanolab.tasks.recipes.workflow import RecipeDistribution
 from nanolab.tasks.resource_tasks import call
-from nanolab.workspace.paths import bundled_assets_root
+from nanolab.workspace.paths import bundled_assets_root, platform_root
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +26,7 @@ class RootlessRun:
     run_id: str
     repo_root: Path
     script: Path
+    platform: Path | None = None
 
 
 def run_for_environment(
@@ -37,17 +38,20 @@ def run_for_environment(
     The script is the one bundled in this package, so there is no tool root to
     take: a checkout and an installed wheel resolve it the same way.
     """
+    platform = platform_root(repo_root)
     if environment is not None and environment.provider != "local":
         home = Path(environment.target("stack").remote_home)
         return RootlessRun(
             uuid4().hex[:12],
             home / "nanofaas",
             home / "nanolab-assets/containerd-rootless/session.sh",
+            home / ("nanolab-platform" if platform != repo_root else "nanofaas"),
         )
     return RootlessRun(
         uuid4().hex[:12],
         repo_root,
         bundled_assets_root() / "containerd-rootless/session.sh",
+        platform,
     )
 
 
@@ -168,6 +172,11 @@ def control_plane_resource(
         and memory_bytes is not None
         else ()
     )
+    env = []
+    if distribution is None and run.platform is not None:
+        env.append(f"NANOFAAS_PLATFORM_ROOT={run.platform}")
+    if metrics_profile:
+        env.append(f"NANOFAAS_METRICS_PROFILE={metrics_profile}")
     return _resource(
         run,
         name="rootless containerd test runtime",
@@ -180,9 +189,7 @@ def control_plane_resource(
         role=role,
         requires=requires,
         start_args=(str(cpuset_cores), budget, *extra),
-        start_env=(
-            (f"NANOFAAS_METRICS_PROFILE={metrics_profile}",) if metrics_profile else ()
-        ),
+        start_env=tuple(env),
     )
 
 

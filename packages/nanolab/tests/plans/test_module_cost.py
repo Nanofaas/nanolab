@@ -107,7 +107,9 @@ def test_real_platform_sequence_uses_one_function_digest_and_cleans_before_next(
         return TaskOutcome(
             value={
                 arm: SimpleNamespace(
+                    helm_inputs=None,
                     control_plane=lambda arm=arm: SimpleNamespace(
+                        sdk="java",
                         mode=arm.split("-")[0],
                         image=SimpleNamespace(reference=f"cp/{arm}:block"),
                     ),
@@ -158,6 +160,10 @@ def test_real_platform_sequence_uses_one_function_digest_and_cleans_before_next(
     installs = [i for i, c in enumerate(commands) if "helm upgrade" in c]
     deletes = [i for i, c in enumerate(commands) if "helm uninstall" in c]
     assert len(deletes) == (1 if failure else 8)
+    for arm, index in zip(measured, installs, strict=True):
+        assert commands[index].count("controlPlane.image.repository=") == 1
+        assert f"controlPlane.image.repository=cp/{arm}" in commands[index]
+        assert commands[index].count("controlPlane.image.tag=block") == 1
     assert all(a < b for a, b in zip(deletes, installs[1:], strict=False))
     bodies = [
         json.loads((directory / "arms" / arm / "registration.json").read_text())

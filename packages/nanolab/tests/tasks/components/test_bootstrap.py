@@ -216,3 +216,40 @@ def test_runtime_profile_excludes_guest_build_tools():
     legacy = base_provision_vars("builder")
     assert legacy["install_build_tools"] == "true"
     assert legacy["install_helm"] == "true"
+
+
+def test_rootless_sync_isolated_from_java_and_tooling(tmp_path, monkeypatch):
+    from nanolab.application.provisioning import _stack_operations
+    from nanolab.config import ScenarioConfig
+
+    monkeypatch.delenv("NANOFAAS_FUNCTIONS_ROOT", raising=False)
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(tmp_path))
+    assets = tmp_path / "deploy/containerd-rootless"
+    assets.mkdir(parents=True)
+    (assets / "nanofaas.service").touch()
+    (assets / "start-control-plane.sh").touch(mode=0o755)
+    scenario = ScenarioConfig(
+        workflow="validate", backend="containerd", functions=["word-stats-java"]
+    )
+    context = _ctx()
+    steps = _stack_operations(scenario, context, dedicated_loadgen=False)
+    ids = [op.operation_id for op in steps]
+    assert (
+        ids.index("vm.provision_containerd_rootless")
+        < ids.index("containerd.launcher.sync_to_vm")
+        < ids.index("repo.sync_to_vm")
+    )
+    sync = steps[ids.index("containerd.launcher.sync_to_vm")]
+    assert sync.argv[-2:] == (
+        f"{assets}/",
+        "ubuntu@vm.test:/home/ubuntu/nanolab-platform/deploy/containerd-rootless/",
+    )
+    retargeted = bs.retarget_bootstrap_operation(
+        sync, context=context, host="other", port=2222
+    )
+    assert retargeted.argv[-2:] == (
+        f"{assets}/",
+        "ubuntu@other:/home/ubuntu/nanolab-platform/deploy/containerd-rootless/",
+    )
+    monkeypatch.delenv("NANOFAAS_PLATFORM_ROOT")
+    assert bs.plan_containerd_launcher_sync_to_vm(context) == ()

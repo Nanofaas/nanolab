@@ -228,7 +228,7 @@ PY
     if [[ $action == control-start-distribution ]]; then
       cat > "$unit_path" <<UNIT
 [Unit]
-Description=NanoLab JVM distribution on rootless containerd
+Description=NanoLab distribution on rootless containerd
 After=containerd.service
 
 [Service]
@@ -240,11 +240,20 @@ Restart=on-failure
 RestartSec=2s
 UNIT
     else
-      python3 - "$repo_root/deploy/containerd-rootless/nanofaas.service" "$unit_path" "$repo_root" "$env_file" <<'PY'
+      platform_root=${NANOFAAS_PLATFORM_ROOT:-$repo_root}
+      [[ $platform_root =~ ^/[A-Za-z0-9_./-]+$ ]] || { echo "invalid platform path" >&2; exit 2; }
+      python3 - "$platform_root" "$unit_path" "$repo_root" "$env_file" <<'PY'
 from pathlib import Path
+import os
 import sys
-source, target, repo_root, env_file = sys.argv[1:]
-template = Path(source).read_text()
+platform, target, repo_root, env_file = sys.argv[1:]
+assets = Path(platform) / "deploy/containerd-rootless"
+template = (assets / "nanofaas.service").read_text()
+if "@NANOFAAS_PLATFORM_ROOT@" in template:
+    launcher = assets / "start-control-plane.sh"
+    if not launcher.is_file() or not os.access(launcher, os.X_OK):
+        raise SystemExit(f"missing executable platform launcher: {launcher}")
+    template = template.replace("@NANOFAAS_PLATFORM_ROOT@", platform)
 for marker in ('@NANOFAAS_ROOT@', '@NANOLAB_ENV_FILE@'):
     if marker not in template:
         raise SystemExit(f"missing service template marker {marker}")

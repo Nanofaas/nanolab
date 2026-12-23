@@ -236,7 +236,8 @@ def _build(
         return {"state": "healthy"}
 
     monkeypatch.setattr(platform.SupervisorClient, "status", status)
-    observability = tmp_path / "nanofaas" / "deploy" / "observability"
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(tmp_path / "platform"))
+    observability = tmp_path / "platform" / "deploy" / "observability"
     observability.mkdir(parents=True, exist_ok=True)
     for name in ("fluent-bit-journal.conf", "parsers.conf"):
         (observability / name).write_text(name)

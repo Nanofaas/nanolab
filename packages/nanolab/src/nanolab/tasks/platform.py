@@ -5,9 +5,10 @@ from __future__ import annotations
 import hashlib
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Literal, cast, override
+from uuid import uuid4
 
 from sonata_engine import (
     Evidence,
@@ -36,6 +37,7 @@ from nanolab.core.deployment import (
 )
 from nanolab.core.execution import ExecutionRole
 from nanolab.functions.catalog import remote_catalog_command
+from nanolab.tasks.components.helm import recipe_helm_overrides
 from nanolab.tasks.function import Ownership, function_resource
 from nanolab.tasks.http_function import (
     Endpoint,
@@ -261,48 +263,76 @@ def _helm_release_with_endpoint(
     exposes a ClusterIP fail the acquire — and therefore uninstall — instead of
     leaving a release behind for a later task to trip over.
 
-    One chain for both kinds of release: with a recipe, the spec takes the
-    control-plane image (and native limits) from the acquired distribution.
+    Recipe releases derive their runtime, modules and image on the node
+    that holds the verified distribution. Cleanup never reruns conversion.
     """
     distribution = request.recipe.distribution if request.recipe else None
 
-    def spec(inputs: TaskInputs) -> HelmReleaseSpec:
-        values = list(request.helm_values)
-        if distribution is not None:
-            component = inputs.resource(distribution).control_plane()
-            repository, tag = component.image.reference.rsplit(":", 1)
-            for index, value in enumerate(values):
-                if value.startswith("controlPlane.image.repository="):
-                    values[index] = f"controlPlane.image.repository={repository}"
-                elif value.startswith("controlPlane.image.tag="):
-                    values[index] = f"controlPlane.image.tag={tag}"
-            if component.mode == "native":
-                for key, value in (
-                    ("controlPlane.resources.limits.cpu", "1"),
-                    ("controlPlane.jvm.ioWorkerCount", ""),
-                ):
-                    for index, item in enumerate(values):
-                        if item.startswith(key + "="):
-                            if key != "controlPlane.resources.limits.cpu":
-                                values[index] = f"{key}={value}"
-                            break
-                    else:
-                        values.extend(("--set", f"{key}={value}"))
-        return HelmReleaseSpec(
-            release=request.helm_release,
-            chart=request.helm_chart,
-            namespace=request.namespace,
-            values=tuple(values),
-        )
-
+    spec = HelmReleaseSpec(
+        release=request.helm_release,
+        chart=request.helm_chart,
+        namespace=request.namespace,
+        values=request.helm_values,
+    )
     options = CommandOptions(cwd=cwd)
+    attempted = False
+
+    def install_spec(inputs: TaskInputs) -> HelmReleaseSpec:
+        if distribution is None:
+            return spec
+        selected = inputs.resource(distribution)
+        component = selected.control_plane()
+        overrides = recipe_helm_overrides(spec.values, mode=component.mode)
+        if selected.helm_inputs is None:
+            if component.sdk != "java":
+                raise ValueError("Rust recipes require platform scripts/helm_values.py")
+            repository, tag = component.image.reference.rsplit(":", 1)
+            values = (
+                "--set-string",
+                f"controlPlane.image.repository={repository}",
+                "--set-string",
+                f"controlPlane.image.tag={tag}",
+            )
+        else:
+            script, report = selected.helm_inputs
+            if not selected.report_sha256:
+                raise ValueError("Missing recipe distribution checksum")
+            output = report.parent.parent / f"helm-values-{uuid4().hex}.json"
+            _ = CommandTask(
+                title="Generate Helm values from the verified recipe",
+                argv=(
+                    "python3",
+                    "-I",
+                    str(script),
+                    str(report),
+                    "--report-sha256",
+                    selected.report_sha256,
+                    "--output",
+                    str(output),
+                ),
+                executor=executor,
+                role=request.role,
+                options=options,
+            ).run(inputs)
+            values = ("-f", str(output))
+        return replace(spec, values=(*values, *overrides))
+
+    def uninstall(inputs: TaskInputs) -> None:
+        if attempted:
+            _ = HelmUninstallTask(
+                spec, executor=executor, role=request.role, options=options
+            ).run(inputs)
 
     def acquire(inputs: TaskInputs) -> str:
+        nonlocal attempted
+        attempted = False
+        install = install_spec(inputs)
+        attempted = True
         steps = Steps(
             title=title,
             steps=(
                 HelmInstallTask(
-                    spec(inputs), executor=executor, role=request.role, options=options
+                    install, executor=executor, role=request.role, options=options
                 ),
                 KubectlTask(
                     "get",
@@ -327,12 +357,7 @@ def _helm_release_with_endpoint(
     return compensated_resource(
         title=title,
         acquire=call(title, acquire),
-        compensate=call(
-            f"Compensate {title}",
-            lambda inputs: HelmUninstallTask(
-                spec(inputs), executor=executor, role=request.role, options=options
-            ).run(inputs),
-        ),
+        compensate=call(f"Compensate {title}", uninstall),
         requires=requires if distribution is None else (*requires, distribution),
     )
 

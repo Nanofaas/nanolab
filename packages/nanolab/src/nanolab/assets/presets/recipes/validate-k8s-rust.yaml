@@ -1,0 +1,33 @@
+schemaVersion: 3
+name: validate-k8s-rust
+
+registry:
+  repository: 127.0.0.1:5000/nanofaas
+  tag: recipe-v2-k8s-rust
+
+controlPlane:
+  modules: [k8s-deployment-provider, build-metadata, sync-queue]
+  build:
+    mode: rust
+    profile: release
+  container:
+    image: control-plane
+  args:
+    - --listen=0.0.0.0:8080
+    - --management-listen=0.0.0.0:8081
+
+functions:
+  - name: word-stats
+    sdk: java
+    build:
+      mode: jvm
+    container:
+      image: word-stats-java
+
+services:
+  - name: warm-echo
+    sdk: java
+    build:
+      mode: jvm
+    container:
+      image: java-warm-echo

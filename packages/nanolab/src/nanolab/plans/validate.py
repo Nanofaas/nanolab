@@ -45,7 +45,11 @@ from nanolab.tasks.compose import (
     compose_endpoints_lock,
     docker_compose_resource,
 )
-from nanolab.tasks.containerd_maven import platform_coordinates, repository_for_build
+from nanolab.tasks.containerd_maven import (
+    platform_coordinates,
+    repository_for_build,
+    requires_containerd_maven,
+)
 from nanolab.tasks.containerd_rootless import (
     control_plane_resource,
     registry_resource,
@@ -88,7 +92,11 @@ from nanolab.tasks.validation.workflow import (
     build_validate_workflow,
 )
 from nanolab.tasks.validation.workflow import ValidateFunction as SonataFunction
-from nanolab.workspace.paths import bundled_assets_root, operator_workspace_root
+from nanolab.workspace.paths import (
+    bundled_assets_root,
+    operator_workspace_root,
+    platform_root,
+)
 from nanolab.workspace.provenance import source_fingerprint
 from nanolab.workspace.recipe import require_recipe_v3
 
@@ -222,16 +230,38 @@ def require_containerd_profile(path: Path) -> None:
         raise ValueError("Use the VM-local registry for containerd validation")
     server = require_object(profile.get("controlPlane"), "containerd controlPlane")
     build = require_object(server.get("build"), "containerd build")
+    container = require_object(server.get("container"), "containerd container")
     modules = server.get("modules")
+    mode = build.get("mode")
     if (
-        build.get("mode") != "jvm"
+        "platforms" in registry
+        or not isinstance(container.get("image"), str)
+        or not container["image"].strip()
+        or mode not in ("jvm", "native", "rust")
         or not isinstance(modules, list)
         or "containerd-deployment-provider" not in modules
         or "build-metadata" not in modules
     ):
         raise ValueError(
-            "Expected JVM with containerd-deployment-provider and build-metadata"
+            "Expected a single-platform JVM, native or Rust image with "
+            "containerd-deployment-provider and build-metadata"
         )
+    if mode == "native" and (build.get("builder") != "container" or "jvm" in server):
+        raise ValueError("Native containerd validation requires the container builder")
+    if mode == "rust":
+        args = server.get("args")
+        if (
+            build != {"mode": "rust", "profile": "release"}
+            or "jvm" in server
+            or "config" in server
+            or not isinstance(args, list)
+            or not all(isinstance(arg, str) for arg in args)
+            or "--listen=0.0.0.0:8080" not in args
+            or "--management-listen=0.0.0.0:8081" not in args
+        ):
+            raise ValueError(
+                "Expected a release containerd Rust server with both listeners"
+            )
 
 
 def _handler_envelope_checks(
@@ -395,26 +425,19 @@ def _validation_functions_root(
     config: ScenarioConfig, environment: EnvironmentConfig, repo_root: Path | None
 ) -> Path | None:
     catalog = configured_functions_root()
-    platform = repo_root is not None and (repo_root / "bom.yaml").is_file()
-    if catalog is None:
-        if (
-            platform
-            and config.backend in {"k8s", "containerd", "container"}
-            and config.recipe_profile
-        ):
+    if catalog is not None:
+        return catalog
+    if config.recipe_profile and config.backend in {"k8s", "containerd", "container"}:
+        needs_catalog = repo_root is not None and (repo_root / "bom.yaml").is_file()
+        if config.backend == "containerd":
+            # The historical Java service only starts a JVM from its checkout.
+            build = _read_profile(config.recipe_profile)["controlPlane"]["build"]
+            needs_catalog = needs_catalog or build["mode"] != "jvm"
+        if needs_catalog:
             raise ValueError(
                 "Set NANOFAAS_FUNCTIONS_ROOT to the functions checkout in bom.yaml"
             )
-        return repo_root
-    return catalog
-
-
-def platform_root(root: Path | None) -> Path | None:
-    """Resolve the BOM owner for a recipe beside a Java build."""
-    if root is not None and (root / "bom.yaml").is_file():
-        return root
-    path = os.environ.get("NANOFAAS_PLATFORM_ROOT", "").strip()
-    return Path(path).expanduser().resolve() if path else root
+    return repo_root
 
 
 def _require_pinned_catalog(platform: Path | None, catalog: Path) -> dict[str, object]:
@@ -463,7 +486,7 @@ def require_validation_inputs(
     if config.recipe_profile is not None:
         repo_root = platform_root(repo_root)
         pins = _require_pinned_catalog(repo_root, root)
-        if config.backend == "containerd" and repo_root is not None:
+        if requires_containerd_maven(config) and repo_root is not None:
             platform_coordinates(repo_root)
     for key in config.functions:
         resolve_function_definition(key, root)
@@ -690,11 +713,10 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
         recipe_remote_root = remote_recipe_root(vm_request, recipe_tag)
         containerd_recipe_run = replace(
             run_for_environment(root, environment),
+            platform=None,
             repo_root=Path(
-                str(
-                    recipe_remote_root
-                    / ("distribution" if platform_sources is not None else "source")
-                )
+                recipe_remote_root
+                / ("distribution" if platform_sources is not None else "source")
             ),
         )
         containerd_recipe_registry = registry_resource(
@@ -732,7 +754,9 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
             required_modules=frozenset(
                 {"containerd-deployment-provider", "build-metadata"}
             ),
-            containerd_maven_repository=repository_for_build(selected_environment),
+            containerd_maven_repository=repository_for_build(selected_environment)
+            if requires_containerd_maven(config)
+            else None,
             platform_sources=platform_sources,
         )
         recipe_binding = RecipeBinding(
@@ -782,7 +806,7 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
         build_control_plane=kubernetes or config.backend == "containerd",
         containerd_maven_repository=(
             repository_for_build(environment)
-            if config.backend == "containerd"
+            if config.backend == "containerd" and recipe_binding is None
             else None
         ),
         push_function_images=not kubernetes,
@@ -835,7 +859,9 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
         # never name different things.
         values = control_plane_helm_values(
             namespace=request.namespace,
-            control_plane_image=request.control_plane_image_reference(),
+            control_plane_image=None
+            if recipe_binding is not None
+            else request.control_plane_image_reference(),
             image_pull_policy="IfNotPresent"
             if recipe_binding is not None
             else "Always",

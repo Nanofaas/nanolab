@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from nanolab.config.environment import EnvironmentConfig
+from nanolab.config.scenario import ScenarioConfig
 from nanolab.release.profile import _read as _read_profile
 from nanolab.tasks.recipes.workflow import require_object
 
@@ -22,6 +23,17 @@ _COORDINATES: Coordinates = (
     ("io/github/nanofaas", "libcni-java", "0.24.0"),
 )
 _MAX_STAGED_BYTES = 64 * 1024 * 1024
+
+
+def requires_containerd_maven(scenario: ScenarioConfig) -> bool:
+    """Only Java control planes use the staged containerd provider dependencies."""
+    if scenario.backend != "containerd":
+        return False
+    if scenario.workflow != "validate" or scenario.recipe_profile is None:
+        return True
+    profile = _read_profile(scenario.recipe_profile)
+    server = require_object(profile.get("controlPlane"), "containerd controlPlane")
+    return require_object(server.get("build"), "containerd build").get("mode") != "rust"
 
 
 def require_platform_plugin(platform: Path) -> None:
@@ -57,21 +69,16 @@ def platform_coordinates(platform: Path) -> Coordinates:
         raise ValueError(
             "Set NANOFAAS_JAVA_ROOT to a repository with the Java BOM commit"
         )
+    git = ["git", "--no-replace-objects", "-C", str(Path(checkout).expanduser())]
+    path = "scripts/containerd/dependencies.env"
     try:
-        manifest = subprocess.run(
-            [
-                "git",
-                "--no-replace-objects",
-                "-C",
-                str(Path(checkout).expanduser()),
-                "show",
-                f"{rev}:deploy/containerd-rootless/dependencies.env",
-            ],
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        ).stdout
+        if not subprocess.check_output(
+            [*git, "ls-tree", "--name-only", rev, "--", path], timeout=30
+        ):
+            path = "deploy/containerd-rootless/dependencies.env"
+        manifest = subprocess.check_output(
+            [*git, "show", f"{rev}:{path}"], text=True, timeout=30
+        )
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError(
             f"NANOFAAS_JAVA_ROOT lacks containerd dependencies at {rev}"

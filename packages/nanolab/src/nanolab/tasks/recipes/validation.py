@@ -25,7 +25,7 @@ from nanolab.tasks.compose import (
 from nanolab.tasks.function import Ownership
 from nanolab.tasks.http_function import HttpFunctionRegisterTask
 from nanolab.tasks.managed_containers import inspect_managed_container
-from nanolab.tasks.recipes.workflow import RecipeDistribution
+from nanolab.tasks.recipes.workflow import RecipeDistribution, RecipeImage
 from nanolab.tasks.resource_tasks import call, release_call
 
 if TYPE_CHECKING:
@@ -263,6 +263,43 @@ def recipe_compose_resource(
     )
 
 
+def verify_server_metadata(
+    data: object, expected: RecipeDistribution[RecipeImage | None]
+) -> None:
+    """Compare the running server's identity with the verified distribution."""
+    component = expected.control_plane()
+    variant, optimization = component.variant, component.optimization
+    if component.sdk == "rust" and {
+        "k8s-deployment-provider",
+        "containerd-deployment-provider",
+    }.intersection(expected.modules):
+        if (component.rust or {}).get("profile") != "release":
+            raise RuntimeError("Unsupported Rust validation profile")
+        # Both validation recipes use the standard Cargo release profile.
+        variant, optimization = "release", "3"
+    if not isinstance(data, dict):
+        raise RuntimeError("Invalid build metadata response")
+    modules, build = data.get("modules"), data.get("build")
+    if (
+        not isinstance(modules, list)
+        or not all(isinstance(module, str) for module in modules)
+        or sorted(modules) != sorted(expected.modules)
+        or not isinstance(build, dict)
+        or build.get("type") != component.mode
+        or build.get("variant") != variant
+        or build.get("optimization") != optimization
+    ):
+        raise RuntimeError("Running control-plane build metadata differs from recipe")
+    # Monorepo reports only carry the top-level checkout identity.
+    source = component.source if component.source is not None else expected.source
+    for key in ("revision", "dirty"):
+        value = (source or {}).get(key)
+        if value is not None and (
+            data.get(key) != value or type(data.get(key)) is not type(value)
+        ):
+            raise RuntimeError(f"Running control-plane {key} differs from recipe")
+
+
 class RecipeMetadataCheckTask(Task[None]):
     """Verify build metadata from the running control plane."""
 
@@ -308,26 +345,7 @@ class RecipeMetadataCheckTask(Task[None]):
             data = json.loads(response.stdout)
         except json.JSONDecodeError as error:
             raise RuntimeError("Invalid build metadata response") from error
-        build = data.get("build", {})
-        component = expected.control_plane()
-        if (
-            sorted(data.get("modules", [])) != sorted(expected.modules)
-            or build.get("type") != component.mode
-            or build.get("variant") != component.variant
-            or build.get("optimization") != component.optimization
-        ):
-            raise RuntimeError(
-                "Running control-plane build metadata differs from recipe"
-            )
-        # Monorepo reports only carry the top-level checkout identity.
-        source = component.source if component.source is not None else expected.source
-        if source is not None:
-            for key in ("revision", "dirty"):
-                value = source.get(key)
-                if value is not None and data.get(key) != value:
-                    raise RuntimeError(
-                        f"Running control-plane {key} differs from recipe"
-                    )
+        verify_server_metadata(data, expected)
         return TaskOutcome()
 
     @override

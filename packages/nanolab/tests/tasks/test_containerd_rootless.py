@@ -19,6 +19,7 @@ from nanolab.tasks.containerd_rootless import (
     RootlessRun,
     control_plane_resource,
     registry_resource,
+    run_for_environment,
 )
 from nanolab.tasks.resources import ContainerdResourceCheckTask
 
@@ -112,11 +113,21 @@ def test_remote_rootless_resource_uses_synced_vm_directory_not_local_cwd(tmp_pat
     assert provider.calls[-1][0][2] == "registry-stop"
 
 
-def test_control_plane_receives_per_run_core_count_and_budget() -> None:
+@pytest.mark.parametrize("remote", [False, True])
+def test_control_plane_receives_per_run_core_count_and_budget(
+    tmp_path, monkeypatch, remote
+):
     executor = Executor()
-    run = RootlessRun(
-        "run123", Path("/home/ubuntu/nanofaas"), Path("/assets/session.sh")
+    platform = tmp_path / "platform"
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(platform))
+    env = (
+        EnvironmentConfig.model_validate(
+            {"provider": "multipass", "roles": {"stack": {"name": "owned-test-vm"}}}
+        )
+        if remote
+        else None
     )
+    run = run_for_environment(tmp_path / "java", env)
     control = control_plane_resource(
         run, executor=executor, role="stack", cpuset_cores=4, budget="12"
     )
@@ -132,6 +143,8 @@ def test_control_plane_receives_per_run_core_count_and_budget() -> None:
 
     start = next(spec for spec in executor.seen if "control-start" in spec.argv)
     assert start.argv[-2:] == ("4", "12")
+    expected = Path("/home/ubuntu/nanolab-platform") if remote else platform
+    assert f"NANOFAAS_PLATFORM_ROOT={expected}" in start.argv
 
 
 def test_soak_control_plane_declares_actual_artifact_and_cgroup_limits() -> None:

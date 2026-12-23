@@ -927,6 +927,7 @@ def test_offload_loadtest_needs_distinct_edge_and_cloud_before_creation(
     assert orchestrator.events == []
 
 
+@pytest.mark.parametrize("split", [False, True])
 @pytest.mark.parametrize(
     ("bom", "plugin", "reason"),
     [
@@ -936,7 +937,7 @@ def test_offload_loadtest_needs_distinct_edge_and_cloud_before_creation(
     ],
 )
 def test_containerd_platform_does_not_send_historical_maven_cache(
-    tmp_path, monkeypatch, bom, plugin, reason
+    tmp_path, monkeypatch, bom, plugin, reason, split
 ):
     from nanolab.application import provisioning
     from nanolab.workspace.paths import discover_tool_root
@@ -955,8 +956,14 @@ def test_containerd_platform_does_not_send_historical_maven_cache(
         functions=["word-stats-java"],
         recipeProfile=discover_tool_root() / "recipes/validate-containerd-jvm.yaml",
     )
-    (tmp_path / "bom.yaml").write_text(f"pluginVersion: {bom}\n")
-    (tmp_path / "gradle.properties").write_text(f"nanofaasPluginVersion={plugin}\n")
+    platform = tmp_path / "platform" if split else tmp_path
+    platform.mkdir(exist_ok=True)
+    if split:
+        (tmp_path / "catalog.yaml").touch()
+        monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(tmp_path))
+        monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(platform))
+    (platform / "bom.yaml").write_text(f"pluginVersion: {bom}\n")
+    (platform / "gradle.properties").write_text(f"nanofaasPluginVersion={plugin}\n")
     monkeypatch.setattr(
         provisioning,
         "platform_coordinates",
@@ -974,3 +981,30 @@ def test_containerd_platform_does_not_send_historical_maven_cache(
     ):
         pytest.fail("the platform tried to start with stale dependencies")
     assert not orchestrator.events
+
+
+def test_containerd_rust_recipe_skips_java_provider_repository(tmp_path: Path) -> None:
+    orchestrator = RecordingOrchestrator()
+    environment = EnvironmentConfig.model_validate(
+        {"provider": "multipass", "roles": {"stack": {"name": "rootless-stack"}}}
+    )
+    recipe = tmp_path / "recipe.yaml"
+    recipe.write_text("schemaVersion: 3\ncontrolPlane: {build: {mode: rust}}\n")
+    scenario = ScenarioConfig(
+        workflow="validate",
+        backend="containerd",
+        functions=["word-stats-java"],
+        recipeProfile=recipe,
+    )
+    with provision_environment(
+        scenario,
+        environment,
+        repo_root=tmp_path,
+        orchestrator_factory=lambda _: orchestrator,
+    ):
+        pass
+    assert "provision-containerd-rootless.yml" in _playbooks(orchestrator)
+    assert not any(
+        "nanolab-containerd-maven-" in " ".join(command)
+        for command in _commands(orchestrator)
+    )

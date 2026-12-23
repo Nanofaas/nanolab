@@ -114,9 +114,10 @@ def test_logging_compiles_one_collector_for_every_node(tmp_path, monkeypatch):
     }
     config = ScenarioConfig.model_validate(data)
     make_function(tmp_path, "one-shot-workload", "rust")
-    assets = tmp_path / "deploy/observability"
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(tmp_path / "platform"))
+    assets = tmp_path / "platform/deploy/observability"
     assets.mkdir(parents=True)
-    for filename in ["fluent-bit.conf", "parsers.conf"]:
+    for filename in ["fluent-bit-journal.conf", "parsers.conf"]:
         (assets / filename).write_text(filename)
     (assets / "loki.yaml").write_text("auth_enabled: false\n")
     monkeypatch.setenv("NANOFAAS_ROOT", str(tmp_path))
@@ -131,6 +132,12 @@ def test_logging_compiles_one_collector_for_every_node(tmp_path, monkeypatch):
         return built[-1]
 
     monkeypatch.setattr(one_shot_calibration, "add_one_shot_platforms", platforms)
+    (assets / "parsers.conf").unlink()
+    with pytest.raises(ValueError, match=r"parsers\.conf"):
+        build_one_shot_calibration_plan(
+            config, environment(), run_dir=tmp_path / "missing", repo_root=tmp_path
+        )
+    (assets / "parsers.conf").touch()
     workflow = build_one_shot_calibration_plan(
         config, environment(), run_dir=tmp_path / "run", repo_root=tmp_path
     )

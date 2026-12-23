@@ -145,14 +145,21 @@ def acquire_in_workflow(resource):
     return seen[0]
 
 
-@pytest.mark.parametrize("mode", ["native", "jvm"])
+@pytest.mark.parametrize("mode", ["native", "jvm", "rust"])
 def test_helm_runtime_limits_follow_the_acquired_recipe(tmp_path, mode):
     from nanolab.tasks.platform import _helm_release_with_endpoint
 
     original = distribution(tmp_path)
     value = replace(
         original,
-        components=(replace(original.components[0], mode=mode), original.components[1]),
+        components=(
+            replace(
+                original.control_plane(),
+                mode=mode,
+                sdk="rust" if mode == "rust" else "java",
+            ),
+            original.components[1],
+        ),
     )
     resource = resource_of("distribution", lambda _: value, lambda *_: None)
     binding = RecipeBinding(distribution=resource, functions={}, run_dir=tmp_path)
@@ -165,10 +172,6 @@ def test_helm_runtime_limits_follow_the_acquired_recipe(tmp_path, mode):
         ),
         recipe=binding,
         helm_values=(
-            "--set",
-            "controlPlane.image.repository=unused",
-            "--set",
-            "controlPlane.image.tag=unused",
             "--set",
             "controlPlane.resources.limits.cpu=4",
             "--set",
@@ -188,6 +191,11 @@ def test_helm_runtime_limits_follow_the_acquired_recipe(tmp_path, mode):
 
     executor = HelmExecutor()
     release = _helm_release_with_endpoint(request, executor, tmp_path, ())
+    if mode == "rust":
+        with pytest.raises(ValueError, match="helm_values"):
+            acquire_in_workflow(release)
+        assert not executor.specs
+        return
     result = acquire_in_workflow(release)
     assert result == "http://10.1.2.3:8080"
     args = executor.specs[0].argv
@@ -223,7 +231,7 @@ def test_one_helm_chain_installs_resolves_and_uninstalls_the_same_release(
             if recipe
             else None
         ),
-        helm_values=("--set", "controlPlane.image.tag=static"),
+        helm_values=() if recipe else ("--set", "controlPlane.image.tag=static"),
     )
 
     class HelmExecutor(RecordingExecutor):
@@ -840,3 +848,53 @@ def test_server_metadata_uses_server_commit_and_keeps_staging_check(
             published=published,
             expected_source=server,
         )
+
+
+@pytest.mark.parametrize("mode", ["jvm", "native", "rust"])
+@pytest.mark.parametrize("provider", ["k8s", "containerd"])
+def test_server_metadata_by_runtime(tmp_path, mode, provider):
+    from nanolab.tasks.recipes.validation import verify_server_metadata
+
+    original = distribution(tmp_path)
+    source = {"revision": "a" * 40, "dirty": False}
+    rust = mode == "rust"
+    component = replace(
+        original.control_plane(),
+        source=source,
+        mode=mode,
+        sdk="rust" if rust else "java",
+        rust={"profile": "release"} if rust else None,
+        variant=None if rust else "test",
+        optimization=None if rust else "3",
+    )
+    expected = replace(
+        original,
+        modules=(f"{provider}-deployment-provider", "build-metadata"),
+        components=(component,),
+    )
+    build = {
+        "type": mode,
+        "variant": "release" if rust else "test",
+        "optimization": "3",
+    }
+    data = {**source, "build": build, "modules": list(expected.modules)}
+    verify_server_metadata(data, expected)
+    for mutation in (
+        {"revision": "b" * 40},
+        {"dirty": True},
+        {"dirty": 0},
+        {"modules": ["build-metadata"]},
+        {"build": {**build, "type": "wrong"}},
+        {"build": {**build, "variant": "wrong"}},
+        {"build": {**build, "optimization": "1"}},
+    ):
+        with pytest.raises(RuntimeError, match="differs from recipe"):
+            verify_server_metadata({**data, **mutation}, expected)
+    if rust:
+        with pytest.raises(RuntimeError, match="profile"):
+            verify_server_metadata(
+                data,
+                replace(
+                    expected, components=(replace(component, rust={"profile": "dev"}),)
+                ),
+            )

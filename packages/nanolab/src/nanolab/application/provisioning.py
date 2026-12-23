@@ -25,6 +25,7 @@ from nanolab.functions.catalog import configured_functions_root
 from nanolab.release.environment import secure_release_endpoints
 from nanolab.tasks.components.bootstrap import (
     plan_assets_sync_to_vm,
+    plan_containerd_launcher_sync_to_vm,
     plan_containerd_maven_sync_to_vm,
     plan_containerd_rootless_install,
     plan_k3s_configure_registry,
@@ -44,6 +45,7 @@ from nanolab.tasks.containerd_maven import (
     platform_coordinates,
     remote_repository_path,
     require_platform_plugin,
+    requires_containerd_maven,
     stage_snapshot_repository,
 )
 from nanolab.tasks.provisioning import (
@@ -55,7 +57,7 @@ from nanolab.tasks.provisioning import (
 from nanolab.tasks.provisioning.providers import command_provider_for
 from nanolab.tasks.vm.models import VmRequest
 from nanolab.workspace.git import git_output
-from nanolab.workspace.paths import ToolPaths, bundled_assets_root
+from nanolab.workspace.paths import ToolPaths, bundled_assets_root, platform_root
 
 
 def _request(
@@ -144,6 +146,8 @@ def _stack_operations(
         )
     if scenario.backend == "containerd":
         planners.extend([plan_assets_sync_to_vm, plan_containerd_rootless_install])
+        if scenario.workflow != "validate" or scenario.recipe_profile is None:
+            planners.append(plan_containerd_launcher_sync_to_vm)
     if (
         scenario.workflow in {"loadtest", "offload-loadtest"} and not dedicated_loadgen
     ) or (scenario.workflow == "validate" and scenario.backend == "k8s"):
@@ -371,14 +375,6 @@ def provision_environment(
     provider = provider_for_environment(
         environment, repo_root, orchestrator_factory=orchestrator_factory
     )
-    if (
-        scenario.backend == "containerd"
-        and environment.containerd_maven_repository is None
-    ):
-        raise ValueError(
-            "containerdMavenRepository must point to an isolated host Maven repository"
-        )
-
     role_providers = {
         role: command_provider_for(vm_request_for_role(environment, role), repo_root)
         for role, target in environment.roles.items()
@@ -386,18 +382,25 @@ def provision_environment(
     }
     with TemporaryDirectory(prefix="nanolab-containerd-maven-") as staging:
         maven_source = None
-        if scenario.backend == "containerd":
+        if requires_containerd_maven(scenario):
             if environment.containerd_maven_repository is None:
-                raise ValueError("containerd Maven repository is required")
+                raise ValueError(
+                    "containerdMavenRepository must point to an isolated "
+                    "host Maven repository"
+                )
             maven_source = Path(staging) / "maven"
             coordinates = None
             if (
                 scenario.workflow == "validate"
                 and scenario.recipe_profile is not None
-                and (repo_root / "bom.yaml").is_file()
+                and (
+                    (repo_root / "bom.yaml").is_file()
+                    or configured_functions_root() is not None
+                )
             ):
-                require_platform_plugin(repo_root)
-                coordinates = platform_coordinates(repo_root)
+                platform = platform_root(repo_root) or repo_root
+                require_platform_plugin(platform)
+                coordinates = platform_coordinates(platform)
             stage_snapshot_repository(
                 environment.containerd_maven_repository,
                 maven_source,

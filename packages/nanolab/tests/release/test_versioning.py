@@ -64,7 +64,13 @@ def source_tree(tmp_path: Path) -> Path:
         source = NANOFAAS_ROOT / relative_path
         if not source.exists() and relative_path.is_relative_to("deploy/helm"):
             source = (platform_root(NANOFAAS_ROOT) or NANOFAAS_ROOT) / relative_path
-        shutil.copy2(source, destination)
+        if not source.exists() and relative_path.is_relative_to("deploy/k8s"):
+            # This fixture also exercises historical checkouts after the manifest moves.
+            destination.write_text(
+                f"image: nanofaas/control-plane:v{CURRENT_VERSION}\n"
+            )
+        else:
+            shutil.copy2(source, destination)
     sentinel = tmp_path / "docs" / "release-sentinel.txt"
     sentinel.parent.mkdir(parents=True, exist_ok=True)
     sentinel.write_text("must remain unchanged\n", encoding="utf-8")
@@ -291,3 +297,25 @@ def test_failed_verification_restores_files_for_retry(
     assert {path: (source_tree / path).read_bytes() for path in CURATED_FILES} == before
     prepare_version(source_tree, NEXT_VERSION)
     assert verify(source_tree) == NEXT_VERSION
+
+
+def test_packaging_only_release(source_tree: Path) -> None:
+    shutil.rmtree(source_tree / "deploy")
+    (source_tree / "packaging").mkdir()
+    (source_tree / "packaging/Dockerfile.jvm").touch()
+    prepare_version(source_tree, NEXT_VERSION)
+    assert verify_version_consistency(source_tree) == NEXT_VERSION
+    assert not (source_tree / "deploy").exists()
+
+
+@pytest.mark.parametrize(
+    "missing",
+    ["deploy/k8s/control-plane-deployment.yaml", "deploy/helm/nanofaas/Chart.yaml"],
+)
+def test_incomplete_legacy_release(source_tree: Path, missing: str) -> None:
+    (source_tree / "packaging").mkdir()
+    (source_tree / "packaging/Dockerfile.jvm").touch()
+    (source_tree / missing).unlink()
+    with pytest.raises(FileNotFoundError):
+        prepare_version(source_tree, NEXT_VERSION)
+    assert read_project_version(source_tree) == CURRENT_VERSION

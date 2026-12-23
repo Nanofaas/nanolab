@@ -47,7 +47,7 @@ from nanolab.workbench.loadgen import LoadgenRun, loadgen_resource
 from nanolab.workbench.playbook import WorkbenchHost
 from nanolab.workbench.supervisor import SupervisorClient
 from nanolab.workbench.vm_export import NodeRoles, export_vm_resources
-from nanolab.workspace.paths import operator_workspace_root
+from nanolab.workspace.paths import observability_assets, operator_workspace_root
 
 OPERATOR = WorkbenchHost("operator", None)
 # Named in plans/one_shot_common, which this package may not import.
@@ -362,14 +362,16 @@ def one_shot_platform(
         logging_dir = run_dir / "logging"
     loki_url = ""
     loki_container = ""
-    config_files = {
-        name: nanofaas_root
-        / "deploy/observability"
-        / ("fluent-bit-journal.conf" if name == "fluent-bit.conf" else name)
-        for name in ("fluent-bit.conf", "parsers.conf")
-    }
+    config_files: dict[str, Path] = {}
     storage_dir = f"/var/tmp/nanolab-logs-{run_id}"  # nosec B108 - on the node VM
     if logs.enabled:
+        assets = observability_assets(
+            nanofaas_root, "loki.yaml", "fluent-bit-journal.conf", "parsers.conf"
+        )
+        config_files = {
+            "fluent-bit.conf": assets / "fluent-bit-journal.conf",
+            "parsers.conf": assets / "parsers.conf",
+        }
         if operator_logging is not None:
             loki_bind, loki_port = "127.0.0.1", operator_logging.port
             loki_cpus = operator_logging.cpus
@@ -406,7 +408,7 @@ def one_shot_platform(
                 "data_dir": str(data),
                 "config_file": str(
                     _loki_config(
-                        nanofaas_root / "deploy/observability/loki.yaml",
+                        assets / "loki.yaml",
                         logging_dir / "loki.yaml",
                     )
                 ),

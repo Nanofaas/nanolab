@@ -37,7 +37,6 @@ from nanolab.core.deployment import (
 from nanolab.core.execution import ExecutionRole
 from nanolab.functions.catalog import configured_functions_root, remote_catalog_command
 from nanolab.plans import _local_control_plane
-from nanolab.plans.validate import platform_root
 from nanolab.release.environment import secure_release_endpoints
 from nanolab.release.publish import GHCR_REPOSITORY
 from nanolab.release.versioning import normalize_version, read_project_version
@@ -71,6 +70,7 @@ from nanolab.tasks.containerd_rootless import (
 from nanolab.tasks.control_plane_process import control_plane_process
 from nanolab.tasks.provisioning.resources import provisioned_vm
 from nanolab.tasks.vm.models import VmInfo, VmRequest
+from nanolab.workspace.paths import platform_root
 
 LOCAL_ENDPOINT = _local_control_plane.ENDPOINT
 # The runtime-config module carries both the admin API `control-plane config`

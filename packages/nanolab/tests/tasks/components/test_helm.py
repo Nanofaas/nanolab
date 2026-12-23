@@ -147,3 +147,18 @@ def test_control_plane_limits_are_absent_when_the_scenario_declares_none() -> No
     )
 
     assert not [key for key in values if key.startswith("controlPlane.resources")]
+
+
+def test_recipe_helm_values_protect_the_verified_selection() -> None:
+    import pytest
+
+    for override in (
+        "controlPlane.runtime=java",
+        "controlPlane.modules[0]=other",
+        "controlPlane.moduleCapabilities.foo.p2pDiscovery=true",
+        "controlPlane.image.repository=other",
+        "controlPlane.image.tag=other",
+        "namespace.name=ns,controlPlane.runtime=java",
+    ):
+        with pytest.raises(ValueError, match="override"):
+            helm_mod.recipe_helm_overrides(("--set", override), mode="rust")

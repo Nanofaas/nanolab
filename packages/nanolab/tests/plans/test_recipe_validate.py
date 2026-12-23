@@ -463,19 +463,42 @@ def test_k8s_missing_probe_rejected_before_provisioning(tmp_path):
 
 @pytest.mark.parametrize(
     "fault",
-    ["native", "rust", "registry", "build-metadata", "containerd-deployment-provider"],
+    [
+        "unknown",
+        "native-builder",
+        "rust-listener",
+        "rust-profile",
+        "rust-config",
+        "registry",
+        "container",
+        "build-metadata",
+        "containerd-deployment-provider",
+    ],
 )
-def test_containerd_recipe_checks_publish_inputs_before_acquisition(tmp_path, fault):
+def test_containerd_recipe_checks_publish_inputs_before_acquisition(
+    tmp_path, fault, monkeypatch
+):
     profile = tmp_path / "recipe.yaml"
-    data = yaml.safe_load(
-        (discover_tool_root() / "recipes/validate-containerd-jvm.yaml").read_text()
-    )
+    mode = fault.split("-")[0] if fault.startswith(("native-", "rust-")) else "jvm"
+    source = discover_tool_root() / f"recipes/validate-containerd-{mode}.yaml"
+    data = yaml.safe_load(source.read_text())
+    server = data["controlPlane"]
     if fault == "registry":
         data["registry"]["repository"] = "127.0.0.1:5000.example.org/other"
-    elif fault in {"native", "rust"}:
-        data["controlPlane"]["build"]["mode"] = fault
+    elif fault == "container":
+        del server["container"]
+    elif fault == "unknown":
+        server["build"]["mode"] = fault
+    elif fault == "native-builder":
+        server["build"]["builder"] = "host"
+    elif fault == "rust-listener":
+        server["args"].remove("--management-listen=0.0.0.0:8081")
+    elif fault == "rust-profile":
+        server["build"]["profile"] = "dev"
+    elif fault == "rust-config":
+        server["config"] = {}
     else:
-        data["controlPlane"]["modules"].remove(fault)
+        server["modules"].remove(fault)
     profile.write_text(yaml.safe_dump(data))
     config = ScenarioConfig(
         workflow="validate",
@@ -486,5 +509,78 @@ def test_containerd_recipe_checks_publish_inputs_before_acquisition(tmp_path, fa
     env = EnvironmentConfig.model_validate(
         {"provider": "multipass", "roles": {"stack": {"name": "vm"}}}
     )
+    monkeypatch.setattr(
+        "nanolab.plans.validate.provider_for_environment",
+        lambda *_: pytest.fail("provider acquired"),
+    )
     with pytest.raises(ValueError, match="containerd"):
-        require_recipe_environment(config, env)
+        build_validate_plan(
+            config, RoleBindings({"stack": RecordingExecutor()}), environment=env
+        )
+
+
+@pytest.mark.parametrize("mode", ["jvm", "native", "rust"])
+def test_profile_before_vm(monkeypatch, nanofaas_root, mode, tmp_path):
+    from nanolab.plans import validate
+
+    recipe = discover_tool_root() / f"recipes/validate-containerd-{mode}.yaml"
+    scenario = ScenarioConfig(
+        workflow="validate",
+        backend="containerd",
+        functions=["word-stats-java"],
+        recipeProfile=recipe,
+    )
+    environment = EnvironmentConfig.model_validate(
+        {
+            "provider": "multipass",
+            "roles": {"stack": {"name": "stack"}},
+            "containerdMavenRepository": None
+            if mode == "rust"
+            else str(tmp_path / "m2"),
+        }
+    )
+    if mode == "rust":
+        monkeypatch.setattr(
+            validate,
+            "platform_coordinates",
+            lambda *_: pytest.fail("Java provider required"),
+        )
+    launch = validate.control_plane_resource
+
+    def verify_launch(run, **kwargs):
+        assert run.repo_root.name == "distribution"
+        assert kwargs["distribution"] in kwargs["requires"]
+        return launch(run, **kwargs)
+
+    monkeypatch.setattr(validate, "control_plane_resource", verify_launch)
+    executor = RecordingExecutor()
+    plan = build_validate_plan(
+        scenario,
+        RoleBindings({"host": executor, "stack": executor}),
+        repo_root=nanofaas_root,
+        environment=environment,
+        run_dir=tmp_path / "run",
+    )
+    titles = [entry.task.title for entry in plan.compile().tasks]
+    assert "Publish staged recipe in stack VM" in titles
+    assert "Acquire rootless containerd test runtime" in titles
+    assert not executor.seen
+    assert not (tmp_path / "run").exists()
+
+
+@pytest.mark.parametrize("mode", ["native", "rust"])
+def test_new_runtimes_cannot_use_historical_java_startup(tmp_path, monkeypatch, mode):
+    from nanolab.plans.validate import require_validation_inputs
+
+    monkeypatch.delenv("NANOFAAS_FUNCTIONS_ROOT", raising=False)
+    config = ScenarioConfig(
+        workflow="validate",
+        backend="containerd",
+        functions=["word-stats-java"],
+        recipeProfile=discover_tool_root() / f"recipes/validate-containerd-{mode}.yaml",
+    )
+    env = EnvironmentConfig.model_validate(
+        {"provider": "multipass", "roles": {"stack": {"name": "vm"}}}
+    )
+    with pytest.raises(ValueError, match="NANOFAAS_FUNCTIONS_ROOT"):
+        require_validation_inputs(config, env, tmp_path)

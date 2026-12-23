@@ -81,6 +81,7 @@ def session_home(tmp_path: Path) -> tuple[Path, dict[str, str]]:
         "TEST_LOG": str(tmp_path / "commands.log"),
         "TEST_CTR_DIR": str(tmp_path / "ctr"),
     }
+    env.pop("NANOFAAS_PLATFORM_ROOT", None)
     return home, env
 
 
@@ -589,6 +590,7 @@ def test_platform_unit_binds_verified_java_distribution_without_soak_limits(
                         "sdk": "java",
                         "mode": "native" if fault == "wrong-mode" else "jvm",
                         "artifact": "control-plane/",
+                        "image": {"status": "published"},
                         "files": files,
                     }
                 ],
@@ -654,3 +656,243 @@ def test_platform_unit_binds_verified_java_distribution_without_soak_limits(
     assert f"-Dspring.config.additional-location=optional:{config}" in args
     (cp / "app.jar").write_text("changed after first start")
     assert subprocess.run(command, env=env, capture_output=True).returncode != 0
+
+
+@pytest.mark.parametrize(
+    ("mode", "fault"),
+    [
+        ("jvm", None),
+        ("native", None),
+        ("rust", None),
+        ("rust", "default-args"),
+        ("native", "not-executable"),
+        ("native", "outside"),
+        ("native", "noncanonical"),
+        ("native", "duplicate-server"),
+        ("native", "null-artifact"),
+        ("native", "unpublished"),
+        ("rust", "wrong-manifest"),
+        ("rust", "wrong-copy"),
+        ("rust", "wrong-args"),
+        ("rust", "invalid-args"),
+        ("rust", "external-args"),
+        ("rust", "extra"),
+        ("rust", "linked"),
+    ],
+)
+def test_rootless_distribution_by_runtime(session_home, tmp_path, mode, fault):
+    """Model RecipeEvidence and stage-control-plane-rootfs.sh without publishing."""
+    import hashlib
+    import sys
+
+    home, env = session_home
+    output = tmp_path / "distribution"
+    cp = output / "control-plane"
+    modules = ["build-metadata", "containerd-deployment-provider"]
+    server = {
+        "kind": "control-plane",
+        "name": "control-plane",
+        "sdk": "rust" if mode == "rust" else "java",
+        "mode": mode,
+        "artifact": None if fault == "null-artifact" else "control-plane/",
+        "image": {"status": "built" if fault == "unpublished" else "published"},
+    }
+    config = (cp / "config/recipe.yaml").as_uri()
+    files = {"config/recipe.yaml": "nanofaas: {}"}
+    if mode == "jvm":
+        files.update(
+            {"app.jar": "jar", "jvm.options": "", "launch.args": '"-jar"\n"app.jar"\n'}
+        )
+        program = cp / "app.jar"
+        command = [
+            "java",
+            "--enable-native-access=ALL-UNNAMED",
+            f"-Duser.home={home}",
+            f"@{cp / 'jvm.options'}",
+            f"-Dspring.config.additional-location=optional:{config}",
+            "-jar",
+            str(program),
+        ]
+    elif mode == "native":
+        files.update({"application": "binary", "libjava.so": "library"})
+        program = cp / "application"
+        command = [
+            str(program),
+            f"-Dspring.config.additional-location=optional:{config}",
+        ]
+    else:
+        program = cp / "nanofaas-control-plane"
+        identity = {
+            "profile": "release",
+            "target": "aarch64-unknown-linux-gnu",
+            "sourceCommit": "a" * 40,
+            "lockfileSha256": "b" * 64,
+            "binarySha256": hashlib.sha256(b"binary").hexdigest(),
+        }
+        server["rust"] = {
+            "manifest": "control-plane/artifact-manifest.json",
+            **identity,
+        }
+        manifest = {
+            "schemaVersion": 1,
+            **identity,
+            "requestedModules": modules,
+            "effectiveModules": [] if fault == "wrong-manifest" else modules,
+        }
+        args = [
+            "--listen=0.0.0.0:8080",
+            "--management-listen=0.0.0.0:8081",
+            "one argument",
+        ]
+        if fault == "external-args":
+            args = ["@/app/launch-args.json"]
+        encoded = json.dumps([3] if fault == "invalid-args" else args)
+        files = {
+            "artifact-manifest.json": json.dumps(manifest),
+            "nanofaas-control-plane": "binary",
+            ".dockerignore": "*\n!rootfs\n!rootfs/**\n",
+            "rootfs/bin/nanofaas": "other" if fault == "wrong-copy" else "binary",
+            "rootfs/app/launch-args.json": "[]" if fault == "wrong-args" else encoded,
+            "rootfs/etc/ssl/certs/ca-certificates.crt": "certificates",
+            "rootfs/lib/aarch64-linux-gnu/libc.so.6": "libc",
+            "rootfs/lib/ld-linux-aarch64.so.1": "loader",
+        }
+        (cp / "rootfs/data").mkdir(parents=True)
+        if fault == "default-args":
+            files["rootfs/app/launch-args.json"] = json.dumps(
+                ["--listen", "0.0.0.0:8080", "--management-listen", "0.0.0.0:8081"]
+            )
+            args = []
+        else:
+            files["launch-args.json"] = encoded
+        command = [str(program), *args]
+    entries = []
+    for name, body in files.items():
+        path = cp / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body)
+        entries.append(
+            {
+                "path": f"control-plane/{name}",
+                "sha256": hashlib.sha256(body.encode()).hexdigest(),
+            }
+        )
+    if mode != "jvm" and fault != "not-executable":
+        program.chmod(0o755)
+    if mode == "rust":
+        (cp / "rootfs/bin/nanofaas").chmod(0o755)
+    if fault == "outside":
+        (output / "libjava.so").write_text("library")
+        entries[-1]["path"] = "control-plane/../libjava.so"
+    if fault == "noncanonical":
+        entries[-1]["path"] = "control-plane/./libjava.so"
+    if fault == "extra":
+        (cp / "rootfs/app/unlisted").write_text("extra")
+    if fault == "linked":
+        (cp / "rootfs/lib").rename(tmp_path / "lib")
+        (cp / "rootfs/lib").symlink_to(tmp_path / "lib")
+    server["files"] = entries
+    report = {
+        "schemaVersion": 2,
+        "modules": modules,
+        "components": [server] * (2 if fault == "duplicate-server" else 1),
+    }
+    raw = json.dumps(report).encode()
+    (output / "distribution.json").write_bytes(raw)
+    launcher = SESSION.parent / "distribution_launcher.py"
+    digest = hashlib.sha256(raw).hexdigest()
+    runtime = tmp_path / "runtime/containerd-rootless"
+    runtime.mkdir(parents=True)
+    (runtime / "child_pid").write_text("42")
+    launcher_env = {
+        "NANOFAAS_ROOT": str(output),
+        "NANOFAAS_PLATFORM_ROOT": str(home),
+        "NANOFAAS_CONTROL_PLANE_MODE": mode,
+        "NANOFAAS_CONTROL_PLANE_ARTIFACT": str(program),
+        "NANOFAAS_CONTROL_PLANE_NATIVE_ARGS": "-Dexample",
+        "NANOFAAS_CONTAINERD_BINDHOST": "127.0.0.1",
+    }
+    settings = {
+        "NANOFAAS_CONTAINERD_NAMESPACE": "run123",
+        "NANOFAAS_CONTAINERD_CALLBACKURL": "http://10.90.0.1:8080",
+        "NANOFAAS_REGISTRY_PATH": str(home / "functions.json"),
+        "NANOFAAS_UNKNOWN_SETTING": "must reach the parser",
+    }
+    env = {
+        "PATH": env["PATH"],
+        "XDG_RUNTIME_DIR": str(runtime.parent),
+        "HOME": str(home),
+        **launcher_env,
+        **settings,
+    }
+    enter = tmp_path / "bin/nsenter"
+    enter.write_text('#!/bin/sh\nenv | grep "^NANOFAAS_" >&2\nprintf "%s\\n" "$@"\n')
+    enter.chmod(0o755)
+
+    def invoke(action):
+        return subprocess.run(
+            [sys.executable, str(launcher), action, str(output), digest],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+
+    checked = invoke("check")
+    if fault not in (None, "default-args"):
+        assert checked.returncode != 0
+        assert "invalid distribution" in checked.stderr
+        return
+    assert checked.returncode == 0, checked.stderr
+    started = invoke("run")
+    assert started.returncode == 0, started.stderr
+    received = dict(line.split("=", 1) for line in started.stderr.splitlines())
+    assert received == (settings if mode == "rust" else settings | launcher_env)
+    assert started.stdout.splitlines() == [
+        "-t",
+        "42",
+        "-U",
+        "--preserve-credentials",
+        "-n",
+        "-m",
+        "--",
+        *command,
+    ]
+    (cp / next(reversed(files))).write_text("tampered")
+    assert invoke("run").returncode != 0
+
+
+@pytest.mark.parametrize("executable", [True, False])
+def test_direct_service_uses_separate_platform_checkout(
+    session_home, tmp_path, executable
+):
+    home, env = session_home
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    platform = tmp_path / "platform"
+    assets = platform / "deploy/containerd-rootless"
+    assets.mkdir(parents=True)
+    launcher = assets / "start-control-plane.sh"
+    launcher.touch(mode=0o755 if executable else 0o644)
+    (assets / "nanofaas.service").write_text(
+        "[Service]\nWorkingDirectory=@NANOFAAS_ROOT@\nEnvironmentFile=@NANOLAB_ENV_FILE@\n"
+        "ExecStart=@NANOFAAS_PLATFORM_ROOT@/deploy/containerd-rootless/start-control-plane.sh\n"
+    )
+    script = tmp_path / "session.sh"
+    script.write_bytes(SESSION.read_bytes())
+    (tmp_path / "provision.sh").write_text("#!/bin/sh\nexit 0\n")
+    result = subprocess.run(
+        ["bash", str(script), "control-start", "run123", str(repo)],
+        env=env | {"NANOFAAS_PLATFORM_ROOT": str(platform)},
+        capture_output=True,
+        text=True,
+    )
+    unit = home / ".config/systemd/user/nanofaas-run123.service"
+    if not executable:
+        assert result.returncode != 0 and not unit.exists()
+        assert "executable" in result.stderr
+        return
+    assert result.returncode == 0, result.stderr
+    service = unit.read_text()
+    assert f"WorkingDirectory={repo}" in service
+    assert f"ExecStart={launcher}" in service
+    assert "@" not in service

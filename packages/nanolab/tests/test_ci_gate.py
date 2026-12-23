@@ -206,3 +206,14 @@ def test_recipe_validation_selection(tmp_path, evidence, change, selected):
     paths = (tmp_path / "validate-presets").read_bytes().split(b"\0")
     assert [Path(item.decode()).name for item in paths if item] == selected
     assert "module-cost/*.yaml" in steps[-1]["run"]
+
+
+def test_helm_is_installed_before_platform_contracts():
+    jobs = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())["jobs"]
+    steps = jobs["checks"]["steps"]
+    contracts = next(
+        i for i, s in enumerate(steps) if "-m nanofaas " in s.get("run", "")
+    )
+    assert any(
+        s.get("uses", "").startswith("azure/setup-helm@") for s in steps[:contracts]
+    )

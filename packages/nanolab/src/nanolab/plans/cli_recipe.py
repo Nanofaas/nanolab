@@ -12,7 +12,6 @@ from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskEx
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
-from nanolab.core.deployment import LOCAL_NANOFAAS_REPOSITORY
 from nanolab.release.profile import _read as _read_profile
 from nanolab.release.versioning import read_project_version
 from nanolab.tasks.cli_artifacts import (
@@ -179,7 +178,7 @@ def build_recipe_cli_plan(
     )
     values = control_plane_helm_values(
         namespace=namespace,
-        control_plane_image=f"{LOCAL_NANOFAAS_REPOSITORY}/control-plane:deferred",
+        control_plane_image=None,
         image_pull_policy="IfNotPresent",
         admin_runtime_config=True,
         control_plane_resources=config.resources["control-plane"].model_dump(

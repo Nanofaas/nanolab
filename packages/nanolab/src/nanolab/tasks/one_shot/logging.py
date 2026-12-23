@@ -26,6 +26,7 @@ from nanolab.tasks.loadtest.soak import parse_prometheus
 from nanolab.tasks.one_shot.artifacts import append_observation
 from nanolab.tasks.one_shot.queue_telemetry import queue_timings
 from nanolab.tasks.resource_tasks import call, release_call, resource_of
+from nanolab.workspace.paths import observability_assets
 
 
 def query_url(endpoint: str) -> str:
@@ -177,6 +178,9 @@ def backend_resource(
             lambda _: endpoint_url,
             lambda _inputs, _value: None,
         )
+    assets = observability_assets(
+        root, "compose.yaml", "loki.yaml", "grafana-datasources.yaml"
+    )
     project = "nanolab-logs-" + uuid4().hex[:12]
     endpoint = urlsplit(endpoint_url)
     environment = dict(
@@ -194,7 +198,7 @@ def backend_resource(
         "-p",
         project,
         "-f",
-        str(root / "deploy/observability/compose.yaml"),
+        str(assets / "compose.yaml"),
         "-f",
         str(override),
         "--profile",
@@ -703,10 +707,9 @@ def collector_resource(
     token = uuid4().hex[:12]
     name = "nanolab-logs-" + node.config.id + "-" + token
     volume = name + "-state"
-    assets = {
-        filename: root / "deploy/observability" / filename
-        for filename in ["fluent-bit.conf", "parsers.conf"]
-    }
+    names = ("fluent-bit.conf", "parsers.conf")
+    directory = observability_assets(root, *names)
+    assets = {name: directory / name for name in names}
     hashes = {
         key: hashlib.sha256(path.read_bytes()).hexdigest()
         for key, path in assets.items()

@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 env:
-  NANOFAAS_PLATFORM_REV: e2d4831fea4110c44772256338b15c78c0d67c53
+  NANOFAAS_PLATFORM_REV: 4289bdbc71ba1de249883905021b5d097801fcda
 
 permissions:
   contents: read
@@ -88,6 +88,12 @@ jobs:
           else
             uv run --locked --all-packages --all-groups pytest -c packages/tui-toolkit/pyproject.toml packages/tui-toolkit/tests
           fi
+
+      - name: Install Helm for deployment contracts
+        if: matrix.package == 'nanolab' && steps.sync.outputs.nanofaas == 'true'
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e
+        with:
+          version: v3.18.4
 
       # Both nanolab runs pass --cov-config: `-c` selects pytest's settings only,
       # and without it nanolab's [tool.coverage] (branch coverage, fail_under) is

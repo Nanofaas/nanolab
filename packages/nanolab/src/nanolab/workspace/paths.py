@@ -70,6 +70,23 @@ def nanofaas_root_from_env() -> Path:
     return root
 
 
+def platform_root(root: Path | None) -> Path | None:
+    """Resolve the BOM owner for a recipe beside a Java build."""
+    if root is not None and (root / "bom.yaml").is_file():
+        return root
+    path = os.environ.get("NANOFAAS_PLATFORM_ROOT", "").strip()
+    return Path(path).expanduser().resolve() if path else root
+
+
+def observability_assets(root: Path, *files: str) -> Path:
+    """Check all required logging inputs while compiling the plan."""
+    assets = (platform_root(root) or root) / "deploy/observability"
+    for name in files:
+        if not (assets / name).is_file():
+            raise ValueError(f"Missing logging asset: {assets / name}")
+    return assets
+
+
 def operator_workspace_root() -> Path:
     """Return writable operator inputs and outputs, independent of installation."""
     value = os.getenv("NANOLAB_WORKSPACE", "").strip()

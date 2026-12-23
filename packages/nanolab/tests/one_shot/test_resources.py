@@ -218,7 +218,7 @@ def test_platform_builder_puts_logging_on_the_workbench_platform(tmp_path, monke
     supervisor = CampaignSupervision(tmp_path / "run")
     assets = tmp_path / "deploy/observability"
     assets.mkdir(parents=True)
-    for name in ("fluent-bit.conf", "parsers.conf"):
+    for name in ("fluent-bit-journal.conf", "parsers.conf"):
         (assets / name).write_text("# fixture\n")
     (assets / "loki.yaml").write_text("auth_enabled: false\n")
     original = supervisor.service_resource
@@ -334,7 +334,7 @@ def test_site_nodes_are_scraped_through_their_published_exporters(
     make_function(tmp_path, "one-shot-workload", "rust")
     assets = tmp_path / "deploy/observability"
     assets.mkdir(parents=True)
-    for name in ("fluent-bit.conf", "parsers.conf"):
+    for name in ("fluent-bit-journal.conf", "parsers.conf"):
         (assets / name).write_text("# fixture\n")
     (assets / "loki.yaml").write_text("auth_enabled: false\n")
     topology = one_shot_common.add_one_shot_platforms(
@@ -707,6 +707,8 @@ def _assert_control_plane_launch(
         else:
             assert "runtime_cpus" not in deployed
         assert deployed["runtime_logs"] == terminal_queueing
+        if terminal_queueing:
+            assert deployed["runtime_env"]["NANOFAAS_LOG_FORMAT"] == "json"
         assert deployed["runtime_env"]["DOCKER_HOST"] == "unix:///var/run/docker.sock"
         queued = terminal_queueing or (baseline and node_id != "cloud")
         assert f"--sync-queue.enabled={str(queued).lower()}" in launch
@@ -1012,14 +1014,15 @@ def test_an_unreadable_supervisor_status_still_detaches():
     assert unwatched == ["up.node.edge-1", "workbench"]
 
 
-def test_rust_edge_respects_explicit_forecast_age(tmp_path, monkeypatch):
+@pytest.mark.parametrize("logs_enabled", [False, True])
+def test_rust_edge_respects_explicit_forecast_age(tmp_path, monkeypatch, logs_enabled):
     _assert_control_plane_launch(
         tmp_path,
         3,
         monkeypatch,
         None,
         "edge-0",
-        False,
+        logs_enabled,
         False,
         False,
         4110,

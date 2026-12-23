@@ -102,7 +102,6 @@ from nanolab.functions.catalog import configured_functions_root
 from nanolab.metrics.catalogue import queries_for
 from nanolab.plans.validate import (
     _require_pinned_catalog,
-    platform_root,
     recipe_run_tag,
     require_recipe_environment,
 )
@@ -178,7 +177,7 @@ from nanolab.tasks.recipes.validation import (
     recipe_compose_resource,
 )
 from nanolab.tasks.recipes.workflow import RecipeBinding, recipe_distribution_resource
-from nanolab.workspace.paths import bundled_assets_root
+from nanolab.workspace.paths import bundled_assets_root, platform_root
 from nanolab.workspace.provenance import source_fingerprint
 
 _REMOTE_DIR = "."

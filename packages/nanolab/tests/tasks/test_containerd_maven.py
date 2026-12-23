@@ -106,11 +106,12 @@ def test_the_readme_names_the_coordinates_staging_accepts() -> None:
     )
 
 
+@pytest.mark.parametrize("layout", ["legacy", "current"])
 @pytest.mark.parametrize(
     "fault", [None, "bad-rev", "other-group", "wrong-cni", "linked", "missing"]
 )
 def test_platform_stages_only_dependencies_from_pinned_java(
-    tmp_path, monkeypatch, fault
+    tmp_path, monkeypatch, fault, layout
 ):
     import subprocess
 
@@ -126,6 +127,7 @@ def test_platform_stages_only_dependencies_from_pinned_java(
         "CONTAINERD_JAVA_CNI_COORD=io.github.nanofaas:containerd-java-cni:0.26.0\n"
         "LIBCNI_JAVA_COORD=io.github.nanofaas:libcni-java:0.25.0\n"
     )
+    original = manifest.read_text()
     if fault == "other-group":
         manifest.write_text(manifest.read_text().replace("io.github.nanofaas", "other"))
     if fault == "wrong-cni":
@@ -149,7 +151,15 @@ def test_platform_stages_only_dependencies_from_pinned_java(
     git("init", "-q")
     git("add", ".")
     git("commit", "-qm", "Record versions")
-    rev = git("rev-parse", "HEAD")
+    legacy = git("rev-parse", "HEAD")
+    current = java / "scripts/containerd/dependencies.env"
+    current.parent.mkdir(parents=True)
+    current.write_text(manifest.read_text())
+    manifest.write_text(original.replace("0.26.0", "0.27.0"))
+    git("add", ".")
+    git("commit", "-qm", "Add new coordinates before removing old location")
+    rev = git("rev-parse", "HEAD") if layout == "current" else legacy
+    current.write_text("invalid working copy")
     manifest.write_text("uncommitted and deliberately invalid")
     monkeypatch.setenv("NANOFAAS_JAVA_ROOT", str(java))
     pin = "f" * 40 if fault == "bad-rev" else rev
