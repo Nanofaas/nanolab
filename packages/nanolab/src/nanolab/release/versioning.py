@@ -22,8 +22,9 @@ _PROVIDER = re.compile(
 _CORE_PROPERTY = re.compile(r"(?m)^([ \t]*nanofaasCoreVersion[ \t]*=[ \t]*)([^\r\n]*)$")
 _PROPERTIES = Path("gradle.properties")
 _VALUES = Path("deploy/helm/nanofaas/values.yaml")
+_MANIFEST = Path("deploy/k8s/control-plane-deployment.yaml")
 _COMMON_COUNTS = {
-    Path("deploy/k8s/control-plane-deployment.yaml"): 1,
+    _MANIFEST: 1,
     Path(
         "clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java"
     ): 1,
@@ -84,14 +85,19 @@ def read_project_version(repo_root: Path) -> str:
 def _release_counts(repo_root: Path, version: str) -> dict[Path, int]:
     script = (repo_root / "build.gradle").read_text(encoding="utf-8")
     source = _PROPERTIES if _PROVIDER.search(script) else Path("build.gradle")
+    common = _COMMON_COUNTS.copy()
+    if (repo_root / "packaging/Dockerfile.jvm").is_file() and not (
+        repo_root / _MANIFEST.parent
+    ).exists():
+        del common[_MANIFEST]
     # Only historical checkouts own the chart. A partial chart still fails.
     if not (repo_root / "deploy/helm").exists():
-        return {source: 1, **_COMMON_COUNTS}
+        return {source: 1, **common}
     counts = {
         source: 1,
         _VALUES.with_name("Chart.yaml"): 2,
         _VALUES: 10,  # Function images. The server may inherit Chart.appVersion.
-        **_COMMON_COUNTS,
+        **common,
     }
     try:
         values = yaml.safe_load((repo_root / _VALUES).read_text(encoding="utf-8"))
