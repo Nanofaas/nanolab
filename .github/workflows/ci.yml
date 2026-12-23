@@ -3,12 +3,12 @@ run-name: CI ${{ github.sha }}
 
 on:
   push:
-    branches: [main]
+    branches: [main, verify/control-plane-delivery]
   pull_request:
     branches: [main]
 
 env:
-  NANOFAAS_PLATFORM_REV: e2d4831fea4110c44772256338b15c78c0d67c53
+  NANOFAAS_PLATFORM_REV: b7d40421db81da3255b856f21ea704f36ae8ffd9
 
 permissions:
   contents: read
