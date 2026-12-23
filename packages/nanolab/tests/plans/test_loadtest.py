@@ -314,7 +314,8 @@ def test_containerd_loadtest_runs_the_control_plane_on_the_advanced_profile(
     start = next(
         command for command in _run(plan, executor) if " control-start " in command
     )
-    assert start.startswith("env NANOFAAS_METRICS_PROFILE=advanced bash ")
+    assert start.startswith("env NANOFAAS_PLATFORM_ROOT=")
+    assert " NANOFAAS_METRICS_PROFILE=advanced bash " in start
 
 
 @pytest.mark.nanofaas

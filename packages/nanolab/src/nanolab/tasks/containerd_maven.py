@@ -69,21 +69,16 @@ def platform_coordinates(platform: Path) -> Coordinates:
         raise ValueError(
             "Set NANOFAAS_JAVA_ROOT to a repository with the Java BOM commit"
         )
+    git = ["git", "--no-replace-objects", "-C", str(Path(checkout).expanduser())]
+    path = "scripts/containerd/dependencies.env"
     try:
-        manifest = subprocess.run(
-            [
-                "git",
-                "--no-replace-objects",
-                "-C",
-                str(Path(checkout).expanduser()),
-                "show",
-                f"{rev}:deploy/containerd-rootless/dependencies.env",
-            ],
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        ).stdout
+        if not subprocess.check_output(
+            [*git, "ls-tree", "--name-only", rev, "--", path], timeout=30
+        ):
+            path = "deploy/containerd-rootless/dependencies.env"
+        manifest = subprocess.check_output(
+            [*git, "show", f"{rev}:{path}"], text=True, timeout=30
+        )
     except (OSError, subprocess.SubprocessError) as exc:
         raise ValueError(
             f"NANOFAAS_JAVA_ROOT lacks containerd dependencies at {rev}"

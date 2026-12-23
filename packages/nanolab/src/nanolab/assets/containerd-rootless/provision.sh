@@ -44,7 +44,7 @@ wait_for_rootless_socket() {
 
 [[ $action == install ]] || { [[ $action == check ]] && check; exit; }
 [[ $(id -u) != 0 ]] || { echo "install as the unprivileged VM user" >&2; exit 2; }
-mkdir -p "$state" "$HOME/.config/containerd/certs.d/127.0.0.1:5000" \
+mkdir -p "$state" "$HOME/nanolab-platform/deploy" "$HOME/.config/containerd/certs.d/127.0.0.1:5000" \
   "$HOME/.config/cni/net.d" "$HOME/.local/share/cni/cache" \
   "$HOME/.local/share/cni/ipam" "$HOME/.local/share/nanofaas" \
   "$HOME/.config/systemd/user/containerd.service.d"

@@ -81,6 +81,7 @@ def session_home(tmp_path: Path) -> tuple[Path, dict[str, str]]:
         "TEST_LOG": str(tmp_path / "commands.log"),
         "TEST_CTR_DIR": str(tmp_path / "ctr"),
     }
+    env.pop("NANOFAAS_PLATFORM_ROOT", None)
     return home, env
 
 
@@ -836,3 +837,40 @@ def test_rootless_distribution_by_runtime(session_home, tmp_path, mode, fault):
     ]
     (cp / next(reversed(files))).write_text("tampered")
     assert invoke("run").returncode != 0
+
+
+@pytest.mark.parametrize("executable", [True, False])
+def test_direct_service_uses_separate_platform_checkout(
+    session_home, tmp_path, executable
+):
+    home, env = session_home
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    platform = tmp_path / "platform"
+    assets = platform / "deploy/containerd-rootless"
+    assets.mkdir(parents=True)
+    launcher = assets / "start-control-plane.sh"
+    launcher.touch(mode=0o755 if executable else 0o644)
+    (assets / "nanofaas.service").write_text(
+        "[Service]\nWorkingDirectory=@NANOFAAS_ROOT@\nEnvironmentFile=@NANOLAB_ENV_FILE@\n"
+        "ExecStart=@NANOFAAS_PLATFORM_ROOT@/deploy/containerd-rootless/start-control-plane.sh\n"
+    )
+    script = tmp_path / "session.sh"
+    script.write_bytes(SESSION.read_bytes())
+    (tmp_path / "provision.sh").write_text("#!/bin/sh\nexit 0\n")
+    result = subprocess.run(
+        ["bash", str(script), "control-start", "run123", str(repo)],
+        env=env | {"NANOFAAS_PLATFORM_ROOT": str(platform)},
+        capture_output=True,
+        text=True,
+    )
+    unit = home / ".config/systemd/user/nanofaas-run123.service"
+    if not executable:
+        assert result.returncode != 0 and not unit.exists()
+        assert "executable" in result.stderr
+        return
+    assert result.returncode == 0, result.stderr
+    service = unit.read_text()
+    assert f"WorkingDirectory={repo}" in service
+    assert f"ExecStart={launcher}" in service
+    assert "@" not in service

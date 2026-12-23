@@ -25,6 +25,7 @@ from nanolab.functions.catalog import configured_functions_root
 from nanolab.release.environment import secure_release_endpoints
 from nanolab.tasks.components.bootstrap import (
     plan_assets_sync_to_vm,
+    plan_containerd_launcher_sync_to_vm,
     plan_containerd_maven_sync_to_vm,
     plan_containerd_rootless_install,
     plan_k3s_configure_registry,
@@ -145,6 +146,8 @@ def _stack_operations(
         )
     if scenario.backend == "containerd":
         planners.extend([plan_assets_sync_to_vm, plan_containerd_rootless_install])
+        if scenario.workflow != "validate" or scenario.recipe_profile is None:
+            planners.append(plan_containerd_launcher_sync_to_vm)
     if (
         scenario.workflow in {"loadtest", "offload-loadtest"} and not dedicated_loadgen
     ) or (scenario.workflow == "validate" and scenario.backend == "k8s"):

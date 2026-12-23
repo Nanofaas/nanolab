@@ -18,8 +18,10 @@ from nanolab.tasks.components.operations import RemoteCommandOperation
 from nanolab.tasks.infra.ansible import bundled_ansible_root
 from nanolab.tasks.vm.models import VmRequest
 from nanolab.tasks.vm.sync import repo_rsync_command
+from nanolab.workspace.paths import platform_root
 
 _ASSETS_SYNC_TO_VM = "assets.sync_to_vm"
+_LAUNCHER_SYNC = "containerd.launcher.sync_to_vm"
 
 
 def _remote_home(vm_request: VmRequest) -> str:
@@ -204,6 +206,26 @@ def plan_assets_sync_to_vm(
     )
 
 
+def plan_containerd_launcher_sync_to_vm(
+    context: ScenarioExecutionContext,
+) -> tuple[RemoteCommandOperation, ...]:
+    """Stage only the direct launcher, outside both mirrored checkouts."""
+    platform = platform_root(context.repo_root)
+    if platform is None or platform == context.repo_root:
+        return ()
+    assets = "deploy/containerd-rootless"
+    return (
+        _rsync_operation(
+            context.vm_request,
+            operation_id=_LAUNCHER_SYNC,
+            summary="Sync platform launcher into VM",
+            source=platform / assets,
+            destination=f"{_remote_home(context.vm_request)}/nanolab-platform/{assets}",
+            discover_private_key=True,
+        ),
+    )
+
+
 def plan_containerd_maven_sync_to_vm(
     context: ScenarioExecutionContext,
     *,
@@ -289,25 +311,29 @@ def retarget_bootstrap_operation(
     if operation.operation_id in (
         "repo.sync_to_vm",
         _ASSETS_SYNC_TO_VM,
+        _LAUNCHER_SYNC,
         "containerd.maven.sync_to_vm",
     ):
         request = context.vm_request
         assets = operation.operation_id == _ASSETS_SYNC_TO_VM
-        maven = operation.operation_id == "containerd.maven.sync_to_vm"
+        preserve_paths = operation.operation_id in {
+            _LAUNCHER_SYNC,
+            "containerd.maven.sync_to_vm",
+        }
         if assets and context.assets_root is None:
             raise ValueError("assets sync requires context.assets_root")
         destination = (
             operation.argv[-1].rpartition(":")[2]
-            if maven
+            if preserve_paths
             else remote_assets_dir(request)
             if assets
             else _remote_project_dir(request)
         )
         if not destination:
-            raise ValueError("Maven sync destination is missing")
+            raise ValueError("Sync destination is missing")
         argv = repo_rsync_command(
             source=Path(operation.argv[-2])
-            if maven
+            if preserve_paths
             else (cast(Path, context.assets_root) if assets else context.repo_root),
             user=request.user,
             host=host,
