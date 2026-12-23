@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 
 from nanolab.core.deployment import (
     CONTROL_PLANE_NODE_PORT,
@@ -87,9 +87,7 @@ def control_plane_helm_values(  # NOSONAR (S3776): the flat key map needs condit
         # Off unless asked: it is an unauthenticated admin API, and only the `cli`
         # workflow reads it.
         extra_env.append(("NANOFAAS_ADMIN_RUNTIMECONFIG_ENABLED", "true"))
-    for index, (name, value) in enumerate(extra_env):
-        values[f"controlPlane.extraEnv[{index}].name"] = name
-        values[f"controlPlane.extraEnv[{index}].value"] = value
+    _set_extra_env(values, extra_env)
     if expose_node_port:
         from nanolab.tasks.loadtest.two_vm import (
             TWO_VM_CONTROL_PLANE_ACTUATOR_NODE_PORT,
@@ -140,6 +138,14 @@ def control_plane_helm_values(  # NOSONAR (S3776): the flat key map needs condit
     return values
 
 
+def _set_extra_env(
+    values: dict[str, str], extra_env: Iterable[tuple[str, str]]
+) -> None:
+    for index, (name, value) in enumerate(extra_env):
+        values[f"controlPlane.extraEnv[{index}].name"] = name
+        values[f"controlPlane.extraEnv[{index}].value"] = value
+
+
 def helm_set_args(values: Mapping[str, str]) -> tuple[str, ...]:
     """Turn a value map into Helm's `--set key=value` arguments.
 
@@ -174,22 +180,27 @@ def recipe_helm_overrides(
             or (key.startswith(protected) and key != "controlPlane.image.pullPolicy")
         ):
             raise ValueError(f"Invalid recipe Helm override: {key}")
-        if mode == "rust" and key.endswith(".name"):
-            # Rust uses canonical Spring environment names with hyphens removed.
-            if value.startswith("SYNC_QUEUE_"):
-                value = "SYNCQUEUE_" + value.removeprefix("SYNC_QUEUE_").replace(
-                    "_", ""
-                )
-            elif value == "NANOFAAS_DEPLOYMENT_DEFAULT_BACKEND":
-                value = "NANOFAAS_DEPLOYMENT_DEFAULTBACKEND"
-            elif value == "NANOFAAS_K8S_CALLBACK_URL":
-                value = "NANOFAAS_K8S_CALLBACKURL"
         values[key] = value
     if mode == "native":
         values.setdefault("controlPlane.resources.limits.cpu", "1")
         values["controlPlane.jvm.ioWorkerCount"] = ""
     if mode == "rust":
-        index = sum(key.endswith("].name") for key in values)
-        values[f"controlPlane.extraEnv[{index}].name"] = "NANOFAAS_K8S_IMAGEPULLPOLICY"
-        values[f"controlPlane.extraEnv[{index}].value"] = "IfNotPresent"
+        # Rust selects Kubernetes at build time and retired callback URLs.
+        env = {"NANOFAAS_K8S_IMAGEPULLPOLICY": "IfNotPresent"}
+        for key in list(values):
+            if not key.startswith("controlPlane.extraEnv[") or not key.endswith(
+                ".name"
+            ):
+                continue
+            name = values.pop(key)
+            value = values.pop(key.removesuffix(".name") + ".value")
+            if name in {
+                "NANOFAAS_DEPLOYMENT_DEFAULT_BACKEND",
+                "NANOFAAS_K8S_CALLBACK_URL",
+            }:
+                continue
+            if name.startswith("SYNC_QUEUE_"):
+                name = "SYNCQUEUE_" + name.removeprefix("SYNC_QUEUE_").replace("_", "")
+            env[name] = value
+        _set_extra_env(values, env.items())
     return helm_set_args(values)

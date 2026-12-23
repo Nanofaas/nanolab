@@ -135,7 +135,7 @@ class RunModuleArm(Task[None]):
         )
         values = control_plane_helm_values(
             namespace=DEFAULT_NAMESPACE,
-            control_plane_image=distribution.control_plane().image.reference,
+            control_plane_image=None,
             image_pull_policy="IfNotPresent",
             expose_node_port=True,
             metrics_profile="advanced",

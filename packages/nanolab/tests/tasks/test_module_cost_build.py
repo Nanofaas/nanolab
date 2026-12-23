@@ -66,9 +66,12 @@ def test_native_recipe_does_not_replace_explicit_cpu_limit(tmp_path):
     value = cast(
         RecipeDistribution,
         SimpleNamespace(
+            helm_inputs=None,
             control_plane=lambda: SimpleNamespace(
-                mode="native", image=SimpleNamespace(reference="repo/cp:tag")
-            )
+                sdk="java",
+                mode="native",
+                image=SimpleNamespace(reference="repo/cp:tag"),
+            ),
         ),
     )
     distribution = resource_of("test", lambda _: value, lambda *_: None)

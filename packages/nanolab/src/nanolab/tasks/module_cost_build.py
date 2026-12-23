@@ -5,7 +5,7 @@ import hashlib
 import json
 import shutil
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.metadata import version
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -27,7 +27,11 @@ from nanolab.release.recipe_execution import (
     capture_release_inventory,
     verify_source_inventory,
 )
-from nanolab.tasks.recipes.workflow import read_distribution, recipe_command
+from nanolab.tasks.recipes.workflow import (
+    read_distribution,
+    recipe_command,
+    staged_helm_inputs,
+)
 from nanolab.tasks.vm.sync import REPO_SYNC_EXCLUDE_PATTERNS, REPO_SYNC_GITIGNORE_FILTER
 from nanolab.workspace.provenance import git_provenance, source_fingerprint
 
@@ -230,6 +234,9 @@ class BuildModuleCost(Task[dict[str, Any]]):
                 )
                 write_json_atomically(destination / "source-inventory.json", current)
                 verify_source_inventory(expected_source, current, self.remote_source)
+                helm_inputs = staged_helm_inputs(
+                    self.source, self.remote_source, remote / "output"
+                )
                 argv = (
                     *recipe_command(
                         "assembleRecipe",
@@ -321,7 +328,7 @@ class BuildModuleCost(Task[dict[str, Any]]):
                     )
                 finally:
                     command(self.executor, "stack", ("docker", "rm", container))
-                built[arm] = distribution
+                built[arm] = replace(distribution, helm_inputs=helm_inputs)
             except BaseException as error:
                 (destination / "failure.txt").write_text(str(error))
                 raise

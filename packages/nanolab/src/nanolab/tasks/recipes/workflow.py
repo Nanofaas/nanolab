@@ -683,13 +683,13 @@ def recipe_run_resource(
 
 
 def staged_helm_inputs(
-    run: RecipeRun,
+    local_source: Path,
     source: PurePath,
     output: PurePath,
 ) -> tuple[PurePath, PurePath] | None:
     """Locate the converter in the verified checkout before running Gradle."""
     script = "scripts/helm_values.py"
-    if not (run.source_dir / script).is_file():
+    if not (local_source / script).is_file():
         return None
     return source / script, output / "distribution.json"
 
@@ -708,7 +708,9 @@ def assembled_recipe_distribution_resource(
 
     def acquire(inputs: TaskInputs) -> RecipeDistribution:
         staged = inputs.resource(run)
-        helm_inputs = staged_helm_inputs(staged, staged.source_dir, staged.output_dir)
+        helm_inputs = staged_helm_inputs(
+            staged.source_dir, staged.source_dir, staged.output_dir
+        )
         result = AssembleRecipeTask(staged, executor=executor).run(inputs).value
         if result is None:
             raise RuntimeError("assembleRecipe produced no distribution")

@@ -240,7 +240,7 @@ def remote_recipe_distribution_resource(
     def acquire(inputs: TaskInputs) -> RecipeDistribution:
         remote = inputs.resource(run)
         local = remote.local
-        helm_inputs = staged_helm_inputs(local, remote.source, remote.output)
+        helm_inputs = staged_helm_inputs(local.source_dir, remote.source, remote.output)
         report = local.output_dir / "distribution.json"
         log = local.output_dir.parent / "gradle.log"
         remote_log = remote.root / "gradle.log"

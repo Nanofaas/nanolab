@@ -568,10 +568,17 @@ def test_recipe_helm_inputs(tmp_path, monkeypatch, mode, published, error):
         assert "JAVA_TOOL_OPTIONS" not in env
         assert "--listen" in container["args"]
         assert env["SYNCQUEUE_ADMISSIONENABLED"] == "true"
-        assert env["NANOFAAS_DEPLOYMENT_DEFAULTBACKEND"] == "k8s"
-        assert env["NANOFAAS_K8S_CALLBACKURL"].startswith(
-            "http://control-plane.verify."
-        )
+        assert env["NANOFAAS_K8S_IMAGEPULLPOLICY"] == "IfNotPresent"
+        assert not env.keys() & {
+            "NANOFAAS_DEPLOYMENT_DEFAULTBACKEND",
+            "NANOFAAS_DEPLOYMENT_DEFAULT_BACKEND",
+            "NANOFAAS_K8S_CALLBACKURL",
+            "NANOFAAS_K8S_CALLBACK_URL",
+        }
     else:
         assert env["JAVA_TOOL_OPTIONS"] in container["args"]
         assert env["SYNC_QUEUE_ADMISSION_ENABLED"] == "true"
+        assert env["NANOFAAS_DEPLOYMENT_DEFAULT_BACKEND"] == "k8s"
+        assert env["NANOFAAS_K8S_CALLBACK_URL"].startswith(
+            "http://control-plane.verify."
+        )
