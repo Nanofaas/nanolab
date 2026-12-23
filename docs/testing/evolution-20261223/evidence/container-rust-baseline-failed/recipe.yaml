@@ -1,0 +1,25 @@
+schemaVersion: 3
+name: deployment-lifecycle-container-rust-evolution
+registry:
+  repository: 127.0.0.1:5000/nanofaas
+  tag: deployment-lifecycle-container-rust-evolution
+controlPlane:
+  modules:
+  - container-deployment-provider
+  - build-metadata
+  build:
+    mode: rust
+    profile: release
+  container:
+    image: control-plane
+  args:
+  - --listen=0.0.0.0:8080
+  - --management-listen=0.0.0.0:8081
+  - --metrics-profile=advanced
+functions:
+- name: word-stats
+  sdk: java
+  build:
+    mode: jvm
+  container:
+    image: word-stats-java

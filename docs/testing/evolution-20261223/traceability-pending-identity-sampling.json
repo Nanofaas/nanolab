@@ -1,0 +1,101 @@
+{
+  "baseline_input_sha256": {
+    "baseline-inventory.json": "b78f2b3ee25ae29d793b63559cba491fc56e8d5ef89447ab19820bf510951f58",
+    "baseline-plans.jsonl": "b2756d1cd4ac6de77f082ea51d56d9f682126b9bd65c2406660eb503ec330ad4"
+  },
+  "baseline_surface_sha256": "4e6274bb298f5696162d0c67f2a9609ea559a2c21e0c97d2264ec48117818ffb",
+  "candidate_regenerated": false,
+  "evidence_state": "User reports six red sampler tests and green run in progress. No new test execution or PASS claim by this freeze operation.",
+  "frozen_reviewed_snapshot": "docs/testing/evolution-20261223/traceability-frozen-before-identity-sampling.json",
+  "frozen_reviewed_snapshot_sha256": "724756ba090a4d8f809b0c5e193108b859ce69333d26541d451b0fbede0e348a",
+  "observations": [
+    {
+      "changed_since_reviewed_surface": false,
+      "guard_gap": null,
+      "observed_ast_sha256": "9bea615e5f138e8c158515e74e80155d5fb8ad8d1b804afdd0df6b9fbccaf857",
+      "observed_file_sha256": "41fcc0c10f6ace964103b9de55481b7039fafbaaf51a52a4d51beab70144c096",
+      "review_status": "PENDING-NOT-APPROVED",
+      "reviewed_surface_ast_sha256": "9bea615e5f138e8c158515e74e80155d5fb8ad8d1b804afdd0df6b9fbccaf857",
+      "source": "packages/nanolab/src/nanolab/tui/app.py",
+      "workstream": "tui-two-build-uuid-identity"
+    },
+    {
+      "changed_since_reviewed_surface": false,
+      "guard_gap": null,
+      "observed_ast_sha256": "f919f40be6e883c203826779353d79c3eab4b872145a3a36bb844ee39d764f3f",
+      "observed_file_sha256": "fa1f7bce611d202d62edcfb0b581526518dcbfcbc6b8d58b69430354293e8f1e",
+      "review_status": "PENDING-NOT-APPROVED",
+      "reviewed_surface_ast_sha256": "f919f40be6e883c203826779353d79c3eab4b872145a3a36bb844ee39d764f3f",
+      "source": "packages/nanolab/src/nanolab/tui/workflow_controller.py",
+      "workstream": "tui-two-build-uuid-identity"
+    },
+    {
+      "changed_since_reviewed_surface": false,
+      "guard_gap": null,
+      "observed_ast_sha256": "94e35b61f07ffae5928f979a35e0ba6d332e41c47ac0499351196d2f1a7fe912",
+      "observed_file_sha256": "99947fc7d76fe20df415ed930ae70e1a24e3f7107c912c201eb922203d5fe28e",
+      "review_status": "PENDING-NOT-APPROVED",
+      "reviewed_surface_ast_sha256": "94e35b61f07ffae5928f979a35e0ba6d332e41c47ac0499351196d2f1a7fe912",
+      "source": "packages/nanolab/src/nanolab/tui/event_aggregator.py",
+      "workstream": "tui-two-build-uuid-identity"
+    },
+    {
+      "changed_since_reviewed_surface": null,
+      "guard_gap": "Outside the existing surface inventory: prior reviewed candidate hash unavailable. This observation is not a reviewed pre-change baseline.",
+      "observed_ast_sha256": "81a58f0f2bac80de658e1c55a43a37d156427b1bbddbdcb96b0b7220698b5f6c",
+      "observed_file_sha256": "9f828a7fb55e0078fc76a2db7283859cc7ca798ef3883e17476a6fd756ec603d",
+      "review_status": "PENDING-NOT-APPROVED",
+      "reviewed_surface_ast_sha256": null,
+      "source": "packages/nanolab/src/nanolab/tasks/loadtest/sampling.py",
+      "workstream": "sampling-thread-start-interruption"
+    },
+    {
+      "changed_since_reviewed_surface": null,
+      "guard_gap": "Outside the existing surface inventory: prior reviewed candidate hash unavailable. This observation is not a reviewed pre-change baseline.",
+      "observed_ast_sha256": "fee8a492057568329c710f601673762945e2a5c88aee9bd0f457b8a57f488562",
+      "observed_file_sha256": "f2620db41ec29a686d50032ca82188668225ff5e682ef29327e34e8a549fc252",
+      "review_status": "PENDING-NOT-APPROVED",
+      "reviewed_surface_ast_sha256": null,
+      "source": "packages/nanolab/src/nanolab/tasks/loadtest/concurrency.py",
+      "workstream": "sampling-thread-start-interruption"
+    },
+    {
+      "changed_since_reviewed_surface": null,
+      "guard_gap": "Outside the existing surface inventory: prior reviewed candidate hash unavailable. This observation is not a reviewed pre-change baseline.",
+      "observed_ast_sha256": "7da3e94ebb79a1edcfb5decf06e4ffd26c522e6dc4ddb8700037c4662ed9fd89",
+      "observed_file_sha256": "691ad3f61c7359bef45a6adb591d8c8101effdf188d69c3e0a0151cbcfe8fba7",
+      "review_status": "PENDING-NOT-APPROVED",
+      "reviewed_surface_ast_sha256": null,
+      "source": "packages/nanolab/src/nanolab/tasks/loadtest/resources.py",
+      "workstream": "sampling-thread-start-interruption"
+    },
+    {
+      "changed_since_reviewed_surface": null,
+      "guard_gap": "Outside the existing surface inventory: prior reviewed candidate hash unavailable. This observation is not a reviewed pre-change baseline.",
+      "observed_ast_sha256": "d6581d86f1733e85bffa0d2bbe712f4ace264aaaa2b3bc5d1b1600ac741a034a",
+      "observed_file_sha256": "02af1e0198582c3be52ca6dd4fbb59983304d73d15bd0a854ea74babf6d1f9ec",
+      "review_status": "PENDING-NOT-APPROVED",
+      "reviewed_surface_ast_sha256": null,
+      "source": "packages/nanolab/src/nanolab/tasks/loadtest/autoscaling.py",
+      "workstream": "sampling-thread-start-interruption"
+    }
+  ],
+  "review_policy": [
+    "Do not run --write or alter the active reviewed snapshot until Hypatia finishes and the exact implementation/test deltas are reviewed.",
+    "The listed paths are observations and expected workstreams, not an allowlist; every changed hash requires review.",
+    "Refresh observations after both implementations settle; reject any additional unreviewed changes.",
+    "Review explicit guard coverage for the four sampling modules before acceptance; do not broaden hash bypasses or invent missing prior candidate hashes.",
+    "Preserve original baseline, previous review history, all negative fixtures and separate runtime pilot ledger."
+  ],
+  "reviewed_artifact_sha256": {
+    "docs/testing/evolution-20261223/traceability-candidate-review.json": "d665dd7f3bc5ba040104a7b0ca74ce64c0a76f36493dd7d1a135bdede254463d",
+    "docs/testing/evolution-20261223/traceability-matrix.jsonl": "4baa5554080dfdb303847b9eaa24f1cda6211c804931d71fcb68b8b6f2021dbf",
+    "docs/testing/evolution-20261223/traceability-spec.json": "2c9a3954055a169cf185b1022f58dae9c63033f2e30307a848a0d61dd6fec2cf",
+    "docs/testing/evolution-20261223/traceability.json": "724756ba090a4d8f809b0c5e193108b859ce69333d26541d451b0fbede0e348a",
+    "packages/nanolab/tests/test_evolution_traceability.py": "6951dce8a43d81c4f872bcd21b505ce261783d7795019d4a97736adfdf1afbb2",
+    "scripts/evolution-traceability.py": "40fe60ad59a4fa24146b64c83ce11d803dda20e2072a97b56c7e8e89b5263638"
+  },
+  "runtime_matrix_changed": false,
+  "schema_version": 1,
+  "status": "WAITING-FOR-HYPATIA-AND-SAMPLING-REVIEW"
+}

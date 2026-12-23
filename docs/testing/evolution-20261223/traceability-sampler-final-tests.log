@@ -1,0 +1,32 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/michele/Documents/nanolab/packages/nanolab
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.14.2
+collected 217 items
+
+packages/nanolab/tests/tasks/loadtest/test_adapters.py .                 [  0%]
+packages/nanolab/tests/tasks/loadtest/test_autoscaling.py .............. [  6%]
+.........                                                                [ 11%]
+packages/nanolab/tests/tasks/loadtest/test_comparison_report.py ........ [ 14%]
+............                                                             [ 20%]
+packages/nanolab/tests/tasks/loadtest/test_concurrency.py .............. [ 26%]
+...................                                                      [ 35%]
+packages/nanolab/tests/tasks/loadtest/test_models.py ......              [ 38%]
+packages/nanolab/tests/tasks/loadtest/test_offload_conservation.py ..... [ 40%]
+.......................                                                  [ 51%]
+packages/nanolab/tests/tasks/loadtest/test_offload_loadtest.py ......... [ 55%]
+..                                                                       [ 56%]
+packages/nanolab/tests/tasks/loadtest/test_prometheus_client.py ........ [ 59%]
+..                                                                       [ 60%]
+packages/nanolab/tests/tasks/loadtest/test_report.py ....                [ 62%]
+packages/nanolab/tests/tasks/loadtest/test_resources.py .....            [ 64%]
+packages/nanolab/tests/tasks/loadtest/test_sampling_lifecycle.py ....... [ 68%]
+.............                                                            [ 74%]
+packages/nanolab/tests/tasks/loadtest/test_snapshot_window.py ...        [ 75%]
+packages/nanolab/tests/tasks/loadtest/test_tasks.py .................... [ 84%]
+..                                                                       [ 85%]
+packages/nanolab/tests/tasks/loadtest/test_workflow.py ................. [ 93%]
+..............                                                           [100%]
+
+============================= 217 passed in 1.00s ==============================

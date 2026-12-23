@@ -1,12 +1,16 @@
 """The soak rules every entry point applies: options, run directory, verdict."""
 
+from __future__ import annotations
+
 import json
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
-from nanolab.tasks.soak.models import Status
+
+if TYPE_CHECKING:
+    from nanolab.tasks.soak.models import Status
 
 _METADATA = {
     "PASS": "passed",  # nosec B105 - result status, not a credential
@@ -80,7 +84,7 @@ def terminal_status(run_dir: Path | None) -> Status:
             and terminal.get("schema") == "nanolab-soak-v1"
             and terminal.get("status") in _METADATA
         ):
-            return cast(Status, terminal["status"])
+            return cast("Status", terminal["status"])
     except (OSError, ValueError, TypeError):
         pass
     return "INCONCLUSIVE"

@@ -41,6 +41,8 @@ export NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions
 
 ## Presets and operator workspace
 
+For installed Python use, see the shared [planning and execution operations](docs/python-api.md).
+
 Distributed scenarios, recipes, payloads and environment templates have one
 canonical home: `packages/nanolab/src/nanolab/assets/presets/`. Source and wheel
 installations use the same tree. Diagnostic helpers and probes live in

@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "-sS",
+    "--fail-with-body",
+    "--retry",
+    "10",
+    "--retry-delay",
+    "1",
+    "--retry-max-time",
+    "30",
+    "--retry-connrefused",
+    "-H",
+    "Content-Type: application/json",
+    "--data",
+    "{\"concurrency\":2,\"executionMode\":\"DEPLOYMENT\",\"image\":\"127.0.0.1:5000/nanofaas/word-stats-java:recipe-c94c6737ef35\",\"maxRetries\":3,\"name\":\"word-stats-java\",\"queueSize\":20,\"timeoutMs\":5000}",
+    "http://127.0.0.1:8080/v1/functions"
+  ],
+  "returncode": 0,
+  "trace": "a8ce3641419b429c8be8f432a963d194.trace"
+}

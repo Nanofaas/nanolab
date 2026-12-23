@@ -1,0 +1,26 @@
+...F                                                                     [100%]
+=================================== FAILURES ===================================
+_____ test_module_entrypoint_propagates_failures_after_running_every_check _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xedd310693fe0>
+
+    def test_module_entrypoint_propagates_failures_after_running_every_check(monkeypatch):
+        import runpy
+    
+        import pytest
+    
+        calls = []
+    
+        def fail_ruff(command, **kwargs):
+            calls.append(command)
+            return SimpleNamespace(returncode=1 if command[0] == "ruff" else 0)
+    
+        monkeypatch.setattr(quality.subprocess, "run", fail_ruff)
+>       with pytest.raises(SystemExit, match="Quality checks failed: ruff"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE SystemExit
+
+packages/nanolab/tests/test_quality.py:58: Failed
+=========================== short test summary info ============================
+FAILED packages/nanolab/tests/test_quality.py::test_module_entrypoint_propagates_failures_after_running_every_check
+1 failed, 3 passed in 0.02s

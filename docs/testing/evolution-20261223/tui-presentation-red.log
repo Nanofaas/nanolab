@@ -1,0 +1,499 @@
+.F........................FFFF.F.                                        [100%]
+=================================== FAILURES ===================================
+__________ test_compiled_baseline_display_title_policy[sentence_case] __________
+
+baseline_tasks = [{'id': '001.stage-contract-catalog', 'kind': 'acquire', 'requires': [], 'resource': '001.stage-contract-catalog', ......': 'release', 'requires': ['001.stage-contract-catalog'], 'resource': '002.build-frozen-contract-artifacts', ...}, ...]
+rule = 'sentence_case'
+
+    @pytest.mark.parametrize("rule", ["imperative", "sentence_case", "period", "ordinal"])
+    def test_compiled_baseline_display_title_policy(baseline_tasks, rule):
+        violations = set()
+        for task in baseline_tasks:
+            title = step_title(task["title"])
+            words = title.split()
+            valid = {
+                "imperative": len(words) >= 2 and words[0] in _VERBS,
+                "sentence_case": bool(title)
+                and title[0].isupper()
+                and all(
+                    not word[0].isupper() or word in _CAPITALIZED_OBJECTS
+                    for word in words[1:]
+                ),
+                "period": not title.endswith("."),
+                "ordinal": re.match(r"^\s*\d+[.)]\s*", title) is None,
+            }[rule]
+            if not valid:
+                violations.add(title)
+>       assert not violations, f"{rule}: {len(violations)} titles\n" + "\n".join(
+            sorted(violations)
+        )
+E       AssertionError: sentence_case: 36 titles
+E         Release Archive digest-pinned one-shot runtime images
+E         Release Assemble staged recipe
+E         Release Bootstrap cloud container VM
+E         Release Bootstrap edge-0 container VM
+E         Release Bootstrap edge-1 container VM
+E         Release Build frozen contract artifacts
+E         Release Check recipe soak daemon support
+E         Release Clear interrupted managed containers
+E         Release Fetch recipe evidence from stack VM
+E         Release Forward recipe API from Minikube to host loopback
+E         Release Install the workbench collection
+E         Release Load recipe images into selected Minikube
+E         Release Own recipe namespace nanofaas-recipe-5bca5e9a9166
+E         Release Own recipe namespace nanofaas-recipe-5e8294e09344
+E         Release Own recipe namespace nanofaas-recipe-a822aee43666
+E         Release Own recipe namespace nanofaas-recipe-f0812866b67d
+E         Release Owned contract capture network
+E         Release Pin function registrations to immutable target image IDs
+E         Release Preflight selected host Minikube
+E         Release Prepare multiarch recipe builder
+E         Release Publish recipe loadtest-container-jvm.yaml
+E         Release Publish recipe validate-container-bash.yaml
+E         Release Publish recipe validate-container-jvm-service-native.yaml
+E         Release Publish recipe validate-container-jvm.yaml
+E         Release Publish recipe validate-container-multiarch-jvm.yaml for both platforms
+E         Release Publish recipe validate-container-native-service-jvm.yaml
+E         Release Publish recipe validate-container-native.yaml
+E         Release Publish recipe validate-container-services-jvm.yaml
+E         Release Publish recipe validate-container-watchdog.yaml
+E         Release Publish staged recipe in stack VM
+E         Release Stage contract catalog
+E         Release Stage recipe in stack VM
+E         Release Stage recipe one-shot-jvm.yaml
+E         Release Stage recipe validate-k8s-jvm.yaml
+E         Release Stage recipe validate-k8s-native.yaml
+E         Release Verify recipe watchdog artifact
+E       assert not {'Release Archive digest-pinned one-shot runtime images', 'Release Assemble staged recipe', 'Release Bootstrap cloud c...ootstrap edge-0 container VM', 'Release Bootstrap edge-1 container VM', 'Release Build frozen contract artifacts', ...}
+
+packages/nanolab/tests/test_tui_presentation.py:156: AssertionError
+________ test_failed_event_details_are_literal_text[False-[/unmatched]] ________
+
+detail = '[/unmatched]', nested = False
+
+    @pytest.mark.parametrize("detail", ["[/unmatched]", "[red]failure[/red]"])
+    @pytest.mark.parametrize("nested", [False, True])
+    def test_failed_event_details_are_literal_text(detail, nested):
+        dashboard = WorkflowDashboard(
+            title="Inspect run",
+            planned_steps=[TaskDefinition("root", "Run probes")],
+        )
+        dashboard.apply_event(
+            build_task_event(
+                kind="task.failed",
+                task_id="root/child" if nested else "root",
+                parent_task_id="root" if nested else None,
+                title="009. Check readiness.",
+                detail=detail,
+            )
+        )
+        dashboard.error_detail = detail
+        dashboard.toggle_logs()
+        step = dashboard.steps[0].children[0] if nested else dashboard.steps[0]
+        for width in (20, 40, 120):
+>           assert "\\[" not in _render(dashboard, width)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+packages/nanolab/tests/test_tui_presentation.py:352: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+packages/nanolab/tests/test_tui_presentation.py:106: in _render
+    console.print(dashboard.render())
+.venv/lib/python3.12/site-packages/rich/console.py:1731: in print
+    extend(render(renderable, render_options))
+.venv/lib/python3.12/site-packages/rich/console.py:1339: in render
+    for render_output in iter_render:
+                         ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/panel.py:229: in __rich_console__
+    lines = console.render_lines(renderable, child_options, style=style)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1379: in render_lines
+    lines = list(
+.venv/lib/python3.12/site-packages/rich/segment.py:333: in split_and_crop_lines
+    for segment in segments:
+                   ^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1339: in render
+    for render_output in iter_render:
+                         ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/padding.py:97: in __rich_console__
+    lines = console.render_lines(
+.venv/lib/python3.12/site-packages/rich/console.py:1379: in render_lines
+    lines = list(
+.venv/lib/python3.12/site-packages/rich/segment.py:333: in split_and_crop_lines
+    for segment in segments:
+                   ^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1343: in render
+    yield from self.render(render_output, _options)
+.venv/lib/python3.12/site-packages/rich/console.py:1343: in render
+    yield from self.render(render_output, _options)
+.venv/lib/python3.12/site-packages/rich/console.py:1339: in render
+    for render_output in iter_render:
+                         ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/panel.py:229: in __rich_console__
+    lines = console.render_lines(renderable, child_options, style=style)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1379: in render_lines
+    lines = list(
+.venv/lib/python3.12/site-packages/rich/segment.py:333: in split_and_crop_lines
+    for segment in segments:
+                   ^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1339: in render
+    for render_output in iter_render:
+                         ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/padding.py:97: in __rich_console__
+    lines = console.render_lines(
+.venv/lib/python3.12/site-packages/rich/console.py:1379: in render_lines
+    lines = list(
+.venv/lib/python3.12/site-packages/rich/segment.py:333: in split_and_crop_lines
+    for segment in segments:
+                   ^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1339: in render
+    for render_output in iter_render:
+                         ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/table.py:488: in __rich_console__
+    widths = self._calculate_column_widths(
+.venv/lib/python3.12/site-packages/rich/table.py:530: in _calculate_column_widths
+    self._measure_column(console, options, column) for column in columns
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/table.py:741: in _measure_column
+    _min, _max = get_render_width(console, options, cell.renderable)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/measure.py:109: in get
+    get_console_width(console, options)
+.venv/lib/python3.12/site-packages/rich/padding.py:132: in __rich_measure__
+    measure_min, measure_max = Measurement.get(console, options, self.renderable)
+                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/measure.py:99: in get
+    renderable = console.render_str(
+.venv/lib/python3.12/site-packages/rich/console.py:1442: in render_str
+    rich_text = render_markup(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+markup = '[red]✗[/] [bold]Run probes[/] [dim][/unmatched][/]', style = ''
+emoji = True, emoji_variant = None
+
+    def render(
+        markup: str,
+        style: Union[str, Style] = "",
+        emoji: bool = True,
+        emoji_variant: Optional[EmojiVariant] = None,
+    ) -> Text:
+        """Render console markup in to a Text instance.
+    
+        Args:
+            markup (str): A string containing console markup.
+            style: (Union[str, Style]): The style to use.
+            emoji (bool, optional): Also render emoji code. Defaults to True.
+            emoji_variant (str, optional): Optional emoji variant, either "text" or "emoji". Defaults to None.
+    
+    
+        Raises:
+            MarkupError: If there is a syntax error in the markup.
+    
+        Returns:
+            Text: A test instance.
+        """
+        emoji_replace = _emoji_replace
+        if "[" not in markup:
+            return Text(
+                emoji_replace(markup, default_variant=emoji_variant) if emoji else markup,
+                style=style,
+            )
+        text = Text(style=style)
+        append = text.append
+        normalize = Style.normalize
+    
+        style_stack: List[Tuple[int, Tag]] = []
+        pop = style_stack.pop
+    
+        spans: List[Span] = []
+        append_span = spans.append
+    
+        _Span = Span
+        _Tag = Tag
+    
+        def pop_style(style_name: str) -> Tuple[int, Tag]:
+            """Pop tag matching given style name."""
+            for index, (_, tag) in enumerate(reversed(style_stack), 1):
+                if tag.name == style_name:
+                    return pop(-index)
+            raise KeyError(style_name)
+    
+        for position, plain_text, tag in _parse(markup):
+            if plain_text is not None:
+                # Handle open brace escapes, where the brace is not part of a tag.
+                plain_text = plain_text.replace("\\[", "[")
+                append(emoji_replace(plain_text) if emoji else plain_text)
+            elif tag is not None:
+                if tag.name.startswith("/"):  # Closing tag
+                    style_name = tag.name[1:].strip()
+    
+                    if style_name:  # explicit close
+                        style_name = normalize(style_name)
+                        try:
+                            start, open_tag = pop_style(style_name)
+                        except KeyError:
+>                           raise MarkupError(
+                                f"closing tag '{tag.markup}' at position {position} doesn't match any open tag"
+                            ) from None
+E                           rich.errors.MarkupError: closing tag '[/unmatched]' at position 35 doesn't match any open tag
+
+.venv/lib/python3.12/site-packages/rich/markup.py:167: MarkupError
+_____ test_failed_event_details_are_literal_text[False-[red]failure[/red]] _____
+
+detail = '[red]failure[/red]', nested = False
+
+    @pytest.mark.parametrize("detail", ["[/unmatched]", "[red]failure[/red]"])
+    @pytest.mark.parametrize("nested", [False, True])
+    def test_failed_event_details_are_literal_text(detail, nested):
+        dashboard = WorkflowDashboard(
+            title="Inspect run",
+            planned_steps=[TaskDefinition("root", "Run probes")],
+        )
+        dashboard.apply_event(
+            build_task_event(
+                kind="task.failed",
+                task_id="root/child" if nested else "root",
+                parent_task_id="root" if nested else None,
+                title="009. Check readiness.",
+                detail=detail,
+            )
+        )
+        dashboard.error_detail = detail
+        dashboard.toggle_logs()
+        step = dashboard.steps[0].children[0] if nested else dashboard.steps[0]
+        for width in (20, 40, 120):
+            assert "\\[" not in _render(dashboard, width)
+        # Check the row itself: the separate error panel already uses literal Text.
+>       assert detail in Text.from_markup(dashboard._format_step_label(step)).plain
+E       AssertionError: assert '[red]failure[/red]' in '✗ Run probes failure'
+E        +  where '✗ Run probes failure' = <text '✗ Run probes failure' [Span(0, 1, 'red'), Span(2, 12, 'bold'), Span(13, 20, 'dim'), Span(13, 20, 'red')] ''>.plain
+E        +    where <text '✗ Run probes failure' [Span(0, 1, 'red'), Span(2, 12, 'bold'), Span(13, 20, 'dim'), Span(13, 20, 'red')] ''> = from_markup('[red]✗[/] [bold]Run probes[/] [dim][red]failure[/red][/]')
+E        +      where from_markup = Text.from_markup
+E        +      and   '[red]✗[/] [bold]Run probes[/] [dim][red]failure[/red][/]' = _format_step_label(WorkflowStepState(label='Run probes', state='failed', detail='[red]failure[/red]', started_at=None, finished_at=1798015533.2885988, children=[]))
+E        +        where _format_step_label = <nanolab.tui.workflow.WorkflowDashboard object at 0xf71e0b6ee5d0>._format_step_label
+
+packages/nanolab/tests/test_tui_presentation.py:354: AssertionError
+________ test_failed_event_details_are_literal_text[True-[/unmatched]] _________
+
+detail = '[/unmatched]', nested = True
+
+    @pytest.mark.parametrize("detail", ["[/unmatched]", "[red]failure[/red]"])
+    @pytest.mark.parametrize("nested", [False, True])
+    def test_failed_event_details_are_literal_text(detail, nested):
+        dashboard = WorkflowDashboard(
+            title="Inspect run",
+            planned_steps=[TaskDefinition("root", "Run probes")],
+        )
+        dashboard.apply_event(
+            build_task_event(
+                kind="task.failed",
+                task_id="root/child" if nested else "root",
+                parent_task_id="root" if nested else None,
+                title="009. Check readiness.",
+                detail=detail,
+            )
+        )
+        dashboard.error_detail = detail
+        dashboard.toggle_logs()
+        step = dashboard.steps[0].children[0] if nested else dashboard.steps[0]
+        for width in (20, 40, 120):
+>           assert "\\[" not in _render(dashboard, width)
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+packages/nanolab/tests/test_tui_presentation.py:352: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+packages/nanolab/tests/test_tui_presentation.py:106: in _render
+    console.print(dashboard.render())
+.venv/lib/python3.12/site-packages/rich/console.py:1731: in print
+    extend(render(renderable, render_options))
+.venv/lib/python3.12/site-packages/rich/console.py:1339: in render
+    for render_output in iter_render:
+                         ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/panel.py:229: in __rich_console__
+    lines = console.render_lines(renderable, child_options, style=style)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1379: in render_lines
+    lines = list(
+.venv/lib/python3.12/site-packages/rich/segment.py:333: in split_and_crop_lines
+    for segment in segments:
+                   ^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1339: in render
+    for render_output in iter_render:
+                         ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/padding.py:97: in __rich_console__
+    lines = console.render_lines(
+.venv/lib/python3.12/site-packages/rich/console.py:1379: in render_lines
+    lines = list(
+.venv/lib/python3.12/site-packages/rich/segment.py:333: in split_and_crop_lines
+    for segment in segments:
+                   ^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1343: in render
+    yield from self.render(render_output, _options)
+.venv/lib/python3.12/site-packages/rich/console.py:1343: in render
+    yield from self.render(render_output, _options)
+.venv/lib/python3.12/site-packages/rich/console.py:1339: in render
+    for render_output in iter_render:
+                         ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/panel.py:229: in __rich_console__
+    lines = console.render_lines(renderable, child_options, style=style)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1379: in render_lines
+    lines = list(
+.venv/lib/python3.12/site-packages/rich/segment.py:333: in split_and_crop_lines
+    for segment in segments:
+                   ^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1339: in render
+    for render_output in iter_render:
+                         ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/padding.py:97: in __rich_console__
+    lines = console.render_lines(
+.venv/lib/python3.12/site-packages/rich/console.py:1379: in render_lines
+    lines = list(
+.venv/lib/python3.12/site-packages/rich/segment.py:333: in split_and_crop_lines
+    for segment in segments:
+                   ^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1339: in render
+    for render_output in iter_render:
+                         ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/tree.py:138: in __rich_console__
+    renderable_lines = console.render_lines(
+.venv/lib/python3.12/site-packages/rich/console.py:1379: in render_lines
+    lines = list(
+.venv/lib/python3.12/site-packages/rich/segment.py:333: in split_and_crop_lines
+    for segment in segments:
+                   ^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1339: in render
+    for render_output in iter_render:
+                         ^^^^^^^^^^^
+.venv/lib/python3.12/site-packages/rich/console.py:1321: in render
+    text_renderable = self.render_str(
+.venv/lib/python3.12/site-packages/rich/console.py:1442: in render_str
+    rich_text = render_markup(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+markup = '[red]✗[/] [bold]Check readiness[/] [dim][/unmatched][/]', style = ''
+emoji = True, emoji_variant = None
+
+    def render(
+        markup: str,
+        style: Union[str, Style] = "",
+        emoji: bool = True,
+        emoji_variant: Optional[EmojiVariant] = None,
+    ) -> Text:
+        """Render console markup in to a Text instance.
+    
+        Args:
+            markup (str): A string containing console markup.
+            style: (Union[str, Style]): The style to use.
+            emoji (bool, optional): Also render emoji code. Defaults to True.
+            emoji_variant (str, optional): Optional emoji variant, either "text" or "emoji". Defaults to None.
+    
+    
+        Raises:
+            MarkupError: If there is a syntax error in the markup.
+    
+        Returns:
+            Text: A test instance.
+        """
+        emoji_replace = _emoji_replace
+        if "[" not in markup:
+            return Text(
+                emoji_replace(markup, default_variant=emoji_variant) if emoji else markup,
+                style=style,
+            )
+        text = Text(style=style)
+        append = text.append
+        normalize = Style.normalize
+    
+        style_stack: List[Tuple[int, Tag]] = []
+        pop = style_stack.pop
+    
+        spans: List[Span] = []
+        append_span = spans.append
+    
+        _Span = Span
+        _Tag = Tag
+    
+        def pop_style(style_name: str) -> Tuple[int, Tag]:
+            """Pop tag matching given style name."""
+            for index, (_, tag) in enumerate(reversed(style_stack), 1):
+                if tag.name == style_name:
+                    return pop(-index)
+            raise KeyError(style_name)
+    
+        for position, plain_text, tag in _parse(markup):
+            if plain_text is not None:
+                # Handle open brace escapes, where the brace is not part of a tag.
+                plain_text = plain_text.replace("\\[", "[")
+                append(emoji_replace(plain_text) if emoji else plain_text)
+            elif tag is not None:
+                if tag.name.startswith("/"):  # Closing tag
+                    style_name = tag.name[1:].strip()
+    
+                    if style_name:  # explicit close
+                        style_name = normalize(style_name)
+                        try:
+                            start, open_tag = pop_style(style_name)
+                        except KeyError:
+>                           raise MarkupError(
+                                f"closing tag '{tag.markup}' at position {position} doesn't match any open tag"
+                            ) from None
+E                           rich.errors.MarkupError: closing tag '[/unmatched]' at position 40 doesn't match any open tag
+
+.venv/lib/python3.12/site-packages/rich/markup.py:167: MarkupError
+_____ test_failed_event_details_are_literal_text[True-[red]failure[/red]] ______
+
+detail = '[red]failure[/red]', nested = True
+
+    @pytest.mark.parametrize("detail", ["[/unmatched]", "[red]failure[/red]"])
+    @pytest.mark.parametrize("nested", [False, True])
+    def test_failed_event_details_are_literal_text(detail, nested):
+        dashboard = WorkflowDashboard(
+            title="Inspect run",
+            planned_steps=[TaskDefinition("root", "Run probes")],
+        )
+        dashboard.apply_event(
+            build_task_event(
+                kind="task.failed",
+                task_id="root/child" if nested else "root",
+                parent_task_id="root" if nested else None,
+                title="009. Check readiness.",
+                detail=detail,
+            )
+        )
+        dashboard.error_detail = detail
+        dashboard.toggle_logs()
+        step = dashboard.steps[0].children[0] if nested else dashboard.steps[0]
+        for width in (20, 40, 120):
+            assert "\\[" not in _render(dashboard, width)
+        # Check the row itself: the separate error panel already uses literal Text.
+>       assert detail in Text.from_markup(dashboard._format_step_label(step)).plain
+E       AssertionError: assert '[red]failure[/red]' in '✗ Check readiness failure'
+E        +  where '✗ Check readiness failure' = <text '✗ Check readiness failure' [Span(0, 1, 'red'), Span(2, 17, 'bold'), Span(18, 25, 'dim'), Span(18, 25, 'red')] ''>.plain
+E        +    where <text '✗ Check readiness failure' [Span(0, 1, 'red'), Span(2, 17, 'bold'), Span(18, 25, 'dim'), Span(18, 25, 'red')] ''> = from_markup('[red]✗[/] [bold]Check readiness[/] [dim][red]failure[/red][/]')
+E        +      where from_markup = Text.from_markup
+E        +      and   '[red]✗[/] [bold]Check readiness[/] [dim][red]failure[/red][/]' = _format_step_label(WorkflowStepState(label='009. Check readiness.', state='failed', detail='[red]failure[/red]', started_at=None, finished_at=1798015533.3925264, children=[]))
+E        +        where _format_step_label = <nanolab.tui.workflow.WorkflowDashboard object at 0xf71e0b71ae40>._format_step_label
+
+packages/nanolab/tests/test_tui_presentation.py:354: AssertionError
+_________ test_cleanup_generated_from_action_title_uses_sentence_case __________
+
+    def test_cleanup_generated_from_action_title_uses_sentence_case():
+        resource = resource_of(
+            "Build frozen artifacts", lambda _: None, lambda _i, _v: None
+        )
+        workflow = Workflow(workflow_id="cleanup-presentation")
+        workflow.add(call("Inspect artifacts", lambda _: None), requires=(resource,))
+>       assert "Release build frozen artifacts" in _preview(workflow)
+E       AssertionError: assert 'Release build frozen artifacts' in '╭──────────────────────────────────────────────────── Inspect plan ──────────────────────────────────────────────────...───────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\n'
+E        +  where '╭──────────────────────────────────────────────────── Inspect plan ──────────────────────────────────────────────────...───────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯\n' = _preview(Workflow(workflow_id='cleanup-presentation', keep=False))
+
+packages/nanolab/tests/test_tui_presentation.py:413: AssertionError
+=========================== short test summary info ============================
+FAILED packages/nanolab/tests/test_tui_presentation.py::test_compiled_baseline_display_title_policy[sentence_case]
+FAILED packages/nanolab/tests/test_tui_presentation.py::test_failed_event_details_are_literal_text[False-[/unmatched]]
+FAILED packages/nanolab/tests/test_tui_presentation.py::test_failed_event_details_are_literal_text[False-[red]failure[/red]]
+FAILED packages/nanolab/tests/test_tui_presentation.py::test_failed_event_details_are_literal_text[True-[/unmatched]]
+FAILED packages/nanolab/tests/test_tui_presentation.py::test_failed_event_details_are_literal_text[True-[red]failure[/red]]
+FAILED packages/nanolab/tests/test_tui_presentation.py::test_cleanup_generated_from_action_title_uses_sentence_case
+6 failed, 27 passed in 0.77s

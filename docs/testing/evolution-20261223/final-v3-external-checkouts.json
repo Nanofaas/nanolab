@@ -1,0 +1,38 @@
+{
+  "platform": {
+    "root": "/tmp/nanolab-evolution-platform",
+    "revision": "4289bdbc71ba1de249883905021b5d097801fcda",
+    "status": [],
+    "unchanged": true
+  },
+  "java": {
+    "root": "/tmp/nanolab-evolution-java",
+    "revision": "2c387a4ba35fe839010838392d3b55911f35ba64",
+    "status": [],
+    "unchanged": true
+  },
+  "rust": {
+    "root": "/tmp/nanolab-evolution-rust",
+    "revision": "8a5149a5792c4c0ff04d85323ed312f8402ed0c7",
+    "status": [],
+    "unchanged": true
+  },
+  "functions": {
+    "root": "/tmp/nanolab-evolution-functions",
+    "revision": "314d6dac41107b4a13db32a39fcad28ac3322caf",
+    "status": [],
+    "unchanged": true
+  },
+  "sdks": {
+    "root": "/tmp/nanolab-evolution-sdks",
+    "revision": "2dfcf116793a517b6fd3da2fcc9ecfc1dd6412cd",
+    "status": [],
+    "unchanged": true
+  },
+  "official-cli-build": {
+    "root": "/tmp/nanolab-evolution-cli-artifacts-platform",
+    "revision": "4289bdbc71ba1de249883905021b5d097801fcda",
+    "status": [],
+    "unchanged": true
+  }
+}

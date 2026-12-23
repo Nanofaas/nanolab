@@ -1,0 +1,2459 @@
+{
+  "status": "PASS",
+  "original_byte_entries": 483,
+  "cli_captures": [
+    {
+      "capture": "evidence/cli-baseline-java",
+      "commands": 18,
+      "files": 54,
+      "status": "PASS"
+    },
+    {
+      "capture": "evidence/cli-baseline-rust",
+      "commands": 18,
+      "files": 54,
+      "status": "PASS"
+    },
+    {
+      "capture": "evidence/cli-final-java",
+      "commands": 18,
+      "files": 54,
+      "status": "PASS"
+    },
+    {
+      "capture": "evidence/cli-final-rust",
+      "commands": 18,
+      "files": 54,
+      "status": "PASS"
+    },
+    {
+      "capture": "evidence/cli-final-v3-java",
+      "commands": 18,
+      "files": 54,
+      "status": "PASS"
+    },
+    {
+      "capture": "evidence/cli-final-v3-rust",
+      "commands": 18,
+      "files": 54,
+      "status": "PASS"
+    }
+  ],
+  "rows": [
+    {
+      "manifest": "evidence/container-java-baseline/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-baseline/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-baseline/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-baseline/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-baseline/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-baseline/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-baseline/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-baseline/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "compose-ps-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "http/39eb35edf8c3492a9ae3193e21d69ebc.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "http/39eb35edf8c3492a9ae3193e21d69ebc.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "http/4f37419dafd644cd8d54a7ff4d77a1d5.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "http/4f37419dafd644cd8d54a7ff4d77a1d5.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "http/a04d619a92a3410a85ce7fd64186dffc.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "http/a04d619a92a3410a85ce7fd64186dffc.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "http/b1e16ee59b384e3b893e07e16a7b20ed.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "http/b1e16ee59b384e3b893e07e16a7b20ed.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "http/d310bab533b541c1828c445c71a5f9bc.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "http/d310bab533b541c1828c445c71a5f9bc.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "k6-summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "metrics/prometheus-snapshot.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "report.html",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-candidate-failed/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-baseline/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-baseline/sha256.json",
+      "file": "compose-ps-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-baseline/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-baseline/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-baseline/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-baseline/sha256.json",
+      "file": "k6-summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-baseline/sha256.json",
+      "file": "metrics/prometheus-snapshot.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-baseline/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-baseline/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-baseline/sha256.json",
+      "file": "report.html",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-baseline/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-baseline/sha256.json",
+      "file": "summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-baseline/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "compose-ps-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "http/42aa96bb36e7413d8a92865e54dc201e.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "http/42aa96bb36e7413d8a92865e54dc201e.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "http/a03c91d8486344d2a7e1a6f0093c8f9a.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "http/a03c91d8486344d2a7e1a6f0093c8f9a.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "http/a2294de93bb4482887135696fbb06496.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "http/a2294de93bb4482887135696fbb06496.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "http/e070fadd420645b58d4969e7aba25189.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "http/e070fadd420645b58d4969e7aba25189.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "http/ef96e0e1b1a245f688811f713513eb1f.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "http/ef96e0e1b1a245f688811f713513eb1f.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "k6-summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "metrics/prometheus-snapshot.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "report.html",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-java-candidate/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-baseline-failed/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-baseline-failed/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-baseline-failed/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-baseline-failed/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-baseline-failed/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-baseline-failed/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "compose-ps-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "k6-summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "report.html",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "metrics/prometheus-snapshot.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "http/0844eaeefbc844b8822bd264c23997da.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "http/0844eaeefbc844b8822bd264c23997da.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "http/33e2dbecae664af39db10145564fb5db.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "http/33e2dbecae664af39db10145564fb5db.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "http/ac25fbeeebe844eabf36fce74244b175.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "http/ac25fbeeebe844eabf36fce74244b175.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "http/ca44edb9f0754b21b5a53b3f2cb530e9.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "http/ca44edb9f0754b21b5a53b3f2cb530e9.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "http/cd775a82488a472ba79bce2197d1cd78.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-java/sha256.json",
+      "file": "http/cd775a82488a472ba79bce2197d1cd78.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "compose-ps-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "k6-summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "report.html",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "metrics/prometheus-snapshot.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "http/15c6a554f6724bb49dd2bd8c68d6a7f0.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "http/15c6a554f6724bb49dd2bd8c68d6a7f0.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "http/a04bcfdb5da44a1c8cdc80e127c3b797.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "http/a04bcfdb5da44a1c8cdc80e127c3b797.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "http/a4b85f81353e4904bcc4f2a25c4e41c2.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "http/a4b85f81353e4904bcc4f2a25c4e41c2.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "http/b55357edd6ea41e19f5c78e0117bae04.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "http/b55357edd6ea41e19f5c78e0117bae04.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "http/dfeb299e0eeb46c9a94873955c09d9a2.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-rust/sha256.json",
+      "file": "http/dfeb299e0eeb46c9a94873955c09d9a2.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "k8s-image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "k8s-image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "k8s-image-service-warm-echo.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "k8s-queue-burst.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "loaded-images.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/045a0464476040a389f00feb5c358e7b.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/045a0464476040a389f00feb5c358e7b.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/07be37011e534c91a71cc30a3989a713.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/07be37011e534c91a71cc30a3989a713.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/24634591fdb8471bac42f441446cb224.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/24634591fdb8471bac42f441446cb224.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/54d5a4e760884c09a9a83b7ceedd23c2.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/54d5a4e760884c09a9a83b7ceedd23c2.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/5797ea1c69654ce4820441e0a6e63d40.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/5797ea1c69654ce4820441e0a6e63d40.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/b45b6cabcb7e4627a18a05f70c3ac0b8.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/b45b6cabcb7e4627a18a05f70c3ac0b8.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/bf87b961e86645b3ab6c8de55f37ed47.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/bf87b961e86645b3ab6c8de55f37ed47.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/d8df889fcd9d427c822d17da556f3eb3.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/d8df889fcd9d427c822d17da556f3eb3.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/e375f545795d429981c9543be19225a6.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-rust/sha256.json",
+      "file": "http/e375f545795d429981c9543be19225a6.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "k8s-image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "k8s-image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "k8s-image-service-warm-echo.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "k8s-queue-burst.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "loaded-images.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/64a319ae06f641178072f4e23dfc8b56.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/64a319ae06f641178072f4e23dfc8b56.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/68b0aa450d584f48a8deb8f4b7dec8e7.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/68b0aa450d584f48a8deb8f4b7dec8e7.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/6d14a5126e2044eaa00b44c68f36a2c2.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/6d14a5126e2044eaa00b44c68f36a2c2.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/78f6942acf244235a57ba5daa0a4972d.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/78f6942acf244235a57ba5daa0a4972d.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/8a194e52040d4c51ac0310db76e01329.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/8a194e52040d4c51ac0310db76e01329.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/c535a96911d7437c98c7988da55dff4f.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/c535a96911d7437c98c7988da55dff4f.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/cbe87927649040f99222b69c48590c14.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/cbe87927649040f99222b69c48590c14.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/eaec02d50b2843dfa88447886431483f.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/eaec02d50b2843dfa88447886431483f.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/fa053e73d1854ff59b25b9cbe88a0ad0.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-java/sha256.json",
+      "file": "http/fa053e73d1854ff59b25b9cbe88a0ad0.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-rust-metrics/sha256.json",
+      "file": "cleanup.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-rust-metrics/sha256.json",
+      "file": "command.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-rust-metrics/sha256.json",
+      "file": "server.log",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-java-metrics-configured/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-java-metrics-configured/sha256.json",
+      "file": "build-metadata.json.http.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-java-metrics-configured/sha256.json",
+      "file": "cleanup.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-java-metrics-configured/sha256.json",
+      "file": "command.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-java-metrics-configured/sha256.json",
+      "file": "identity.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-java-metrics-configured/sha256.json",
+      "file": "metrics.txt",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-java-metrics-configured/sha256.json",
+      "file": "metrics.txt.http.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-java-metrics-configured/sha256.json",
+      "file": "server.log",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "k8s-image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "k8s-image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "k8s-image-service-warm-echo.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "k8s-queue-burst.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "loaded-images.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/010007dae245477499305363bd8e6e49.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/010007dae245477499305363bd8e6e49.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/1c792e96f0f443d5b2f1e3a5a1dc94f1.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/1c792e96f0f443d5b2f1e3a5a1dc94f1.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/2e3114eb648f4107a5ef75c9228ff625.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/2e3114eb648f4107a5ef75c9228ff625.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/780c65366a564693aa9fb768e101f64e.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/780c65366a564693aa9fb768e101f64e.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/8a478e73657e4bc9b4989115491cd7aa.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/8a478e73657e4bc9b4989115491cd7aa.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/9474dca7f41045bd9c36dcbb0cfcc060.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/9474dca7f41045bd9c36dcbb0cfcc060.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/da75895c56fe483a9fabe08258b51e98.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/da75895c56fe483a9fabe08258b51e98.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/e76afdc11d0d48d3b99d1a518e2a7796.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/e76afdc11d0d48d3b99d1a518e2a7796.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/fc8d2a7e07674f3cbe68efd4e50616fb.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot3-rust/sha256.json",
+      "file": "http/fc8d2a7e07674f3cbe68efd4e50616fb.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-rust-metrics-configured/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-rust-metrics-configured/sha256.json",
+      "file": "build-metadata.json.http.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-rust-metrics-configured/sha256.json",
+      "file": "cleanup.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-rust-metrics-configured/sha256.json",
+      "file": "command.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-rust-metrics-configured/sha256.json",
+      "file": "identity.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-rust-metrics-configured/sha256.json",
+      "file": "metrics.txt",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-rust-metrics-configured/sha256.json",
+      "file": "metrics.txt.http.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-rust-metrics-configured/sha256.json",
+      "file": "server.log",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "compose-ps-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "k6-summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "report.html",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "metrics/prometheus-snapshot.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "http/1fcdd6aadae44e7ba90ac1e1ce440c88.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "http/1fcdd6aadae44e7ba90ac1e1ce440c88.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "http/4dfa1f34e21e42ea875b46b0a6d6c55c.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "http/4dfa1f34e21e42ea875b46b0a6d6c55c.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "http/96ce37e972ad46bb9171187bfa5fd03a.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "http/96ce37e972ad46bb9171187bfa5fd03a.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "http/bc5b2f54aaa84a09bf1fb738b82c6f0f.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "http/bc5b2f54aaa84a09bf1fb738b82c6f0f.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "http/c48dec1a116843c68fcd10b49f4824b4.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/checkpoint-v1-pilot2-rust/sha256.json",
+      "file": "http/c48dec1a116843c68fcd10b49f4824b4.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/0c1e8a586bd44e35ae28da27926864d4.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/0c1e8a586bd44e35ae28da27926864d4.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/30489dd0c54b442a955aaa19765a8083.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/30489dd0c54b442a955aaa19765a8083.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/3a0ff41d14094c69b1cf9db5b134a92b.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/3a0ff41d14094c69b1cf9db5b134a92b.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/4c2e71897354455a8f8be338396e6f44.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/4c2e71897354455a8f8be338396e6f44.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/699afc2fd876449f8a0733a318085262.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/699afc2fd876449f8a0733a318085262.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/90e55249eb024b209d722a94b6b3c804.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/90e55249eb024b209d722a94b6b3c804.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/b6ffc481aa704c94a22d2f61ad96c403.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/b6ffc481aa704c94a22d2f61ad96c403.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/cbd7ff283e7744d3bff017a8be90e5b0.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/cbd7ff283e7744d3bff017a8be90e5b0.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/fb7fe16d11a74919a9c898145cf27054.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "http/fb7fe16d11a74919a9c898145cf27054.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "k8s-image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "k8s-image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "k8s-image-service-warm-echo.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "k8s-queue-burst.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "loaded-images.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-rust-candidate/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "compose-ps-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "http/04427a0b0c354678918eff8b9ac3d424.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "http/04427a0b0c354678918eff8b9ac3d424.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "http/17d832f4e9bc40c195cece1d6f618b84.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "http/17d832f4e9bc40c195cece1d6f618b84.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "http/4026b885cf844c42bfa61d54b31495d5.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "http/4026b885cf844c42bfa61d54b31495d5.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "http/a8ce3641419b429c8be8f432a963d194.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "http/a8ce3641419b429c8be8f432a963d194.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "http/ad55db33bca04a7cbbc9987bbc2f5460.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "http/ad55db33bca04a7cbbc9987bbc2f5460.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "http/f65d6f15d23a4545b0a487f024fdf793.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-rust/sha256.json",
+      "file": "http/f65d6f15d23a4545b0a487f024fdf793.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-baseline-failed/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-baseline-failed/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-baseline-failed/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-baseline-failed/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-baseline-failed/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/autoscaling-rust-baseline-failed/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-final-v3-failed/sha256.json",
+      "file": "helper-image-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-final-v3-failed/sha256.json",
+      "file": "measurement-verdict.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-final-v3-failed/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-final-v3-failed/sha256.json",
+      "file": "terminal.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-final-v3-failed/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-candidate/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-candidate/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-candidate/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-candidate/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-candidate/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-candidate/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-candidate/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-rust-candidate/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "k8s-image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "k8s-image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "k8s-image-service-warm-echo.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "k8s-queue-burst.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "loaded-images.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/0b40ddd314a84643ac664fe61b433f1c.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/0b40ddd314a84643ac664fe61b433f1c.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/26cf51e5334e4e6e9c1b97e8f09aa2df.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/26cf51e5334e4e6e9c1b97e8f09aa2df.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/350c8213dfcb47fcb7ac77a93559e45d.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/350c8213dfcb47fcb7ac77a93559e45d.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/3d0b2706d5bc4606893b02f10f6228d7.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/3d0b2706d5bc4606893b02f10f6228d7.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/676bfcf6020b4050bc367db2190f5575.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/676bfcf6020b4050bc367db2190f5575.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/b3bfafbde7d84f7ba0269a83bf5f486b.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/b3bfafbde7d84f7ba0269a83bf5f486b.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/cd3808434fde49848d91e3435c82f757.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/cd3808434fde49848d91e3435c82f757.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/d1d46649f1064f78ad43c033e66decbb.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/d1d46649f1064f78ad43c033e66decbb.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/df3392f00eba48bdab8b8cb106465a0e.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot3-java/sha256.json",
+      "file": "http/df3392f00eba48bdab8b8cb106465a0e.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "compose-ps-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "k6-summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "report.html",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "summary.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "metrics/prometheus-snapshot.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "http/85ff2f3e7c3c49fea178a5f3bf7a3eab.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "http/85ff2f3e7c3c49fea178a5f3bf7a3eab.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "http/94f4ceea9322454b9bae53b8cabc9cb6.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "http/94f4ceea9322454b9bae53b8cabc9cb6.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "http/a65f586cf8344e98873cac2716c74b1d.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "http/a65f586cf8344e98873cac2716c74b1d.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "http/cb736efbd48546b89985ad443d5534a3.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "http/cb736efbd48546b89985ad443d5534a3.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "http/effbafd3d12b4785824339d3a8120caf.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot2-java/sha256.json",
+      "file": "http/effbafd3d12b4785824339d3a8120caf.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "compose-ps-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "http/0acf0e8700654a1da2bffdbc54efb01e.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "http/0acf0e8700654a1da2bffdbc54efb01e.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "http/161524589fb84fbca0ec94ba7efcd5a0.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "http/161524589fb84fbca0ec94ba7efcd5a0.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "http/7676aa0466ba417ba5fd5f2a1b07c180.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "http/7676aa0466ba417ba5fd5f2a1b07c180.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "http/8e77a809723a41959290c37db8c61bf4.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "http/8e77a809723a41959290c37db8c61bf4.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "http/e1ce56b91b1640c78581382a59881fe6.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "http/e1ce56b91b1640c78581382a59881fe6.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "http/fe0acbb3ea4540ec93310e054edf231e.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-java/sha256.json",
+      "file": "http/fe0acbb3ea4540ec93310e054edf231e.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-candidate/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-candidate/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-candidate/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-candidate/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-candidate/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-candidate/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-candidate/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/container-java-candidate/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-java-metrics/sha256.json",
+      "file": "cleanup.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-java-metrics/sha256.json",
+      "file": "command.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-java-metrics/sha256.json",
+      "file": "identity.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/direct-java-metrics/sha256.json",
+      "file": "server.log",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-final-failed/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-final-failed/sha256.json",
+      "file": "measurement-verdict.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-final-failed/sha256.json",
+      "file": "terminal.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-final-failed/sha256.json",
+      "file": "helper-image-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-final-failed/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "compose-ps-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "http/1b8bbc4378f74698b2982acb225f7241.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "http/1b8bbc4378f74698b2982acb225f7241.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "http/2ea6d0c2d5e3462a87944ff6e016833a.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "http/2ea6d0c2d5e3462a87944ff6e016833a.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "http/47c11053add34dbca63987824b27b1a1.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "http/47c11053add34dbca63987824b27b1a1.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "http/550c767fef9f457cac67c0217310dffb.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "http/550c767fef9f457cac67c0217310dffb.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "http/a377b41398504c55be7177a54beffadb.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "http/a377b41398504c55be7177a54beffadb.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "http/c3e1d0d7c8f34c4983b58d92f20e70d4.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-v3-pilot1-java/sha256.json",
+      "file": "http/c3e1d0d7c8f34c4983b58d92f20e70d4.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "compose-ps-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "http/20d0602ff1ec437f86ad09090777b7c8.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "http/20d0602ff1ec437f86ad09090777b7c8.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "http/5662ed8bb28a4cd6a0c3b533207b1b92.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "http/5662ed8bb28a4cd6a0c3b533207b1b92.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "http/adce2f2198684efc98da2bdfa58f8104.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "http/adce2f2198684efc98da2bdfa58f8104.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "http/de918629deb64f6a9d58976dd2f70950.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "http/de918629deb64f6a9d58976dd2f70950.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "http/f4b971300afa45578757faf29894d0f1.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "http/f4b971300afa45578757faf29894d0f1.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "http/f5f4818b89684ffb8b8263ede7e5ca31.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/final-container-rust/sha256.json",
+      "file": "http/f5f4818b89684ffb8b8263ede7e5ca31.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "build-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "distribution.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/11eeca72a83747938fbe8830b8254396.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/11eeca72a83747938fbe8830b8254396.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/189ee0b8dd1f4dd9b0682ff47ae0f4d4.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/189ee0b8dd1f4dd9b0682ff47ae0f4d4.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/291ae8114a474d31949b71f97f22c4fc.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/291ae8114a474d31949b71f97f22c4fc.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/2e12108dd2254641a704006c73f39c38.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/2e12108dd2254641a704006c73f39c38.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/2e75ec12a52842a39360d526e0db2959.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/2e75ec12a52842a39360d526e0db2959.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/560cb9fa4cd146d3b99192efd17b54c3.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/560cb9fa4cd146d3b99192efd17b54c3.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/5aad75ae464a4cee81ce924e50917ba9.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/5aad75ae464a4cee81ce924e50917ba9.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/8084466c39754b5ca461587e07344682.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/8084466c39754b5ca461587e07344682.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/8cbaa8e9c1f1415393150cf4c9784ee3.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "http/8cbaa8e9c1f1415393150cf4c9784ee3.trace",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "k8s-image-control-plane-control-plane.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "k8s-image-function-word-stats.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "k8s-image-service-warm-echo.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "k8s-queue-burst.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "loaded-images.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "recipe-inputs.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "recipe.yaml",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/k8s-java-candidate/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-baseline-failed/sha256.json",
+      "file": "run-metadata.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-baseline-failed/sha256.json",
+      "file": "measurement-verdict.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-baseline-failed/sha256.json",
+      "file": "terminal.json",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-baseline-failed/sha256.json",
+      "file": "workflow.jsonl",
+      "status": "PASS"
+    },
+    {
+      "manifest": "evidence/heap-java-baseline-failed/sha256.json",
+      "file": "helper-image-metadata.json",
+      "status": "PASS"
+    }
+  ]
+}

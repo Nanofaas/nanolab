@@ -1,0 +1,1 @@
+persistent function catalog: build/nanofaas/functions.json

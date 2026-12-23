@@ -41,3 +41,20 @@ def test_quality_gate_uses_explicit_member_import_linter_config() -> None:
         ".importlinter",
         "--no-cache",
     ]
+
+
+def test_module_entrypoint_propagates_failures_after_running_every_check(monkeypatch):
+    import runpy
+
+    import pytest
+
+    calls = []
+
+    def fail_ruff(command, **kwargs):
+        calls.append(command)
+        return SimpleNamespace(returncode=1 if command[0] == "ruff" else 0)
+
+    monkeypatch.setattr(quality.subprocess, "run", fail_ruff)
+    with pytest.raises(SystemExit, match="Quality checks failed: ruff"):
+        runpy.run_path(quality.__file__, run_name="__main__")
+    assert calls == [command for _, command in quality.CHECKS]

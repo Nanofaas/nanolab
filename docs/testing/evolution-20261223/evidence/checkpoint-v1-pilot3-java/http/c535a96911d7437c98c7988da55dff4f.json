@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "-sS",
+    "-o",
+    "/dev/null",
+    "-w",
+    "%{http_code}",
+    "-X",
+    "DELETE",
+    "http://127.0.0.1:39131/v1/functions/word-stats-java"
+  ],
+  "returncode": 0,
+  "trace": "c535a96911d7437c98c7988da55dff4f.trace"
+}

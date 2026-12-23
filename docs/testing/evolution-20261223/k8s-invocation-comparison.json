@@ -1,0 +1,145 @@
+{
+  "normalizations": [
+    "top-level executionId",
+    "JSON object key order"
+  ],
+  "rows": [
+    {
+      "endpoint": "/v1/functions/word-stats-java:invoke",
+      "java": {
+        "content_type": "application/json",
+        "execution_header_present": true,
+        "payload": {
+          "encoding": null,
+          "error": null,
+          "executionId": "<execution-id>",
+          "headers": null,
+          "output": {
+            "averageWordLength": 7.64,
+            "topWords": [
+              {
+                "count": 17,
+                "word": "message"
+              },
+              {
+                "count": 17,
+                "word": "network"
+              },
+              {
+                "count": 17,
+                "word": "process"
+              },
+              {
+                "count": 17,
+                "word": "systems"
+              },
+              {
+                "count": 16,
+                "word": "distributed"
+              },
+              {
+                "count": 16,
+                "word": "latency"
+              }
+            ],
+            "uniqueWords": 6,
+            "wordCount": 100
+          },
+          "status": "success",
+          "statusCode": null
+        },
+        "request": "{\"input\":{\"text\":\"systems process message network latency distributed systems process message network latency, distributed systems process message network latency. distributed systems process message network, latency distributed systems process message network latency distributed systems process message, network. latency distributed systems process message network latency distributed systems process, message network latency distributed systems process message. network latency distributed systems, process message network latency distributed systems process message network latency distributed, systems process. message network latency distributed systems process message network latency, distributed systems process message network latency distributed systems. process message network, latency distributed systems process message network latency distributed systems process message, network\",\"topN\":10}}",
+        "returncode": 0,
+        "status": 200
+      },
+      "rust": {
+        "content_type": "application/json",
+        "execution_header_present": true,
+        "payload": {
+          "encoding": null,
+          "error": null,
+          "executionId": "<execution-id>",
+          "headers": null,
+          "output": {
+            "averageWordLength": 7.64,
+            "topWords": [
+              {
+                "count": 17,
+                "word": "message"
+              },
+              {
+                "count": 17,
+                "word": "network"
+              },
+              {
+                "count": 17,
+                "word": "process"
+              },
+              {
+                "count": 17,
+                "word": "systems"
+              },
+              {
+                "count": 16,
+                "word": "distributed"
+              },
+              {
+                "count": 16,
+                "word": "latency"
+              }
+            ],
+            "uniqueWords": 6,
+            "wordCount": 100
+          },
+          "status": "success",
+          "statusCode": null
+        },
+        "request": "{\"input\":{\"text\":\"systems process message network latency distributed systems process message network latency, distributed systems process message network latency. distributed systems process message network, latency distributed systems process message network latency distributed systems process message, network. latency distributed systems process message network latency distributed systems process, message network latency distributed systems process message. network latency distributed systems, process message network latency distributed systems process message network latency distributed, systems process. message network latency distributed systems process message network latency, distributed systems process message network latency distributed systems. process message network, latency distributed systems process message network latency distributed systems process message, network\",\"topN\":10}}",
+        "returncode": 0,
+        "status": 200
+      },
+      "status": "PASS"
+    },
+    {
+      "endpoint": "/v1/functions/k8s-sync-queue:invoke",
+      "java": {
+        "content_type": "application/json",
+        "execution_header_present": true,
+        "payload": {
+          "encoding": null,
+          "error": null,
+          "executionId": "<execution-id>",
+          "headers": null,
+          "output": {
+            "message": "warmup"
+          },
+          "status": "success",
+          "statusCode": null
+        },
+        "request": "{\"input\":{\"message\":\"warmup\"}}",
+        "returncode": 0,
+        "status": 200
+      },
+      "rust": {
+        "content_type": "application/json",
+        "execution_header_present": true,
+        "payload": {
+          "encoding": null,
+          "error": null,
+          "executionId": "<execution-id>",
+          "headers": null,
+          "output": {
+            "message": "warmup"
+          },
+          "status": "success",
+          "statusCode": null
+        },
+        "request": "{\"input\":{\"message\":\"warmup\"}}",
+        "returncode": 0,
+        "status": 200
+      },
+      "status": "PASS"
+    }
+  ],
+  "scope": "two synchronous pilot invocations; not complete workflow parity"
+}

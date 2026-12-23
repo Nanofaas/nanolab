@@ -1,0 +1,110 @@
+{
+  "schemaVersion" : 2,
+  "recipe" : {
+    "name" : "cli-contract-rust",
+    "sha256" : "39a8b0f28b02ad323c095df5f192d213d5485b396a32c3b72b4bb52f479ff12d",
+    "schemaVersion" : 3
+  },
+  "tag" : "local",
+  "source" : {
+    "revision" : "4289bdbc71ba1de249883905021b5d097801fcda",
+    "dirty" : false
+  },
+  "modules" : [ "container-deployment-provider", "runtime-config" ],
+  "components" : [ {
+    "kind" : "control-plane",
+    "name" : "control-plane",
+    "sdk" : "rust",
+    "mode" : "rust",
+    "artifact" : "control-plane/",
+    "image" : null,
+    "rust" : {
+      "manifest" : "control-plane/artifact-manifest.json",
+      "sourceCommit" : "8a5149a5792c4c0ff04d85323ed312f8402ed0c7",
+      "profile" : "release",
+      "target" : "aarch64-unknown-linux-gnu",
+      "binarySha256" : "bfd3ba702b03c468109a9ee334fb9587930c222737d16bb3b81d9f1c1a7d3436",
+      "lockfileSha256" : "08a5c8241582d9c4e1bb9655600e6af935ceb0994e42bea2e89e21f9af9189df"
+    },
+    "source" : {
+      "origin" : "https://github.com/Nanofaas/nanofaas-control-plane-rust",
+      "local" : false,
+      "revision" : "8a5149a5792c4c0ff04d85323ed312f8402ed0c7",
+      "dirty" : false,
+      "version" : "0.1.0"
+    },
+    "files" : [ {
+      "path" : "control-plane/artifact-manifest.json",
+      "sha256" : "79ce226b0734c8c7ee241fc58ec835cf91418bf06f3d35d41833736e2efec621"
+    }, {
+      "path" : "control-plane/nanofaas-control-plane",
+      "sha256" : "bfd3ba702b03c468109a9ee334fb9587930c222737d16bb3b81d9f1c1a7d3436"
+    } ]
+  }, {
+    "kind" : "cli",
+    "name" : "nanofaas-cli",
+    "sdk" : "rust",
+    "mode" : "rust",
+    "artifact" : "cli/",
+    "image" : null,
+    "rust" : {
+      "manifest" : "cli/artifact-manifest.json",
+      "sourceCommit" : "8a5149a5792c4c0ff04d85323ed312f8402ed0c7",
+      "profile" : "release",
+      "target" : "aarch64-unknown-linux-gnu",
+      "binarySha256" : "45e97a8173f98c0494c983e5152ba040db9a9d54b1e0b722758241515e3f193a",
+      "lockfileSha256" : "08a5c8241582d9c4e1bb9655600e6af935ceb0994e42bea2e89e21f9af9189df"
+    },
+    "source" : {
+      "origin" : "https://github.com/Nanofaas/nanofaas-control-plane-rust",
+      "local" : false,
+      "revision" : "8a5149a5792c4c0ff04d85323ed312f8402ed0c7",
+      "dirty" : false,
+      "version" : "0.1.0"
+    },
+    "files" : [ {
+      "path" : "cli/artifact-manifest.json",
+      "sha256" : "16d8d35b56748c59d2dc8cd3347816e9b25cd379f80b5506e6c3e0fdfb36fa3e"
+    }, {
+      "path" : "cli/nanofaas",
+      "sha256" : "45e97a8173f98c0494c983e5152ba040db9a9d54b1e0b722758241515e3f193a"
+    } ]
+  }, {
+    "kind" : "function",
+    "name" : "word-stats",
+    "sdk" : "java",
+    "mode" : "jvm",
+    "artifact" : "functions/java/word-stats/",
+    "image" : {
+      "reference" : "nanofaas/cli-contract-rust/word-stats-java:local",
+      "status" : "built",
+      "id" : "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995"
+    },
+    "source" : {
+      "version" : "0.1.0",
+      "origin" : "https://github.com/Nanofaas/nanofaas-functions",
+      "revision" : "314d6dac41107b4a13db32a39fcad28ac3322caf",
+      "local" : false,
+      "dirty" : false,
+      "subdir" : "functions/word-stats"
+    },
+    "sdkSource" : {
+      "version" : "0.25.0",
+      "origin" : "https://github.com/Nanofaas/nanofaas-sdks",
+      "revision" : "2dfcf116793a517b6fd3da2fcc9ecfc1dd6412cd",
+      "local" : false,
+      "dirty" : false,
+      "subdir" : "sdks/java"
+    },
+    "files" : [ {
+      "path" : "functions/java/word-stats/app.jar",
+      "sha256" : "3148c0b5729b1a6fe220ff1607bbf6d86f62e7537179d715ddc04f4696c720e7"
+    }, {
+      "path" : "functions/java/word-stats/jvm.options",
+      "sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }, {
+      "path" : "functions/java/word-stats/launch.args",
+      "sha256" : "6bb9f5cd5ee9554c6b383e4d02591845c04e1760eb0516d73c85268381c542c3"
+    } ]
+  } ]
+}

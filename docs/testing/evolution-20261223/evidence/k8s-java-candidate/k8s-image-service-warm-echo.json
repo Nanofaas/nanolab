@@ -1,0 +1,1068 @@
+{
+  "deployment": {
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "metadata": {
+      "annotations": {
+        "deployment.kubernetes.io/revision": "1"
+      },
+      "creationTimestamp": "2026-12-23T10:21:24Z",
+      "generation": 1,
+      "labels": {
+        "app": "nanofaas",
+        "function": "k8s-sync-queue"
+      },
+      "name": "fn-k8s-sync-queue",
+      "namespace": "nanofaas-recipe-e042cdd9fc51",
+      "resourceVersion": "1002",
+      "uid": "27b3d193-bdc3-404a-b2a4-e98e0e8a0b25"
+    },
+    "spec": {
+      "progressDeadlineSeconds": 600,
+      "replicas": 1,
+      "revisionHistoryLimit": 10,
+      "selector": {
+        "matchLabels": {
+          "function": "k8s-sync-queue"
+        }
+      },
+      "strategy": {
+        "rollingUpdate": {
+          "maxSurge": "25%",
+          "maxUnavailable": "25%"
+        },
+        "type": "RollingUpdate"
+      },
+      "template": {
+        "metadata": {
+          "annotations": {
+            "prometheus.io/path": "/metrics",
+            "prometheus.io/port": "8080",
+            "prometheus.io/scrape": "true"
+          },
+          "labels": {
+            "app": "nanofaas",
+            "function": "k8s-sync-queue"
+          }
+        },
+        "spec": {
+          "containers": [
+            {
+              "env": [
+                {
+                  "name": "FUNCTION_NAME",
+                  "value": "k8s-sync-queue"
+                },
+                {
+                  "name": "WARM",
+                  "value": "true"
+                },
+                {
+                  "name": "TIMEOUT_MS",
+                  "value": "5000"
+                },
+                {
+                  "name": "NANOFAAS_HANDLER_TIMEOUT",
+                  "value": "5000"
+                }
+              ],
+              "image": "127.0.0.1:5000/nanofaas/java-warm-echo:recipe-e042cdd9fc51",
+              "imagePullPolicy": "IfNotPresent",
+              "name": "function",
+              "ports": [
+                {
+                  "containerPort": 8080,
+                  "protocol": "TCP"
+                }
+              ],
+              "readinessProbe": {
+                "failureThreshold": 3,
+                "httpGet": {
+                  "path": "/health",
+                  "port": 8080,
+                  "scheme": "HTTP"
+                },
+                "initialDelaySeconds": 2,
+                "periodSeconds": 5,
+                "successThreshold": 1,
+                "timeoutSeconds": 1
+              },
+              "resources": {},
+              "terminationMessagePath": "/dev/termination-log",
+              "terminationMessagePolicy": "File"
+            }
+          ],
+          "dnsPolicy": "ClusterFirst",
+          "restartPolicy": "Always",
+          "schedulerName": "default-scheduler",
+          "securityContext": {
+            "seccompProfile": {
+              "type": "RuntimeDefault"
+            }
+          },
+          "terminationGracePeriodSeconds": 30
+        }
+      }
+    },
+    "status": {
+      "availableReplicas": 1,
+      "conditions": [
+        {
+          "lastTransitionTime": "2026-12-23T10:21:29Z",
+          "lastUpdateTime": "2026-12-23T10:21:29Z",
+          "message": "Deployment has minimum availability.",
+          "reason": "MinimumReplicasAvailable",
+          "status": "True",
+          "type": "Available"
+        },
+        {
+          "lastTransitionTime": "2026-12-23T10:21:24Z",
+          "lastUpdateTime": "2026-12-23T10:21:29Z",
+          "message": "ReplicaSet \"fn-k8s-sync-queue-76cdb4996c\" has successfully progressed.",
+          "reason": "NewReplicaSetAvailable",
+          "status": "True",
+          "type": "Progressing"
+        }
+      ],
+      "observedGeneration": 1,
+      "readyReplicas": 1,
+      "replicas": 1,
+      "terminatingReplicas": 0,
+      "updatedReplicas": 1
+    }
+  },
+  "replicaSets": [
+    {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "metadata": {
+        "annotations": {
+          "deployment.kubernetes.io/desired-replicas": "1",
+          "deployment.kubernetes.io/max-replicas": "2",
+          "deployment.kubernetes.io/revision": "1"
+        },
+        "creationTimestamp": "2026-12-23T10:21:24Z",
+        "generation": 1,
+        "labels": {
+          "app": "nanofaas",
+          "function": "k8s-sync-queue",
+          "pod-template-hash": "76cdb4996c"
+        },
+        "name": "fn-k8s-sync-queue-76cdb4996c",
+        "namespace": "nanofaas-recipe-e042cdd9fc51",
+        "ownerReferences": [
+          {
+            "apiVersion": "apps/v1",
+            "blockOwnerDeletion": true,
+            "controller": true,
+            "kind": "Deployment",
+            "name": "fn-k8s-sync-queue",
+            "uid": "27b3d193-bdc3-404a-b2a4-e98e0e8a0b25"
+          }
+        ],
+        "resourceVersion": "1000",
+        "uid": "00610abc-7f7f-4218-b107-e44d15cdc5b8"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "function": "k8s-sync-queue",
+            "pod-template-hash": "76cdb4996c"
+          }
+        },
+        "template": {
+          "metadata": {
+            "annotations": {
+              "prometheus.io/path": "/metrics",
+              "prometheus.io/port": "8080",
+              "prometheus.io/scrape": "true"
+            },
+            "labels": {
+              "app": "nanofaas",
+              "function": "k8s-sync-queue",
+              "pod-template-hash": "76cdb4996c"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [
+                  {
+                    "name": "FUNCTION_NAME",
+                    "value": "k8s-sync-queue"
+                  },
+                  {
+                    "name": "WARM",
+                    "value": "true"
+                  },
+                  {
+                    "name": "TIMEOUT_MS",
+                    "value": "5000"
+                  },
+                  {
+                    "name": "NANOFAAS_HANDLER_TIMEOUT",
+                    "value": "5000"
+                  }
+                ],
+                "image": "127.0.0.1:5000/nanofaas/java-warm-echo:recipe-e042cdd9fc51",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "function",
+                "ports": [
+                  {
+                    "containerPort": 8080,
+                    "protocol": "TCP"
+                  }
+                ],
+                "readinessProbe": {
+                  "failureThreshold": 3,
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8080,
+                    "scheme": "HTTP"
+                  },
+                  "initialDelaySeconds": 2,
+                  "periodSeconds": 5,
+                  "successThreshold": 1,
+                  "timeoutSeconds": 1
+                },
+                "resources": {},
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File"
+              }
+            ],
+            "dnsPolicy": "ClusterFirst",
+            "restartPolicy": "Always",
+            "schedulerName": "default-scheduler",
+            "securityContext": {
+              "seccompProfile": {
+                "type": "RuntimeDefault"
+              }
+            },
+            "terminationGracePeriodSeconds": 30
+          }
+        }
+      },
+      "status": {
+        "availableReplicas": 1,
+        "fullyLabeledReplicas": 1,
+        "observedGeneration": 1,
+        "readyReplicas": 1,
+        "replicas": 1,
+        "terminatingReplicas": 0
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "metadata": {
+        "annotations": {
+          "deployment.kubernetes.io/desired-replicas": "1",
+          "deployment.kubernetes.io/max-replicas": "2",
+          "deployment.kubernetes.io/revision": "1"
+        },
+        "creationTimestamp": "2026-12-23T10:21:17Z",
+        "generation": 1,
+        "labels": {
+          "app": "nanofaas",
+          "function": "word-stats-java",
+          "pod-template-hash": "cb46d8f66"
+        },
+        "name": "fn-word-stats-java-cb46d8f66",
+        "namespace": "nanofaas-recipe-e042cdd9fc51",
+        "ownerReferences": [
+          {
+            "apiVersion": "apps/v1",
+            "blockOwnerDeletion": true,
+            "controller": true,
+            "kind": "Deployment",
+            "name": "fn-word-stats-java",
+            "uid": "3be6da59-85cf-44ad-b734-8cd2f8826472"
+          }
+        ],
+        "resourceVersion": "952",
+        "uid": "d7a0428f-fc6c-4924-be2c-72f5e29cfcfe"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "function": "word-stats-java",
+            "pod-template-hash": "cb46d8f66"
+          }
+        },
+        "template": {
+          "metadata": {
+            "annotations": {
+              "prometheus.io/path": "/metrics",
+              "prometheus.io/port": "8080",
+              "prometheus.io/scrape": "true"
+            },
+            "labels": {
+              "app": "nanofaas",
+              "function": "word-stats-java",
+              "pod-template-hash": "cb46d8f66"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "env": [
+                  {
+                    "name": "FUNCTION_NAME",
+                    "value": "word-stats-java"
+                  },
+                  {
+                    "name": "WARM",
+                    "value": "true"
+                  },
+                  {
+                    "name": "TIMEOUT_MS",
+                    "value": "5000"
+                  },
+                  {
+                    "name": "NANOFAAS_HANDLER_TIMEOUT",
+                    "value": "5000"
+                  }
+                ],
+                "image": "127.0.0.1:5000/nanofaas/word-stats-java:recipe-e042cdd9fc51",
+                "imagePullPolicy": "IfNotPresent",
+                "name": "function",
+                "ports": [
+                  {
+                    "containerPort": 8080,
+                    "protocol": "TCP"
+                  }
+                ],
+                "readinessProbe": {
+                  "failureThreshold": 3,
+                  "httpGet": {
+                    "path": "/health",
+                    "port": 8080,
+                    "scheme": "HTTP"
+                  },
+                  "initialDelaySeconds": 2,
+                  "periodSeconds": 5,
+                  "successThreshold": 1,
+                  "timeoutSeconds": 1
+                },
+                "resources": {},
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File"
+              }
+            ],
+            "dnsPolicy": "ClusterFirst",
+            "restartPolicy": "Always",
+            "schedulerName": "default-scheduler",
+            "securityContext": {
+              "seccompProfile": {
+                "type": "RuntimeDefault"
+              }
+            },
+            "terminationGracePeriodSeconds": 30
+          }
+        }
+      },
+      "status": {
+        "availableReplicas": 1,
+        "fullyLabeledReplicas": 1,
+        "observedGeneration": 1,
+        "readyReplicas": 1,
+        "replicas": 1,
+        "terminatingReplicas": 0
+      }
+    },
+    {
+      "apiVersion": "apps/v1",
+      "kind": "ReplicaSet",
+      "metadata": {
+        "annotations": {
+          "deployment.kubernetes.io/desired-replicas": "1",
+          "deployment.kubernetes.io/max-replicas": "1",
+          "deployment.kubernetes.io/revision": "1",
+          "meta.helm.sh/release-name": "nanofaas",
+          "meta.helm.sh/release-namespace": "nanofaas-recipe-e042cdd9fc51"
+        },
+        "creationTimestamp": "2026-12-23T10:21:04Z",
+        "generation": 1,
+        "labels": {
+          "app": "nanofaas-control-plane",
+          "pod-template-hash": "754d9dd686"
+        },
+        "name": "nanofaas-control-plane-754d9dd686",
+        "namespace": "nanofaas-recipe-e042cdd9fc51",
+        "ownerReferences": [
+          {
+            "apiVersion": "apps/v1",
+            "blockOwnerDeletion": true,
+            "controller": true,
+            "kind": "Deployment",
+            "name": "nanofaas-control-plane",
+            "uid": "793f54a4-00a8-44f4-8345-f077b3a5a2a1"
+          }
+        ],
+        "resourceVersion": "903",
+        "uid": "8876b8dd-cb32-4a55-9af0-6554034c1378"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "nanofaas-control-plane",
+            "pod-template-hash": "754d9dd686"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "nanofaas-control-plane",
+              "pod-template-hash": "754d9dd686"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "args": [
+                  "-Dreactor.netty.ioWorkerCount=1"
+                ],
+                "env": [
+                  {
+                    "name": "POD_NAMESPACE",
+                    "valueFrom": {
+                      "fieldRef": {
+                        "apiVersion": "v1",
+                        "fieldPath": "metadata.namespace"
+                      }
+                    }
+                  },
+                  {
+                    "name": "NANOFAAS_REGISTRY_PATH",
+                    "value": "/var/lib/nanofaas/functions.json"
+                  },
+                  {
+                    "name": "NANOFAAS_SCHEDULER_STRATEGY"
+                  },
+                  {
+                    "name": "SERVER_PORT",
+                    "value": "8080"
+                  },
+                  {
+                    "name": "MANAGEMENT_SERVER_PORT",
+                    "value": "8081"
+                  },
+                  {
+                    "name": "NANOFAAS_INVOCATION_CAPACITY_INGRESS_BODY_BYTES",
+                    "value": "1048576"
+                  },
+                  {
+                    "name": "NANOFAAS_INVOCATION_CAPACITY_EXECUTIONS_GLOBAL",
+                    "value": "4096"
+                  },
+                  {
+                    "name": "NANOFAAS_INVOCATION_CAPACITY_EXECUTIONS_PER_FUNCTION",
+                    "value": "512"
+                  },
+                  {
+                    "name": "NANOFAAS_INVOCATION_CAPACITY_CANONICAL_INPUT_BYTES_GLOBAL",
+                    "value": "134217728"
+                  },
+                  {
+                    "name": "NANOFAAS_INVOCATION_CAPACITY_CANONICAL_INPUT_BYTES_PER_FUNCTION",
+                    "value": "33554432"
+                  },
+                  {
+                    "name": "NANOFAAS_INVOCATION_CAPACITY_WAITERS_GLOBAL",
+                    "value": "8192"
+                  },
+                  {
+                    "name": "NANOFAAS_INVOCATION_CAPACITY_WAITERS_PER_FUNCTION",
+                    "value": "1024"
+                  },
+                  {
+                    "name": "NANOFAAS_INVOCATION_CAPACITY_MAX_INPUT_REFERENCES",
+                    "value": "64"
+                  },
+                  {
+                    "name": "NANOFAAS_INVOCATION_CAPACITY_RETAINED_INPUT_MAX_DEPTH",
+                    "value": "32"
+                  },
+                  {
+                    "name": "NANOFAAS_INVOCATION_CAPACITY_RETAINED_INPUT_MAX_CONTAINER_ENTRIES",
+                    "value": "16384"
+                  },
+                  {
+                    "name": "NANOFAAS_INVOCATION_CAPACITY_RETAINED_INPUT_MAX_VISITED_NODES",
+                    "value": "65536"
+                  },
+                  {
+                    "name": "NANOFAAS_INVOCATION_CAPACITY_RETAINED_INPUT_MAX_BYTES_PER_EXECUTION",
+                    "value": "1048576"
+                  },
+                  {
+                    "name": "JAVA_TOOL_OPTIONS",
+                    "value": "-Dreactor.netty.ioWorkerCount=1"
+                  },
+                  {
+                    "name": "NANOFAAS_DEPLOYMENT_DEFAULT_BACKEND",
+                    "value": "k8s"
+                  },
+                  {
+                    "name": "NANOFAAS_K8S_CALLBACK_URL",
+                    "value": "http://control-plane.nanofaas-recipe-e042cdd9fc51.svc.cluster.local:8080/v1/internal/executions"
+                  },
+                  {
+                    "name": "SYNC_QUEUE_ENABLED",
+                    "value": "true"
+                  },
+                  {
+                    "name": "SYNC_QUEUE_ADMISSION_ENABLED",
+                    "value": "true"
+                  },
+                  {
+                    "name": "SYNC_QUEUE_MAX_DEPTH",
+                    "value": "1"
+                  },
+                  {
+                    "name": "SYNC_QUEUE_MAX_ESTIMATED_WAIT",
+                    "value": "2s"
+                  },
+                  {
+                    "name": "SYNC_QUEUE_MAX_QUEUE_WAIT",
+                    "value": "5s"
+                  },
+                  {
+                    "name": "SYNC_QUEUE_RETRY_AFTER_SECONDS",
+                    "value": "2"
+                  },
+                  {
+                    "name": "SYNC_QUEUE_THROUGHPUT_WINDOW",
+                    "value": "10s"
+                  },
+                  {
+                    "name": "SYNC_QUEUE_PER_FUNCTION_MIN_SAMPLES",
+                    "value": "1"
+                  },
+                  {
+                    "name": "NANOFAAS_METRICS_PROFILE",
+                    "value": "advanced"
+                  }
+                ],
+                "image": "127.0.0.1:5000/nanofaas/control-plane:recipe-e042cdd9fc51",
+                "imagePullPolicy": "IfNotPresent",
+                "livenessProbe": {
+                  "failureThreshold": 6,
+                  "httpGet": {
+                    "path": "/actuator/health/liveness",
+                    "port": 8081,
+                    "scheme": "HTTP"
+                  },
+                  "initialDelaySeconds": 15,
+                  "periodSeconds": 10,
+                  "successThreshold": 1,
+                  "timeoutSeconds": 5
+                },
+                "name": "control-plane",
+                "ports": [
+                  {
+                    "containerPort": 8080,
+                    "protocol": "TCP"
+                  },
+                  {
+                    "containerPort": 8081,
+                    "protocol": "TCP"
+                  }
+                ],
+                "readinessProbe": {
+                  "failureThreshold": 3,
+                  "httpGet": {
+                    "path": "/actuator/health/readiness",
+                    "port": 8081,
+                    "scheme": "HTTP"
+                  },
+                  "initialDelaySeconds": 10,
+                  "periodSeconds": 10,
+                  "successThreshold": 1,
+                  "timeoutSeconds": 5
+                },
+                "resources": {
+                  "limits": {
+                    "cpu": "1",
+                    "memory": "2Gi"
+                  },
+                  "requests": {
+                    "cpu": "250m",
+                    "memory": "512Mi"
+                  }
+                },
+                "terminationMessagePath": "/dev/termination-log",
+                "terminationMessagePolicy": "File",
+                "volumeMounts": [
+                  {
+                    "mountPath": "/var/lib/nanofaas",
+                    "name": "registry-data"
+                  }
+                ]
+              }
+            ],
+            "dnsPolicy": "ClusterFirst",
+            "restartPolicy": "Always",
+            "schedulerName": "default-scheduler",
+            "securityContext": {
+              "fsGroup": 65532,
+              "runAsGroup": 65532,
+              "runAsUser": 65532
+            },
+            "serviceAccount": "nanofaas-control-plane",
+            "serviceAccountName": "nanofaas-control-plane",
+            "terminationGracePeriodSeconds": 30,
+            "volumes": [
+              {
+                "name": "registry-data",
+                "persistentVolumeClaim": {
+                  "claimName": "nanofaas-control-plane-data"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "status": {
+        "availableReplicas": 1,
+        "fullyLabeledReplicas": 1,
+        "observedGeneration": 1,
+        "readyReplicas": 1,
+        "replicas": 1,
+        "terminatingReplicas": 0
+      }
+    }
+  ],
+  "pods": [
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "annotations": {
+          "prometheus.io/path": "/metrics",
+          "prometheus.io/port": "8080",
+          "prometheus.io/scrape": "true"
+        },
+        "creationTimestamp": "2026-12-23T10:21:24Z",
+        "generateName": "fn-k8s-sync-queue-76cdb4996c-",
+        "generation": 1,
+        "labels": {
+          "app": "nanofaas",
+          "function": "k8s-sync-queue",
+          "pod-template-hash": "76cdb4996c"
+        },
+        "name": "fn-k8s-sync-queue-76cdb4996c-n6bv9",
+        "namespace": "nanofaas-recipe-e042cdd9fc51",
+        "ownerReferences": [
+          {
+            "apiVersion": "apps/v1",
+            "blockOwnerDeletion": true,
+            "controller": true,
+            "kind": "ReplicaSet",
+            "name": "fn-k8s-sync-queue-76cdb4996c",
+            "uid": "00610abc-7f7f-4218-b107-e44d15cdc5b8"
+          }
+        ],
+        "resourceVersion": "998",
+        "uid": "5b4e79da-fdb3-4498-bab8-a680af24f7d1"
+      },
+      "spec": {
+        "containers": [
+          {
+            "env": [
+              {
+                "name": "FUNCTION_NAME",
+                "value": "k8s-sync-queue"
+              },
+              {
+                "name": "WARM",
+                "value": "true"
+              },
+              {
+                "name": "TIMEOUT_MS",
+                "value": "5000"
+              },
+              {
+                "name": "NANOFAAS_HANDLER_TIMEOUT",
+                "value": "5000"
+              }
+            ],
+            "image": "127.0.0.1:5000/nanofaas/java-warm-echo:recipe-e042cdd9fc51",
+            "imagePullPolicy": "IfNotPresent",
+            "name": "function",
+            "ports": [
+              {
+                "containerPort": 8080,
+                "protocol": "TCP"
+              }
+            ],
+            "readinessProbe": {
+              "failureThreshold": 3,
+              "httpGet": {
+                "path": "/health",
+                "port": 8080,
+                "scheme": "HTTP"
+              },
+              "initialDelaySeconds": 2,
+              "periodSeconds": 5,
+              "successThreshold": 1,
+              "timeoutSeconds": 1
+            },
+            "resources": {},
+            "terminationMessagePath": "/dev/termination-log",
+            "terminationMessagePolicy": "File",
+            "volumeMounts": [
+              {
+                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                "name": "kube-api-access-8wc2j",
+                "readOnly": true
+              }
+            ]
+          }
+        ],
+        "dnsPolicy": "ClusterFirst",
+        "enableServiceLinks": true,
+        "nodeName": "nanolab-evolution",
+        "preemptionPolicy": "PreemptLowerPriority",
+        "priority": 0,
+        "restartPolicy": "Always",
+        "schedulerName": "default-scheduler",
+        "securityContext": {
+          "seccompProfile": {
+            "type": "RuntimeDefault"
+          }
+        },
+        "serviceAccount": "default",
+        "serviceAccountName": "default",
+        "terminationGracePeriodSeconds": 30,
+        "tolerations": [
+          {
+            "effect": "NoExecute",
+            "key": "node.kubernetes.io/not-ready",
+            "operator": "Exists",
+            "tolerationSeconds": 300
+          },
+          {
+            "effect": "NoExecute",
+            "key": "node.kubernetes.io/unreachable",
+            "operator": "Exists",
+            "tolerationSeconds": 300
+          }
+        ],
+        "volumes": [
+          {
+            "name": "kube-api-access-8wc2j",
+            "projected": {
+              "defaultMode": 420,
+              "sources": [
+                {
+                  "serviceAccountToken": {
+                    "expirationSeconds": 3607,
+                    "path": "token"
+                  }
+                },
+                {
+                  "configMap": {
+                    "items": [
+                      {
+                        "key": "ca.crt",
+                        "path": "ca.crt"
+                      }
+                    ],
+                    "name": "kube-root-ca.crt"
+                  }
+                },
+                {
+                  "downwardAPI": {
+                    "items": [
+                      {
+                        "fieldRef": {
+                          "apiVersion": "v1",
+                          "fieldPath": "metadata.namespace"
+                        },
+                        "path": "namespace"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "status": {
+        "conditions": [
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T10:21:24Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "PodReadyToStartContainers"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T10:21:24Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "Initialized"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T10:21:29Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "Ready"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T10:21:29Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "ContainersReady"
+          },
+          {
+            "lastProbeTime": null,
+            "lastTransitionTime": "2026-12-23T10:21:24Z",
+            "observedGeneration": 1,
+            "status": "True",
+            "type": "PodScheduled"
+          }
+        ],
+        "containerStatuses": [
+          {
+            "containerID": "containerd://51c4e777b3a4975fb335e7b5fdcd2cf8b25d8d2d19ad5f2c4889c3e4f4a5b4af",
+            "image": "127.0.0.1:5000/nanofaas/java-warm-echo:recipe-e042cdd9fc51",
+            "imageID": "sha256:8884710e9333f7e28d20ff5aaacc5880b1a97ff6beb512e22a444f6869c67584",
+            "lastState": {},
+            "name": "function",
+            "ready": true,
+            "resources": {},
+            "restartCount": 0,
+            "started": true,
+            "state": {
+              "running": {
+                "startedAt": "2026-12-23T10:21:24Z"
+              }
+            },
+            "user": {
+              "linux": {
+                "gid": 65532,
+                "supplementalGroups": [
+                  65532
+                ],
+                "uid": 65532
+              }
+            },
+            "volumeMounts": [
+              {
+                "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
+                "name": "kube-api-access-8wc2j",
+                "readOnly": true,
+                "recursiveReadOnly": "Disabled"
+              }
+            ]
+          }
+        ],
+        "hostIP": "192.168.49.2",
+        "hostIPs": [
+          {
+            "ip": "192.168.49.2"
+          }
+        ],
+        "observedGeneration": 1,
+        "phase": "Running",
+        "podIP": "10.244.0.7",
+        "podIPs": [
+          {
+            "ip": "10.244.0.7"
+          }
+        ],
+        "qosClass": "BestEffort",
+        "resources": {},
+        "startTime": "2026-12-23T10:21:24Z"
+      }
+    }
+  ],
+  "nodeImages": {
+    "nanolab-evolution": [
+      {
+        "id": "sha256:90d431fda52686347677ac50ef74471bc1925d76e495de9404868d5285eb0287",
+        "repoTags": [
+          "127.0.0.1:5000/nanofaas/control-plane:recipe-e042cdd9fc51"
+        ],
+        "repoDigests": [],
+        "size": "93197669",
+        "uid": {
+          "value": "65532"
+        },
+        "username": "",
+        "pinned": false
+      },
+      {
+        "id": "sha256:8884710e9333f7e28d20ff5aaacc5880b1a97ff6beb512e22a444f6869c67584",
+        "repoTags": [
+          "127.0.0.1:5000/nanofaas/java-warm-echo:recipe-e042cdd9fc51"
+        ],
+        "repoDigests": [],
+        "size": "78994691",
+        "uid": {
+          "value": "65532"
+        },
+        "username": "",
+        "pinned": false
+      },
+      {
+        "id": "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995",
+        "repoTags": [
+          "127.0.0.1:5000/nanofaas/word-stats-java:recipe-e042cdd9fc51"
+        ],
+        "repoDigests": [],
+        "size": "79070041",
+        "uid": {
+          "value": "65532"
+        },
+        "username": "",
+        "pinned": false
+      },
+      {
+        "id": "sha256:b1a8c6f707935fd5f346ce5846d21ff8dd65e14c15406a14dbd16b9b897b9b4c",
+        "repoTags": [
+          "docker.io/kindest/kindnetd:v20250512-df8de77b"
+        ],
+        "repoDigests": [
+          "docker.io/kindest/kindnetd@sha256:07a4b3fe0077a0ae606cc0a200fc25a28fa64dcc30b8d311b461089969449f9a"
+        ],
+        "size": "40636774",
+        "username": "",
+        "pinned": false
+      },
+      {
+        "id": "sha256:8e13ccc0aaa682502a49e5f98b88acf75fbf5f724875058b3e7a78b1f38a11e7",
+        "repoTags": [
+          "docker.io/kindest/kindnetd:v20260820-69b56db7"
+        ],
+        "repoDigests": [
+          "docker.io/kindest/kindnetd@sha256:526969f0a1a7a788a7a96f53a4ad3b51607bde7bb2841edf52a02916e8d52650"
+        ],
+        "size": "35652389",
+        "username": "",
+        "pinned": false
+      },
+      {
+        "id": "sha256:ba04bb24b95753201135cbc420b233c1b0b9fa2e1fd21d28319c348c33fbcde6",
+        "repoTags": [
+          "gcr.io/k8s-minikube/storage-provisioner:v5"
+        ],
+        "repoDigests": [
+          "gcr.io/k8s-minikube/storage-provisioner@sha256:18eb69d1418e854ad5a19e399310e52808a8321e4c441c1dddad8977a0d7a944"
+        ],
+        "size": "8034419",
+        "username": "",
+        "pinned": false
+      },
+      {
+        "id": "sha256:fbccbf70a429fb9ce1cdb13a40ed96b16272ef763dafe050b2c0d121dd29811b",
+        "repoTags": [
+          "registry.k8s.io/coredns/coredns:v1.14.6"
+        ],
+        "repoDigests": [
+          "registry.k8s.io/coredns/coredns@sha256:900f9c109f7a33545d3c811516e8376df9019147b750f5ce3e254468769176ea"
+        ],
+        "size": "21239459",
+        "username": "nonroot",
+        "pinned": false
+      },
+      {
+        "id": "sha256:c2e426bbd1cd63b4d1cbdca2eba371a0a2e64b6934dcc48c51a62d488fe64fe8",
+        "repoTags": [
+          "registry.k8s.io/etcd:3.7.0-0"
+        ],
+        "repoDigests": [
+          "registry.k8s.io/etcd@sha256:6ecefbe2510c4a30573a62a4d6dd175acf881ca67003fcd91849a16df7a724d5"
+        ],
+        "size": "20455189",
+        "uid": {
+          "value": "0"
+        },
+        "username": "",
+        "pinned": false
+      },
+      {
+        "id": "sha256:6003d52023b9d748f6ec86cbb10510432b2b73245bfc88b2e481739017f52ac9",
+        "repoTags": [
+          "registry.k8s.io/kube-apiserver:v1.37.0"
+        ],
+        "repoDigests": [
+          "registry.k8s.io/kube-apiserver@sha256:d1045e5c6d2f016797d22143eba7502e1bb712a4681836a7c35763a9c192dd70"
+        ],
+        "size": "27783036",
+        "uid": {
+          "value": "0"
+        },
+        "username": "",
+        "pinned": false
+      },
+      {
+        "id": "sha256:b1ad0e33c901244c9636e4bff3a6a22a18a7a2a12012a38e4c91930b673b0a01",
+        "repoTags": [
+          "registry.k8s.io/kube-controller-manager:v1.37.0"
+        ],
+        "repoDigests": [
+          "registry.k8s.io/kube-controller-manager@sha256:997c997924eb8574f63f204a0b0af133aaf33c10df84009c32d34037f4e0e077"
+        ],
+        "size": "24398083",
+        "uid": {
+          "value": "0"
+        },
+        "username": "",
+        "pinned": false
+      },
+      {
+        "id": "sha256:550b682d81d4146e574fda7df56840e8deb14fab18cf1b96734259888944e1a0",
+        "repoTags": [
+          "registry.k8s.io/kube-proxy:v1.37.0"
+        ],
+        "repoDigests": [
+          "registry.k8s.io/kube-proxy@sha256:77bf2b08ff8ac1a4a446cffaa85e79e87379c8cb54fcf60f2cb6c62c966829c8"
+        ],
+        "size": "26495787",
+        "username": "",
+        "pinned": false
+      },
+      {
+        "id": "sha256:384eabc4fe526377d6dc985f482a20bb1b00f40948361bbac1eb163424996121",
+        "repoTags": [
+          "registry.k8s.io/kube-scheduler:v1.37.0"
+        ],
+        "repoDigests": [
+          "registry.k8s.io/kube-scheduler@sha256:a27622f132aa09cf2461ba077894a070c0186ec607366d14e805912d4804d11f"
+        ],
+        "size": "18667046",
+        "uid": {
+          "value": "0"
+        },
+        "username": "",
+        "pinned": false
+      },
+      {
+        "id": "sha256:3884a337192318652b28de0de1aeb07f446a14f220feb5066f03e93f23ea3b60",
+        "repoTags": [
+          "registry.k8s.io/pause:3.10.2"
+        ],
+        "repoDigests": [
+          "registry.k8s.io/pause@sha256:f548e0e8e3dc1896ca956272154dde3314e8cc4fde0a57577ee9fa1c63f5baf4"
+        ],
+        "size": "268296",
+        "uid": {
+          "value": "65535"
+        },
+        "username": "",
+        "pinned": true
+      }
+    ]
+  },
+  "registryDescriptors": {}
+}

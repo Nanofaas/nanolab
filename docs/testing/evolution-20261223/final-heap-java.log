@@ -1,0 +1,23 @@
+[001.acquire-local-registry] running  Acquire local registry
+[001.acquire-local-registry] passed   22.5s
+[002.acquire-nanolab-heap-analysis-cd4bbba814554a73b271c2ba2edccd5c-buildx-builder] running  Acquire nanolab-heap-analysis-cd4bbba814554a73b271c2ba2edccd5c buildx builder
+[002.acquire-nanolab-heap-analysis-cd4bbba814554a73b271c2ba2edccd5c-buildx-builder] passed   1.0s
+[003.capture-and-analyze-control-plane-heap-dumps] running  Capture and analyze control-plane heap dumps
+[001.capture-one-source-snapshot-for-all-soak-roles] running  Capture one source snapshot for all soak roles
+[001.capture-one-source-snapshot-for-all-soak-roles] passed   1.4s
+[002.build-all-images-before-deploying-or-measuring] running  Build all images before deploying or measuring
+[002.build-all-images-before-deploying-or-measuring/prerequisite-control-plane] running  prerequisite control-plane
+[002.build-all-images-before-deploying-or-measuring/prerequisite-control-plane] passed   28.7s
+[002.build-all-images-before-deploying-or-measuring/build-control-plane] running  build control-plane
+[002.build-all-images-before-deploying-or-measuring/build-control-plane] passed   19.9s
+[002.build-all-images-before-deploying-or-measuring/toolchain-control-plane] running  toolchain control-plane
+[002.build-all-images-before-deploying-or-measuring/toolchain-control-plane] passed   0.1s
+[002.build-all-images-before-deploying-or-measuring] failed   52.2s  build context escapes the bound workspace
+[003.release-capture-one-source-snapshot-for-all-soak-roles] running  Release Capture one source snapshot for all soak roles
+[003.release-capture-one-source-snapshot-for-all-soak-roles] passed   0.0s
+[003.capture-and-analyze-control-plane-heap-dumps] failed   98.0s  ValueError: build context escapes the bound workspace
+[004.release-nanolab-heap-analysis-cd4bbba814554a73b271c2ba2edccd5c-buildx-builder] running  Release nanolab-heap-analysis-cd4bbba814554a73b271c2ba2edccd5c buildx builder
+[004.release-nanolab-heap-analysis-cd4bbba814554a73b271c2ba2edccd5c-buildx-builder] passed   1.1s
+[005.release-local-registry] running  Release local registry
+[005.release-local-registry] passed   0.3s
+INCONCLUSIVE: ValueError: build context escapes the bound workspace

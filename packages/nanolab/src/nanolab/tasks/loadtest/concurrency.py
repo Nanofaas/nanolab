@@ -25,6 +25,7 @@ from typing import Protocol
 
 import httpx
 
+from nanolab.tasks.loadtest.sampling import SamplingGroup, start_sampling_thread
 from nanolab.tasks.metrics import metric_sum
 
 _EFFECTIVE_CONCURRENCY = "function_effective_concurrency"
@@ -469,20 +470,15 @@ class ConcurrencyWatcherGroup:
     def __init__(self, watchers: dict[str, ConcurrencyWatcher]) -> None:
         """Record the watchers, one per function, to be driven as one."""
         self._watchers = dict(watchers)
+        self._sampling = SamplingGroup(tuple(self._watchers.values()))
 
     def start(self) -> None:
         """Start every watcher, so each series covers the same window."""
-        try:
-            for watcher in self._watchers.values():
-                watcher.start()
-        except BaseException:
-            self.stop()
-            raise
+        self._sampling.start()
 
     def stop(self) -> None:
         """Stop every watcher."""
-        for watcher in self._watchers.values():
-            watcher.stop()
+        self._sampling.stop()
 
     def summaries(self) -> dict[str, ConcurrencySummary]:
         """Return each function's summary, keyed by function name."""
@@ -546,10 +542,9 @@ class ConcurrencyWatcher:
         self._sample()
         if not self._samples:
             raise RuntimeError(f"Cannot start concurrency sampling: {self.errors[-1]}")
-        self._thread = threading.Thread(
-            target=self._loop, name="concurrency-watcher", daemon=True
+        self._thread = start_sampling_thread(
+            target=self._loop, stop=self._stop, name="concurrency-watcher"
         )
-        self._thread.start()
 
     def stop(self) -> None:
         """Stop sampling and wait for the thread to finish."""

@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/michele/Documents/nanolab/packages/nanolab
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.14.2
+collected 103 items
+
+packages/nanolab/tests/test_tui_app.py ................................. [ 32%]
+...................                                                      [ 50%]
+packages/nanolab/tests/test_tui_identity.py ........                     [ 58%]
+packages/nanolab/tests/test_tui_event_aggregator.py ...............      [ 72%]
+packages/nanolab/tests/test_tui_workflow.py ......                       [ 78%]
+packages/nanolab/tests/test_tui_workflow_controller.py ................. [ 95%]
+.....                                                                    [100%]
+
+============================= 103 passed in 0.54s ==============================

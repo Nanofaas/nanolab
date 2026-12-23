@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "-fsS",
+    "--retry",
+    "60",
+    "--retry-delay",
+    "1",
+    "--retry-connrefused",
+    "--retry-all-errors",
+    "http://127.0.0.1:8081/actuator/health/readiness"
+  ],
+  "returncode": 0,
+  "trace": "a4b85f81353e4904bcc4f2a25c4e41c2.trace"
+}

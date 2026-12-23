@@ -1,0 +1,245 @@
+[001.acquire-compose-endpoints-on-local] running  Acquire Compose endpoints on local
+[001.acquire-compose-endpoints-on-local] passed   0.0s
+[002.acquire-local-registry] running  Acquire local registry
+[002.acquire-local-registry] passed   0.2s
+[003.publish-recipe-deployment-lifecycle-container-rust-recipe-yaml] running  Publish recipe deployment-lifecycle-container-rust-recipe.yaml
+[003.publish-recipe-deployment-lifecycle-container-rust-recipe-yaml] failed   3.0s  publishRecipe recipe.yaml failed (exit 1): FAILURE: Build failed with an exception.
+
+* Where:
+Settings file '/tmp/nanolab-evolution-baseline-rust/runs/recipe-cf72c8039b7f4e3b98fbf6e7a040485f/recipe/source/settings.gradle' line: 17
+
+* What went wrong:
+An exception occurred applying plugin request [id: 'io.github.nanofaas.build', version: '0.3.0']
+> Failed to apply plugin 'io.github.nanofaas.build'.
+   > /tmp/nanolab-evolution-baseline-rust/runs/recipe-cf72c8039b7f4e3b98fbf6e7a040485f/recipe/recipe.yaml: controlPlane.config: schema for 'config' is false
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 2s
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+[014.release-local-registry] running  Release local registry
+[014.release-local-registry] passed   0.1s
+[015.release-compose-endpoints-on-local] running  Release Compose endpoints on local
+[015.release-compose-endpoints-on-local] passed   0.0s
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/cli/product.py: │
+│ 389 in run_command                                                           │
+│                                                                              │
+│   386 │   │   │   effective_run_dir = run_directory(scenario_config,         │
+│       run_dir, paths)                                                        │
+│   387 │   │   sealed = scenario_config.workflow in SEALED_WORKFLOWS          │
+│   388 │   │   try:                                                           │
+│ ❱ 389 │   │   │   run_and_record(                                            │
+│   390 │   │   │   │   sink=ConsoleProgressSink(),                            │
+│   391 │   │   │   │   scenario_config=scenario_config,                       │
+│   392 │   │   │   │   environment_config=environment_config,                 │
+│                                                                              │
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/runner/__init__ │
+│ .py:678 in run_and_record                                                    │
+│                                                                              │
+│   675 │   │   │   )                                                          │
+│   676 │                                                                      │
+│   677 │   try:                                                               │
+│ ❱ 678 │   │   execute_workflow(                                              │
+│   679 │   │   │   sink=sink,                                                 │
+│   680 │   │   │   scenario_config=scenario_config,                           │
+│   681 │   │   │   environment_config=environment_config,                     │
+│                                                                              │
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/runner/__init__ │
+│ .py:536 in execute_workflow                                                  │
+│                                                                              │
+│   533 │   │   │   │   journal_path = directory / "workflow.jsonl"            │
+│   534 │   │   │   one_shot_workflow_completed = False                        │
+│   535 │   │   │   try:                                                       │
+│ ❱ 536 │   │   │   │   _run_selected_workflow(                                │
+│   537 │   │   │   │   │   sonata_workflow,                                   │
+│   538 │   │   │   │   │   selection=selection,                               │
+│   539 │   │   │   │   │   observers=observers,                               │
+│                                                                              │
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/runner/__init__ │
+│ .py:403 in _run_selected_workflow                                            │
+│                                                                              │
+│   400 │   │   │   │   if isinstance(unit.task, VerifiedImageBuild)           │
+│   401 │   │   │   }                                                          │
+│   402 │   │   try:                                                           │
+│ ❱ 403 │   │   │   sonata_workflow.run(                                       │
+│   404 │   │   │   │   select=selection,                                      │
+│   405 │   │   │   │   observers=observers,                                   │
+│   406 │   │   │   │   journal=JournalConfig(journal_path),                   │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:330 in run                                             │
+│                                                                              │
+│   327 │   │   started_at = datetime.now(UTC)                                 │
+│   328 │   │   error: BaseException | None = None                             │
+│   329 │   │   try:                                                           │
+│ ❱ 330 │   │   │   return self._run_compiled(                                 │
+│   331 │   │   │   │   self.compile(select=select),                           │
+│   332 │   │   │   │   journal=journal,                                       │
+│   333 │   │   │   │   resume=resume,                                         │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:432 in _run_compiled                                   │
+│                                                                              │
+│   429 │   │   │   self._release_pending(                                     │
+│   430 │   │   │   │   pending, release_errors, state, jrnl,                  │
+│       retained_resources                                                     │
+│   431 │   │   │   )                                                          │
+│ ❱ 432 │   │   self._raise_final(main_error, release_errors)                  │
+│   433 │   │   return WorkflowResult(workflow_id=compiled.workflow_id,        │
+│       tasks=tuple(executions))                                               │
+│   434 │                                                                      │
+│   435 │   def _retained_resources(self, compiled: CompiledWorkflow) ->       │
+│       frozenset[int]:                                                        │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:530 in _raise_final                                    │
+│                                                                              │
+│   527 │   │   │   │   │   str(error) for error in release_errors             │
+│   528 │   │   │   │   )                                                      │
+│   529 │   │   │   │   raise RuntimeError(combined) from main_error           │
+│ ❱ 530 │   │   │   raise main_error                                           │
+│   531 │   │   if release_errors:                                             │
+│   532 │   │   │   raise RuntimeError(                                        │
+│   533 │   │   │   │   "Cleanup failed:\n" + "\n".join(str(error) for error   │
+│       in release_errors)                                                     │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:415 in _run_compiled                                   │
+│                                                                              │
+│   412 │   │   │   │   │   )                                                  │
+│   413 │   │   │   │   │   continue                                           │
+│   414 │   │   │   │   executions.append(                                     │
+│ ❱ 415 │   │   │   │   │   self._run_unit(                                    │
+│   416 │   │   │   │   │   │   compiled_task,                                 │
+│   417 │   │   │   │   │   │   jrnl,                                          │
+│   418 │   │   │   │   │   │   state,                                         │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:587 in _run_unit                                       │
+│                                                                              │
+│   584 │   │   │   if on_executed is not None:                                │
+│   585 │   │   │   │   on_executed()                                          │
+│   586 │   │                                                                  │
+│ ❱ 587 │   │   return _execute_recorded(                                      │
+│   588 │   │   │   task=compiled_task.task,                                   │
+│   589 │   │   │   task_id=compiled_task.task_id,                             │
+│   590 │   │   │   make_inputs=make_inputs,                                   │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:134 in _execute_recorded                               │
+│                                                                              │
+│   131 │   │   record(lambda: jrnl.record_started(task_id, attempt))          │
+│   132 │   try:                                                               │
+│   133 │   │   with _task_lifecycle(task_id=task_id, title=task.title):       │
+│ ❱ 134 │   │   │   outcome = task.run(make_inputs())                          │
+│   135 │   │   │   if not isinstance(outcome, TaskOutcome):                   │
+│   136 │   │   │   │   raise InvalidTaskOutcomeError(                         │
+│   137 │   │   │   │   │   f"{task_id} returned {outcome!r}, expected         │
+│       TaskOutcome"                                                           │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/resource_task.py:90 in run                                         │
+│                                                                              │
+│   87 │                                                                       │
+│   88 │   @override                                                           │
+│   89 │   def run(self, inputs: TaskInputs) -> TaskOutcome[object]:           │
+│ ❱ 90 │   │   return self._delegate.run(inputs)                               │
+│   91 │                                                                       │
+│   92 │   @override                                                           │
+│   93 │   def _fingerprint_payload(self) -> object:                           │
+│                                                                              │
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/tasks/resource_ │
+│ tasks.py:21 in run                                                           │
+│                                                                              │
+│   18 │                                                                       │
+│   19 │   @override                                                           │
+│   20 │   def run(self, inputs: TaskInputs) -> TaskOutcome[T]:                │
+│ ❱ 21 │   │   return TaskOutcome(value=self.fn(inputs))                       │
+│   22                                                                         │
+│   23                                                                         │
+│   24 @dataclass(frozen=True, slots=True)                                     │
+│                                                                              │
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/tasks/recipes/w │
+│ orkflow.py:647 in acquire                                                    │
+│                                                                              │
+│   644 │                                                                      │
+│   645 │   def acquire(inputs: TaskInputs) -> RecipeDistribution:             │
+│   646 │   │   run = prepare_recipe_run(source, recipe, run_dir, tag)         │
+│ ❱ 647 │   │   result = PublishRecipeTask(run,                                │
+│       executor=executor).run(inputs).value                                   │
+│   648 │   │   if result is None:                                             │
+│   649 │   │   │   raise RuntimeError("publishRecipe produced no              │
+│       distribution")                                                         │
+│   650 │   │   require_validation_distribution(                               │
+│                                                                              │
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/tasks/recipes/w │
+│ orkflow.py:424 in run                                                        │
+│                                                                              │
+│   421 │   @override                                                          │
+│   422 │   def run(self, inputs: TaskInputs) ->                               │
+│       TaskOutcome[RecipeDistribution]:                                       │
+│   423 │   │   run = self.run_config                                          │
+│ ❱ 424 │   │   report = execute_recipe(                                       │
+│   425 │   │   │   run, target=self.target, executor=self.executor,           │
+│       inputs=inputs                                                          │
+│   426 │   │   )                                                              │
+│   427 │   │   return TaskOutcome(                                            │
+│                                                                              │
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/tasks/recipes/w │
+│ orkflow.py:483 in execute_recipe                                             │
+│                                                                              │
+│   480 │   )                                                                  │
+│   481 │   log = run.output_dir.parent / "gradle.log"                         │
+│   482 │   try:                                                               │
+│ ❱ 483 │   │   result = command.run(inputs).value                             │
+│   484 │   except RuntimeError as error:                                      │
+│   485 │   │   log.parent.mkdir(parents=True, exist_ok=True)                  │
+│   486 │   │   log.write_text(str(error) + "\n")                              │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_ta │
+│ sks/core/command.py:117 in run                                               │
+│                                                                              │
+│   114 │   │   │   │   )                                                      │
+│   115 │   │   │   │   or "no output"                                         │
+│   116 │   │   │   )                                                          │
+│ ❱ 117 │   │   │   raise RuntimeError(                                        │
+│   118 │   │   │   │   f"{self.title} failed (exit {result.return_code}):     │
+│       {detail}"                                                              │
+│   119 │   │   │   )                                                          │
+│   120 │   │   if self.verify is not None:                                    │
+╰──────────────────────────────────────────────────────────────────────────────╯
+RuntimeError: publishRecipe recipe.yaml failed (exit 1): FAILURE: Build failed 
+with an exception.
+
+* Where:
+Settings file 
+'/tmp/nanolab-evolution-baseline-rust/runs/recipe-cf72c8039b7f4e3b98fbf6e7a04048
+5f/recipe/source/settings.gradle' line: 17
+
+* What went wrong:
+An exception occurred applying plugin request [id: 'io.github.nanofaas.build', 
+version: '0.3.0']
+> Failed to apply plugin 'io.github.nanofaas.build'.
+   > 
+/tmp/nanolab-evolution-baseline-rust/runs/recipe-cf72c8039b7f4e3b98fbf6e7a040485
+f/recipe/recipe.yaml: controlPlane.config: schema for 'config' is false
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by 
+Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 2s
+To honour the JVM settings for this build a single-use Daemon process will be 
+forked. For more on this, please refer to 
+https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_dae
+mon in the Gradle documentation.
+Daemon will be stopped at the end of the build

@@ -1,0 +1,27 @@
+[
+  {
+    "action": "minikube-delete",
+    "argv": [
+      "minikube",
+      "delete",
+      "--profile",
+      "nanolab-evolution"
+    ],
+    "environment_overrides": {
+      "MINIKUBE_HOME": "/tmp/nanolab-evolution-minikube-home",
+      "KUBECONFIG": "/tmp/nanolab-evolution-kubeconfig.yaml"
+    },
+    "returncode": 0
+  },
+  {
+    "action": "gradle-stop",
+    "argv": [
+      "/tmp/nanolab-evolution-platform/gradlew",
+      "--stop"
+    ],
+    "environment_overrides": {
+      "GRADLE_USER_HOME": "/tmp/nanolab-evolution-gradle"
+    },
+    "returncode": 0
+  }
+]

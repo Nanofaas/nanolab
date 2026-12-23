@@ -1,0 +1,35 @@
+{
+  "scope": "independent post-run absence of the four recorded final container control planes",
+  "expected": 4,
+  "status": "PASS",
+  "rows": [
+    {
+      "artifact": "evidence/final-v3-pilot1-java/compose-ps-control-plane.json.gz",
+      "container_id": "d6ffe72f5274644f2273ba06c975d42804b8a5cc95c836ae2192ad6805ef2033",
+      "returncode": 1,
+      "stderr": "Error response from daemon: No such container: d6ffe72f5274644f2273ba06c975d42804b8a5cc95c836ae2192ad6805ef2033\n",
+      "status": "PASS"
+    },
+    {
+      "artifact": "evidence/final-v3-pilot1-rust/compose-ps-control-plane.json.gz",
+      "container_id": "22df28d67ccb4039eb6c16253f6e5b2bcf47b9cf9602af7913266a81f47d42cb",
+      "returncode": 1,
+      "stderr": "Error response from daemon: No such container: 22df28d67ccb4039eb6c16253f6e5b2bcf47b9cf9602af7913266a81f47d42cb\n",
+      "status": "PASS"
+    },
+    {
+      "artifact": "evidence/final-v3-pilot2-java/compose-ps-control-plane.json.gz",
+      "container_id": "14c079f57819d141259024491e90176fdd40e5f966d309a70aec4b65a990279b",
+      "returncode": 1,
+      "stderr": "Error response from daemon: No such container: 14c079f57819d141259024491e90176fdd40e5f966d309a70aec4b65a990279b\n",
+      "status": "PASS"
+    },
+    {
+      "artifact": "evidence/final-v3-pilot2-rust/compose-ps-control-plane.json.gz",
+      "container_id": "403ebedd4ca2bd6ce08cb8d8fa1d488ed8aced971054ce441df44326eae1ed54",
+      "returncode": 1,
+      "stderr": "Error response from daemon: No such container: 403ebedd4ca2bd6ce08cb8d8fa1d488ed8aced971054ce441df44326eae1ed54\n",
+      "status": "PASS"
+    }
+  ]
+}

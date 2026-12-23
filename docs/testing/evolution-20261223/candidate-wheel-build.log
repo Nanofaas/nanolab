@@ -1,0 +1,20 @@
+[nanolab] Building source distribution...
+[tui-toolkit] Building source distribution...
+error: Failed to build `nanolab @ /home/michele/Documents/nanolab/packages/nanolab`
+  Caused by: Failed to resolve requirements from `build-system.requires`
+  Caused by: No solution found when resolving: `setuptools>=77`
+  Caused by: Request failed after 3 retries in 7.3s
+  Caused by: Failed to fetch: `https://pypi.org/simple/setuptools/`
+  Caused by: error sending request for url (https://pypi.org/simple/setuptools/)
+  Caused by: client error (Connect)
+  Caused by: dns error
+  Caused by: failed to lookup address information: Temporary failure in name resolution
+error: Failed to build `tui-toolkit @ /home/michele/Documents/nanolab/packages/tui-toolkit`
+  Caused by: Failed to resolve requirements from `build-system.requires`
+  Caused by: No solution found when resolving: `setuptools>=77`
+  Caused by: Request failed after 3 retries in 6.8s
+  Caused by: Failed to fetch: `https://pypi.org/simple/setuptools/`
+  Caused by: error sending request for url (https://pypi.org/simple/setuptools/)
+  Caused by: client error (Connect)
+  Caused by: dns error
+  Caused by: failed to lookup address information: Temporary failure in name resolution

@@ -1,0 +1,371 @@
+[001.acquire-compose-endpoints-on-local] running  Acquire Compose endpoints on local
+[001.acquire-compose-endpoints-on-local] passed   0.0s
+[002.acquire-local-registry] running  Acquire local registry
+[002.acquire-local-registry] passed   0.2s
+[003.publish-recipe-deployment-lifecycle-container-rust-recipe-yaml] running  Publish recipe deployment-lifecycle-container-rust-recipe.yaml
+[003.publish-recipe-deployment-lifecycle-container-rust-recipe-yaml] passed   157.2s
+[004.acquire-docker-compose-project-nanofaas-validate-from-recipe] running  Acquire Docker Compose project nanofaas-validate from recipe
+[004.acquire-docker-compose-project-nanofaas-validate-from-recipe] failed   62.9s  Wait for Docker Compose project nanofaas-validate failed (exit 7): curl: (56) Recv failure: Connection reset by peer
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect to server
+[013.release-publish-recipe-deployment-lifecycle-container-rust-recipe-yaml] running  Release Publish recipe deployment-lifecycle-container-rust-recipe.yaml
+[013.release-publish-recipe-deployment-lifecycle-container-rust-recipe-yaml] passed   0.0s
+[014.release-local-registry] running  Release local registry
+[014.release-local-registry] passed   0.2s
+[015.release-compose-endpoints-on-local] running  Release Compose endpoints on local
+[015.release-compose-endpoints-on-local] passed   0.0s
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/cli/product.py: │
+│ 389 in run_command                                                           │
+│                                                                              │
+│   386 │   │   │   effective_run_dir = run_directory(scenario_config,         │
+│       run_dir, paths)                                                        │
+│   387 │   │   sealed = scenario_config.workflow in SEALED_WORKFLOWS          │
+│   388 │   │   try:                                                           │
+│ ❱ 389 │   │   │   run_and_record(                                            │
+│   390 │   │   │   │   sink=ConsoleProgressSink(),                            │
+│   391 │   │   │   │   scenario_config=scenario_config,                       │
+│   392 │   │   │   │   environment_config=environment_config,                 │
+│                                                                              │
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/runner/__init__ │
+│ .py:678 in run_and_record                                                    │
+│                                                                              │
+│   675 │   │   │   )                                                          │
+│   676 │                                                                      │
+│   677 │   try:                                                               │
+│ ❱ 678 │   │   execute_workflow(                                              │
+│   679 │   │   │   sink=sink,                                                 │
+│   680 │   │   │   scenario_config=scenario_config,                           │
+│   681 │   │   │   environment_config=environment_config,                     │
+│                                                                              │
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/runner/__init__ │
+│ .py:536 in execute_workflow                                                  │
+│                                                                              │
+│   533 │   │   │   │   journal_path = directory / "workflow.jsonl"            │
+│   534 │   │   │   one_shot_workflow_completed = False                        │
+│   535 │   │   │   try:                                                       │
+│ ❱ 536 │   │   │   │   _run_selected_workflow(                                │
+│   537 │   │   │   │   │   sonata_workflow,                                   │
+│   538 │   │   │   │   │   selection=selection,                               │
+│   539 │   │   │   │   │   observers=observers,                               │
+│                                                                              │
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/runner/__init__ │
+│ .py:403 in _run_selected_workflow                                            │
+│                                                                              │
+│   400 │   │   │   │   if isinstance(unit.task, VerifiedImageBuild)           │
+│   401 │   │   │   }                                                          │
+│   402 │   │   try:                                                           │
+│ ❱ 403 │   │   │   sonata_workflow.run(                                       │
+│   404 │   │   │   │   select=selection,                                      │
+│   405 │   │   │   │   observers=observers,                                   │
+│   406 │   │   │   │   journal=JournalConfig(journal_path),                   │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:330 in run                                             │
+│                                                                              │
+│   327 │   │   started_at = datetime.now(UTC)                                 │
+│   328 │   │   error: BaseException | None = None                             │
+│   329 │   │   try:                                                           │
+│ ❱ 330 │   │   │   return self._run_compiled(                                 │
+│   331 │   │   │   │   self.compile(select=select),                           │
+│   332 │   │   │   │   journal=journal,                                       │
+│   333 │   │   │   │   resume=resume,                                         │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:432 in _run_compiled                                   │
+│                                                                              │
+│   429 │   │   │   self._release_pending(                                     │
+│   430 │   │   │   │   pending, release_errors, state, jrnl,                  │
+│       retained_resources                                                     │
+│   431 │   │   │   )                                                          │
+│ ❱ 432 │   │   self._raise_final(main_error, release_errors)                  │
+│   433 │   │   return WorkflowResult(workflow_id=compiled.workflow_id,        │
+│       tasks=tuple(executions))                                               │
+│   434 │                                                                      │
+│   435 │   def _retained_resources(self, compiled: CompiledWorkflow) ->       │
+│       frozenset[int]:                                                        │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:530 in _raise_final                                    │
+│                                                                              │
+│   527 │   │   │   │   │   str(error) for error in release_errors             │
+│   528 │   │   │   │   )                                                      │
+│   529 │   │   │   │   raise RuntimeError(combined) from main_error           │
+│ ❱ 530 │   │   │   raise main_error                                           │
+│   531 │   │   if release_errors:                                             │
+│   532 │   │   │   raise RuntimeError(                                        │
+│   533 │   │   │   │   "Cleanup failed:\n" + "\n".join(str(error) for error   │
+│       in release_errors)                                                     │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:415 in _run_compiled                                   │
+│                                                                              │
+│   412 │   │   │   │   │   )                                                  │
+│   413 │   │   │   │   │   continue                                           │
+│   414 │   │   │   │   executions.append(                                     │
+│ ❱ 415 │   │   │   │   │   self._run_unit(                                    │
+│   416 │   │   │   │   │   │   compiled_task,                                 │
+│   417 │   │   │   │   │   │   jrnl,                                          │
+│   418 │   │   │   │   │   │   state,                                         │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:587 in _run_unit                                       │
+│                                                                              │
+│   584 │   │   │   if on_executed is not None:                                │
+│   585 │   │   │   │   on_executed()                                          │
+│   586 │   │                                                                  │
+│ ❱ 587 │   │   return _execute_recorded(                                      │
+│   588 │   │   │   task=compiled_task.task,                                   │
+│   589 │   │   │   task_id=compiled_task.task_id,                             │
+│   590 │   │   │   make_inputs=make_inputs,                                   │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:134 in _execute_recorded                               │
+│                                                                              │
+│   131 │   │   record(lambda: jrnl.record_started(task_id, attempt))          │
+│   132 │   try:                                                               │
+│   133 │   │   with _task_lifecycle(task_id=task_id, title=task.title):       │
+│ ❱ 134 │   │   │   outcome = task.run(make_inputs())                          │
+│   135 │   │   │   if not isinstance(outcome, TaskOutcome):                   │
+│   136 │   │   │   │   raise InvalidTaskOutcomeError(                         │
+│   137 │   │   │   │   │   f"{task_id} returned {outcome!r}, expected         │
+│       TaskOutcome"                                                           │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/resource_task.py:90 in run                                         │
+│                                                                              │
+│   87 │                                                                       │
+│   88 │   @override                                                           │
+│   89 │   def run(self, inputs: TaskInputs) -> TaskOutcome[object]:           │
+│ ❱ 90 │   │   return self._delegate.run(inputs)                               │
+│   91 │                                                                       │
+│   92 │   @override                                                           │
+│   93 │   def _fingerprint_payload(self) -> object:                           │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_ta │
+│ sks/compensation.py:45 in run                                                │
+│                                                                              │
+│   42 │   @override                                                           │
+│   43 │   def run(self, inputs: TaskInputs) -> TaskOutcome[T]:                │
+│   44 │   │   try:                                                            │
+│ ❱ 45 │   │   │   return self._acquire.run(inputs)                            │
+│   46 │   │   except BaseException as error:                                  │
+│   47 │   │   │   best_effort(                                                │
+│   48 │   │   │   │   error,                                                  │
+│                                                                              │
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/tasks/resource_ │
+│ tasks.py:21 in run                                                           │
+│                                                                              │
+│   18 │                                                                       │
+│   19 │   @override                                                           │
+│   20 │   def run(self, inputs: TaskInputs) -> TaskOutcome[T]:                │
+│ ❱ 21 │   │   return TaskOutcome(value=self.fn(inputs))                       │
+│   22                                                                         │
+│   23                                                                         │
+│   24 @dataclass(frozen=True, slots=True)                                     │
+│                                                                              │
+│ /home/michele/Documents/nanolab/packages/nanolab/src/nanolab/tasks/recipes/v │
+│ alidation.py:254 in acquire                                                  │
+│                                                                              │
+│   251 │   │   ).run(inputs)                                                  │
+│   252 │   │   _ = WaitForDockerCompose(                                      │
+│   253 │   │   │   project, executor=executor, role=project.role,             │
+│       options=options(inputs)                                                │
+│ ❱ 254 │   │   ).run(inputs)                                                  │
+│   255 │   │   return project                                                 │
+│   256 │                                                                      │
+│   257 │   title = f"Acquire Docker Compose project {project.name} from       │
+│       recipe"                                                                │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_ta │
+│ sks/core/command.py:117 in run                                               │
+│                                                                              │
+│   114 │   │   │   │   )                                                      │
+│   115 │   │   │   │   or "no output"                                         │
+│   116 │   │   │   )                                                          │
+│ ❱ 117 │   │   │   raise RuntimeError(                                        │
+│   118 │   │   │   │   f"{self.title} failed (exit {result.return_code}):     │
+│       {detail}"                                                              │
+│   119 │   │   │   )                                                          │
+│   120 │   │   if self.verify is not None:                                    │
+╰──────────────────────────────────────────────────────────────────────────────╯
+RuntimeError: Wait for Docker Compose project nanofaas-validate failed (exit 7):
+curl: (56) Recv failure: Connection reset by peer
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server
+curl: (7) Failed to connect to 127.0.0.1 port 8081 after 0 ms: Couldn't connect 
+to server

@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "-sS",
+    "--retry",
+    "10",
+    "--retry-delay",
+    "1",
+    "--retry-max-time",
+    "30",
+    "--retry-connrefused",
+    "-w",
+    "\\n%{http_code}",
+    "http://127.0.0.1:35737/v1/functions/word-stats-java"
+  ],
+  "returncode": 0,
+  "trace": "b6ffc481aa704c94a22d2f61ad96c403.trace"
+}

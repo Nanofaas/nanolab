@@ -1,0 +1,879 @@
+{
+  "comparator_sha256": "86160a047ecbdef25f92457ae15b0edf85d7f17123ecc97e9817434f2c132774",
+  "controls": {
+    "identity_limit": "Copied recorded process identity; no new runtime verification",
+    "normalization_limit": "Temporary input file paths and changeId are preserved; no arbitrary UUID stripping",
+    "official_java_client_and_same_function_image": "operator-supplied; classpath and observed image outputs retained"
+  },
+  "counts": {
+    "FAIL": 9,
+    "PASS": 9
+  },
+  "left": "docs/testing/evolution-20261223/evidence/cli-baseline-java",
+  "output_counts": {
+    "FAIL": 3,
+    "PASS": 15
+  },
+  "recorded_process_identities": {
+    "left": {
+      "argv": [
+        "/home/michele/.sdkman/candidates/java/25.2.4-graalce/bin/java",
+        "-jar",
+        "/tmp/nanolab-evolution-cli-baseline-java-recorded/runs/cli-distribution-c591f23f2c95447f81927675edfc005b/control-plane/app.jar",
+        "--server.port=18080",
+        "--management.server.port=18081",
+        "--nanofaas.deployment.default-backend=container-local",
+        "--nanofaas.container-local.runtime-adapter=docker",
+        "--nanofaas.container-local.bind-host=127.0.0.1",
+        "--nanofaas.admin.runtime-config.enabled=true",
+        "--nanofaas.registry.path=/tmp/nanolab-evolution-cli-baseline-java-recorded/runs/cli-distribution-c591f23f2c95447f81927675edfc005b/functions.json"
+      ],
+      "distribution": "/tmp/nanolab-evolution-cli-artifacts-platform/build/recipes/cli-contract-java/distribution.json",
+      "executable": "/home/michele/.sdkman/candidates/java/25.2.4-graalce/bin/java",
+      "pid": 3926611,
+      "sdk": "java",
+      "server_artifact": "/tmp/nanolab-evolution-cli-baseline-java-recorded/runs/cli-distribution-c591f23f2c95447f81927675edfc005b/control-plane/app.jar",
+      "sha256": "13a5d71ee9fd8442b9f1aa78351540b82107595b0b79354a77da03098e4511e1",
+      "source": {
+        "dirty": false,
+        "local": false,
+        "origin": "https://github.com/Nanofaas/nanofaas-control-plane-java",
+        "revision": "2c387a4ba35fe839010838392d3b55911f35ba64",
+        "version": "0.24.0"
+      },
+      "status": "PASS"
+    },
+    "right": {
+      "argv": [
+        "/home/michele/.sdkman/candidates/java/25.2.4-graalce/bin/java",
+        "-jar",
+        "/tmp/nanolab-evolution-cli-final-v3-java/runs/cli-distribution-94d7e3777763476bae2afb596328ed42/control-plane/app.jar",
+        "--server.port=18080",
+        "--management.server.port=18081",
+        "--nanofaas.deployment.default-backend=container-local",
+        "--nanofaas.container-local.runtime-adapter=docker",
+        "--nanofaas.container-local.bind-host=127.0.0.1",
+        "--nanofaas.admin.runtime-config.enabled=true",
+        "--nanofaas.registry.path=/tmp/nanolab-evolution-cli-final-v3-java/runs/cli-distribution-94d7e3777763476bae2afb596328ed42/functions.json"
+      ],
+      "distribution": "/tmp/nanolab-evolution-standalone-distributions/java/distribution.json",
+      "executable": "/home/michele/.sdkman/candidates/java/25.2.4-graalce/bin/java",
+      "pid": 146564,
+      "sdk": "java",
+      "server_artifact": "/tmp/nanolab-evolution-cli-final-v3-java/runs/cli-distribution-94d7e3777763476bae2afb596328ed42/control-plane/app.jar",
+      "sha256": "13a5d71ee9fd8442b9f1aa78351540b82107595b0b79354a77da03098e4511e1",
+      "source": {
+        "dirty": false,
+        "local": false,
+        "origin": "https://github.com/Nanofaas/nanofaas-control-plane-java",
+        "revision": "2c387a4ba35fe839010838392d3b55911f35ba64",
+        "version": "0.24.0"
+      },
+      "status": "PASS"
+    }
+  },
+  "right": "docs/testing/evolution-20261223/evidence/cli-final-v3-java",
+  "rows": [
+    {
+      "argv_status": "PASS",
+      "command": [
+        "fn",
+        "list"
+      ],
+      "differences": [],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_file_evidence": "not applicable",
+      "left_record": "8dd00899126d47bd9272219c347ed726.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "exact captured workspace/run prefix only"
+        ]
+      },
+      "ordinal": 1,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": true
+      },
+      "right_record": "77795e6e816544878ff14c33882ca66f.json",
+      "status": "PASS"
+    },
+    {
+      "argv_status": "FAIL",
+      "command": [
+        "fn",
+        "apply",
+        "--file",
+        "/tmp/tmp.4d9A8hTiCn"
+      ],
+      "differences": [
+        {
+          "left_preview": "\"/tmp/tmp.4d9A8hTiCn\"\n",
+          "left_sha256": "c68e500948457ea4b36f84a0e38bd0befb43cd6c1fdf865b6fb38ab0bf4b5124",
+          "path": "/argv/8",
+          "right_preview": "\"/tmp/tmp.EFIMoHg8fE\"\n",
+          "right_sha256": "47cb317d4f7c05a9bf74133eed9185b89eba76cdb1eccf2ea81e9baaeb580fb0"
+        }
+      ],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_file_evidence": "BLOCKED: input bytes not recorded",
+      "left_record": "f0f5bec057bf4bef9d38533353f45b48.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "exact captured workspace/run prefix only"
+        ]
+      },
+      "ordinal": 2,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": true
+      },
+      "right_record": "f7364a12b7e54c17909b6dae98998a1b.json",
+      "status": "FAIL"
+    },
+    {
+      "argv_status": "PASS",
+      "command": [
+        "fn",
+        "list"
+      ],
+      "differences": [],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_file_evidence": "not applicable",
+      "left_record": "48b06d0773d648a4b086a4459d6e2da0.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "exact captured workspace/run prefix only"
+        ]
+      },
+      "ordinal": 3,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": true
+      },
+      "right_record": "f48813907b784d7da459eb4097440af6.json",
+      "status": "PASS"
+    },
+    {
+      "argv_status": "PASS",
+      "command": [
+        "control-plane",
+        "info"
+      ],
+      "differences": [],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_file_evidence": "not applicable",
+      "left_record": "165f4a474c34400d8089087b54f0b87c.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "JSON object key order"
+        ]
+      },
+      "ordinal": 4,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": true
+      },
+      "right_record": "ff0dc0fb2875497498c341e25f6d07dd.json",
+      "status": "PASS"
+    },
+    {
+      "argv_status": "PASS",
+      "command": [
+        "control-plane",
+        "contract"
+      ],
+      "differences": [],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "yaml",
+          "right": "yaml"
+        }
+      },
+      "input_file_evidence": "not applicable",
+      "left_record": "c1d63f60b6ba47ce8ff0f4df3505df64.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "explicit typed OpenAPI YAML/JSON decoding"
+        ]
+      },
+      "ordinal": 5,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": true
+      },
+      "right_record": "4c9f3e20b57e45d3bc4561044017fa04.json",
+      "status": "PASS"
+    },
+    {
+      "argv_status": "PASS",
+      "command": [
+        "control-plane",
+        "config",
+        "get"
+      ],
+      "differences": [],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_file_evidence": "not applicable",
+      "left_record": "7856c328fe6143f8af67eaeb016f3094.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "JSON object key order"
+        ]
+      },
+      "ordinal": 6,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": false
+      },
+      "right_record": "dc44facd1603439b90267c0541e39bec.json",
+      "status": "PASS"
+    },
+    {
+      "argv_status": "FAIL",
+      "command": [
+        "control-plane",
+        "config",
+        "validate",
+        "control-plane",
+        "--file",
+        "/tmp/tmp.1FINvx3Bzl"
+      ],
+      "differences": [
+        {
+          "left_preview": "\"/tmp/tmp.1FINvx3Bzl\"\n",
+          "left_sha256": "569e09a242035fbdc6b8c0613a1c314aab5dcdb8d58da66311b5124b7abbefb7",
+          "path": "/argv/10",
+          "right_preview": "\"/tmp/tmp.XoouVx08X4\"\n",
+          "right_sha256": "b7bb4ce2fa8ba79ec25e6eb7fc37016c0f55587e858fc7aa2e8ea018f03cd8cf"
+        }
+      ],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_file_evidence": "BLOCKED: input bytes not recorded",
+      "left_record": "744482ec724743a19421fa427e7d2a50.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "JSON object key order"
+        ]
+      },
+      "ordinal": 7,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": true
+      },
+      "right_record": "c7e2e83fa2d2471289a133237014db10.json",
+      "status": "FAIL"
+    },
+    {
+      "argv_status": "FAIL",
+      "command": [
+        "control-plane",
+        "config",
+        "validate",
+        "control-plane",
+        "--file",
+        "/tmp/tmp.anNVJuFgN6"
+      ],
+      "differences": [
+        {
+          "left_preview": "\"/tmp/tmp.anNVJuFgN6\"\n",
+          "left_sha256": "f9168405c1fe6d6c5fd0551d93ec880278f32f4a7b874bce1f680677e1997613",
+          "path": "/argv/10",
+          "right_preview": "\"/tmp/tmp.t0XwOWKJkx\"\n",
+          "right_sha256": "ef67368ecb2a0e324970b56c6fb217d09d244eb1df18c3a7dd83ed73aa15c46a"
+        }
+      ],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_file_evidence": "BLOCKED: input bytes not recorded",
+      "left_record": "797faa1e1e0b4844a54083fc7782483b.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "exact captured workspace/run prefix only"
+        ]
+      },
+      "ordinal": 8,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": true
+      },
+      "right_record": "3e9e8d68166d4cb38392f90243c1f24d.json",
+      "status": "FAIL"
+    },
+    {
+      "argv_status": "FAIL",
+      "command": [
+        "control-plane",
+        "config",
+        "patch",
+        "control-plane",
+        "--file",
+        "/tmp/tmp.9kqUYiWQnp"
+      ],
+      "differences": [
+        {
+          "left_preview": "\"/tmp/tmp.9kqUYiWQnp\"\n",
+          "left_sha256": "08bbcd628b547aecf07cc34b2d878ff07a1b95f291668a948d03a3b106bc77e2",
+          "path": "/argv/10",
+          "right_preview": "\"/tmp/tmp.CVF6xLpTN7\"\n",
+          "right_sha256": "f6d303b837c77679bd7f77900cf52a0ab1107b5e24b2ee3985a9ce56bedbc4b6"
+        },
+        {
+          "left_preview": "\"ef564bec-14cd-4f70-8851-071530533fb0\"\n",
+          "left_sha256": "b2d5a6a5d090ed527c1d427f71c8bae23c589f77c9a52b6038d9cdef0afd0605",
+          "path": "/stdout/value/changeId",
+          "right_preview": "\"9e977545-e9b9-456a-b8fd-8b87bb3214bf\"\n",
+          "right_sha256": "6f302fed646d40c7a9f502dbafac2901763654efae5982fa0329e5443ce89633"
+        }
+      ],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_file_evidence": "BLOCKED: input bytes not recorded",
+      "left_record": "b26efcc0975047bea7fec429488e38bf.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "JSON object key order",
+          "top-level config patch appliedAt"
+        ]
+      },
+      "ordinal": 9,
+      "output_status": "FAIL",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": false
+      },
+      "right_record": "9f0af365d32a4ef8b40046039ca0586b.json",
+      "status": "FAIL"
+    },
+    {
+      "argv_status": "PASS",
+      "command": [
+        "invoke",
+        "word-stats-java",
+        "--data",
+        "{\"text\":\"systems process message network latency distributed systems process message network latency, distributed systems process message network latency. distributed systems process message network, latency distributed systems process message network latency distributed systems process message, network. latency distributed systems process message network latency distributed systems process, message network latency distributed systems process message. network latency distributed systems, process message network latency distributed systems process message network latency distributed, systems process. message network latency distributed systems process message network latency, distributed systems process message network latency distributed systems. process message network, latency distributed systems process message network latency distributed systems process message, network\",\"topN\":10}"
+      ],
+      "differences": [],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_file_evidence": "not applicable",
+      "left_record": "34dcb2f6d41345878512634666347bd6.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "JSON object key order",
+          "top-level invocation executionId"
+        ]
+      },
+      "ordinal": 10,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": false
+      },
+      "right_record": "e9b9786f0d37453c84b5f08d97008db1.json",
+      "status": "PASS"
+    },
+    {
+      "argv_status": "FAIL",
+      "command": [
+        "fn",
+        "update",
+        "word-stats-java",
+        "--file",
+        "/tmp/tmp.YiZ68QzMld"
+      ],
+      "differences": [
+        {
+          "left_preview": "\"/tmp/tmp.YiZ68QzMld\"\n",
+          "left_sha256": "3aedefb144463df1a6e3346bfbfba525a2b8dc5b41fe506abb738a3edea6ed42",
+          "path": "/argv/9",
+          "right_preview": "\"/tmp/tmp.TJII9nWFJ7\"\n",
+          "right_sha256": "11fbf66da0ca17fabcfa605bf934aed477d148f3e323438b8952127878cc21fd"
+        }
+      ],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_file_evidence": "BLOCKED: input bytes not recorded",
+      "left_record": "89469f8e067544f18dde9980bda3685e.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "exact captured workspace/run prefix only"
+        ]
+      },
+      "ordinal": 11,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": true
+      },
+      "right_record": "8d187de424644843804751e21a6254af.json",
+      "status": "FAIL"
+    },
+    {
+      "argv_status": "PASS",
+      "command": [
+        "fn",
+        "get",
+        "word-stats-java"
+      ],
+      "differences": [
+        {
+          "left_preview": "\"6df94ebb-c1d3-4136-8535-fa2331cbbb00\"\n",
+          "left_sha256": "556d7b9f108b039e3aee109cbdd44b6d05b7ac678b344de89d2804f35faf0735",
+          "path": "/stdout/value/deploymentObjects/invocationTargetInstance",
+          "right_preview": "\"4630c719-92d5-4da5-bfcc-c77d8c2aaa23\"\n",
+          "right_sha256": "040c27cfd0361b220a551ea510b5607d258cd677c3f13a515650e8c34269aa1d"
+        }
+      ],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_file_evidence": "not applicable",
+      "left_record": "a6b2f8c9e1b845439ca8bae56d849b81.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "JSON object key order"
+        ]
+      },
+      "ordinal": 12,
+      "output_status": "FAIL",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": false
+      },
+      "right_record": "cf8f6598b309418c9fc49f5342c00dbc.json",
+      "status": "FAIL"
+    },
+    {
+      "argv_status": "PASS",
+      "command": [
+        "fn",
+        "replicas",
+        "set",
+        "word-stats-java",
+        "2"
+      ],
+      "differences": [],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_file_evidence": "not applicable",
+      "left_record": "dfdaa673327e4c649d9dff8037a890df.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "JSON object key order"
+        ]
+      },
+      "ordinal": 13,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": true
+      },
+      "right_record": "cddb2972b6744da795e38cc9c1a127fd.json",
+      "status": "PASS"
+    },
+    {
+      "argv_status": "PASS",
+      "command": [
+        "fn",
+        "replicas",
+        "get",
+        "word-stats-java"
+      ],
+      "differences": [],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_file_evidence": "not applicable",
+      "left_record": "f6e00e005db74bbdbf9f72ef2459235d.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "JSON object key order"
+        ]
+      },
+      "ordinal": 14,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": true
+      },
+      "right_record": "366f6f79a8b2410793be9b6d94cc7748.json",
+      "status": "PASS"
+    },
+    {
+      "argv_status": "FAIL",
+      "command": [
+        "fn",
+        "apply",
+        "--file",
+        "/tmp/tmp.v2g4UlzW39"
+      ],
+      "differences": [
+        {
+          "left_preview": "\"/tmp/tmp.v2g4UlzW39\"\n",
+          "left_sha256": "e6819f8eb02c4df281d5af389e492c8b7b4b797fbacd8d83919fe806ac6a59f9",
+          "path": "/argv/8",
+          "right_preview": "\"/tmp/tmp.R24rAy9sPJ\"\n",
+          "right_sha256": "20d1a93df4bf62d6b3c4f9f232063807244873e6e70547f6b9e13727bb61107e"
+        }
+      ],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_file_evidence": "BLOCKED: input bytes not recorded",
+      "left_record": "78f8f172e0d24ab48d8889e031a50b0f.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "exact captured workspace/run prefix only"
+        ]
+      },
+      "ordinal": 15,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": true
+      },
+      "right_record": "c8cdc19f5075426fab508502908b23e7.json",
+      "status": "FAIL"
+    },
+    {
+      "argv_status": "FAIL",
+      "command": [
+        "fn",
+        "apply",
+        "--replace",
+        "--file",
+        "/tmp/tmp.jBKH4r28So"
+      ],
+      "differences": [
+        {
+          "left_preview": "\"/tmp/tmp.jBKH4r28So\"\n",
+          "left_sha256": "709d4ffc3be839cfde88e33c189f8d30835931a5bd5e594a557f55733a3857a8",
+          "path": "/argv/9",
+          "right_preview": "\"/tmp/tmp.8ueKncVmwX\"\n",
+          "right_sha256": "72affd330d0f78d3d3b9b68df0827027cdb2351ba0139fa11b4ced76c5745a63"
+        }
+      ],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_file_evidence": "BLOCKED: input bytes not recorded",
+      "left_record": "11f1fac49f2b447db860fd368d51b67c.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "exact captured workspace/run prefix only"
+        ]
+      },
+      "ordinal": 16,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": true
+      },
+      "right_record": "dd5212186f4b4f7981a23d45e8299909.json",
+      "status": "FAIL"
+    },
+    {
+      "argv_status": "PASS",
+      "command": [
+        "fn",
+        "get",
+        "word-stats-java"
+      ],
+      "differences": [
+        {
+          "left_preview": "\"3e561e11-1cc4-4419-b536-84ea156d0a76\"\n",
+          "left_sha256": "2155f8d00f972f0a7df11a01dc55aa165d6edcade92899d6e4dce6f570a67160",
+          "path": "/stdout/value/deploymentObjects/invocationTargetInstance",
+          "right_preview": "\"09148731-9922-4f0c-bd4a-e6440e94e758\"\n",
+          "right_sha256": "55cbeaf37d8b3200b652f0fe8bbfb4fc103f6d1b4963d1568ea05d7b317c5b2e"
+        }
+      ],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_file_evidence": "not applicable",
+      "left_record": "22ebeb36ec7e4218980b627c1e2187e0.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "JSON object key order"
+        ]
+      },
+      "ordinal": 17,
+      "output_status": "FAIL",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": false
+      },
+      "right_record": "e86a4b1dbd004b988bf7941e6e1ed8ee.json",
+      "status": "FAIL"
+    },
+    {
+      "argv_status": "PASS",
+      "command": [
+        "fn",
+        "delete",
+        "word-stats-java"
+      ],
+      "differences": [],
+      "formats": {
+        "stderr": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "different": false,
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_file_evidence": "not applicable",
+      "left_record": "aad643048ba842c481cb72f8b149f0ff.json",
+      "normalizations": {
+        "stderr": [
+          "exact captured workspace/run prefix only"
+        ],
+        "stdout": [
+          "exact captured workspace/run prefix only"
+        ]
+      },
+      "ordinal": 18,
+      "output_status": "PASS",
+      "raw_equal": {
+        "stderr": true,
+        "stdout": true
+      },
+      "right_record": "4e17e98f95eb4a66b4f0f8d7e4393eff.json",
+      "status": "PASS"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "Recorded CLI occurrences; no full parity or performance claim",
+  "status": "FAIL"
+}

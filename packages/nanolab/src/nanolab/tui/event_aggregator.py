@@ -3,14 +3,23 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
+from collections.abc import Sequence
 
+from sonata_engine import TaskDefinition
 from sonata_engine.workflow.events import WorkflowEvent
 
 from nanolab.tui.models import (
+    PhaseState,
     TuiPhaseSnapshot,
     TuiWorkflowSnapshot,
 )
+from nanolab.tui.presentation import step_title
+
+_TERMINAL_EVENTS: dict[str, tuple[str, PhaseState]] = {
+    "task.passed": ("[ok]", "success"),
+    "task.failed": ("[fail]", "failed"),
+    "task.skipped": ("[skip]", "skipped"),
+}
 
 
 class WorkflowEventAggregator:
@@ -27,7 +36,7 @@ class WorkflowEventAggregator:
     def __init__(
         self,
         *,
-        planned_steps: list[str] | None = None,
+        planned_steps: Sequence[str | TaskDefinition] | None = None,
         log_limit: int = 200,
     ) -> None:
         """Seed a phase per planned step and cap the retained log at ``log_limit``.
@@ -41,8 +50,21 @@ class WorkflowEventAggregator:
         self._phase_by_task_id: dict[str, TuiPhaseSnapshot] = {}
         self._logs: list[str] = []
         self._show_logs = True
-        for label in planned_steps or []:
-            self._phases.append(TuiPhaseSnapshot(label=label))
+        self.add_planned_steps(planned_steps or [])
+
+    def add_planned_steps(self, planned_steps: Sequence[str | TaskDefinition]) -> None:
+        """Append plan rows without discarding earlier provisioning events or logs."""
+        for step in planned_steps:
+            phase = (
+                TuiPhaseSnapshot(label=step)
+                if isinstance(step, str)
+                else TuiPhaseSnapshot(label=step.title, task_id=step.task_id)
+            )
+            if phase.task_id is not None:
+                if phase.task_id in self._phase_by_task_id:
+                    raise ValueError(f"duplicate planned task ID: {phase.task_id}")
+                self._phase_by_task_id[phase.task_id] = phase
+            self._phases.append(phase)
 
     def snapshot(self) -> TuiWorkflowSnapshot:
         """Return a detached copy of the phases, logs and log-visibility flag."""
@@ -55,6 +77,17 @@ class WorkflowEventAggregator:
     def toggle_logs(self) -> None:
         """Flip whether snapshots report the log pane as visible."""
         self._show_logs = not self._show_logs
+
+    def finish(self) -> None:
+        """Close unexecuted or interrupted rows when the enclosing workflow ends."""
+        pending = list(self._phases)
+        finished_at = time.time()
+        while pending:
+            phase = pending.pop()
+            pending.extend(phase.children)
+            if phase.status in {"pending", "running"}:
+                phase.status = "skipped" if phase.status == "pending" else "cancelled"
+                phase.finished_at = finished_at
 
     def append_log(self, message: str) -> None:
         """Append ``message`` to the log, dropping the oldest lines past the limit."""
@@ -71,21 +104,21 @@ class WorkflowEventAggregator:
             return
         if event.kind == "task.started":
             self._append_task_log(event, "[step]")
-            self._mark_phase_for_event(event, self._mark_phase_running)
+            phase = self._phase_for_event(event)
+            if phase is not None:
+                phase.status = "running"
+                phase.started_at = phase.started_at or time.time()
             return
-        if event.kind == "task.passed":
-            self._append_task_log(event, "[ok]")
-            self._mark_phase_for_event(
-                event, self._mark_phase_success, with_detail=True
-            )
-            return
-        if event.kind == "task.failed":
-            self._append_task_log(event, "[fail]")
-            self._mark_phase_for_event(event, self._mark_phase_failed, with_detail=True)
-            return
-        if event.kind == "task.skipped":
-            self._append_task_log(event, "[skip]", with_detail=False)
-            self._phase_for_event(event)
+        terminal = _TERMINAL_EVENTS.get(event.kind)
+        if terminal is not None:
+            marker, state = terminal
+            self._append_task_log(event, marker, with_detail=state != "skipped")
+            phase = self._phase_for_event(event)
+            if phase is not None:
+                phase.status = state
+                phase.finished_at = time.time()
+                if event.detail:
+                    phase.detail = event.detail
 
     def _handle_log_line(self, event: WorkflowEvent) -> None:
         if event.task_id:
@@ -100,25 +133,11 @@ class WorkflowEventAggregator:
         *,
         with_detail: bool = True,
     ) -> None:
-        title = event.title or event.task_id or "Task"
+        title = step_title(event.title or event.task_id or "Task")
         self.append_log(
             f"{marker} {title}"
             + (f" ({event.detail})" if with_detail and event.detail else "")
         )
-
-    def _mark_phase_for_event(
-        self,
-        event: WorkflowEvent,
-        mark: Callable[..., None],
-        *,
-        with_detail: bool = False,
-    ) -> None:
-        phase = self._phase_for_event(event)
-        if phase is not None:
-            if with_detail:
-                mark(phase, detail=event.detail)
-            else:
-                mark(phase)
 
     def _clone_phase(self, phase: TuiPhaseSnapshot) -> TuiPhaseSnapshot:
         return TuiPhaseSnapshot(
@@ -264,20 +283,3 @@ class WorkflowEventAggregator:
             self._phase_by_task_id[task_id] = phase
         if detail:
             phase.detail = detail
-
-    def _mark_phase_running(self, phase: TuiPhaseSnapshot) -> None:
-        if phase.status != "running":
-            phase.status = "running"
-        phase.started_at = phase.started_at or time.time()
-
-    def _mark_phase_success(self, phase: TuiPhaseSnapshot, detail: str = "") -> None:
-        phase.status = "success"
-        if detail:
-            phase.detail = detail
-        phase.finished_at = time.time()
-
-    def _mark_phase_failed(self, phase: TuiPhaseSnapshot, detail: str = "") -> None:
-        phase.status = "failed"
-        if detail:
-            phase.detail = detail
-        phase.finished_at = time.time()

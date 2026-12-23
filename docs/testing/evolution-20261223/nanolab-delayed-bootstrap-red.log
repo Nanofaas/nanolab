@@ -1,0 +1,324 @@
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_ test_cancelled_unpublished_worker_cannot_sample_even_after_restart[KeyboardInterrupt-False] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xe7622409b830>
+restart = False, error_type = <class 'KeyboardInterrupt'>
+
+    @pytest.mark.parametrize("restart", [False, True])
+    @pytest.mark.parametrize("error_type", [KeyboardInterrupt, RuntimeError])
+    def test_cancelled_unpublished_worker_cannot_sample_even_after_restart(
+        monkeypatch, restart, error_type
+    ):
+        import threading
+        from types import SimpleNamespace
+        from typing import Any
+    
+        from nanolab.tasks.loadtest.sampling import SamplingGroup
+    
+        release = threading.Event()
+        entered = threading.Event()
+        replacement_sampled = threading.Event()
+        workers = []
+        reads = []
+        primary = error_type("cancel before worker identity is published")
+        original_thread = threading.Thread
+    
+        class DelayedBootstrapThread(original_thread):
+            # CPython internals are used only to force the real native-launch race.
+            def __init__(self, **kwargs):
+                super().__init__(**kwargs)
+                self.original_wait = self._started.wait
+    
+                def interrupted_wait(timeout=None):
+                    assert entered.wait(2)
+                    raise primary
+    
+                self._started.wait = interrupted_wait
+                workers.append(self)
+    
+            def _bootstrap_inner(self):
+                entered.set()
+                release.wait(5)
+                super()._bootstrap_inner()
+    
+        def read(_elapsed):
+            worker = threading.current_thread()
+            reads.append(worker)
+            if worker not in workers:
+                replacement_sampled.set()
+            return ()
+    
+        probe = cast(Any, SimpleNamespace(read=read, timeout_seconds=0))
+        watcher = ResourceWatcher(probe, poll_interval_seconds=60)
+        group = SamplingGroup((watcher,))
+        try:
+            with monkeypatch.context() as launch_patch:
+                launch_patch.setattr(
+                    "nanolab.tasks.loadtest.sampling.threading.Thread",
+                    DelayedBootstrapThread,
+                )
+                with pytest.raises(error_type) as caught:
+                    group.start()
+            assert caught.value is primary
+            group.stop()
+            worker = workers[0]
+            assert worker.ident is None
+            assert watcher._thread is None
+            assert reads == []
+            worker._started.wait = worker.original_wait
+            if restart:
+                group.start()
+                assert replacement_sampled.wait(2)
+                assert not watcher._stop.is_set()
+            release.set()
+            assert worker.original_wait(2)
+            worker.join(timeout=2)
+            # The cancelled launch must exit even while the restarted sampler is live.
+>           assert worker not in reads
+E           assert <DelayedBootstrapThread(resource-watcher, stopped daemon 254408697024896)> not in [<DelayedBootstrapThread(resource-watcher, stopped daemon 254408697024896)>]
+
+packages/nanolab/tests/tasks/loadtest/test_sampling_lifecycle.py:392: AssertionError
+_ test_cancelled_unpublished_worker_cannot_sample_even_after_restart[KeyboardInterrupt-True] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xe7622409a6f0>
+restart = True, error_type = <class 'KeyboardInterrupt'>
+
+    @pytest.mark.parametrize("restart", [False, True])
+    @pytest.mark.parametrize("error_type", [KeyboardInterrupt, RuntimeError])
+    def test_cancelled_unpublished_worker_cannot_sample_even_after_restart(
+        monkeypatch, restart, error_type
+    ):
+        import threading
+        from types import SimpleNamespace
+        from typing import Any
+    
+        from nanolab.tasks.loadtest.sampling import SamplingGroup
+    
+        release = threading.Event()
+        entered = threading.Event()
+        replacement_sampled = threading.Event()
+        workers = []
+        reads = []
+        primary = error_type("cancel before worker identity is published")
+        original_thread = threading.Thread
+    
+        class DelayedBootstrapThread(original_thread):
+            # CPython internals are used only to force the real native-launch race.
+            def __init__(self, **kwargs):
+                super().__init__(**kwargs)
+                self.original_wait = self._started.wait
+    
+                def interrupted_wait(timeout=None):
+                    assert entered.wait(2)
+                    raise primary
+    
+                self._started.wait = interrupted_wait
+                workers.append(self)
+    
+            def _bootstrap_inner(self):
+                entered.set()
+                release.wait(5)
+                super()._bootstrap_inner()
+    
+        def read(_elapsed):
+            worker = threading.current_thread()
+            reads.append(worker)
+            if worker not in workers:
+                replacement_sampled.set()
+            return ()
+    
+        probe = cast(Any, SimpleNamespace(read=read, timeout_seconds=0))
+        watcher = ResourceWatcher(probe, poll_interval_seconds=60)
+        group = SamplingGroup((watcher,))
+        try:
+            with monkeypatch.context() as launch_patch:
+                launch_patch.setattr(
+                    "nanolab.tasks.loadtest.sampling.threading.Thread",
+                    DelayedBootstrapThread,
+                )
+                with pytest.raises(error_type) as caught:
+                    group.start()
+            assert caught.value is primary
+            group.stop()
+            worker = workers[0]
+            assert worker.ident is None
+            assert watcher._thread is None
+            assert reads == []
+            worker._started.wait = worker.original_wait
+            if restart:
+                group.start()
+                assert replacement_sampled.wait(2)
+                assert not watcher._stop.is_set()
+            release.set()
+            assert worker.original_wait(2)
+            worker.join(timeout=2)
+            # The cancelled launch must exit even while the restarted sampler is live.
+>           assert worker not in reads
+E           assert <DelayedBootstrapThread(resource-watcher, started daemon 254408697024896)> not in [<Thread(resource-watcher, started daemon 254408687522176)>, <DelayedBootstrapThread(resource-watcher, started daemon 254408697024896)>]
+
+packages/nanolab/tests/tasks/loadtest/test_sampling_lifecycle.py:392: AssertionError
+_ test_cancelled_unpublished_worker_cannot_sample_even_after_restart[RuntimeError-False] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xe762240c75f0>
+restart = False, error_type = <class 'RuntimeError'>
+
+    @pytest.mark.parametrize("restart", [False, True])
+    @pytest.mark.parametrize("error_type", [KeyboardInterrupt, RuntimeError])
+    def test_cancelled_unpublished_worker_cannot_sample_even_after_restart(
+        monkeypatch, restart, error_type
+    ):
+        import threading
+        from types import SimpleNamespace
+        from typing import Any
+    
+        from nanolab.tasks.loadtest.sampling import SamplingGroup
+    
+        release = threading.Event()
+        entered = threading.Event()
+        replacement_sampled = threading.Event()
+        workers = []
+        reads = []
+        primary = error_type("cancel before worker identity is published")
+        original_thread = threading.Thread
+    
+        class DelayedBootstrapThread(original_thread):
+            # CPython internals are used only to force the real native-launch race.
+            def __init__(self, **kwargs):
+                super().__init__(**kwargs)
+                self.original_wait = self._started.wait
+    
+                def interrupted_wait(timeout=None):
+                    assert entered.wait(2)
+                    raise primary
+    
+                self._started.wait = interrupted_wait
+                workers.append(self)
+    
+            def _bootstrap_inner(self):
+                entered.set()
+                release.wait(5)
+                super()._bootstrap_inner()
+    
+        def read(_elapsed):
+            worker = threading.current_thread()
+            reads.append(worker)
+            if worker not in workers:
+                replacement_sampled.set()
+            return ()
+    
+        probe = cast(Any, SimpleNamespace(read=read, timeout_seconds=0))
+        watcher = ResourceWatcher(probe, poll_interval_seconds=60)
+        group = SamplingGroup((watcher,))
+        try:
+            with monkeypatch.context() as launch_patch:
+                launch_patch.setattr(
+                    "nanolab.tasks.loadtest.sampling.threading.Thread",
+                    DelayedBootstrapThread,
+                )
+                with pytest.raises(error_type) as caught:
+                    group.start()
+            assert caught.value is primary
+            group.stop()
+            worker = workers[0]
+            assert worker.ident is None
+            assert watcher._thread is None
+            assert reads == []
+            worker._started.wait = worker.original_wait
+            if restart:
+                group.start()
+                assert replacement_sampled.wait(2)
+                assert not watcher._stop.is_set()
+            release.set()
+            assert worker.original_wait(2)
+            worker.join(timeout=2)
+            # The cancelled launch must exit even while the restarted sampler is live.
+>           assert worker not in reads
+E           assert <DelayedBootstrapThread(resource-watcher, stopped daemon 254408697024896)> not in [<DelayedBootstrapThread(resource-watcher, stopped daemon 254408697024896)>]
+
+packages/nanolab/tests/tasks/loadtest/test_sampling_lifecycle.py:392: AssertionError
+_ test_cancelled_unpublished_worker_cannot_sample_even_after_restart[RuntimeError-True] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0xe76224113770>
+restart = True, error_type = <class 'RuntimeError'>
+
+    @pytest.mark.parametrize("restart", [False, True])
+    @pytest.mark.parametrize("error_type", [KeyboardInterrupt, RuntimeError])
+    def test_cancelled_unpublished_worker_cannot_sample_even_after_restart(
+        monkeypatch, restart, error_type
+    ):
+        import threading
+        from types import SimpleNamespace
+        from typing import Any
+    
+        from nanolab.tasks.loadtest.sampling import SamplingGroup
+    
+        release = threading.Event()
+        entered = threading.Event()
+        replacement_sampled = threading.Event()
+        workers = []
+        reads = []
+        primary = error_type("cancel before worker identity is published")
+        original_thread = threading.Thread
+    
+        class DelayedBootstrapThread(original_thread):
+            # CPython internals are used only to force the real native-launch race.
+            def __init__(self, **kwargs):
+                super().__init__(**kwargs)
+                self.original_wait = self._started.wait
+    
+                def interrupted_wait(timeout=None):
+                    assert entered.wait(2)
+                    raise primary
+    
+                self._started.wait = interrupted_wait
+                workers.append(self)
+    
+            def _bootstrap_inner(self):
+                entered.set()
+                release.wait(5)
+                super()._bootstrap_inner()
+    
+        def read(_elapsed):
+            worker = threading.current_thread()
+            reads.append(worker)
+            if worker not in workers:
+                replacement_sampled.set()
+            return ()
+    
+        probe = cast(Any, SimpleNamespace(read=read, timeout_seconds=0))
+        watcher = ResourceWatcher(probe, poll_interval_seconds=60)
+        group = SamplingGroup((watcher,))
+        try:
+            with monkeypatch.context() as launch_patch:
+                launch_patch.setattr(
+                    "nanolab.tasks.loadtest.sampling.threading.Thread",
+                    DelayedBootstrapThread,
+                )
+                with pytest.raises(error_type) as caught:
+                    group.start()
+            assert caught.value is primary
+            group.stop()
+            worker = workers[0]
+            assert worker.ident is None
+            assert watcher._thread is None
+            assert reads == []
+            worker._started.wait = worker.original_wait
+            if restart:
+                group.start()
+                assert replacement_sampled.wait(2)
+                assert not watcher._stop.is_set()
+            release.set()
+            assert worker.original_wait(2)
+            worker.join(timeout=2)
+            # The cancelled launch must exit even while the restarted sampler is live.
+>           assert worker not in reads
+E           assert <DelayedBootstrapThread(resource-watcher, started daemon 254408697024896)> not in [<Thread(resource-watcher, started daemon 254408687522176)>, <DelayedBootstrapThread(resource-watcher, started daemon 254408697024896)>]
+
+packages/nanolab/tests/tasks/loadtest/test_sampling_lifecycle.py:392: AssertionError
+=========================== short test summary info ============================
+FAILED packages/nanolab/tests/tasks/loadtest/test_sampling_lifecycle.py::test_cancelled_unpublished_worker_cannot_sample_even_after_restart[KeyboardInterrupt-False]
+FAILED packages/nanolab/tests/tasks/loadtest/test_sampling_lifecycle.py::test_cancelled_unpublished_worker_cannot_sample_even_after_restart[KeyboardInterrupt-True]
+FAILED packages/nanolab/tests/tasks/loadtest/test_sampling_lifecycle.py::test_cancelled_unpublished_worker_cannot_sample_even_after_restart[RuntimeError-False]
+FAILED packages/nanolab/tests/tasks/loadtest/test_sampling_lifecycle.py::test_cancelled_unpublished_worker_cannot_sample_even_after_restart[RuntimeError-True]
+4 failed, 20 deselected in 4.27s

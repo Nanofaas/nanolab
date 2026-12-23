@@ -32,6 +32,8 @@ from typing import Any
 
 import httpx
 
+from nanolab.tasks.loadtest.sampling import SamplingGroup, start_sampling_thread
+
 DOCKER_SOCKET = "/var/run/docker.sock"
 
 
@@ -190,10 +192,9 @@ class ResourceWatcher:
             raise RuntimeError("ResourceWatcher already started")
         self._stop.clear()
         self._started_at = time.monotonic()
-        self._thread = threading.Thread(
-            target=self._loop, name="resource-watcher", daemon=True
+        self._thread = start_sampling_thread(
+            target=self._loop, stop=self._stop, name="resource-watcher"
         )
-        self._thread.start()
 
     def stop(self) -> None:
         """Signal the thread and wait briefly for it to finish."""
@@ -247,16 +248,19 @@ class ResourceWatcherGroup:
     watcher: ResourceWatcher
     series_path: Path
     inner: Any = field(default=None)
+    _sampling: SamplingGroup = field(init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        """Use the shared owned sampler lifetime and retain series after stopping."""
+        self._sampling = SamplingGroup(
+            (self.watcher, *((self.inner,) if self.inner is not None else ())),
+            after_stop=lambda: self.watcher.write_series(self.series_path),
+        )
 
     def start(self) -> None:
         """Start the watcher, then the wrapped bracket when one was given."""
-        self.watcher.start()
-        if self.inner is not None:
-            self.inner.start()
+        self._sampling.start()
 
     def stop(self) -> None:
         """Stop the wrapped bracket first, then the watcher, and write its series."""
-        if self.inner is not None:
-            self.inner.stop()
-        self.watcher.stop()
-        self.watcher.write_series(self.series_path)
+        self._sampling.stop()

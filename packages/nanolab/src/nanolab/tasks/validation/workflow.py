@@ -36,16 +36,14 @@ from nanolab.tasks.platform import (
     PlatformFunction,
     PlatformRequest,
     add_platform,
+    add_recipe_identity_checks,
 )
 from nanolab.tasks.recipes.containerd import RecipeContainerdImageCheckTask
 from nanolab.tasks.recipes.kubernetes import (
     MinikubeTarget,
     RecipeKubernetesImageCheckTask,
 )
-from nanolab.tasks.recipes.validation import (
-    RecipeImageCheckTask,
-    RecipeMetadataCheckTask,
-)
+from nanolab.tasks.recipes.validation import RecipeImageCheckTask
 from nanolab.tasks.resources import (
     ContainerdResourceCheckTask,
     ContainerResourceCheckTask,
@@ -201,52 +199,9 @@ def build_validate_workflow(  # NOSONAR (S3776): assembly mirrors the execution 
         else None,
     )
 
-    if request.recipe is not None:
-        binding = request.recipe
-        workflow.add(
-            RecipeMetadataCheckTask(
-                binding.distribution,
-                executor=executor,
-                run_dir=binding.run_dir,
-                endpoint=platform.endpoint,
-                role=request.role,
-            ),
-            requires=(*requires, *platform.resources, binding.distribution),
-        )
-        if request.backend == "k8s":
-            workflow.add(
-                RecipeKubernetesImageCheckTask(
-                    binding.distribution,
-                    namespace=request.namespace,
-                    deployment="nanofaas-control-plane",
-                    component=("control-plane", "control-plane", "java"),
-                    executor=executor,
-                    role=request.role,
-                    run_dir=binding.run_dir,
-                    target=cast(Resource[MinikubeTarget] | None, binding.target),
-                ),
-                requires=(
-                    *requires,
-                    *platform.resources,
-                    binding.distribution,
-                    *((binding.target,) if binding.target is not None else ()),
-                ),
-            )
-        elif request.backend == "container":
-            if binding.project is None:
-                raise ValueError(
-                    "Container recipe validation requires a Compose project"
-                )
-            workflow.add(
-                RecipeImageCheckTask(
-                    binding.distribution,
-                    executor=executor,
-                    run_dir=binding.run_dir,
-                    project=binding.project,
-                    cwd=cwd or Path.cwd(),
-                ),
-                requires=(*requires, *platform.resources, binding.distribution),
-            )
+    add_recipe_identity_checks(
+        workflow, request, platform, executor=executor, cwd=cwd, requires=requires
+    )
 
     def check_k8s_image(function: PlatformFunction, registered: Resource[Any]) -> None:
         binding = request.recipe

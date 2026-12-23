@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "-sS",
+    "--fail-with-body",
+    "--retry",
+    "10",
+    "--retry-delay",
+    "1",
+    "--retry-max-time",
+    "30",
+    "--retry-connrefused",
+    "-H",
+    "Content-Type: application/json",
+    "--data",
+    "{\"concurrency\":1,\"executionMode\":\"DEPLOYMENT\",\"image\":\"127.0.0.1:5000/nanofaas/java-warm-echo:recipe-b0bfae2e4750\",\"maxRetries\":3,\"name\":\"k8s-sync-queue\",\"queueSize\":20,\"timeoutMs\":5000}",
+    "http://127.0.0.1:35897/v1/functions"
+  ],
+  "returncode": 0,
+  "trace": "5797ea1c69654ce4820441e0a6e63d40.trace"
+}

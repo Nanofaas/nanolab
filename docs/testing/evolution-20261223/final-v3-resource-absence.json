@@ -1,0 +1,77 @@
+{
+  "scope": "independent post-run absence of recorded final-v3 control-plane containers, namespaces and CLI server processes; not an exhaustive historical-resource inventory",
+  "status": "PASS",
+  "rows": [
+    {
+      "run": "final-v3-pilot1-java",
+      "kind": "container",
+      "id": "d6ffe72f5274644f2273ba06c975d42804b8a5cc95c836ae2192ad6805ef2033",
+      "status": "PASS",
+      "returncode": 1,
+      "stderr": "Error response from daemon: No such container: d6ffe72f5274644f2273ba06c975d42804b8a5cc95c836ae2192ad6805ef2033\n"
+    },
+    {
+      "run": "final-v3-pilot1-rust",
+      "kind": "container",
+      "id": "22df28d67ccb4039eb6c16253f6e5b2bcf47b9cf9602af7913266a81f47d42cb",
+      "status": "PASS",
+      "returncode": 1,
+      "stderr": "Error response from daemon: No such container: 22df28d67ccb4039eb6c16253f6e5b2bcf47b9cf9602af7913266a81f47d42cb\n"
+    },
+    {
+      "run": "final-v3-pilot2-java",
+      "kind": "container",
+      "id": "14c079f57819d141259024491e90176fdd40e5f966d309a70aec4b65a990279b",
+      "status": "PASS",
+      "returncode": 1,
+      "stderr": "Error response from daemon: No such container: 14c079f57819d141259024491e90176fdd40e5f966d309a70aec4b65a990279b\n"
+    },
+    {
+      "run": "final-v3-pilot2-rust",
+      "kind": "container",
+      "id": "403ebedd4ca2bd6ce08cb8d8fa1d488ed8aced971054ce441df44326eae1ed54",
+      "status": "PASS",
+      "returncode": 1,
+      "stderr": "Error response from daemon: No such container: 403ebedd4ca2bd6ce08cb8d8fa1d488ed8aced971054ce441df44326eae1ed54\n"
+    },
+    {
+      "run": "final-v3-pilot3-java",
+      "kind": "namespace",
+      "id": "nanofaas-recipe-68e30395eed7",
+      "status": "PASS",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "run": "final-v3-pilot3-rust",
+      "kind": "namespace",
+      "id": "nanofaas-recipe-b0bfae2e4750",
+      "status": "PASS",
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "run": "final-v3-cli-rust-process-identity.json",
+      "kind": "process",
+      "pid": 148726,
+      "status": "PASS",
+      "owned_server_still_running": false
+    },
+    {
+      "run": "final-v3-cli-rust-native-cli-process-identity.json",
+      "kind": "process",
+      "pid": 151091,
+      "status": "PASS",
+      "owned_server_still_running": false
+    },
+    {
+      "run": "final-v3-cli-java-process-identity.json",
+      "kind": "process",
+      "pid": 146564,
+      "status": "PASS",
+      "owned_server_still_running": false
+    }
+  ]
+}

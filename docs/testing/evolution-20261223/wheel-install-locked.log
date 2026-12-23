@@ -1,0 +1,64 @@
+Using Python 3.12.14 environment at: /tmp/nanolab-evolution-installed
+Resolved 60 packages in 456ms
+Prepared 2 packages in 18ms
+Installed 60 packages in 34ms
+ + annotated-doc==0.0.4
+ + annotated-types==0.8.0
+ + ansible-core==2.20.11
+ + anyio==4.14.2
+ + attrs==26.1.0
+ + azure-vm-sdk==0.9.3
+ + bcrypt==5.0.0
+ + certifi==2026.7.22
+ + cffi==2.1.1
+ + charset-normalizer==3.4.9
+ + cryptography==50.0.0
+ + h11==0.16.0
+ + haikunator==2.1.0
+ + httpcore==1.0.9
+ + httpx==0.28.1
+ + idna==3.18
+ + invoke==3.0.3
+ + jinja2==3.1.6
+ + jsonschema==4.26.0
+ + jsonschema-specifications==2025.9.1
+ + markdown-it-py==4.2.0
+ + markupsafe==3.0.4
+ + mdurl==0.1.2
+ + multipass-vm-sdk==0.6.0
+ + nanolab==0.6.0 (from file:///tmp/nanolab-evolution-wheels/nanolab-0.6.0-py3-none-any.whl)
+ + narwhals==2.24.0
+ + numpy==2.5.2
+ + packaging==26.2
+ + pandas==3.0.5
+ + paramiko==5.0.0
+ + plotly==6.9.0
+ + prompt-toolkit==3.0.52
+ + proxmox-vm-sdk==0.6.0
+ + proxmoxer==2.3.0
+ + pycparser==3.0
+ + pydantic==2.13.4
+ + pydantic-core==2.46.4
+ + pydantic-settings==2.15.0
+ + pygments==2.20.0
+ + pynacl==1.6.2
+ + python-dateutil==2.9.0.post0
+ + python-dotenv==1.2.2
+ + pyyaml==6.0.3
+ + questionary==2.1.1
+ + referencing==0.37.0
+ + requests==2.34.2
+ + resolvelib==1.2.1
+ + rich==15.0.0
+ + rpds-py==2026.9.1
+ + shellingham==1.5.4
+ + six==1.17.0
+ + sonata-engine==0.7.1
+ + sonata-tasks==0.7.1
+ + subprocess-toolkit==0.6.0
+ + tui-toolkit==0.6.0 (from file:///tmp/nanolab-evolution-wheels/tui_toolkit-0.6.0-py3-none-any.whl)
+ + typer==0.27.0
+ + typing-extensions==4.16.0
+ + typing-inspection==0.4.2
+ + urllib3==2.7.0
+ + wcwidth==0.8.2

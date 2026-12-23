@@ -20,7 +20,6 @@ from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.comparison.profiles import PreparedComparison
 from nanolab.config import EnvironmentConfig, ScenarioConfig
 from nanolab.config.one_shot import queue_category
-from nanolab.one_shot.infrastructure import PLANNING
 from nanolab.plans.cli import build_cli_plan
 from nanolab.plans.loadtest import build_loadtest_plan
 from nanolab.plans.offload import build_offload_plan
@@ -29,7 +28,6 @@ from nanolab.plans.runtime_comparison import (
     build_runtime_comparison_plan,
     is_runtime_comparison,
 )
-from nanolab.plans.soak import unique_soak_run_dir
 from nanolab.plans.validate import (
     build_validate_plan,
     recipe_run_tag,
@@ -84,6 +82,8 @@ def build_scenario_workflow(  # NOSONAR (S3776): one branch per workflow
     """
     paths = paths or default_tool_paths()
     if scenario.workflow.startswith("one-shot-"):
+        from nanolab.one_shot.infrastructure import PLANNING
+
         logs = scenario.one_shot.observability.logs if scenario.one_shot else None
         if logs is not None and logs.enabled and logs.queue_logger is None:
             scenario = scenario.model_copy(deep=True)
@@ -189,7 +189,7 @@ def build_scenario_workflow(  # NOSONAR (S3776): one branch per workflow
             scenario_path=scenario_path,
         )
     if scenario.workflow == "soak":
-        from nanolab.plans.soak import build_soak_plan
+        from nanolab.plans.soak import build_soak_plan, unique_soak_run_dir
 
         if scenario.backend == "container" and environment.provider != "local":
             raise ValueError("soak currently requires a local container environment")

@@ -30,6 +30,17 @@ workflow event contexts and sinks come from `sonata_engine`. Runtime tasks emit
 workflow events and structured artifacts without importing the TUI. Theme setup
 lives in `nanolab.tui.setup.setup_ui()`.
 
+Workflow titles shown by the TUI use English sentence case, an imperative verb
+and an object, with no final period (for example `Run k6`, `Collect metrics`).
+TUI preview, dashboard, nested/dynamic steps, cleanup and task logs all use
+`tui.presentation.step_title`. Hide ordinal prefixes in these views. Preserve
+the raw task ID for events, selection, journals and resume; never derive identity
+from the displayed title. Seed live rows with Sonata `TaskDefinition` records
+from the runner's actual selected plan (`on_plan`), not an independently built
+preview: resource names may change between builds. Repeated titles and changed
+event titles still resolve by ID. Static previews remain side-effect-free;
+legacy string-only plans remain accepted by the controller.
+
 Use injected command executors/providers at external boundaries. Drive Gradle,
 Docker, Helm and kubectl through the existing Sonata command interfaces. Preserve
 cleanup, evidence budgets and validation at those boundaries.

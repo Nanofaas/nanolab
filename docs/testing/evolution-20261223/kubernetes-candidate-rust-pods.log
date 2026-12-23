@@ -1,0 +1,11 @@
+NAMESPACE                      NAME                                        READY   STATUS    RESTARTS   AGE   IP             NODE                NOMINATED NODE   READINESS GATES
+kube-system                    coredns-559f6c778d-9f4xt                    1/1     Running   0          15m   10.244.0.2     nanolab-evolution   <none>           <none>
+kube-system                    etcd-nanolab-evolution                      1/1     Running   0          15m   192.168.49.2   nanolab-evolution   <none>           <none>
+kube-system                    kindnet-56vw7                               1/1     Running   0          15m   192.168.49.2   nanolab-evolution   <none>           <none>
+kube-system                    kube-apiserver-nanolab-evolution            1/1     Running   0          15m   192.168.49.2   nanolab-evolution   <none>           <none>
+kube-system                    kube-controller-manager-nanolab-evolution   1/1     Running   0          15m   192.168.49.2   nanolab-evolution   <none>           <none>
+kube-system                    kube-proxy-jvbgd                            1/1     Running   0          15m   192.168.49.2   nanolab-evolution   <none>           <none>
+kube-system                    kube-scheduler-nanolab-evolution            1/1     Running   0          15m   192.168.49.2   nanolab-evolution   <none>           <none>
+kube-system                    storage-provisioner                         1/1     Running   0          15m   192.168.49.2   nanolab-evolution   <none>           <none>
+nanofaas-recipe-5dac75eeba7e   fn-word-stats-java-5fbc99b6c4-2kq8n         0/1     Running   0          4s    10.244.0.10    nanolab-evolution   <none>           <none>
+nanofaas-recipe-5dac75eeba7e   nanofaas-control-plane-d49d664d9-98k6z      1/1     Running   0          16s   10.244.0.8     nanolab-evolution   <none>           <none>

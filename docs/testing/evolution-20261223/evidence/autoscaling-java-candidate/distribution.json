@@ -1,0 +1,111 @@
+{
+  "schemaVersion" : 2,
+  "recipe" : {
+    "name" : "loadtest-container-jvm",
+    "sha256" : "b9ce1f2fe272df24124a03efc15d350a16d8ce4b78e29b330a8fabe9b5e40a3c",
+    "schemaVersion" : 3
+  },
+  "tag" : "recipe-af0d7da6223f",
+  "source" : {
+    "revision" : "4289bdbc71ba1de249883905021b5d097801fcda",
+    "dirty" : false
+  },
+  "modules" : [ "async-queue", "autoscaler", "build-metadata", "container-deployment-provider" ],
+  "components" : [ {
+    "kind" : "control-plane",
+    "name" : "control-plane",
+    "sdk" : "java",
+    "mode" : "jvm",
+    "artifact" : "control-plane/",
+    "variant" : "loadtest-container-jvm",
+    "optimization" : "c2",
+    "image" : {
+      "reference" : "127.0.0.1:5000/nanofaas/control-plane:recipe-af0d7da6223f",
+      "status" : "published",
+      "id" : "sha256:5c79e22b14d9ec3cf3813488e4ecbdbdc4c02c37d43d6b59ea8e98e105b5c2ab",
+      "digest" : "sha256:5ea1f78af40e1161a1c35af04ed35137cc3c47d5e73a6c2aa07df4a66c984a4d"
+    },
+    "source" : {
+      "origin" : "https://github.com/Nanofaas/nanofaas-control-plane-java",
+      "local" : false,
+      "revision" : "2c387a4ba35fe839010838392d3b55911f35ba64",
+      "dirty" : false,
+      "version" : "0.24.0"
+    },
+    "files" : [ {
+      "path" : "control-plane/app.jar",
+      "sha256" : "8ab7398c67fec76e5f23e262cb40bf3df1f7541c9723839aaa05a0d7bcfac233"
+    }, {
+      "path" : "control-plane/config/recipe.yaml",
+      "sha256" : "7d2a6f36fbc125eea2b802d0f8b78119e245776c377e940c947d2d67d639dc43"
+    }, {
+      "path" : "control-plane/jvm.options",
+      "sha256" : "e7a3b8f8cd1d861460e8aa1ad89efe9796a81f7a50e0f978730da96400f91430"
+    }, {
+      "path" : "control-plane/launch.args",
+      "sha256" : "6bb9f5cd5ee9554c6b383e4d02591845c04e1760eb0516d73c85268381c542c3"
+    } ]
+  }, {
+    "kind" : "function",
+    "name" : "word-stats",
+    "sdk" : "java",
+    "mode" : "jvm",
+    "artifact" : "functions/java/word-stats/",
+    "image" : {
+      "reference" : "127.0.0.1:5000/nanofaas/word-stats-java:recipe-af0d7da6223f",
+      "status" : "published",
+      "id" : "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995",
+      "digest" : "sha256:b35bbed040a1d85045b936251c640426a0d2928980579401acf71f4db1046e30"
+    },
+    "source" : {
+      "version" : "0.1.0",
+      "origin" : "https://github.com/Nanofaas/nanofaas-functions",
+      "revision" : "314d6dac41107b4a13db32a39fcad28ac3322caf",
+      "local" : false,
+      "dirty" : false,
+      "subdir" : "functions/word-stats"
+    },
+    "sdkSource" : {
+      "version" : "0.25.0",
+      "origin" : "https://github.com/Nanofaas/nanofaas-sdks",
+      "revision" : "2dfcf116793a517b6fd3da2fcc9ecfc1dd6412cd",
+      "local" : false,
+      "dirty" : false,
+      "subdir" : "sdks/java"
+    },
+    "files" : [ {
+      "path" : "functions/java/word-stats/app.jar",
+      "sha256" : "3148c0b5729b1a6fe220ff1607bbf6d86f62e7537179d715ddc04f4696c720e7"
+    }, {
+      "path" : "functions/java/word-stats/jvm.options",
+      "sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }, {
+      "path" : "functions/java/word-stats/launch.args",
+      "sha256" : "6bb9f5cd5ee9554c6b383e4d02591845c04e1760eb0516d73c85268381c542c3"
+    } ]
+  } ],
+  "moduleSources" : [ {
+    "id" : "async-queue",
+    "origin" : "official",
+    "version" : "0.24.0",
+    "revision" : "2c387a4ba35fe839010838392d3b55911f35ba64"
+  }, {
+    "id" : "autoscaler",
+    "origin" : "official",
+    "version" : "0.24.0",
+    "revision" : "2c387a4ba35fe839010838392d3b55911f35ba64"
+  }, {
+    "id" : "build-metadata",
+    "origin" : "official",
+    "version" : "0.24.0",
+    "revision" : "2c387a4ba35fe839010838392d3b55911f35ba64"
+  }, {
+    "id" : "container-deployment-provider",
+    "origin" : "official",
+    "version" : "0.24.0",
+    "revision" : "2c387a4ba35fe839010838392d3b55911f35ba64"
+  } ],
+  "effectiveModules" : [ "async-queue", "autoscaler", "build-metadata", "container-deployment-provider" ],
+  "requestedModules" : [ "async-queue", "autoscaler", "build-metadata", "container-deployment-provider" ],
+  "coreVersion" : "0.24.0"
+}

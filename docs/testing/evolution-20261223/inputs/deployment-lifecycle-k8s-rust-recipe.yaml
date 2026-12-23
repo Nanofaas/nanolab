@@ -1,0 +1,33 @@
+schemaVersion: 3
+name: deployment-lifecycle-k8s-rust-evolution
+registry:
+  repository: 127.0.0.1:5000/nanofaas
+  tag: deployment-lifecycle-k8s-rust-evolution
+controlPlane:
+  modules:
+  - k8s-deployment-provider
+  - build-metadata
+  - sync-queue
+  build:
+    mode: rust
+    profile: release
+  container:
+    image: control-plane
+  args:
+  - --listen=0.0.0.0:8080
+  - --management-listen=0.0.0.0:8081
+  - --metrics-profile=advanced
+functions:
+- name: word-stats
+  sdk: java
+  build:
+    mode: jvm
+  container:
+    image: word-stats-java
+services:
+- name: warm-echo
+  sdk: java
+  build:
+    mode: jvm
+  container:
+    image: java-warm-echo

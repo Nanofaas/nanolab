@@ -1,0 +1,8 @@
+{
+  "argv": [
+    "-fsS",
+    "http://127.0.0.1:35897/modules/build-metadata"
+  ],
+  "returncode": 0,
+  "trace": "24634591fdb8471bac42f441446cb224.trace"
+}

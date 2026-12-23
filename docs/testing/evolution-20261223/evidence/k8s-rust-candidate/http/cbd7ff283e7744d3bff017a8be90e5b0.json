@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "-fsS",
+    "-H",
+    "Content-Type: application/json",
+    "--data",
+    "{\"input\":{\"text\":\"systems process message network latency distributed systems process message network latency, distributed systems process message network latency. distributed systems process message network, latency distributed systems process message network latency distributed systems process message, network. latency distributed systems process message network latency distributed systems process, message network latency distributed systems process message. network latency distributed systems, process message network latency distributed systems process message network latency distributed, systems process. message network latency distributed systems process message network latency, distributed systems process message network latency distributed systems. process message network, latency distributed systems process message network latency distributed systems process message, network\",\"topN\":10}}",
+    "http://127.0.0.1:35737/v1/functions/word-stats-java:invoke"
+  ],
+  "returncode": 0,
+  "trace": "cbd7ff283e7744d3bff017a8be90e5b0.trace"
+}

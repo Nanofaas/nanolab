@@ -52,9 +52,14 @@ from nanolab.tasks.kubectl import (
 from nanolab.tasks.manifest import FunctionManifest
 from nanolab.tasks.recipes.kubernetes import (
     MinikubeTarget,
+    RecipeKubernetesImageCheckTask,
     kubernetes_api_endpoint_resource,
 )
-from nanolab.tasks.recipes.validation import RecipeFunctionRegisterTask
+from nanolab.tasks.recipes.validation import (
+    RecipeFunctionRegisterTask,
+    RecipeImageCheckTask,
+    RecipeMetadataCheckTask,
+)
 from nanolab.tasks.recipes.workflow import RecipeBinding
 from nanolab.tasks.resource_tasks import call
 
@@ -745,3 +750,64 @@ def add_platform(
     )
 
     return Platform(endpoint=endpoint, resources=resources, functions=functions)
+
+
+def add_recipe_identity_checks(
+    workflow: Workflow,
+    request: PlatformRequest,
+    platform: Platform,
+    *,
+    executor: CommandTaskExecutor,
+    cwd: Path | None,
+    requires: tuple[Resource[Any], ...] = (),
+) -> None:
+    """Verify the running recipe before consumers acquire their functions.
+
+    Keep the checks as individual steps: selection, events and journal entries
+    retain their identities. Both probes own the same platform/distribution
+    dependencies; Kubernetes additionally needs its captured target.
+    """
+    binding = request.recipe
+    if binding is None:
+        return
+    dependencies = (*requires, *platform.resources, binding.distribution)
+    workflow.add(
+        RecipeMetadataCheckTask(
+            binding.distribution,
+            executor=executor,
+            run_dir=binding.run_dir,
+            endpoint=platform.endpoint,
+            role=request.role,
+        ),
+        requires=dependencies,
+    )
+    if request.backend == "k8s":
+        workflow.add(
+            RecipeKubernetesImageCheckTask(
+                binding.distribution,
+                namespace=request.namespace,
+                deployment="nanofaas-control-plane",
+                component=("control-plane", "control-plane", "java"),
+                executor=executor,
+                role=request.role,
+                run_dir=binding.run_dir,
+                target=cast(Resource[MinikubeTarget] | None, binding.target),
+            ),
+            requires=(
+                *dependencies,
+                *((binding.target,) if binding.target is not None else ()),
+            ),
+        )
+    elif request.backend == "container":
+        if binding.project is None:
+            raise ValueError("Container recipe validation requires a Compose project")
+        workflow.add(
+            RecipeImageCheckTask(
+                binding.distribution,
+                executor=executor,
+                run_dir=binding.run_dir,
+                project=binding.project,
+                cwd=cwd or Path.cwd(),
+            ),
+            requires=dependencies,
+        )

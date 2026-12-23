@@ -1,0 +1,76 @@
+EXE001 Shebang is present but file is not executable
+ --> scripts/evolution-inventory.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """Capture reachable NanoLab entry points and preset inputs without execution.
+  |
+
+I001 [*] Import block is un-sorted or un-formatted
+  --> scripts/evolution-inventory.py:8:1
+   |
+ 6 |   """
+ 7 |
+ 8 | / from __future__ import annotations
+ 9 | |
+10 | | import json
+11 | | from typing import get_args
+12 | |
+13 | | import yaml
+14 | | from typer.main import get_command
+15 | |
+16 | | from nanolab.app.main import app
+17 | | from nanolab.application.run_options import supported_providers
+18 | | from nanolab.config.environment import EnvironmentConfig, ProviderName
+19 | | from nanolab.config.scenario import BackendName, ScenarioConfig, WorkflowName
+20 | | from nanolab.workspace.paths import discover_tool_root
+   | |______________________________________________________^
+help: Organize imports
+   |
+13 | import yaml
+   - from typer.main import get_command
+   -
+14 | from nanolab.app.main import app
+--------------------------------------------------------------------------------
+18 | from nanolab.workspace.paths import discover_tool_root
+19 + from typer.main import get_command
+20 |
+   |
+
+EXE001 Shebang is present but file is not executable
+ --> scripts/evolution-metrics.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """Frozen exact-token clone, Radon CC and SLOC measurements for evolution v1.
+  |
+
+EXE001 Shebang is present but file is not executable
+ --> scripts/evolution-plan-timings.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """Measure the three pilot CLI plans with the frozen repetition protocol.
+  |
+
+EXE001 Shebang is present but file is not executable
+ --> scripts/evolution-plans.py:1:1
+  |
+1 | #!/usr/bin/env python3
+  | ^^^^^^^^^^^^^^^^^^^^^^
+2 | """Capture baseline plan topology for every inventoried preset/provider shape.
+  |
+
+BLE001 Do not catch blind exception: `Exception`
+  --> scripts/evolution-plans.py:71:12
+   |
+69 |         ]
+70 |         row["plan_status"] = "PASS"
+71 |     except Exception as error:
+   |            ^^^^^^^^^
+72 |         row["plan_status"] = "BLOCKED"
+73 |         row["diagnostic"] = f"{type(error).__name__}: {error}"
+   |
+
+Found 6 errors.
+[*] 1 fixable with the `--fix` option.

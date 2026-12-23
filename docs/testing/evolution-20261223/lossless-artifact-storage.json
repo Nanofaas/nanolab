@@ -1,0 +1,58 @@
+[
+  {
+    "original": "baseline-combined-coverage.json",
+    "stored": "baseline-combined-coverage.json.gz",
+    "uncompressed_sha256": "698193b9665e8f47f7ef93b05dea4b1894aa92010b06766bd3f3af46cda4820f",
+    "original_bytes": 3605576,
+    "stored_bytes": 293973
+  },
+  {
+    "original": "baseline-lifecycle-coverage.json",
+    "stored": "baseline-lifecycle-coverage.json.gz",
+    "uncompressed_sha256": "dbd4a4e9618cbb8cda3782328d47c3433c531654b682302280e24f59b8a88054",
+    "original_bytes": 3510716,
+    "stored_bytes": 240489
+  },
+  {
+    "original": "sampling-candidate-types.log",
+    "stored": "sampling-candidate-types.log.xz",
+    "uncompressed_sha256": "7cd3dcf0c6477b327e86d2b7a8d6794bee78d4df58b086a615b329b21ada0870",
+    "original_bytes": 20341451,
+    "stored_bytes": 776608
+  },
+  {
+    "original": "baseline-plans.jsonl",
+    "stored": "baseline-plans.jsonl.gz",
+    "uncompressed_sha256": "b2756d1cd4ac6de77f082ea51d56d9f682126b9bd65c2406660eb503ec330ad4",
+    "original_bytes": 1678132,
+    "stored_bytes": 67458
+  },
+  {
+    "original": "baseline-metric-tool.txt",
+    "stored": "baseline-metric-tool.txt.gz",
+    "uncompressed_sha256": "485d2fdc0f386121dac4f72adbc32d3088d7a2d037941b0e7d2c29473754e83f",
+    "original_bytes": 4624,
+    "stored_bytes": 1790
+  },
+  {
+    "original": "minikube-initial-profiles.json",
+    "stored": "minikube-initial-profiles.json.gz",
+    "uncompressed_sha256": "72e5e1397f3905f40500ab2ea44aeb5638c5e3aa99308e9189369f80ced43e1f",
+    "original_bytes": 25,
+    "stored_bytes": 37
+  },
+  {
+    "original": "evidence/direct-java-metrics-configured/metrics.txt",
+    "stored": "evidence/direct-java-metrics-configured/metrics.txt.gz",
+    "uncompressed_sha256": "a5134c9f8d6c9349e00771095d4a5223c446ae96fa0fe416099c2022aef80d5f",
+    "original_bytes": 24151,
+    "stored_bytes": 4681
+  },
+  {
+    "original": "final-combined-coverage.json",
+    "stored": "final-combined-coverage.json.gz",
+    "uncompressed_sha256": "a9c3c211f91d47d962d5ee6661c7a5643a63b73f2a0f4ba794857ef0638df7c9",
+    "original_bytes": 3616679,
+    "stored_bytes": 294503
+  }
+]

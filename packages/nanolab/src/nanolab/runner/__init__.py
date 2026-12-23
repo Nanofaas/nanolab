@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import shutil
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import ExitStack, nullcontext, suppress
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,6 +24,7 @@ from sonata_engine import (
     JournalConfig,
     Selection,
     SelectionError,
+    TaskDefinition,
     UnsupportedJournalSchemaError,
     WorkflowObserver,
     WorkflowTopologyMismatchError,
@@ -47,7 +48,6 @@ from nanolab.plans.dispatch import (
     scenario_observers,
 )
 from nanolab.plans.offload_loadtest import format_offload_summary
-from nanolab.plans.soak import unique_soak_run_dir
 from nanolab.plans.validate import require_recipe_environment, require_validation_inputs
 from nanolab.runner.soak import (
     check_soak_options,
@@ -55,7 +55,6 @@ from nanolab.runner.soak import (
     soak_metadata_status,
 )
 from nanolab.tasks.recipes.multiarch import is_multiarch_recipe
-from nanolab.tasks.soak.workflow import finalize_soak_terminal
 from nanolab.workspace.paths import ToolPaths
 from nanolab.workspace.provenance import git_provenance
 from nanolab.workspace.staging import stages_held
@@ -298,6 +297,8 @@ def default_run_dir(
     if run_dir is None and workflow.startswith("one-shot-"):
         return runs_dir / f"one-shot-{uuid4().hex}"
     if run_dir is None and workflow == "soak":
+        from nanolab.plans.soak import unique_soak_run_dir
+
         return unique_soak_run_dir(runs_dir)
     if run_dir is None and workflow == "heap-analysis":
         from nanolab.plans.heap_analysis import unique_heap_analysis_run_dir
@@ -454,11 +455,13 @@ def execute_workflow(
     prepared_comparison: PreparedComparison | None = None,
     provision: bool = True,
     say: Callable[[str], object] = print,
+    on_plan: Callable[[Sequence[TaskDefinition]], None] | None = None,
 ) -> None:
     """Provision what the scenario needs, then build and run its workflow.
 
     A comparison passes `provision=False` and reuses the machines it already
     holds. `sink` is None when the caller has bound its own already.
+    `on_plan` receives the actual selected task identities before execution.
     """
     # Command output routing (SubprocessShell._emit_output) reads the
     # same contextvar, so one bind covers the whole execution layer.
@@ -533,6 +536,13 @@ def execute_workflow(
                 journal_path = directory / "workflow.jsonl"
             one_shot_workflow_completed = False
             try:
+                if on_plan is not None:
+                    on_plan(
+                        tuple(
+                            TaskDefinition(unit.task_id, unit.task.title)
+                            for unit in sonata_workflow.compile(select=selection).tasks
+                        )
+                    )
                 _run_selected_workflow(
                     sonata_workflow,
                     selection=selection,
@@ -633,6 +643,7 @@ def run_and_record(
     start: str | None = None,
     until: str | None = None,
     say: Callable[[str], object] = print,
+    on_plan: Callable[[Sequence[TaskDefinition]], None] | None = None,
 ) -> None:
     """Execute the run, seal a soak's verdict and write its run metadata.
 
@@ -690,6 +701,7 @@ def run_and_record(
             until=until,
             scenario=scenario_path,
             say=say,
+            on_plan=on_plan,
         )
     except BaseException as exc:
         if (resume or paths.distribution is not None) and isinstance(
@@ -697,6 +709,8 @@ def run_and_record(
         ):
             raise
         if sealed:
+            from nanolab.tasks.soak.workflow import finalize_soak_terminal
+
             assert run_dir is not None  # nosec B101 - narrowed by `sealed`
             try:
                 finalize_soak_terminal(run_dir, exc)
@@ -714,6 +728,8 @@ def run_and_record(
             )
         raise
     if sealed:
+        from nanolab.tasks.soak.workflow import finalize_soak_terminal
+
         assert run_dir is not None  # nosec B101 - narrowed by `sealed`
         finalize_soak_terminal(run_dir, None)
     record(soak_metadata_status(run_dir) if sealed else "passed", None)

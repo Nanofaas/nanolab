@@ -1,0 +1,14 @@
+[
+  "docker",
+  "run",
+  "--detach",
+  "--name",
+  "nanolab-evolution-metrics-a3652291",
+  "--publish",
+  "127.0.0.1::8081",
+  "--env",
+  "NANOFAAS_METRICS_PROFILE=advanced",
+  "--volume",
+  "/var/run/docker.sock:/var/run/docker.sock",
+  "sha256:cdd19ee5d05b0573c385898c1e0ca51144f8fd8b8c9d0c00a7d0f7d85819f197"
+]

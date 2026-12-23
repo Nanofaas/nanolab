@@ -1,0 +1,74 @@
+....F...                                                                 [100%]
+=================================== FAILURES ===================================
+__ test_kubernetes_identity_checks_keep_distribution_and_server_dependencies ___
+
+tmp_path = PosixPath('/tmp/pytest-of-michele/pytest-49/test_kubernetes_identity_check0')
+
+    def test_kubernetes_identity_checks_keep_distribution_and_server_dependencies(tmp_path):
+        published = resource_of(
+            "Published recipe", lambda _: distribution(tmp_path), lambda _i, _v: None
+        )
+        binding = RecipeBinding(
+            published, {"word-stats-java": ("word-stats", "java")}, tmp_path / "run"
+        )
+        request = ValidateWorkflowRequest(
+            backend="k8s",
+            functions=(ValidateFunction("word-stats-java", "unused", "{}", ("unused",)),),
+            recipe=binding,
+        )
+        executor = RecordingExecutor()
+        compiled = (
+            build_validate_workflow(
+                request, RoleBindings({"host": executor, "stack": executor}), cwd=tmp_path
+            )
+            .compile()
+        )
+        tasks = compiled.tasks
+>       assert compiled.fingerprint.startswith("sha256:")
+               ^^^^^^^^^^^^^^^^^^^^
+
+packages/nanolab/tests/tasks/recipes/test_identity_plan.py:116: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+.venv/lib/python3.12/site-packages/sonata_engine/core/compiled.py:79: in fingerprint
+    canonical = json.dumps(
+../../.local/share/uv/python/cpython-3.12.14-linux-aarch64-gnu/lib/python3.12/json/__init__.py:238: in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.14-linux-aarch64-gnu/lib/python3.12/json/encoder.py:200: in encode
+    chunks = self.iterencode(o, _one_shot=True)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.14-linux-aarch64-gnu/lib/python3.12/json/encoder.py:258: in iterencode
+    return _iterencode(o, 0)
+           ^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <json.encoder.JSONEncoder object at 0xe23902a6d430>
+o = Resource(title='Acquire Helm release nanofaas from recipe', requires=(Resource(title='Published recipe', requires=(), always_release=False),), always_release=False)
+
+    def default(self, o):
+        """Implement this method in a subclass such that it returns
+        a serializable object for ``o``, or calls the base implementation
+        (to raise a ``TypeError``).
+    
+        For example, to support arbitrary iterators, you could
+        implement default like this::
+    
+            def default(self, o):
+                try:
+                    iterable = iter(o)
+                except TypeError:
+                    pass
+                else:
+                    return list(iterable)
+                # Let the base class default method raise the TypeError
+                return super().default(o)
+    
+        """
+>       raise TypeError(f'Object of type {o.__class__.__name__} '
+                        f'is not JSON serializable')
+E       TypeError: Object of type Resource is not JSON serializable
+
+../../.local/share/uv/python/cpython-3.12.14-linux-aarch64-gnu/lib/python3.12/json/encoder.py:180: TypeError
+=========================== short test summary info ============================
+FAILED packages/nanolab/tests/tasks/recipes/test_identity_plan.py::test_kubernetes_identity_checks_keep_distribution_and_server_dependencies
+1 failed, 7 passed in 0.27s

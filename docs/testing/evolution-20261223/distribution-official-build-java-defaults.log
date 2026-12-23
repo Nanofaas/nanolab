@@ -1,0 +1,1127 @@
+
+> Task :assembleRecipe
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :control-plane
+(dependency analysis) You have both java-library and org.springframework.boot applied. You probably want java, not java-library.
+
+> Task :verifyModuleContracts
+> Task :nanofaas-cli:generateCliRegistry
+> Task :nanofaas-cli:processResources
+> Task :common:processResources NO-SOURCE
+> Task :nanofaas-cli:processTestResources NO-SOURCE
+> Task :common:processTestResources NO-SOURCE
+> Task :container-deployment-provider-api:processResources NO-SOURCE
+> Task :container-deployment-provider-api:processTestResources NO-SOURCE
+> Task :deployment-provider-api:processResources NO-SOURCE
+> Task :cleanRecipe
+> Task :container-deployment-runtime:processResources NO-SOURCE
+> Task :nanolab-evolution-sdks:invocation-api:compileJava
+> Task :nanolab-evolution-sdks:invocation-api:processResources NO-SOURCE
+> Task :nanolab-evolution-sdks:invocation-api:classes
+> Task :nanolab-evolution-sdks:invocation-api:jar UP-TO-DATE
+> Task :control-plane:composeControlPlaneOpenApi
+> Task :control-plane:processResources
+> Task :control-plane-api:processResources NO-SOURCE
+> Task :core-services:processResources NO-SOURCE
+> Task :execution-runtime:processResources NO-SOURCE
+> Task :execution-runtime-api:processResources NO-SOURCE
+> Task :nanolab-evolution-sdks:logging-runtime:compileJava
+> Task :nanolab-evolution-sdks:logging-runtime:processResources UP-TO-DATE
+> Task :nanolab-evolution-sdks:logging-runtime:classes
+> Task :nanolab-evolution-sdks:logging-runtime:jar UP-TO-DATE
+> Task :runtime-config-api:compileJava
+
+> Task :common:compileJava
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/shared/java/common/src/main/java/it/unimib/datai/nanofaas/common/model/RawJson.java:75: warning: [ArrayRecordComponent] Record components should not be arrays.
+    private record Text(byte[] utf8) implements SerializableString {
+                               ^
+    (see https://errorprone.info/bugpattern/ArrayRecordComponent)
+1 warning
+
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/main/java/it/unimib/datai/nanofaas/cli/http/ControlPlaneClient.java:162: warning: [CanonicalDuration] Duration can be expressed more clearly with different units
+> Task :nanofaas-cli:compileJava
+                .timeout(Duration.ofSeconds(300));
+                                           ^
+    (see https://errorprone.info/bugpattern/CanonicalDuration)
+  Did you mean '.timeout(Duration.ofMinutes(5));'?
+
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/main/java/it/unimib/datai/nanofaas/cli/http/FunctionDetails.java:37: warning: [NotJavadoc] This comment seems to be attached to a record component, but record components cannot be documented with Javadoc. Please move this to an @param tag on the record class.
+> Task :nanofaas-cli:classes
+> Task :common:classes
+> Task :common:jar
+        /**
+        ^
+    (see https://errorprone.info/bugpattern/NotJavadoc)
+  Did you mean '/*'?
+Note: /tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/main/java/it/unimib/datai/nanofaas/cli/image/BuildSpecLoader.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+2 warnings
+> Task :nanofaas-cli:verifyCliCommands
+> Task :nanofaas-cli:jar
+
+> Task :nanofaas-cli:compileTestJava
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/testsupport/CliTestSupport.java:19: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+            return new CommandResult(exit, out.toString());
+                                                       ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'return new CommandResult(exit, out.toString(UTF_8));' or 'return new CommandResult(exit, out.toString(Charset.defaultCharset()));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/invoke/InvokeCommandTest.java:66: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        String output = out.toString();
+                                    ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'String output = out.toString(UTF_8);' or 'String output = out.toString(Charset.defaultCharset());'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/invoke/InvokeCommandTest.java:189: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        System.setIn(new java.io.ByteArrayInputStream("{\"from\":\"stdin\"}".getBytes()));
+                                                                                     ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'System.setIn(new java.io.ByteArrayInputStream("{\"from\":\"stdin\"}".getBytes(UTF_8)));' or 'System.setIn(new java.io.ByteArrayInputStream("{\"from\":\"stdin\"}".getBytes(Charset.defaultCharset())));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/invoke/InvokeCommandTest.java:282: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(out.toString()).contains("\"statusCode\":404");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(out.toString(UTF_8)).contains("\"statusCode\":404");' or 'assertThat(out.toString(Charset.defaultCharset())).contains("\"statusCode\":404");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/invoke/InvokeCommandTest.java:309: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(out.toString()).contains("{\"statusCode\":204}");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(out.toString(UTF_8)).contains("{\"statusCode\":204}");' or 'assertThat(out.toString(Charset.defaultCharset())).contains("{\"statusCode\":204}");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnReplicasCommandTest.java:136: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        cli.setErr(new PrintWriter(err, true));
+                   ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, UTF_8)), true));' or 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, Charset.defaultCharset())), true));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnReplicasCommandTest.java:142: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(err.toString()).contains("Replica management is not supported by this control-plane build");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(err.toString(UTF_8)).contains("Replica management is not supported by this control-plane build");' or 'assertThat(err.toString(Charset.defaultCharset())).contains("Replica management is not supported by this control-plane build");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnApplyCommandTest.java:143: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        cli.setErr(new PrintWriter(err, true));
+                   ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, UTF_8)), true));' or 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, Charset.defaultCharset())), true));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnApplyCommandTest.java:152: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(err.toString()).contains("Immutable function fields differ");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(err.toString(UTF_8)).contains("Immutable function fields differ");' or 'assertThat(err.toString(Charset.defaultCharset())).contains("Immutable function fields differ");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnApplyCommandTest.java:365: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        cli.setErr(new PrintWriter(err, true));
+                   ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, UTF_8)), true));' or 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, Charset.defaultCharset())), true));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnApplyCommandTest.java:370: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(err.toString()).contains("Image not found in registry");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(err.toString(UTF_8)).contains("Image not found in registry");' or 'assertThat(err.toString(Charset.defaultCharset())).contains("Image not found in registry");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnApplyCommandTest.java:389: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        cli.setErr(new PrintWriter(err, true));
+                   ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, UTF_8)), true));' or 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, Charset.defaultCharset())), true));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnApplyCommandTest.java:394: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(err.toString()).contains("Image pull authentication failed");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(err.toString(UTF_8)).contains("Image pull authentication failed");' or 'assertThat(err.toString(Charset.defaultCharset())).contains("Image pull authentication failed");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnTestCommandTest.java:85: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(out.toString())
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(out.toString(UTF_8))' or 'assertThat(out.toString(Charset.defaultCharset()))'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnTestCommandTest.java:125: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(out.toString())
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(out.toString(UTF_8))' or 'assertThat(out.toString(Charset.defaultCharset()))'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnTestCommandTest.java:175: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(out.toString())
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(out.toString(UTF_8))' or 'assertThat(out.toString(Charset.defaultCharset()))'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnTestCommandTest.java:218: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(out.toString())
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(out.toString(UTF_8))' or 'assertThat(out.toString(Charset.defaultCharset()))'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnTestCommandTest.java:282: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+            assertThat(exit).as(out.toString()).isEqualTo(expectedExit);
+                                            ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(exit).as(out.toString(UTF_8)).isEqualTo(expectedExit);' or 'assertThat(exit).as(out.toString(Charset.defaultCharset())).isEqualTo(expectedExit);'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnTestCommandTest.java:286: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        return out.toString();
+                           ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'return out.toString(UTF_8);' or 'return out.toString(Charset.defaultCharset());'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/fn/FnTestCommandTest.java:347: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(out.toString()).contains("1 passed, 0 failed");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(out.toString(UTF_8)).contains("1 passed, 0 failed");' or 'assertThat(out.toString(Charset.defaultCharset())).contains("1 passed, 0 failed");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/exec/ExecGetCommandTest.java:58: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(out.toString()).contains("\"executionId\":\"exec-1\"");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(out.toString(UTF_8)).contains("\"executionId\":\"exec-1\"");' or 'assertThat(out.toString(Charset.defaultCharset())).contains("\"executionId\":\"exec-1\"");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/exec/ExecGetCommandTest.java:86: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(out.toString()).contains("\"status\":\"success\"");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(out.toString(UTF_8)).contains("\"status\":\"success\"");' or 'assertThat(out.toString(Charset.defaultCharset())).contains("\"status\":\"success\"");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/exec/ExecGetCommandTest.java:120: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        String output = out.toString();
+                                    ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'String output = out.toString(UTF_8);' or 'String output = out.toString(Charset.defaultCharset());'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java:41: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        cli.setOut(new PrintWriter(out, true));
+                   ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'cli.setOut(new PrintWriter(new BufferedWriter(new OutputStreamWriter(out, UTF_8)), true));' or 'cli.setOut(new PrintWriter(new BufferedWriter(new OutputStreamWriter(out, Charset.defaultCharset())), true));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java:46: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(out.toString()).contains("Usage:");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(out.toString(UTF_8)).contains("Usage:");' or 'assertThat(out.toString(Charset.defaultCharset())).contains("Usage:");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java:53: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        cli.setOut(new PrintWriter(out, true));
+                   ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'cli.setOut(new PrintWriter(new BufferedWriter(new OutputStreamWriter(out, UTF_8)), true));' or 'cli.setOut(new PrintWriter(new BufferedWriter(new OutputStreamWriter(out, Charset.defaultCharset())), true));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java:58: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(out.toString()).contains("Usage: nanofaas fn list");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(out.toString(UTF_8)).contains("Usage: nanofaas fn list");' or 'assertThat(out.toString(Charset.defaultCharset())).contains("Usage: nanofaas fn list");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java:71: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        cli.setOut(new PrintWriter(out, true));
+                   ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'cli.setOut(new PrintWriter(new BufferedWriter(new OutputStreamWriter(out, UTF_8)), true));' or 'cli.setOut(new PrintWriter(new BufferedWriter(new OutputStreamWriter(out, Charset.defaultCharset())), true));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java:80: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(out.toString()).contains(expected);
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(out.toString(UTF_8)).contains(expected);' or 'assertThat(out.toString(Charset.defaultCharset())).contains(expected);'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java:97: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        cli.setOut(new PrintWriter(out, true));
+                   ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'cli.setOut(new PrintWriter(new BufferedWriter(new OutputStreamWriter(out, UTF_8)), true));' or 'cli.setOut(new PrintWriter(new BufferedWriter(new OutputStreamWriter(out, Charset.defaultCharset())), true));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java:102: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(out.toString()).contains("nanofaas 0.24.0");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(out.toString(UTF_8)).contains("nanofaas 0.24.0");' or 'assertThat(out.toString(Charset.defaultCharset())).contains("nanofaas 0.24.0");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/runtime-config/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/controlplane/config/ControlPlaneConfigCommandTest.java:195: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        cli.setErr(new PrintWriter(err, true));
+                   ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, UTF_8)), true));' or 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, Charset.defaultCharset())), true));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/runtime-config/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/controlplane/config/ControlPlaneConfigCommandTest.java:201: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(err.toString()).contains("nanofaas.admin.runtime-config.enabled=true");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(err.toString(UTF_8)).contains("nanofaas.admin.runtime-config.enabled=true");' or 'assertThat(err.toString(Charset.defaultCharset())).contains("nanofaas.admin.runtime-config.enabled=true");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/runtime-config/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/controlplane/config/ControlPlaneConfigCommandTest.java:239: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        cli.setErr(new PrintWriter(err, true));
+                   ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, UTF_8)), true));' or 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, Charset.defaultCharset())), true));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/runtime-config/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/controlplane/config/ControlPlaneConfigCommandTest.java:245: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(err.toString()).contains("maxQueueWait must be a duration");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(err.toString(UTF_8)).contains("maxQueueWait must be a duration");' or 'assertThat(err.toString(Charset.defaultCharset())).contains("maxQueueWait must be a duration");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/runtime-config/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/controlplane/config/ControlPlaneConfigCommandTest.java:329: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        cli.setErr(new PrintWriter(err, true));
+                   ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, UTF_8)), true));' or 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, Charset.defaultCharset())), true));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/runtime-config/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/controlplane/config/ControlPlaneConfigCommandTest.java:335: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(err.toString())
+
+                               ^
+> Task :nanofaas-cli:testClasses
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(err.toString(UTF_8))' or 'assertThat(err.toString(Charset.defaultCharset()))'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/runtime-config/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/controlplane/config/ControlPlaneConfigCommandTest.java:357: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        cli.setErr(new PrintWriter(err, true));
+                   ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, UTF_8)), true));' or 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, Charset.defaultCharset())), true));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/runtime-config/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/controlplane/config/ControlPlaneConfigCommandTest.java:363: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(err.toString()).contains("current revision is 7");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(err.toString(UTF_8)).contains("current revision is 7");' or 'assertThat(err.toString(Charset.defaultCharset())).contains("current revision is 7");'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/runtime-config/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/controlplane/config/ControlPlaneConfigCommandTest.java:374: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        cli.setErr(new PrintWriter(err, true));
+                   ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, UTF_8)), true));' or 'cli.setErr(new PrintWriter(new BufferedWriter(new OutputStreamWriter(err, Charset.defaultCharset())), true));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/runtime-config/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/controlplane/config/ControlPlaneConfigCommandTest.java:380: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        assertThat(err.toString()).contains("Runtime configuration is not supported by this control-plane build");
+                               ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean 'assertThat(err.toString(UTF_8)).contains("Runtime configuration is not supported by this control-plane build");' or 'assertThat(err.toString(Charset.defaultCharset())).contains("Runtime configuration is not supported by this control-plane build");'?
+41 warnings
+> Task :nanofaas-cli:test
+> Task :verifyRecipeCli
+> Task :nanofaas-cli:jacocoTestReport
+> Task :common:compileTestJava
+> Task :common:testClasses
+> Task :common:test
+> Task :common:jacocoTestReport
+> Task :deployment-provider-api:compileJava
+> Task :container-deployment-provider-api:compileJava NO-SOURCE
+> Task :container-deployment-provider-api:classes UP-TO-DATE
+> Task :container-deployment-provider-api:compileTestJava
+> Task :container-deployment-provider-api:testClasses
+> Task :deployment-provider-api:classes
+> Task :deployment-provider-api:jar
+> Task :container-deployment-provider-api:test
+> Task :container-deployment-provider-api:jacocoTestReport
+
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/deployment/container-runtime/src/main/java/it/unimib/datai/nanofaas/containerdeployment/ReplicaSlots.java:72: warning: [OperatorPrecedence] Use grouping parenthesis to make the operator precedence explicit
+    public synchronized boolean awaitingAllocation() { return quiescing || admissionEpoch != null && slots.isEmpty(); }
+                                                                                                  ^
+    (see https://errorprone.info/bugpattern/OperatorPrecedence)
+  Did you mean 'public synchronized boolean awaitingAllocation() { return quiescing || (admissionEpoch != null && slots.isEmpty()); }'?
+> Task :container-deployment-runtime:compileJava
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/deployment/container-runtime/src/main/java/it/unimib/datai/nanofaas/containerdeployment/ManagedReplicaPool.java:49: warning: [MissingOverride] acquire implements method in ManagedReplicaSet; expected @Override
+    public synchronized ManagedInvocationTarget acquire(String executionId, String attempt) {
+                                                ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public synchronized ManagedInvocationTarget acquire(String executionId, String attempt) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/deployment/container-runtime/src/main/java/it/unimib/datai/nanofaas/containerdeployment/ManagedReplicaPool.java:63: warning: [OperatorPrecedence] Use grouping parenthesis to make the operator precedence explicit
+                if (physical == null || readyBackends.contains(physical.backend()) && !unverifiedBackends.contains(physical.backend())) break;
+                                                                                   ^
+    (see https://errorprone.info/bugpattern/OperatorPrecedence)
+  Did you mean 'if (physical == null || (readyBackends.contains(physical.backend()) && !unverifiedBackends.contains(physical.backend()))) brea'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/deployment/container-runtime/src/main/java/it/unimib/datai/nanofaas/containerdeployment/ManagedReplicaPool.java:125: warning: [MissingOverride] updateLimits implements method in ManagedReplicaSet; expected @Override
+    public synchronized void updateLimits(int maxInFlight, int perReplicaConcurrency, Duration timeout) {
+                             ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public synchronized void updateLimits(int maxInFlight, int perReplicaConcurrency, Duration timeout)'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/deployment/container-runtime/src/main/java/it/unimib/datai/nanofaas/containerdeployment/HttpRuntimeExecutionProbe.java:14: warning: [MissingOverride] observe implements method in RuntimeExecutionProbe; expected @Override
+    public ExecutionObservation observe(URI backend, String id) {
+                                ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public ExecutionObservation observe(URI backend, String id) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/deployment/container-runtime/src/main/java/it/unimib/datai/nanofaas/containerdeployment/HttpRuntimeExecutionProbe.java:22: warning: [MissingOverride] eligibleIncarnation implements method in RuntimeExecutionProbe; expected @Override
+    public String eligibleIncarnation(URI backend) {
+                  ^
+
+> Task :container-deployment-runtime:classes
+> Task :container-deployment-runtime:jar
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public String eligibleIncarnation(URI backend) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/deployment/container-runtime/src/main/java/it/unimib/datai/nanofaas/containerdeployment/HttpRuntimeExecutionProbe.java:51: warning: [MissingOverride] getBody implements method in BodySubscriber; expected @Override
+        public java.util.concurrent.CompletionStage<byte[]> getBody() { return result.minimalCompletionStage(); }
+                                                            ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public java.util.concurrent.CompletionStage<byte[]> getBody() { return result.minimalCompletionStage'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/deployment/container-runtime/src/main/java/it/unimib/datai/nanofaas/containerdeployment/HttpRuntimeExecutionProbe.java:52: warning: [MissingOverride] onSubscribe implements method in Subscriber; expected @Override
+        public void onSubscribe(java.util.concurrent.Flow.Subscription s) { subscription=s; s.request(1); }
+                    ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public void onSubscribe(java.util.concurrent.Flow.Subscription s) { subscription=s; s.request(1); }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/deployment/container-runtime/src/main/java/it/unimib/datai/nanofaas/containerdeployment/HttpRuntimeExecutionProbe.java:53: warning: [MissingOverride] onNext implements method in Subscriber; expected @Override
+        public void onNext(java.util.List<java.nio.ByteBuffer> buffers) {
+                    ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public void onNext(java.util.List<java.nio.ByteBuffer> buffers) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/deployment/container-runtime/src/main/java/it/unimib/datai/nanofaas/containerdeployment/HttpRuntimeExecutionProbe.java:60: warning: [MissingOverride] onError implements method in Subscriber; expected @Override
+        public void onError(Throwable failure) { result.completeExceptionally(failure); }
+                    ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public void onError(Throwable failure) { result.completeExceptionally(failure); }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/deployment/container-runtime/src/main/java/it/unimib/datai/nanofaas/containerdeployment/HttpRuntimeExecutionProbe.java:61: warning: [MissingOverride] onComplete implements method in Subscriber; expected @Override
+        public void onComplete() { result.complete(bytes.toByteArray()); }
+                    ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public void onComplete() { result.complete(bytes.toByteArray()); }'?
+Note: /tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/deployment/container-runtime/src/main/java/it/unimib/datai/nanofaas/containerdeployment/HttpRuntimeExecutionProbe.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+11 warnings
+> Task :execution-runtime-api:compileJava
+> Task :control-plane-api:compileJava
+> Task :core-services:compileJava
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityRegistry.java:55: warning: [MissingOverride] addCapacityListener implements method in DispatchCapacity; expected @Override
+    public void addCapacityListener(Consumer<String> listener) {
+                ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public void addCapacityListener(Consumer<String> listener) {'?
+
+> Task :execution-runtime:compileJava
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityRegistry.java:64: warning: [MissingOverride] register implements method in DispatchCapacity; expected @Override
+    public FunctionCapacityState register(String functionName, int configuredConcurrency) {
+                                 ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public FunctionCapacityState register(String functionName, int configuredConcurrency) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityRegistry.java:116: warning: [MissingOverride] remove implements method in DispatchCapacity; expected @Override
+    public void remove(String functionName) {
+                ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public void remove(String functionName) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityRegistry.java:149: warning: [MissingOverride] state implements method in DispatchCapacity; expected @Override
+    public FunctionCapacityState state(String functionName) {
+                                 ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public FunctionCapacityState state(String functionName) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityRegistry.java:183: warning: [MissingOverride] activeGeneration implements method in DispatchCapacity; expected @Override
+    public FunctionGeneration activeGeneration(String functionName) {
+                              ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public FunctionGeneration activeGeneration(String functionName) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityRegistry.java:265: warning: [MissingOverride] configuredConcurrency implements method in DispatchCapacity; expected @Override
+    public int configuredConcurrency(String functionName) {
+               ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int configuredConcurrency(String functionName) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityRegistry.java:270: warning: [MissingOverride] effectiveConcurrency implements method in DispatchCapacity; expected @Override
+    public int effectiveConcurrency(String functionName) {
+               ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int effectiveConcurrency(String functionName) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityRegistry.java:279: warning: [MissingOverride] inFlight implements method in DispatchCapacity; expected @Override
+    public int inFlight(String functionName) {
+               ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int inFlight(String functionName) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityRegistry.java:306: warning: [MissingOverride] setEffectiveConcurrency implements method in DispatchCapacity; expected @Override
+    public void setEffectiveConcurrency(String functionName, int concurrency) {
+                ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public void setEffectiveConcurrency(String functionName, int concurrency) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityState.java:84: warning: [MissingOverride] configuredConcurrency implements method in CapacityView; expected @Override
+    public int configuredConcurrency() {
+               ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int configuredConcurrency() {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityState.java:88: warning: [MissingOverride] effectiveConcurrency implements method in CapacityView; expected @Override
+    public int effectiveConcurrency() {
+               ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int effectiveConcurrency() {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityState.java:92: warning: [MissingOverride] inFlight implements method in CapacityView; expected @Override
+    public int inFlight() {
+               ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int inFlight() {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityState.java:96: warning: [MissingOverride] canDispatch implements method in CapacityView; expected @Override
+    public boolean canDispatch() {
+                   ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public boolean canDispatch() {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/DispatchLease.java:32: warning: [MissingOverride] generation implements method in DispatchOwnership; expected @Override
+    public FunctionGeneration generation() {
+                              ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public FunctionGeneration generation() {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/DispatchLease.java:37: warning: [MissingOverride] release implements method in DispatchOwnership; expected @Override
+    public void release() {
+                ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public void release() {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/capacity/DispatchLease.java:43: warning: [MissingOverride] isReleased implements method in DispatchOwnership; expected @Override
+    public boolean isReleased() {
+                   ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public boolean isReleased() {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/main/java/it/unimib/datai/nanofaas/controlplane/input/RetainedInputEstimator.java:33: warning: [IfChainToSwitch] This if-chain may be converted into a switch
+        if (input == null) {
+        ^
+    (see https://errorprone.info/bugpattern/IfChainToSwitch)
+  Did you mean 'switch (input) {'?
+17 warnings
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/main/java/it/unimib/datai/nanofaas/controlplane/dispatch/ExternalDispatcher.java:194: warning: [OperatorPrecedence] Use grouping parenthesis to make the operator precedence explicit
+            boolean recognized = upstreamStatus == 429 && ("RUNTIME_HANDLER_SATURATED".equals(runtimeCode)
+                                                       ^
+    (see https://errorprone.info/bugpattern/OperatorPrecedence)
+  Did you mean 'boolean recognized = (upstreamStatus == 429 && ("RUNTIME_HANDLER_SATURATED".equals(runtimeCode)'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/main/java/it/unimib/datai/nanofaas/controlplane/dispatch/ExternalDispatcher.java:196: warning: [OperatorPrecedence] Use grouping parenthesis to make the operator precedence explicit
+                    || upstreamStatus == 503 && "RUNTIME_STOPPING".equals(runtimeCode);
+                                             ^
+    (see https://errorprone.info/bugpattern/OperatorPrecedence)
+  Did you mean '|| (upstreamStatus == 503 && "RUNTIME_STOPPING".equals(runtimeCode));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/main/java/it/unimib/datai/nanofaas/controlplane/api/FunctionResponse.java:36: warning: [NotJavadoc] This comment seems to be attached to a record component, but record components cannot be documented with Javadoc. Please move this to an @param tag on the record class.
+        /**
+        ^
+    (see https://errorprone.info/bugpattern/NotJavadoc)
+  Did you mean '/*'?
+
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/main/java/it/unimib/datai/nanofaas/controlplane/service/Metrics.java:235: warning: [MissingOverride] offloadMeters implements method in OffloadMeters; expected @Override
+> Task :control-plane:compileJava
+    public OffloadMeterLease offloadMeters(String function, OffloadTrigger trigger) {
+                             ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public OffloadMeterLease offloadMeters(String function, OffloadTrigger trigger) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/main/java/it/unimib/datai/nanofaas/controlplane/service/Metrics.java:403: warning: [MissingOverride] subscribed implements method in OffloadMeterLease; expected @Override
+        public void subscribed() {
+                    ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public void subscribed() {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/main/java/it/unimib/datai/nanofaas/controlplane/service/Metrics.java:414: warning: [MissingOverride] failed implements method in OffloadMeterLease; expected @Override
+        public void failed() {
+                    ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public void failed() {'?
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+6 warnings
+
+> Task :control-plane:classes
+> Task :control-plane:resolveMainClassName
+> Task :control-plane-api:classes
+> Task :control-plane-api:jar
+> Task :core-services:classes
+> Task :core-services:jar
+> Task :execution-runtime:classes
+> Task :execution-runtime:jar
+> Task :execution-runtime-api:classes
+> Task :execution-runtime-api:jar
+> Task :runtime-config-api:processResources NO-SOURCE
+> Task :runtime-config-api:classes
+> Task :runtime-config-api:jar
+
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/main/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerLocalProperties.java:9: warning: [MissingSummary] A summary line is required on public/protected Javadocs.
+ * @param cpuset the host CPUs every managed function container is pinned to, e.g. {@code "0-3"}.
+   ^
+    (see https://google.github.io/styleguide/javaguide.html#s7.2-summary-fragment)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/main/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/CliContainerRuntimeAdapter.java:219: warning: [OperatorPrecedence] Use grouping parenthesis to make the operator precedence explicit
+        return "running".equalsIgnoreCase(state) || state.startsWith("Up ") && state.endsWith(" ago");
+                                                                            ^
+    (see https://errorprone.info/bugpattern/OperatorPrecedence)
+  Did you mean 'return "running".equalsIgnoreCase(state) || (state.startsWith("Up ") && state.endsWith(" ago"));'?
+Note: /tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/main/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/DockerJavaContainerRuntimeAdapter.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+2 warnings
+> Task :control-plane-modules:container-deployment-provider:compileJava
+
+> Task :control-plane-modules:container-deployment-provider:processResources
+> Task :control-plane-modules:container-deployment-provider:classes
+> Task :control-plane-modules:container-deployment-provider:jar
+
+> Task :control-plane-modules:runtime-config:compileJava
+
+> Task :control-plane-modules:runtime-config:processResources
+> Task :control-plane-modules:runtime-config:classes
+Note: /tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/runtime-config/src/main/java/it/unimib/datai/nanofaas/modules/runtimeconfig/AdminRuntimeConfigController.java uses or overrides a deprecated API.
+> Task :control-plane-modules:runtime-config:jar
+Note: Recompile with -Xlint:deprecation for details.
+> Task :control-plane:processAot SKIPPED
+> Task :control-plane:compileAotJava SKIPPED
+> Task :control-plane:processAotResources SKIPPED
+> Task :control-plane:aotClasses SKIPPED
+
+> Task :control-plane:collectReachabilityMetadata
+[native-image-plugin] Using GraalVM reachability metadata repository version 1.0.23
+
+> Task :control-plane:bootJar
+> Task :control-plane:jar
+> Task :execution-runtime:compileTestFixturesJava
+> Task :control-plane:compileTestFixturesJava
+> Task :control-plane:processTestFixturesResources NO-SOURCE
+> Task :control-plane:testFixturesClasses
+> Task :control-plane:testFixturesJar
+> Task :scheduler-api:compileJava
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/scheduler/src/main/java/it/unimib/datai/nanofaas/scheduler/PendingWorkStore.java:61: warning: [NonAtomicVolatileUpdate] This update of a volatile variable is non-atomic
+        reserved++; // NOSONAR (java:S3078): single writer under the engine gate; volatile only publishes to gauges
+                ^
+    (see https://errorprone.info/bugpattern/NonAtomicVolatileUpdate)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/scheduler/src/main/java/it/unimib/datai/nanofaas/scheduler/PendingWorkStore.java:144: warning: [NonAtomicVolatileUpdate] This update of a volatile variable is non-atomic
+        reserved--; // NOSONAR (java:S3078): single writer under the engine gate; volatile only publishes to gauges
+                ^
+    (see https://errorprone.info/bugpattern/NonAtomicVolatileUpdate)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/scheduler/src/main/java/it/unimib/datai/nanofaas/scheduler/SchedulerEngine.java:586: warning: [ReferenceEquality] Comparison using reference equality instead of value equality
+                } else if (first != failure) {
+                                 ^
+    (see https://errorprone.info/bugpattern/ReferenceEquality)
+  Did you mean '} else if (!first.equals(failure)) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/scheduler/src/main/java/it/unimib/datai/nanofaas/scheduler/SchedulerEngine.java:735: warning: [Finally] If you return or throw from a finally, then values returned or thrown from the try-catch block will be ignored. Consider using try-with-resources instead.
+                    throw failure;
+                    ^
+    (see https://errorprone.info/bugpattern/Finally)
+
+> Task :scheduler:compileJava
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/libs/scheduler/src/main/java/it/unimib/datai/nanofaas/scheduler/SchedulerEngine.java:819: warning: [JavaDurationGetSecondsGetNano] duration.getNano() only accesses the underlying nanosecond adjustment from the whole second.
+        return Math.max(1, wait.toMillis() + (wait.getNano() % 1_000_000 == 0 ? 0 : 1));
+                                                          ^
+    (see https://errorprone.info/bugpattern/JavaDurationGetSecondsGetNano)
+5 warnings
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/metrics/WorkloadMetricsBinderTest.java:25: warning: [MissingOverride] queueDepth implements method in WorkloadMetricsSource; expected @Override
+            public int queueDepth(String f) { return values.get(f)[0]; }
+                       ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int queueDepth(String f) { return values.get(f)[0]; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/metrics/WorkloadMetricsBinderTest.java:26: warning: [MissingOverride] inFlight implements method in WorkloadMetricsSource; expected @Override
+            public int inFlight(String f) { return values.get(f)[1]; }
+                       ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int inFlight(String f) { return values.get(f)[1]; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/metrics/WorkloadMetricsBinderTest.java:27: warning: [MissingOverride] effectiveConcurrency implements method in WorkloadMetricsSource; expected @Override
+            public int effectiveConcurrency(String f) { return values.get(f)[2]; }
+                       ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int effectiveConcurrency(String f) { return values.get(f)[2]; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/metrics/WorkloadMetricsBinderTest.java:28: warning: [MissingOverride] dispatchableBacklog implements method in WorkloadMetricsSource; expected @Override
+            public int dispatchableBacklog(String f) { return values.get(f)[3]; }
+                       ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int dispatchableBacklog(String f) { return values.get(f)[3]; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/metrics/WorkloadMetricsBinderTest.java:64: warning: [MissingOverride] queueDepth implements method in WorkloadMetricsSource; expected @Override
+            public int queueDepth(String f) { return 0; }
+                       ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int queueDepth(String f) { return 0; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/metrics/WorkloadMetricsBinderTest.java:65: warning: [MissingOverride] inFlight implements method in WorkloadMetricsSource; expected @Override
+            public int inFlight(String f) { return 0; }
+                       ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int inFlight(String f) { return 0; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/metrics/WorkloadMetricsBinderTest.java:66: warning: [MissingOverride] effectiveConcurrency implements method in WorkloadMetricsSource; expected @Override
+            public int effectiveConcurrency(String f) { return 0; }
+                       ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int effectiveConcurrency(String f) { return 0; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/metrics/WorkloadMetricsBinderTest.java:67: warning: [MissingOverride] dispatchableBacklog implements method in WorkloadMetricsSource; expected @Override
+            public int dispatchableBacklog(String f) { return 0; }
+                       ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public int dispatchableBacklog(String f) { return 0; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/metrics/WorkloadMetricsBinderTest.java:74: warning: [FutureReturnValueIgnored] Return value of methods returning Future must be checked. Ignoring returned Futures suppresses exceptions thrown from the code that completes the Future.
+            workers.submit(() -> runRegisterRace(binder, phase, failure));
+                          ^
+    (see https://errorprone.info/bugpattern/FutureReturnValueIgnored)
+  Did you mean 'var _ = workers.submit(() -> runRegisterRace(binder, phase, failure));' or to remove this line?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/metrics/WorkloadMetricsBinderTest.java:75: warning: [FutureReturnValueIgnored] Return value of methods returning Future must be checked. Ignoring returned Futures suppresses exceptions thrown from the code that completes the Future.
+            workers.submit(() -> runRemoveRace(binder, phase, failure));
+                          ^
+    (see https://errorprone.info/bugpattern/FutureReturnValueIgnored)
+  Did you mean 'var _ = workers.submit(() -> runRemoveRace(binder, phase, failure));' or to remove this line?
+
+> Task :control-plane:compileTestJava
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/AsyncCapabilityStrategyIndependenceApiTest.java:122: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        String body = new String(webTestClient.get().uri("/v1/admin/runtime-config")
+                      ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean '.getResponseBody(), UTF_8);' or '.getResponseBody(), Charset.defaultCharset());'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/dispatch/DirectManagedDispatchTest.java:87: warning: [FutureReturnValueIgnored] Return value of methods returning Future must be checked. Ignoring returned Futures suppresses exceptions thrown from the code that completes the Future.
+                        .whenComplete((result, error) -> closedWhenCompleted.complete(target.closes.get()));
+                                     ^
+    (see https://errorprone.info/bugpattern/FutureReturnValueIgnored)
+  Did you mean 'var _ = new ExternalDispatcher(WebClient.create()).dispatch(task(1000), target)' or to remove this line?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/dispatch/DirectManagedDispatchTest.java:164: warning: [MissingOverride] ready implements method in ManagedInvocationTarget; expected @Override
+        public CompletionStage<Void> ready() { return ready; }
+                                     ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public CompletionStage<Void> ready() { return ready; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/dispatch/DirectManagedDispatchTest.java:165: warning: [MissingOverride] endpointUrl implements method in ManagedInvocationTarget; expected @Override
+        public String endpointUrl() { return endpoint; }
+                      ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public String endpointUrl() { return endpoint; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/dispatch/DirectManagedDispatchTest.java:166: warning: [MissingOverride] replicaId implements method in ManagedInvocationTarget; expected @Override
+        public String replicaId() { return "replica"; }
+                      ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public String replicaId() { return "replica"; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/dispatch/DirectManagedDispatchTest.java:167: warning: [MissingOverride] markDispatched implements method in ManagedInvocationTarget; expected @Override
+        public boolean markDispatched() { sent.incrementAndGet(); return admissible; }
+                       ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public boolean markDispatched() { sent.incrementAndGet(); return admissible; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/dispatch/DirectManagedDispatchTest.java:168: warning: [MissingOverride] executionEvidence implements method in ManagedInvocationTarget; expected @Override
+        public CompletionStage<Boolean> executionEvidence() {
+                                        ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public CompletionStage<Boolean> executionEvidence() {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/dispatch/DirectManagedDispatchTest.java:172: warning: [MissingOverride] close implements method in ManagedInvocationTarget; expected @Override
+        public void close() { closes.incrementAndGet(); closed.countDown(); }
+                    ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public void close() { closes.incrementAndGet(); closed.countDown(); }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/api/IngressBodyLimitHttpTest.java:49: warning: [AddressSelection] Prefer InetAddress.getAllByName to APIs that convert a hostname to a single IP address
+        try (Socket client = new Socket("127.0.0.1", port)) {
+                                        ^
+    (see https://errorprone.info/bugpattern/AddressSelection)
+  Did you mean 'try (Socket client = new Socket(InetAddress.getLoopbackAddress(), port)) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/api/IngressBodyLimitHttpTest.java:53: warning: [StringConcatToTextBlock] This string literal can be written more clearly as a text block
+            output.write(("POST /v1/functions/missing:invoke HTTP/1.1\r\nHost: localhost\r\n"
+                          ^
+    (see https://errorprone.info/bugpattern/StringConcatToTextBlock)
+  Did you mean 'output.write(("""'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/api/FunctionControllerTest.java:467: warning: [StringSplitter] String.split(String) has surprising behavior
+                    for (String expected : allowed.split(" ")) {
+                                                        ^
+    (see https://errorprone.info/bugpattern/StringSplitter)
+  Did you mean 'for (String expected : Splitter.on(' ').split(allowed)) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/api/ExternalArrivalObservationTest.java:61: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+                "{\"input\":\"payload\"}".getBytes(), null, null, null, null, null, null,
+                                                  ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean '"{\"input\":\"payload\"}".getBytes(UTF_8), null, null, null, null, null, null,' or '"{\"input\":\"payload\"}".getBytes(Charset.defaultCharset()), null, null, null, null, null, null,'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/api/ExternalArrivalObservationTest.java:70: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+                    "{\"input\":\"payload\"}".getBytes(), null, null, null, null, null, null,
+                                                      ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean '"{\"input\":\"payload\"}".getBytes(UTF_8), null, null, null, null, null, null,' or '"{\"input\":\"payload\"}".getBytes(Charset.defaultCharset()), null, null, null, null, null, null,'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/QueuedAllocationTransitionTest.java:33: warning: [AddressSelection] Prefer InetAddress.getAllByName to APIs that convert a hostname to a single IP address
+        var backend = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+                                                              ^
+    (see https://errorprone.info/bugpattern/AddressSelection)
+  Did you mean 'var backend = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/WakeUpScaleRaceTest.java:99: warning: [FutureReturnValueIgnored] Return value of methods returning Future must be checked. Ignoring returned Futures suppresses exceptions thrown from the code that completes the Future.
+            downscaler.submit(() -> wakeUps.scaleDownIfUnprotected(generation, TARGET, () -> {
+                             ^
+    (see https://errorprone.info/bugpattern/FutureReturnValueIgnored)
+  Did you mean 'var _ = downscaler.submit(() -> wakeUps.scaleDownIfUnprotected(generation, TARGET, () -> {' or to remove this line?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/WakeUpScaleRaceTest.java:107: warning: [FutureReturnValueIgnored] Return value of methods returning Future must be checked. Ignoring returned Futures suppresses exceptions thrown from the code that completes the Future.
+            gate.ensureReady(task());
+                            ^
+    (see https://errorprone.info/bugpattern/FutureReturnValueIgnored)
+  Did you mean 'var _ = gate.ensureReady(task());' or to remove this line?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/RetryBackoffIntegrationTest.java:344: warning: [UnsafeReflectiveConstructionCast] Prefer `asSubclass` instead of casting the result of `newInstance`, to detect classes of incorrect type before invoking their constructors. This way, if the class is of the incorrect type, it will throw an exception before invoking its constructor.
+                var strategy = (SchedulingStrategy) Class.forName(profile).getConstructor().newInstance();
+                                                                 ^
+    (see https://errorprone.info/bugpattern/UnsafeReflectiveConstructionCast)
+  Did you mean 'var strategy = Class.forName(profile).asSubclass(SchedulingStrategy.class).getConstructor().newInstance();'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/InvocationServiceDispatchTest.java:95: warning: [DirectInvocationOnMock] Methods should not be directly invoked on the mock `enqueuer`. Should this be part of a verify(..) call?
+        completionHandler = ServiceFixtures.completionHandler(executionStore, (queued, due, rejected) -> enqueuer.enqueue(queued), dispatcherRouter, metrics);
+                                                                                                                         ^
+    (see https://errorprone.info/bugpattern/DirectInvocationOnMock)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/InvocationServiceDispatchTest.java:319: warning: [DirectInvocationOnMock] Methods should not be directly invoked on the mock `enqueuer`. Should this be part of a verify(..) call?
+        ExecutionCompletionHandler handler = ServiceFixtures.completionHandler(executionStore, (queued, due, rejected) -> enqueuer.enqueue(queued), dispatcherRouter, metrics);
+                                                                                                                                          ^
+    (see https://errorprone.info/bugpattern/DirectInvocationOnMock)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/InvocationServiceDispatchTest.java:659: warning: [DirectInvocationOnMock] Methods should not be directly invoked on the mock `enqueuer`. Should this be part of a verify(..) call?
+                ServiceFixtures.completionHandler(blockedStore, (queued, due, rejected) -> enqueuer.enqueue(queued), dispatcherRouter, metrics),
+                                                                                                           ^
+    (see https://errorprone.info/bugpattern/DirectInvocationOnMock)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/ExecutionCompletionHandlerTest.java:349: warning: [DirectInvocationOnMock] Methods should not be directly invoked on the mock `metrics`. Should this be part of a verify(..) call?
+        var init = metrics.timers("testFunc").initDuration();
+                                 ^
+    (see https://errorprone.info/bugpattern/DirectInvocationOnMock)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/InvocationPathAccountingTest.java:70: warning: [DirectInvocationOnMock] Methods should not be directly invoked on the mock `enqueuer`. Should this be part of a verify(..) call?
+                ServiceFixtures.completionHandler(executionStore, (queued, due, rejected) -> enqueuer.enqueue(queued), dispatcherRouter, metrics),
+                                                                                                             ^
+    (see https://errorprone.info/bugpattern/DirectInvocationOnMock)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/InvocationServiceAsyncReplayTest.java:89: warning: [DirectInvocationOnMock] Methods should not be directly invoked on the mock `enqueuer`. Should this be part of a verify(..) call?
+                executionStore, (queued, due, rejected) -> enqueuer.enqueue(queued), dispatcherRouter, metrics);
+                                                                           ^
+    (see https://errorprone.info/bugpattern/DirectInvocationOnMock)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/InvocationServiceAsyncReplayTest.java:257: warning: [DirectInvocationOnMock] Methods should not be directly invoked on the mock `enqueuer`. Should this be part of a verify(..) call?
+                executionStore, (queued, due, rejected) -> enqueuer.enqueue(queued), dispatcherRouter, metrics);
+                                                                           ^
+    (see https://errorprone.info/bugpattern/DirectInvocationOnMock)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/InvocationServiceCancellationTest.java:43: warning: [DirectInvocationOnMock] Methods should not be directly invoked on the mock `enqueuer`. Should this be part of a verify(..) call?
+                ServiceFixtures.completionHandler(executionStore, (queued, due, rejected) -> enqueuer.enqueue(queued),
+                                                                                                             ^
+    (see https://errorprone.info/bugpattern/DirectInvocationOnMock)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/InvocationServiceRetryTest.java:64: warning: [DirectInvocationOnMock] Methods should not be directly invoked on the mock `enqueuer`. Should this be part of a verify(..) call?
+                executionStore, (queued, due, rejected) -> enqueuer.enqueue(queued), dispatcherRouter, metrics);
+                                                                           ^
+    (see https://errorprone.info/bugpattern/DirectInvocationOnMock)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/WaiterTimeoutHttpContractTest.java:51: warning: [MissingOverride] enabled implements method in InvocationRouter; expected @Override
+            public boolean enabled() { return true; }
+                           ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public boolean enabled() { return true; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/WaiterTimeoutHttpContractTest.java:52: warning: [MissingOverride] shouldOffloadEagerly implements method in InvocationRouter; expected @Override
+            public boolean shouldOffloadEagerly(FunctionSpec s) { return true; }
+                           ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public boolean shouldOffloadEagerly(FunctionSpec s) { return true; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/WaiterTimeoutHttpContractTest.java:53: warning: [MissingOverride] shouldOffloadOnPressure implements method in InvocationRouter; expected @Override
+            public boolean shouldOffloadOnPressure(FunctionSpec s) { return false; }
+                           ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public boolean shouldOffloadOnPressure(FunctionSpec s) { return false; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/WaiterTimeoutHttpContractTest.java:54: warning: [MissingOverride] targetUrl implements method in InvocationRouter; expected @Override
+            public String targetUrl(FunctionSpec s) { return "http://remote"; }
+                          ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public String targetUrl(FunctionSpec s) { return "http:'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/WaiterTimeoutHttpContractTest.java:55: warning: [MissingOverride] invokeRemote implements method in InvocationRouter; expected @Override
+            public Mono<InvocationResult> invokeRemote(InvocationTask task,OffloadTrigger trigger,OffloadContext context,int budget) {
+                                          ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public Mono<InvocationResult> invokeRemote(InvocationTask task,OffloadTrigger trigger,OffloadContext'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/InvocationServiceRetryQueueFullTest.java:52: warning: [DirectInvocationOnMock] Methods should not be directly invoked on the mock `enqueuer`. Should this be part of a verify(..) call?
+                executionStore, (queued, due, rejected) -> enqueuer.enqueue(queued), dispatcherRouter, metrics);
+                                                                           ^
+    (see https://errorprone.info/bugpattern/DirectInvocationOnMock)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/service/InvocationServiceEarlyRefusalTest.java:75: warning: [DirectInvocationOnMock] Methods should not be directly invoked on the mock `enqueuer`. Should this be part of a verify(..) call?
+                ServiceFixtures.completionHandler(executionStore, (queued, due, rejected) -> enqueuer.enqueue(queued), dispatcherRouter, metrics),
+                                                                                                             ^
+    (see https://errorprone.info/bugpattern/DirectInvocationOnMock)
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/app/src/test/java/it/unimib/datai/nanofaas/controlplane/AdmissionStrategyIndependenceApiTest.java:122: warning: [DefaultCharset] Implicit use of the platform default charset, which can result in differing behaviour between JVM executions or incorrect behavior if the encoding of the data source doesn't match expectations.
+        String body = new String(webTestClient.get().uri("/v1/admin/runtime-config")
+                      ^
+    (see https://errorprone.info/bugpattern/DefaultCharset)
+  Did you mean '.getResponseBody(), UTF_8);' or '.getResponseBody(), Charset.defaultCharset());'?
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+44 warnings
+
+> Task :control-plane:processTestResources NO-SOURCE
+> Task :control-plane:testClasses
+> Task :execution-runtime:processTestFixturesResources NO-SOURCE
+> Task :execution-runtime:testFixturesClasses
+> Task :execution-runtime:testFixturesJar
+> Task :scheduler:processResources NO-SOURCE
+> Task :scheduler:classes
+> Task :scheduler:jar
+> Task :scheduler-api:processResources NO-SOURCE
+> Task :scheduler-api:classes
+> Task :scheduler-api:jar
+> Task :control-plane:processTestAot SKIPPED
+> Task :control-plane:compileAotTestJava SKIPPED
+> Task :control-plane:processAotTestResources SKIPPED
+> Task :control-plane:aotTestClasses SKIPPED
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by io.netty.util.internal.NativeLibraryUtil in an unnamed module (file:/tmp/nanolab-evolution-gradle/caches/modules-2/files-2.1/io.netty/netty-common/4.2.20.Final/e87b2bbdc7b7ebcb59ab5c29576e40a423e0661b/netty-common-4.2.20.Final.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :control-plane:test
+
+11:38:24.249 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:38:24.250 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+11:38:26.281 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:38:26.282 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+11:38:28.290 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:38:28.290 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+11:38:30.296 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:38:30.297 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+11:38:31.940 [catalog-restore-retry] INFO  i.u.d.n.c.r.FunctionCatalogRestorer [exec= trace=] - Function 'fn' restored: its reconcile succeeded on retry
+11:38:32.304 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:38:32.304 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+11:38:34.312 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:38:34.312 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+11:38:36.319 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:38:36.320 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+11:38:38.326 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:38:38.327 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+11:38:40.334 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:38:40.335 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+11:38:42.340 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:38:42.341 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+
+> Task :control-plane:jacocoTestReport
+> Task :control-plane-api:compileTestJava
+> Task :control-plane-api:processTestResources NO-SOURCE
+> Task :control-plane-api:testClasses
+> Task :control-plane-api:test
+> Task :control-plane-api:jacocoTestReport
+
+warning: unknown enum constant Visibility.NONE
+  reason: class file for com.fasterxml.jackson.annotation.JsonAutoDetect$Visibility not found
+1 warning
+> Task :core-services:compileTestJava
+
+> Task :core-services:processTestResources NO-SOURCE
+> Task :core-services:testClasses
+> Task :core-services:test
+> Task :core-services:jacocoTestReport
+> Task :deployment-provider-api:compileTestJava
+> Task :deployment-provider-api:processTestResources NO-SOURCE
+> Task :deployment-provider-api:testClasses
+> Task :deployment-provider-api:test
+> Task :deployment-provider-api:jacocoTestReport
+
+> Task :execution-runtime:compileTestJava
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/test/java/it/unimib/datai/nanofaas/controlplane/capacity/FunctionCapacityRegistryTest.java:576: warning: [FutureReturnValueIgnored] Return value of methods returning Future must be checked. Ignoring returned Futures suppresses exceptions thrown from the code that completes the Future.
+            threads.submit(() -> registry.withActiveGeneration(generation, () -> {
+                          ^
+    (see https://errorprone.info/bugpattern/FutureReturnValueIgnored)
+
+  Did you mean 'var _ = threads.submit(() -> registry.withActiveGeneration(generation, () -> {' or to remove this line?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/control-plane/core/execution-runtime/src/test/java/it/unimib/datai/nanofaas/controlplane/capacity/WaiterCapacityTest.java:115: warning: [FutureReturnValueIgnored] Return value of methods returning Future must be checked. Ignoring returned Futures suppresses exceptions thrown from the code that completes the Future.
+            threads.submit(() -> generations.withActiveGeneration(a, () -> {
+                          ^
+> Task :execution-runtime:processTestResources NO-SOURCE
+    (see https://errorprone.info/bugpattern/FutureReturnValueIgnored)
+> Task :execution-runtime:testClasses
+  Did you mean 'var _ = threads.submit(() -> generations.withActiveGeneration(a, () -> {' or to remove this line?
+2 warnings
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :execution-runtime:test
+> Task :execution-runtime:verifyNoForbiddenDependencies
+> Task :execution-runtime:jacocoTestReport
+> Task :runtime-config-api:compileTestJava
+> Task :runtime-config-api:processTestResources NO-SOURCE
+> Task :runtime-config-api:testClasses
+> Task :runtime-config-api:test
+> Task :runtime-config-api:jacocoTestReport
+
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/CliContainerRuntimeAdapterTest.java:80: warning: [StringSplitter] String.split(String) has surprising behavior
+        String[] published = run.get(run.indexOf("-p") + 1).split(":");
+                                                                 ^
+> Task :control-plane-modules:container-deployment-provider:compileTestJava
+    (see https://errorprone.info/bugpattern/StringSplitter)
+  Did you mean 'List<String> published = Splitter.on(':').splitToList(run.get(run.indexOf("-p") + 1));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/CliContainerRuntimeAdapterTest.java:130: warning: [StringCaseLocaleUsage] Specify a `Locale` when calling `String#to{Lower,Upper}Case`. (Note: there are multiple suggested fixes; the third may be most appropriate if you're dealing with ASCII Strings.)
+                .withResult(ExecutionResult.success(hex.toUpperCase()+"\n"));
+                                                                   ^
+    (see https://errorprone.info/bugpattern/StringCaseLocaleUsage)
+  Did you mean '.withResult(ExecutionResult.success(hex.toUpperCase(Locale.ROOT)+"\n"));' or '.withResult(ExecutionResult.success(hex.toUpperCase(Locale.getDefault())+"\n"));' or '.withResult(ExecutionResult.success(Ascii.toUpperCase(hex)+"\n"));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/CliContainerRuntimeAdapterTest.java:165: warning: [StringConcatToTextBlock] This string literal can be written more clearly as a text block
+                .withResult(ExecutionResult.success("nanofaas-echo-r1\tUp Less than a second ago\n"
+                                                    ^
+    (see https://errorprone.info/bugpattern/StringConcatToTextBlock)
+  Did you mean '.withResult(ExecutionResult.success("""'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerLocalDeprovisionRecoveryTest.java:313: warning: [RethrowReflectiveOperationExceptionAsLinkageError] Prefer LinkageError for rethrowing ReflectiveOperationException as unchecked
+            throw new AssertionError(e);
+                  ^
+    (see https://errorprone.info/bugpattern/RethrowReflectiveOperationExceptionAsLinkageError)
+  Did you mean 'throw new LinkageError(e.getMessage(), e);'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerLocalDeprovisionRecoveryTest.java:327: warning: [RethrowReflectiveOperationExceptionAsLinkageError] Prefer LinkageError for rethrowing ReflectiveOperationException as unchecked
+            throw new AssertionError(e);
+                  ^
+    (see https://errorprone.info/bugpattern/RethrowReflectiveOperationExceptionAsLinkageError)
+  Did you mean 'throw new LinkageError(e.getMessage(), e);'?
+
+> Task :control-plane-modules:container-deployment-provider:processTestResources NO-SOURCE
+> Task :control-plane-modules:container-deployment-provider:testClasses
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerLocalDeprovisionRecoveryTest.java:348: warning: [RethrowReflectiveOperationExceptionAsLinkageError] Prefer LinkageError for rethrowing ReflectiveOperationException as unchecked
+            throw new AssertionError(e);
+                  ^
+    (see https://errorprone.info/bugpattern/RethrowReflectiveOperationExceptionAsLinkageError)
+  Did you mean 'throw new LinkageError(e.getMessage(), e);'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerIdentityHttpTest.java:31: warning: [MissingOverride] awaitReady implements method in EndpointProbe; expected @Override
+                         public void awaitReady(String url, Duration timeout, Duration interval) { }
+                                     ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public void awaitReady(String url, Duration timeout, Duration interval) { }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerIdentityHttpTest.java:32: warning: [MissingOverride] isReady implements method in EndpointProbe; expected @Override
+                         public boolean isReady(String url) { return true; }
+                                        ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public boolean isReady(String url) { return true; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerIdentityHttpTest.java:64: warning: [MissingOverride] isAvailable implements method in ContainerRuntimeAdapter; expected @Override
+        public boolean isAvailable() { return true; }
+                       ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public boolean isAvailable() { return true; }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerIdentityHttpTest.java:65: warning: [MissingOverride] pullImage implements method in ContainerRuntimeAdapter; expected @Override
+        public void pullImage(String image) { }
+                    ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public void pullImage(String image) { }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerIdentityHttpTest.java:66: warning: [MissingOverride] runContainer implements method in ContainerRuntimeAdapter; expected @Override
+        public synchronized ManagedContainer runContainer(ContainerInstanceSpec spec) {
+                                             ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public synchronized ManagedContainer runContainer(ContainerInstanceSpec spec) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerIdentityHttpTest.java:71: warning: [AddressSelection] Prefer InetAddress.getAllByName to APIs that convert a hostname to a single IP address
+                var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+                                                                     ^
+    (see https://errorprone.info/bugpattern/AddressSelection)
+  Did you mean 'var server = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerIdentityHttpTest.java:87: warning: [MissingOverride] removeContainer implements method in ContainerRuntimeAdapter; expected @Override
+        public synchronized void removeContainer(String name) {
+                                 ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public synchronized void removeContainer(String name) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerIdentityHttpTest.java:91: warning: [MissingOverride] listManagedContainers implements method in ContainerRuntimeAdapter; expected @Override
+        public synchronized List<ManagedContainer> listManagedContainers(String function) { return List.of(); }
+                                                   ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public synchronized List<ManagedContainer> listManagedContainers(String function) { return List.of()'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerIdentityHttpTest.java:92: warning: [MissingOverride] close implements method in AutoCloseable; expected @Override
+        public synchronized void close() { servers.values().forEach(server -> server.stop(0)); }
+                                 ^
+    (see https://errorprone.info/bugpattern/MissingOverride)
+  Did you mean '@Override public synchronized void close() { servers.values().forEach(server -> server.stop(0)); }'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerLocalDeploymentProviderTest.java:1090: warning: [UnusedVariable] The field 'endpointUrl' is never read.
+        private final String endpointUrl;
+                             ^
+    (see https://errorprone.info/bugpattern/UnusedVariable)
+  Did you mean to remove this line?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerLocalDeploymentProviderTest.java:115: warning: [CanonicalDuration] Duration can be expressed more clearly with different units
+        assertThat(proxy.singleHopTimeout()).isEqualTo(Duration.ofMillis(30_000));
+                                                                        ^
+    (see https://errorprone.info/bugpattern/CanonicalDuration)
+  Did you mean 'assertThat(proxy.singleHopTimeout()).isEqualTo(Duration.ofSeconds(30));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerLocalDeploymentProviderTest.java:138: warning: [CanonicalDuration] Duration can be expressed more clearly with different units
+        assertThat(proxy.singleHopTimeout()).isEqualTo(Duration.ofMillis(120_000));
+                                                                        ^
+    (see https://errorprone.info/bugpattern/CanonicalDuration)
+  Did you mean 'assertThat(proxy.singleHopTimeout()).isEqualTo(Duration.ofMinutes(2));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerLocalDeploymentProviderTest.java:267: warning: [CanonicalDuration] Duration can be expressed more clearly with different units
+        assertThat(proxy.singleHopTimeout()).isEqualTo(Duration.ofMillis(30_000));
+                                                                        ^
+    (see https://errorprone.info/bugpattern/CanonicalDuration)
+  Did you mean 'assertThat(proxy.singleHopTimeout()).isEqualTo(Duration.ofSeconds(30));'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerLocalDeploymentProviderTest.java:937: warning: [UnsynchronizedOverridesSynchronized] Unsynchronized method runContainer overrides synchronized method in RecordingContainerRuntimeAdapter
+        public ManagedContainer runContainer(ContainerInstanceSpec spec) {
+                                ^
+    (see https://errorprone.info/bugpattern/UnsynchronizedOverridesSynchronized)
+  Did you mean 'public synchronized ManagedContainer runContainer(ContainerInstanceSpec spec) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerLocalDeploymentProviderTest.java:948: warning: [UnsynchronizedOverridesSynchronized] Unsynchronized method removeContainer overrides synchronized method in RecordingContainerRuntimeAdapter
+        public void removeContainer(String containerName) {
+                    ^
+    (see https://errorprone.info/bugpattern/UnsynchronizedOverridesSynchronized)
+  Did you mean 'public synchronized void removeContainer(String containerName) {'?
+/tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerLocalDeploymentProviderTest.java:958: warning: [UnsynchronizedOverridesSynchronized] Unsynchronized method runContainer overrides synchronized method in RecordingContainerRuntimeAdapter
+        public ManagedContainer runContainer(ContainerInstanceSpec spec) {
+                                ^
+    (see https://errorprone.info/bugpattern/UnsynchronizedOverridesSynchronized)
+  Did you mean 'public synchronized ManagedContainer runContainer(ContainerInstanceSpec spec) {'?
+Note: /tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/DockerJavaContainerRuntimeAdapterIntegrationTest.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: /tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/platform/modules/deployment-provider/container/src/test/java/it/unimib/datai/nanofaas/modules/containerdeploymentprovider/ContainerLocalDeprovisionRecoveryTest.java uses unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+22 warnings
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+> Task :control-plane-modules:container-deployment-provider:test
+> Task :control-plane-modules:container-deployment-provider:jacocoTestReport
+> Task :control-plane-modules:runtime-config:compileTestJava
+> Task :control-plane-modules:runtime-config:processTestResources NO-SOURCE
+> Task :control-plane-modules:runtime-config:testClasses
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by io.netty.util.internal.NativeLibraryUtil in an unnamed module (file:/tmp/nanolab-evolution-gradle/caches/modules-2/files-2.1/io.netty/netty-common/4.2.20.Final/e87b2bbdc7b7ebcb59ab5c29576e40a423e0661b/netty-common-4.2.20.Final.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+11:39:20.566 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:39:20.576 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+11:39:22.601 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:39:22.601 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+11:39:24.612 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:39:24.612 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+11:39:24.613 [SpringApplicationShutdownHook] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Commencing graceful shutdown. Waiting for active requests to complete
+11:39:24.613 [netty-shutdown] INFO  o.s.b.reactor.netty.GracefulShutdown [exec= trace=] - Graceful shutdown complete
+> Task :control-plane-modules:runtime-config:test
+> Task :verifyRecipeModules
+> Task :nanofaas-cli:startScripts
+> Task :control-plane-modules:runtime-config:jacocoTestReport
+> Task :nanofaas-cli:distZip
+> Task :stageRecipe
+> Task :writeRecipeRuntimeFiles
+> Task :assembleRecipe
+
+[Incubating] Problems report is available at: file:///tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6d55d814d9321d66d5ca0a214052bd6df7125c2775514637a8d26a97c6f08169/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 39s
+90 actionable tasks: 87 executed, 3 up-to-date
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :cleanRecipe
+> Task :stageRecipe NO-SOURCE
+
+> Task :writeRecipeRuntimeFiles
+> Task :nanofaasVerifySdkSelection
+> Task :processResources
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:invocation-api:compileJava
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:handler-api:compileJava
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:logging-runtime:compileJava
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:sdk-java:compileJava
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:logging-runtime:processResources
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:logging-runtime:classes
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:logging-runtime:jar
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:sdk-java:processResources
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:sdk-java:classes
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:sdk-java:jar
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:handler-api:processResources NO-SOURCE
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:handler-api:classes
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:handler-api:jar
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:invocation-api:processResources NO-SOURCE
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:invocation-api:classes
+> Task :c743d866e1c888dc248439c35d9a0a64841968d7901467341a735ab7035a3466:invocation-api:jar
+> Task :compileJava
+> Task :classes
+> Task :resolveMainClassName
+> Task :bootJar
+> Task :nanofaasLocateJavaArtifact
+
+BUILD SUCCESSFUL in 2s
+16 actionable tasks: 16 executed
+
+> Task :recipeImage0
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.jvm
+#1 transferring dockerfile: 1.67kB done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/eclipse-temurin:25-jdk
+#2 DONE 0.0s
+
+#3 [internal] load metadata for gcr.io/distroless/base-debian13:nonroot
+#3 DONE 0.4s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [stage-2 1/4] FROM gcr.io/distroless/base-debian13:nonroot@sha256:90ec1ffea069bc956aefca8e868eaf22db7126950e25fc63913c07a5c518ec75
+#5 DONE 0.0s
+
+#6 [staged 1/4] FROM docker.io/library/eclipse-temurin:25-jdk
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 26.54MB 0.1s done
+#7 DONE 0.1s
+
+#8 [jre-builder 1/1] RUN if [ -f app.jar ]; then       jar xf app.jar BOOT-INF/lib BOOT-INF/classes &&       jdeps --ignore-missing-deps --multi-release 25 --recursive         --print-module-deps --class-path 'BOOT-INF/lib/*'         BOOT-INF/classes app.jar > modules.txt;     else       jdeps --ignore-missing-deps --multi-release 25         --print-module-deps lib/*.jar > modules.txt;     fi &&     jlink --add-modules "$(cat modules.txt),jdk.unsupported,jdk.crypto.ec,jdk.httpserver"       --strip-debug --no-header-files --no-man-pages --compress=zip-9       --output /jre
+#8 CACHED
+
+#9 [stage-2 3/4] COPY --from=jre-builder --chown=nonroot:nonroot /jre /opt/jre
+#9 CACHED
+
+#10 [staged 2/4] WORKDIR /tmp/build
+#10 CACHED
+
+#11 [staged 4/4] RUN chmod -R u=rwX,g=rX,o= .
+#11 CACHED
+
+#12 [stage-2 2/4] WORKDIR /app
+#12 CACHED
+
+#13 [staged 3/4] COPY . .
+#13 CACHED
+
+#14 [stage-2 4/4] COPY --from=staged --chown=0:nonroot /tmp/build/ /app/
+#14 CACHED
+
+#15 exporting to image
+#15 exporting layers done
+#15 writing image sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995 done
+#15 naming to docker.io/nanofaas/cli-contract-java/word-stats-java:local done
+#15 DONE 0.0s
+
+> Task :assembleRecipe
+
+[Incubating] Problems report is available at: file:///tmp/nanolab-evolution-cli-artifacts-platform/.gradle/module-sources/git/6790b452c8aee2a7a39b7d5997309b954ffa26be0ea33764f674861233b4c6aa/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.9.3/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 15s
+4 actionable tasks: 4 executed
+
+BUILD SUCCESSFUL in 3m 4s
+1 actionable task: 1 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.3/userguide/configuration_cache_enabling.html

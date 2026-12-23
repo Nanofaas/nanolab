@@ -1,0 +1,86 @@
+[
+  {
+    "pilot": 1,
+    "implementation": "java",
+    "workspace": "/tmp/nanolab-evolution-final-v3-pilot-1-java",
+    "argv": [
+      "/tmp/nanolab-evolution-installed-v3/bin/nanolab",
+      "run",
+      "deployment-lifecycle-container.yaml",
+      "--environment",
+      "local.yaml"
+    ],
+    "returncode": 0,
+    "log": "final-v3-pilot1-java.log"
+  },
+  {
+    "pilot": 1,
+    "implementation": "rust",
+    "workspace": "/tmp/nanolab-evolution-final-v3-pilot-1-rust",
+    "argv": [
+      "/tmp/nanolab-evolution-installed-v3/bin/nanolab",
+      "run",
+      "/home/michele/Documents/nanolab/docs/testing/evolution-20261223/inputs/deployment-lifecycle-container-rust.yaml",
+      "--environment",
+      "local.yaml"
+    ],
+    "returncode": 0,
+    "log": "final-v3-pilot1-rust.log"
+  },
+  {
+    "pilot": 2,
+    "implementation": "java",
+    "workspace": "/tmp/nanolab-evolution-final-v3-pilot-2-java",
+    "argv": [
+      "/tmp/nanolab-evolution-installed-v3/bin/nanolab",
+      "run",
+      "autoscaling-cycle-container.yaml",
+      "--environment",
+      "local.yaml"
+    ],
+    "returncode": 0,
+    "log": "final-v3-pilot2-java.log"
+  },
+  {
+    "pilot": 2,
+    "implementation": "rust",
+    "workspace": "/tmp/nanolab-evolution-final-v3-pilot-2-rust",
+    "argv": [
+      "/tmp/nanolab-evolution-installed-v3/bin/nanolab",
+      "run",
+      "/home/michele/Documents/nanolab/docs/testing/evolution-20261223/inputs/autoscaling-cycle-container-rust.yaml",
+      "--environment",
+      "local.yaml"
+    ],
+    "returncode": 1,
+    "log": "final-v3-pilot2-rust.log"
+  },
+  {
+    "pilot": 3,
+    "implementation": "java",
+    "workspace": "/tmp/nanolab-evolution-final-v3-pilot-3-java",
+    "argv": [
+      "/tmp/nanolab-evolution-installed-v3/bin/nanolab",
+      "run",
+      "deployment-lifecycle-k8s.yaml",
+      "--environment",
+      "local.yaml"
+    ],
+    "returncode": 0,
+    "log": "final-v3-pilot3-java.log"
+  },
+  {
+    "pilot": 3,
+    "implementation": "rust",
+    "workspace": "/tmp/nanolab-evolution-final-v3-pilot-3-rust",
+    "argv": [
+      "/tmp/nanolab-evolution-installed-v3/bin/nanolab",
+      "run",
+      "/home/michele/Documents/nanolab/docs/testing/evolution-20261223/inputs/deployment-lifecycle-k8s-rust.yaml",
+      "--environment",
+      "local.yaml"
+    ],
+    "returncode": 0,
+    "log": "final-v3-pilot3-rust.log"
+  }
+]

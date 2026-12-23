@@ -1,0 +1,141 @@
+{
+  "schemaVersion" : 2,
+  "recipe" : {
+    "name" : "validate-k8s-jvm",
+    "sha256" : "39bcd56c56a1f2837fc64166815ca19d79b43734c19ae16c460f02f299d354dd",
+    "schemaVersion" : 3
+  },
+  "tag" : "recipe-e042cdd9fc51",
+  "source" : {
+    "revision" : "4289bdbc71ba1de249883905021b5d097801fcda",
+    "dirty" : false
+  },
+  "modules" : [ "build-metadata", "k8s-deployment-provider", "sync-queue" ],
+  "components" : [ {
+    "kind" : "control-plane",
+    "name" : "control-plane",
+    "sdk" : "java",
+    "mode" : "jvm",
+    "artifact" : "control-plane/",
+    "variant" : "recipe-v2-k8s-jvm",
+    "optimization" : "c2",
+    "image" : {
+      "reference" : "127.0.0.1:5000/nanofaas/control-plane:recipe-e042cdd9fc51",
+      "status" : "built",
+      "id" : "sha256:90d431fda52686347677ac50ef74471bc1925d76e495de9404868d5285eb0287"
+    },
+    "source" : {
+      "origin" : "https://github.com/Nanofaas/nanofaas-control-plane-java",
+      "local" : false,
+      "revision" : "2c387a4ba35fe839010838392d3b55911f35ba64",
+      "dirty" : false,
+      "version" : "0.24.0"
+    },
+    "files" : [ {
+      "path" : "control-plane/app.jar",
+      "sha256" : "70f7af71c6f6b152f133c2795dcbb8a9568d5095b366b01a7dac3e2786a13966"
+    }, {
+      "path" : "control-plane/config/recipe.yaml",
+      "sha256" : "9cabbdde61de78366adfb08d758b2f985a37bdbdb9cb2ab4a859a9cfcdd99c6d"
+    }, {
+      "path" : "control-plane/jvm.options",
+      "sha256" : "aea8969ce63e97f4c92679fb894c54c3167e2f9b5013c425e10fac868cf38136"
+    }, {
+      "path" : "control-plane/launch.args",
+      "sha256" : "6bb9f5cd5ee9554c6b383e4d02591845c04e1760eb0516d73c85268381c542c3"
+    } ]
+  }, {
+    "kind" : "function",
+    "name" : "word-stats",
+    "sdk" : "java",
+    "mode" : "jvm",
+    "artifact" : "functions/java/word-stats/",
+    "image" : {
+      "reference" : "127.0.0.1:5000/nanofaas/word-stats-java:recipe-e042cdd9fc51",
+      "status" : "built",
+      "id" : "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995"
+    },
+    "source" : {
+      "version" : "0.1.0",
+      "origin" : "https://github.com/Nanofaas/nanofaas-functions",
+      "revision" : "314d6dac41107b4a13db32a39fcad28ac3322caf",
+      "local" : false,
+      "dirty" : false,
+      "subdir" : "functions/word-stats"
+    },
+    "sdkSource" : {
+      "version" : "0.25.0",
+      "origin" : "https://github.com/Nanofaas/nanofaas-sdks",
+      "revision" : "2dfcf116793a517b6fd3da2fcc9ecfc1dd6412cd",
+      "local" : false,
+      "dirty" : false,
+      "subdir" : "sdks/java"
+    },
+    "files" : [ {
+      "path" : "functions/java/word-stats/app.jar",
+      "sha256" : "3148c0b5729b1a6fe220ff1607bbf6d86f62e7537179d715ddc04f4696c720e7"
+    }, {
+      "path" : "functions/java/word-stats/jvm.options",
+      "sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }, {
+      "path" : "functions/java/word-stats/launch.args",
+      "sha256" : "6bb9f5cd5ee9554c6b383e4d02591845c04e1760eb0516d73c85268381c542c3"
+    } ]
+  }, {
+    "kind" : "service",
+    "name" : "warm-echo",
+    "sdk" : "java",
+    "mode" : "jvm",
+    "artifact" : "services/java/warm-echo/",
+    "image" : {
+      "reference" : "127.0.0.1:5000/nanofaas/java-warm-echo:recipe-e042cdd9fc51",
+      "status" : "built",
+      "id" : "sha256:8884710e9333f7e28d20ff5aaacc5880b1a97ff6beb512e22a444f6869c67584"
+    },
+    "source" : {
+      "version" : "0.1.0",
+      "origin" : "https://github.com/Nanofaas/nanofaas-functions",
+      "revision" : "314d6dac41107b4a13db32a39fcad28ac3322caf",
+      "local" : false,
+      "dirty" : false,
+      "subdir" : "services/java/warm-echo"
+    },
+    "sdkSource" : {
+      "version" : "0.25.0",
+      "origin" : "https://github.com/Nanofaas/nanofaas-sdks",
+      "revision" : "2dfcf116793a517b6fd3da2fcc9ecfc1dd6412cd",
+      "local" : false,
+      "dirty" : false,
+      "subdir" : "sdks/java"
+    },
+    "files" : [ {
+      "path" : "services/java/warm-echo/app.jar",
+      "sha256" : "a67df5ea541f9cc99f05a80985717f293be3dcf7661af4988422390f8919118d"
+    }, {
+      "path" : "services/java/warm-echo/jvm.options",
+      "sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }, {
+      "path" : "services/java/warm-echo/launch.args",
+      "sha256" : "6bb9f5cd5ee9554c6b383e4d02591845c04e1760eb0516d73c85268381c542c3"
+    } ]
+  } ],
+  "moduleSources" : [ {
+    "id" : "build-metadata",
+    "origin" : "official",
+    "version" : "0.24.0",
+    "revision" : "2c387a4ba35fe839010838392d3b55911f35ba64"
+  }, {
+    "id" : "k8s-deployment-provider",
+    "origin" : "official",
+    "version" : "0.24.0",
+    "revision" : "2c387a4ba35fe839010838392d3b55911f35ba64"
+  }, {
+    "id" : "sync-queue",
+    "origin" : "official",
+    "version" : "0.24.0",
+    "revision" : "2c387a4ba35fe839010838392d3b55911f35ba64"
+  } ],
+  "effectiveModules" : [ "build-metadata", "k8s-deployment-provider", "sync-queue" ],
+  "requestedModules" : [ "build-metadata", "k8s-deployment-provider", "sync-queue" ],
+  "coreVersion" : "0.24.0"
+}

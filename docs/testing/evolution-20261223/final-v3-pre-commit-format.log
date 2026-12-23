@@ -1,0 +1,20 @@
+ruff (lint)..............................................................Passed
+ruff (format)............................................................Failed
+- hook id: ruff-format
+- files were modified by this hook
+
+1 file reformatted, 984 files left unchanged
+
+basedpyright (nanolab)...................................................Passed
+basedpyright (tui-toolkit)...............................................Passed
+import-linter (nanolab)..................................................Passed
+import-linter (tui-toolkit)..............................................Passed
+bandit (nanolab).........................................................Passed
+bandit (tui-toolkit).....................................................Passed
+check toml...............................................................Passed
+check yaml...............................................................Passed
+check for merge conflicts................................................Passed
+check for added large files..............................................Passed
+fix end of files.........................................................Passed
+trim trailing whitespace.................................................Passed
+mixed line ending........................................................Passed

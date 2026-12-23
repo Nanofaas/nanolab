@@ -1,0 +1,460 @@
+{
+  "identity_bytes": 1229,
+  "identity_sha256": "1ff522cabeb4783166440bc8f4ea001e39b1edf59bc16058157303f671842d8b",
+  "identity_source": "/home/michele/Documents/nanolab/docs/testing/evolution-20261223/final-cli-rust-process-identity.json",
+  "ordering": "ascending original command JSON st_mtime_ns; ties rejected",
+  "records": [
+    {
+      "files": [
+        {
+          "bytes": 1679,
+          "mtime_ns": 1798023160273184487,
+          "name": "cafeb67c57d24cef9452a26cc8c8b6b2.json",
+          "sha256": "4199a96f8768f966b899087109b9501c9a3c68bae9199e75d49ae915076f327d"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023160272142669,
+          "name": "cafeb67c57d24cef9452a26cc8c8b6b2.stdout.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023160272142669,
+          "name": "cafeb67c57d24cef9452a26cc8c8b6b2.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023160273184487,
+      "ordinal": 1,
+      "record": "cafeb67c57d24cef9452a26cc8c8b6b2.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1721,
+          "mtime_ns": 1798023162598364720,
+          "name": "4a1461c1ffe540dd9979cda2edda5682.json",
+          "sha256": "c1e47c6b33687cfded88d84889a83d4bdc15abe202e57cb0286ac9c3324fbd84"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023162597130039,
+          "name": "4a1461c1ffe540dd9979cda2edda5682.stdout.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023162597130039,
+          "name": "4a1461c1ffe540dd9979cda2edda5682.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023162598364720,
+      "ordinal": 2,
+      "record": "4a1461c1ffe540dd9979cda2edda5682.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1679,
+          "mtime_ns": 1798023163378646946,
+          "name": "0b869605fe2748e8929630ce8de9d3d3.json",
+          "sha256": "4199a96f8768f966b899087109b9501c9a3c68bae9199e75d49ae915076f327d"
+        },
+        {
+          "bytes": 88,
+          "mtime_ns": 1798023163378461411,
+          "name": "0b869605fe2748e8929630ce8de9d3d3.stdout.log",
+          "sha256": "464d87badd6410ab6a1bfc822396ff5aba24def486b3d8c31505282ab71801e3"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023163378461411,
+          "name": "0b869605fe2748e8929630ce8de9d3d3.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023163378646946,
+      "ordinal": 3,
+      "record": "0b869605fe2748e8929630ce8de9d3d3.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1690,
+          "mtime_ns": 1798023164143784038,
+          "name": "1f85f6d95a414723860dc9c46d58b042.json",
+          "sha256": "a93ecf3f2f886452ebf8dea0739fd9248440251a18588ff2f825b2658b6f0222"
+        },
+        {
+          "bytes": 140,
+          "mtime_ns": 1798023164143675398,
+          "name": "1f85f6d95a414723860dc9c46d58b042.stdout.log",
+          "sha256": "1f946db6af9395622d9758e194508681fc270e40df1fec3a2aed3eba9e48e258"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023164143675398,
+          "name": "1f85f6d95a414723860dc9c46d58b042.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023164143784038,
+      "ordinal": 4,
+      "record": "1f85f6d95a414723860dc9c46d58b042.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1694,
+          "mtime_ns": 1798023164858504172,
+          "name": "0e47127caa8c4db281f024090406b369.json",
+          "sha256": "5e1678daec99936af7c120e4b675f0a2948842084f0a1f74e29392985d4c8086"
+        },
+        {
+          "bytes": 68496,
+          "mtime_ns": 1798023164858243150,
+          "name": "0e47127caa8c4db281f024090406b369.stdout.log",
+          "sha256": "b71d034ed7fcefdd1e28692fefa7d87c9628236d7e204f2e2571396492b5f42a"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023164858243150,
+          "name": "0e47127caa8c4db281f024090406b369.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023164858504172,
+      "ordinal": 5,
+      "record": "0e47127caa8c4db281f024090406b369.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1703,
+          "mtime_ns": 1798023165712055825,
+          "name": "3bced8b2e15547c486310b89e230b094.json",
+          "sha256": "0b3010413828462214a469ae2069a03861f23188c75f9eb5411d3fce1a5cea6a"
+        },
+        {
+          "bytes": 272,
+          "mtime_ns": 1798023165711946289,
+          "name": "3bced8b2e15547c486310b89e230b094.stdout.log",
+          "sha256": "6773e252b4d5d975150dca6eda1411c2a0ba82d274f0daf876d6640be41ffab0"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023165711946289,
+          "name": "3bced8b2e15547c486310b89e230b094.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023165712055825,
+      "ordinal": 6,
+      "record": "3bced8b2e15547c486310b89e230b094.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1770,
+          "mtime_ns": 1798023166504625889,
+          "name": "34246e360af34f82b58ffeb9094ec73f.json",
+          "sha256": "9478221c9903d96983491a36c99048191db2f07347351f17a2cecc6a7b81d54a"
+        },
+        {
+          "bytes": 15,
+          "mtime_ns": 1798023166504514785,
+          "name": "34246e360af34f82b58ffeb9094ec73f.stdout.log",
+          "sha256": "701dad29c5f2e91a84aeb91db799c4d2dd64b630f5262541a4855e706e04f80a"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023166504514785,
+          "name": "34246e360af34f82b58ffeb9094ec73f.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023166504625889,
+      "ordinal": 7,
+      "record": "34246e360af34f82b58ffeb9094ec73f.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1770,
+          "mtime_ns": 1798023167285537360,
+          "name": "5e0e18a7bdc847aa9dcc1c41126f2a47.json",
+          "sha256": "c96715c62fc6a293971a2e9d254e4f9444986b5eb0e8ec49c4ac040b23eaf11c"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023167284104584,
+          "name": "5e0e18a7bdc847aa9dcc1c41126f2a47.stdout.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 85,
+          "mtime_ns": 1798023167285444225,
+          "name": "5e0e18a7bdc847aa9dcc1c41126f2a47.stderr.log",
+          "sha256": "9a02c0625819d9bb1bf4156a26304ceaaf8b5dbca2e3871d74bfbf57d496a11a"
+        }
+      ],
+      "json_mtime_ns": 1798023167285537360,
+      "ordinal": 8,
+      "record": "5e0e18a7bdc847aa9dcc1c41126f2a47.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1767,
+          "mtime_ns": 1798023168109452583,
+          "name": "e9902298c11c4972b79b2cdbffc74b2d.json",
+          "sha256": "850456e920ed25138eea461c0ade182dbb4faf0d02241004d973b18df29b8460"
+        },
+        {
+          "bytes": 413,
+          "mtime_ns": 1798023168109340359,
+          "name": "e9902298c11c4972b79b2cdbffc74b2d.stdout.log",
+          "sha256": "9d8b502345c12fb8f7e99a3de47fc9592cee88ba3c9b227ad63236c81bc1ac32"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023168109340359,
+          "name": "e9902298c11c4972b79b2cdbffc74b2d.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023168109452583,
+      "ordinal": 9,
+      "record": "e9902298c11c4972b79b2cdbffc74b2d.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 2620,
+          "mtime_ns": 1798023168970831362,
+          "name": "376b2daa88b54390ab01f786907a2040.json",
+          "sha256": "bd207b60a77068bc694b5c02bc5dff688e06cd7ed0e3b5248aa4a440c2f2fcbe"
+        },
+        {
+          "bytes": 401,
+          "mtime_ns": 1798023168970720258,
+          "name": "376b2daa88b54390ab01f786907a2040.stdout.log",
+          "sha256": "024cae701e5e9fa5d7c8a34eb3351d1f8c26cbce18c374760ababf113aca8f3b"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023168970720258,
+          "name": "376b2daa88b54390ab01f786907a2040.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023168970831362,
+      "ordinal": 10,
+      "record": "376b2daa88b54390ab01f786907a2040.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1745,
+          "mtime_ns": 1798023171450093343,
+          "name": "72baf4cf269a4e6e98a113d278bcbfe5.json",
+          "sha256": "783dff6b0744adb06ca42fce576d8cb38ba6da1dc7abc9d6e8b8dcde2ef0378b"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023171448081978,
+          "name": "72baf4cf269a4e6e98a113d278bcbfe5.stdout.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023171449081972,
+          "name": "72baf4cf269a4e6e98a113d278bcbfe5.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023171450093343,
+      "ordinal": 11,
+      "record": "72baf4cf269a4e6e98a113d278bcbfe5.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1701,
+          "mtime_ns": 1798023172229924022,
+          "name": "d3dcde46cc4247ea83017ace2118336f.json",
+          "sha256": "2e8dfa31eceea75517dd7c6f119da53e6552dcab4811daff3ff5cbd06de7b8cc"
+        },
+        {
+          "bytes": 897,
+          "mtime_ns": 1798023172229748999,
+          "name": "d3dcde46cc4247ea83017ace2118336f.stdout.log",
+          "sha256": "503d7ee1a1b088c0227dced148b37b9a5a3fd545576f39be3fef0d7e8a3b58fb"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023172229748999,
+          "name": "d3dcde46cc4247ea83017ace2118336f.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023172229924022,
+      "ordinal": 12,
+      "record": "d3dcde46cc4247ea83017ace2118336f.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1726,
+          "mtime_ns": 1798023174467234647,
+          "name": "7b44e7fb5c8640a0a5f953cd1ee30d8d.json",
+          "sha256": "90d59f6a7f05c68a0dd7342bd969a9d545626b5ddf0a13a8628b0e635808e995"
+        },
+        {
+          "bytes": 44,
+          "mtime_ns": 1798023174467112392,
+          "name": "7b44e7fb5c8640a0a5f953cd1ee30d8d.stdout.log",
+          "sha256": "687efdd046688a0004fc363099e1ee6f743524ba3b757184b9cc13851c2a35b5"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023174467112392,
+          "name": "7b44e7fb5c8640a0a5f953cd1ee30d8d.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023174467234647,
+      "ordinal": 13,
+      "record": "7b44e7fb5c8640a0a5f953cd1ee30d8d.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1717,
+          "mtime_ns": 1798023175301547512,
+          "name": "83b110d169b34e08a26dd44507b3c09b.json",
+          "sha256": "c74a4f732d235a576b6e7aa294db4da65c267a293161cd336b8736497a7fa0be"
+        },
+        {
+          "bytes": 65,
+          "mtime_ns": 1798023175301440520,
+          "name": "83b110d169b34e08a26dd44507b3c09b.stdout.log",
+          "sha256": "ad961eebad5ec8488e6486ee0a28e2f05509f9e7452d37fa63f763f68f98b3ab"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023175301440520,
+          "name": "83b110d169b34e08a26dd44507b3c09b.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023175301547512,
+      "ordinal": 14,
+      "record": "83b110d169b34e08a26dd44507b3c09b.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1721,
+          "mtime_ns": 1798023176148734242,
+          "name": "264fde296feb490aaca4b31ddf0799df.json",
+          "sha256": "1a51aef752c0f3ffafe902cefece5bdc6764cb037b7a5f2701764014ab927004"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023176147056476,
+          "name": "264fde296feb490aaca4b31ddf0799df.stdout.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 90,
+          "mtime_ns": 1798023176148649939,
+          "name": "264fde296feb490aaca4b31ddf0799df.stderr.log",
+          "sha256": "4376b18b0296022a94e62be136d6aafa55f5b4c59520739851e5b46ecb0ac036"
+        }
+      ],
+      "json_mtime_ns": 1798023176148734242,
+      "ordinal": 15,
+      "record": "264fde296feb490aaca4b31ddf0799df.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1738,
+          "mtime_ns": 1798023178877313358,
+          "name": "d121c4661fd14d8281687d602fa61bb8.json",
+          "sha256": "e0f008a8c69548beca1c96ff131e967218755314fc25007d5b6902c1dd97c304"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023178876041669,
+          "name": "d121c4661fd14d8281687d602fa61bb8.stdout.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023178876041669,
+          "name": "d121c4661fd14d8281687d602fa61bb8.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023178877313358,
+      "ordinal": 16,
+      "record": "d121c4661fd14d8281687d602fa61bb8.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1701,
+          "mtime_ns": 1798023179707676310,
+          "name": "408a559d49a74b098d006b687bb47f25.json",
+          "sha256": "2e8dfa31eceea75517dd7c6f119da53e6552dcab4811daff3ff5cbd06de7b8cc"
+        },
+        {
+          "bytes": 897,
+          "mtime_ns": 1798023179707503255,
+          "name": "408a559d49a74b098d006b687bb47f25.stdout.log",
+          "sha256": "4a1f64a7ebd6071d1299e99951e923f3a454cb82307c28c84514143cbdcb633a"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023179707503255,
+          "name": "408a559d49a74b098d006b687bb47f25.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023179707676310,
+      "ordinal": 17,
+      "record": "408a559d49a74b098d006b687bb47f25.json"
+    },
+    {
+      "files": [
+        {
+          "bytes": 1704,
+          "mtime_ns": 1798023180624065755,
+          "name": "3f838cc0ed8c4cbf965bfe679e1f606d.json",
+          "sha256": "ee92844d07b5ca1accc1cc64248eca537f5114d5f321b5f6fbe7ea80aa1773b5"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023180622032198,
+          "name": "3f838cc0ed8c4cbf965bfe679e1f606d.stdout.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "bytes": 0,
+          "mtime_ns": 1798023180622032198,
+          "name": "3f838cc0ed8c4cbf965bfe679e1f606d.stderr.log",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "json_mtime_ns": 1798023180624065755,
+      "ordinal": 18,
+      "record": "3f838cc0ed8c4cbf965bfe679e1f606d.json"
+    }
+  ],
+  "schema_version": 1,
+  "source": "/tmp/nanolab-evolution-cli-final-rust-recorded/cli"
+}

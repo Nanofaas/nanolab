@@ -1,0 +1,357 @@
+........................................................................ [ 33%]
+........................................................................ [ 66%]
+........................................................................ [ 99%]
+.                                                                        [100%]
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.14-final-0 _______________
+
+Name                                                                    Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------------------------------------------
+packages/nanolab/src/nanolab/__init__.py                                    0      0      0      0   100%
+packages/nanolab/src/nanolab/app/__init__.py                                0      0      0      0   100%
+packages/nanolab/src/nanolab/app/main.py                                   32     32      4      0     0%   3-53
+packages/nanolab/src/nanolab/application/__init__.py                        0      0      0      0   100%
+packages/nanolab/src/nanolab/application/execution.py                     229    229     64      0     0%   9-659
+packages/nanolab/src/nanolab/application/experiment_02.py                 237    237     68      0     0%   3-634
+packages/nanolab/src/nanolab/application/functions.py                     120     84     42      0    22%   60-86, 90-92, 96-103, 107-113, 117-120, 124-133, 144-208, 224-227, 244
+packages/nanolab/src/nanolab/application/inputs.py                         61     61     28      0     0%   8-125
+packages/nanolab/src/nanolab/application/loadtest_policy.py               113     75     58      8    27%   65-82, 89-92, 115-129, 140-142, 183-185, 190-214, 245-257, 267-270, 282-284, 303, 305-311, 315-316, 323-324, 331-332, 339, 344, 346, 363-366, 371
+packages/nanolab/src/nanolab/application/provisioning.py                  150    150     72      0     0%   3-486
+packages/nanolab/src/nanolab/application/run_options.py                    47     47     36      0     0%   7-137
+packages/nanolab/src/nanolab/application/vm_provider.py                    42     30     18      0    20%   45-110, 130-141
+packages/nanolab/src/nanolab/assets/diagnostics/native_k8s_runtime.py      77     65     50      0     9%   50-62, 67-86, 93-154
+packages/nanolab/src/nanolab/calibration/__init__.py                        0      0      0      0   100%
+packages/nanolab/src/nanolab/calibration/analysis.py                      152    152     48      0     0%   3-396
+packages/nanolab/src/nanolab/calibration/azure.py                         183    183     48      0     0%   3-455
+packages/nanolab/src/nanolab/calibration/config.py                         47     47     16      0     0%   3-60
+packages/nanolab/src/nanolab/calibration/lifecycle.py                      57     57     20      0     0%   3-122
+packages/nanolab/src/nanolab/calibration/loadgen.py                        70     70     22      0     0%   3-116
+packages/nanolab/src/nanolab/calibration/managed.py                        16     16      8      0     0%   3-62
+packages/nanolab/src/nanolab/calibration/measurement.py                    70     70     18      0     0%   3-125
+packages/nanolab/src/nanolab/calibration/runner.py                        233    233     54      0     0%   3-578
+packages/nanolab/src/nanolab/calibration/rust.py                           56     56     16      0     0%   3-118
+packages/nanolab/src/nanolab/calibration/rust_runner.py                   248    248     58      0     0%   3-601
+packages/nanolab/src/nanolab/calibration/rust_workload.py                  43     43     12      0     0%   3-85
+packages/nanolab/src/nanolab/cli/__init__.py                                0      0      0      0   100%
+packages/nanolab/src/nanolab/cli/calibration.py                            37     37      0      0     0%   3-90
+packages/nanolab/src/nanolab/cli/catalogue.py                              25     25      4      0     0%   3-51
+packages/nanolab/src/nanolab/cli/comparison.py                            252    252     58      0     0%   15-739
+packages/nanolab/src/nanolab/cli/conformance.py                            15     15      6      0     0%   3-45
+packages/nanolab/src/nanolab/cli/diagnostics.py                             4      4      0      0     0%   3-10
+packages/nanolab/src/nanolab/cli/execution.py                               4      4      0      0     0%   3-12
+packages/nanolab/src/nanolab/cli/product.py                               225    225     72      0     0%   9-625
+packages/nanolab/src/nanolab/cli/progress.py                               39     39     10      0     0%   8-100
+packages/nanolab/src/nanolab/cli/release.py                                44     44      4      0     0%   8-117
+packages/nanolab/src/nanolab/cli/soak.py                                   29     29      2      0     0%   3-60
+packages/nanolab/src/nanolab/cli/vm_provider.py                             2      2      0      0     0%   3-6
+packages/nanolab/src/nanolab/comparison/__init__.py                         0      0      0      0   100%
+packages/nanolab/src/nanolab/comparison/cells.py                           76     38     14      0    42%   37, 42, 73-79, 84-87, 96, 120-150, 161-182, 190-193
+packages/nanolab/src/nanolab/comparison/evidence.py                       200    200     72      0     0%   3-474
+packages/nanolab/src/nanolab/comparison/experiment_01.py                  316    316    132      0     0%   23-762
+packages/nanolab/src/nanolab/comparison/experiment_02.py                  183    183     50      0     0%   20-572
+packages/nanolab/src/nanolab/comparison/experiment_02_campaign.py         139    139     52      0     0%   3-320
+packages/nanolab/src/nanolab/comparison/manifest.py                       209    209     82      0     0%   3-483
+packages/nanolab/src/nanolab/comparison/matrix.py                          44     16      8      0    54%   72, 78, 83, 90-94, 112-120, 137
+packages/nanolab/src/nanolab/comparison/mixed_http.py                      30     30      6      0     0%   3-96
+packages/nanolab/src/nanolab/comparison/module_cost.py                     66     66     20      0     0%   3-168
+packages/nanolab/src/nanolab/comparison/prepare.py                        155    155     36      0     0%   17-419
+packages/nanolab/src/nanolab/comparison/profiles.py                       181    181     84      0     0%   3-394
+packages/nanolab/src/nanolab/comparison/target.py                          80     80     36      0     0%   3-176
+packages/nanolab/src/nanolab/config/__init__.py                             3      0      0      0   100%
+packages/nanolab/src/nanolab/config/contract.py                            14      0      0      0   100%
+packages/nanolab/src/nanolab/config/environment.py                        193     97     82      0    35%   52, 87-91, 134-138, 155-162, 211, 220-267, 271, 276, 280, 290-302, 311-320, 328-353
+packages/nanolab/src/nanolab/config/experiment_01.py                       91     33     20      0    52%   114-137, 146-173, 184-189, 194, 203-217, 227
+packages/nanolab/src/nanolab/config/experiment_02.py                       29      9      6      0    57%   52, 75-82
+packages/nanolab/src/nanolab/config/heap_analysis.py                       36     14     12      0    46%   45-63
+packages/nanolab/src/nanolab/config/idle_reactivation.py                   10      2      0      0    80%   18-19
+packages/nanolab/src/nanolab/config/module_cost.py                         24     12     10      0    35%   35-39, 44-56
+packages/nanolab/src/nanolab/config/offload_experiment.py                   9      0      0      0   100%
+packages/nanolab/src/nanolab/config/one_shot.py                           311    119     92      0    48%   31-36, 77-86, 136-140, 161-163, 177-182, 206-212, 242-246, 274-314, 318-320, 324-326, 398-399, 457-534, 541-544, 560-576
+packages/nanolab/src/nanolab/config/scenario.py                           346    182    200     44    38%   87-94, 343, 352, 357-358, 360-369, 371, 373-374, 376, 378-379, 381, 383-384, 386, 389-390, 392-393, 395, 399, 406, 409-450, 453-496, 503, 510, 529-550, 553-575, 578-589, 593, 597, 601, 607-625, 629-635, 646-677, 685-703, 712, 718, 722, 724, 729, 731, 735, 737, 741, 743, 747-780, 787, 789, 791, 796, 798, 803, 807-810, 818, 824-834, 840-867, 874, 876, 878, 883, 887, 891
+packages/nanolab/src/nanolab/config/soak.py                               261    148    130      0    29%   42-43, 53-60, 89-107, 124-131, 157-160, 188-224, 254-268, 282-305, 320-322, 356-393, 396-414, 417-464, 473-481
+packages/nanolab/src/nanolab/core/__init__.py                               0      0      0      0   100%
+packages/nanolab/src/nanolab/core/control_plane.py                         10      1      0      0    90%   25
+packages/nanolab/src/nanolab/core/deployment.py                             9      0      0      0   100%
+packages/nanolab/src/nanolab/core/execution.py                              2      0      0      0   100%
+packages/nanolab/src/nanolab/core/locks.py                                 25     16      2      0    33%   20, 25-43, 48-51
+packages/nanolab/src/nanolab/core/models.py                                 2      0      0      0   100%
+packages/nanolab/src/nanolab/core/prometheus.py                            14     13      6      0     5%   14-26
+packages/nanolab/src/nanolab/devtools/__init__.py                           1      1      0      0     0%   3
+packages/nanolab/src/nanolab/devtools/package_report.py                    65     65     16      0     0%   8-159
+packages/nanolab/src/nanolab/devtools/quality.py                           20     20      8      0     0%   8-78
+packages/nanolab/src/nanolab/functions/__init__.py                          0      0      0      0   100%
+packages/nanolab/src/nanolab/functions/catalog.py                         192    140     76      2    20%   26-31, 62-71, 78-83, 91-96, 103-108, 112-116, 120-121, 125-127, 131-136, 140-192, 206-242, 260-264, 269-273, 281-289, 299-305, 309, 316-319, 324, 334-336, 341-347
+packages/nanolab/src/nanolab/functions/contracts.py                       132    132     56      0     0%   3-246
+packages/nanolab/src/nanolab/images/__init__.py                             2      0      0      0   100%
+packages/nanolab/src/nanolab/images/bake.py                                38     38     12      0     0%   9-100
+packages/nanolab/src/nanolab/images/control_plane_variants.py              72     41     30      0    30%   53, 69-80, 94-97, 231-245, 329-337, 353-357
+packages/nanolab/src/nanolab/images/plan.py                               157     88     36      0    36%   86, 95-97, 106-107, 118-121, 131-151, 172-187, 202, 215-230, 236-240, 247-301, 307, 323-334, 345-359, 365-372, 382-387
+packages/nanolab/src/nanolab/metrics/__init__.py                            0      0      0      0   100%
+packages/nanolab/src/nanolab/metrics/catalogue.py                          80     53     22      0    26%   40, 49-50, 246, 476-477, 498-499, 526-527, 547, 586-587, 697, 707, 739-765, 775-831, 849-913, 918-949
+packages/nanolab/src/nanolab/metrics/interpretation.py                     26      5     10      2    75%   27-30, 36
+packages/nanolab/src/nanolab/one_shot/__init__.py                           0      0      0      0   100%
+packages/nanolab/src/nanolab/one_shot/addresses.py                         61     61      8      0     0%   10-137
+packages/nanolab/src/nanolab/one_shot/campaign.py                         293    293    132      0     0%   3-679
+packages/nanolab/src/nanolab/one_shot/capacity.py                         107    107     60      0     0%   3-253
+packages/nanolab/src/nanolab/one_shot/client.py                           187    187     40      0     0%   3-390
+packages/nanolab/src/nanolab/one_shot/contracts.py                         20     20      2      0     0%   3-31
+packages/nanolab/src/nanolab/one_shot/host_cpu.py                         124    124     50      0     0%   3-257
+packages/nanolab/src/nanolab/one_shot/infrastructure.py                   276    276     90      0     0%   3-646
+packages/nanolab/src/nanolab/one_shot/models.py                           166    166     44      0     0%   3-283
+packages/nanolab/src/nanolab/one_shot/multisite.py                        125    125     48      0     0%   8-345
+packages/nanolab/src/nanolab/one_shot/operator_memory.py                   22     22      4      0     0%   10-72
+packages/nanolab/src/nanolab/one_shot/presentation.py                      17     17      0      0     0%   3-38
+packages/nanolab/src/nanolab/one_shot/profiles.py                         145    145     60      0     0%   3-311
+packages/nanolab/src/nanolab/one_shot/recording.py                         23     23      0      0     0%   3-41
+packages/nanolab/src/nanolab/one_shot/report.py                           365    365    146      0     0%   3-921
+packages/nanolab/src/nanolab/one_shot/returned_errors.py                   84     84     42      0     0%   3-172
+packages/nanolab/src/nanolab/one_shot/runtime.py                           22     22      4      0     0%   3-53
+packages/nanolab/src/nanolab/one_shot/site_cpu.py                          45     45     12      0     0%   9-116
+packages/nanolab/src/nanolab/one_shot/sites.py                            213    213     46      0     0%   15-531
+packages/nanolab/src/nanolab/one_shot/supervision.py                      632    632    220      0     0%   3-976
+packages/nanolab/src/nanolab/one_shot/terraform.py                        133    133     50      0     0%   3-261
+packages/nanolab/src/nanolab/one_shot/topology.py                          51     51     24      0     0%   3-94
+packages/nanolab/src/nanolab/one_shot/views.py                             65     65     24      0     0%   3-118
+packages/nanolab/src/nanolab/one_shot/vm_resources.py                     219    219    104      0     0%   3-502
+packages/nanolab/src/nanolab/plans/__init__.py                              0      0      0      0   100%
+packages/nanolab/src/nanolab/plans/_local_control_plane.py                 18     18      0      0     0%   16-76
+packages/nanolab/src/nanolab/plans/cli.py                                 157    157     36      0     0%   9-605
+packages/nanolab/src/nanolab/plans/cli_distribution.py                     35     35      6      0     0%   3-98
+packages/nanolab/src/nanolab/plans/cli_recipe.py                           74     74     18      0     0%   3-236
+packages/nanolab/src/nanolab/plans/containerd_soak.py                      43     43     14      0     0%   3-148
+packages/nanolab/src/nanolab/plans/contract.py                            192    192     82      0     0%   3-333
+packages/nanolab/src/nanolab/plans/dispatch.py                            100    100     42      0     0%   7-299
+packages/nanolab/src/nanolab/plans/functions.py                             7      7      0      0     0%   3-21
+packages/nanolab/src/nanolab/plans/heap_analysis.py                        26     26      4      0     0%   8-77
+packages/nanolab/src/nanolab/plans/idle_reactivation.py                    51     51     16      0     0%   3-152
+packages/nanolab/src/nanolab/plans/loadtest.py                            368    265    126      0    21%   206, 222-223, 233, 248-271, 277-301, 310-332, 346-395, 401-414, 418-438, 451-466, 478-479, 499-556, 567-568, 584-586, 612-616, 633-688, 701-756, 841-854, 865-905, 917-933, 948-951, 962-965, 1014-1138, 1151-1153, 1166, 1177-1193, 1208-1229, 1239, 1284, 1296-1367, 1420-1673, 1753
+packages/nanolab/src/nanolab/plans/module_cost.py                          33     33      6      0     0%   3-89
+packages/nanolab/src/nanolab/plans/offload.py                              44     44      2      0     0%   3-142
+packages/nanolab/src/nanolab/plans/offload_experiment.py                   48     48     16      0     0%   3-136
+packages/nanolab/src/nanolab/plans/offload_loadtest.py                    180    180     46      0     0%   10-602
+packages/nanolab/src/nanolab/plans/one_shot_calibration.py                 16     16      2      0     0%   3-67
+packages/nanolab/src/nanolab/plans/one_shot_common.py                     277    277     68      0     0%   3-988
+packages/nanolab/src/nanolab/plans/one_shot_experiment.py                  53     53     14      0     0%   3-163
+packages/nanolab/src/nanolab/plans/one_shot_observation.py                 67     67      8      0     0%   3-222
+packages/nanolab/src/nanolab/plans/one_shot_qualification.py               20     20      6      0     0%   3-59
+packages/nanolab/src/nanolab/plans/runtime_comparison.py                  122    122     30      0     0%   21-552
+packages/nanolab/src/nanolab/plans/soak.py                                 59     59     10      0     0%   3-172
+packages/nanolab/src/nanolab/plans/validate.py                            307    247    124      0    14%   150, 157-214, 221-262, 270-278, 391-403, 409-419, 427-440, 445-460, 464-472, 479-493, 514-1066
+packages/nanolab/src/nanolab/release/__init__.py                            0      0      0      0   100%
+packages/nanolab/src/nanolab/release/arm.py                                40     40     12      0     0%   3-120
+packages/nanolab/src/nanolab/release/attest.py                             36     36      8      0     0%   8-94
+packages/nanolab/src/nanolab/release/benchmark.py                         131    131     38      0     0%   3-334
+packages/nanolab/src/nanolab/release/build.py                             187    187     48      0     0%   3-538
+packages/nanolab/src/nanolab/release/catalog_assembly.py                  129    108     60      0    11%   23-45, 49, 60, 64-71, 75-87, 91-118, 128-194, 198-208, 215-259
+packages/nanolab/src/nanolab/release/environment.py                       123    123     32      0     0%   3-274
+packages/nanolab/src/nanolab/release/evidence.py                           77     77     18      0     0%   3-256
+packages/nanolab/src/nanolab/release/metrics.py                           152    152     52      0     0%   3-368
+packages/nanolab/src/nanolab/release/model.py                             120     50     26      0    48%   56-71, 107-127, 131, 149-157, 161, 193-209, 218-222, 226-227
+packages/nanolab/src/nanolab/release/profile.py                            72     58     36      0    13%   22-25, 30-31, 35-45, 61-139
+packages/nanolab/src/nanolab/release/publish.py                           119    119     32      0     0%   9-391
+packages/nanolab/src/nanolab/release/recipe_execution.py                   65     65     18      0     0%   3-225
+packages/nanolab/src/nanolab/release/remote_retry.py                       24     24      4      0     0%   15-64
+packages/nanolab/src/nanolab/release/request.py                            24     24      0      0     0%   3-31
+packages/nanolab/src/nanolab/release/resources.py                         182    182     36      0     0%   3-495
+packages/nanolab/src/nanolab/release/secrets.py                            64     33      6      0    44%   36-37, 41-46, 56-66, 79, 90, 104-114, 127-149, 161-165
+packages/nanolab/src/nanolab/release/tasks.py                             176    176     38      0     0%   3-472
+packages/nanolab/src/nanolab/release/versioning.py                        135    107     48      0    15%   57-61, 66-82, 86-111, 121-125, 130-160, 165, 169-174, 180-186, 198-216, 220-232, 238-245, 249-253, 257-258
+packages/nanolab/src/nanolab/runner/__init__.py                           253    253    118      0     0%   9-723
+packages/nanolab/src/nanolab/runner/soak.py                                40     40     18      0     0%   3-95
+packages/nanolab/src/nanolab/tasks/__init__.py                              0      0      0      0   100%
+packages/nanolab/src/nanolab/tasks/cli.py                                 118    118     42      0     0%   3-437
+packages/nanolab/src/nanolab/tasks/cli_artifacts.py                       119    119     44      0     0%   3-241
+packages/nanolab/src/nanolab/tasks/cli_function.py                        209    209     62      0     0%   3-811
+packages/nanolab/src/nanolab/tasks/components/__init__.py                   0      0      0      0   100%
+packages/nanolab/src/nanolab/tasks/components/bootstrap.py                108     68     32      0    29%   28-32, 43, 52, 56, 60-64, 68, 82-95, 107, 123, 146-152, 177, 195-197, 213-217, 236, 252, 276-286, 298-345, 354-355, 378-379, 401-402, 424
+packages/nanolab/src/nanolab/tasks/components/context.py                   28      0      0      0   100%
+packages/nanolab/src/nanolab/tasks/components/helm.py                      83     75     46      0     6%   14-17, 39-138, 144-146, 155-158, 165-206
+packages/nanolab/src/nanolab/tasks/components/images.py                     3      3      0      0     0%   3-8
+packages/nanolab/src/nanolab/tasks/components/operations.py                15      1      0      0    93%   11
+packages/nanolab/src/nanolab/tasks/compose.py                              44     20      6      0    48%   59-88, 111
+packages/nanolab/src/nanolab/tasks/containerd_maven.py                    105     83     44      0    15%   30-36, 41-57, 62-102, 107-108, 113-119, 126-171
+packages/nanolab/src/nanolab/tasks/containerd_rootless.py                  57     32     16      0    34%   41-50, 71-104, 120, 147-180, 204
+packages/nanolab/src/nanolab/tasks/control_plane_process.py                65     65     10      0     0%   3-107
+packages/nanolab/src/nanolab/tasks/diagnostics.py                          17      4      0      0    76%   33-34, 47, 80
+packages/nanolab/src/nanolab/tasks/distribution.py                        178    143     80      0    14%   33-41, 46-54, 58-67, 72-101, 106-163, 170-198, 214, 221-244, 248, 263-311
+packages/nanolab/src/nanolab/tasks/experiment_02/__init__.py                0      0      0      0   100%
+packages/nanolab/src/nanolab/tasks/experiment_02/baselines.py             160    160     30      0     0%   11-709
+packages/nanolab/src/nanolab/tasks/experiment_02/budget.py                 58     58     14      0     0%   21-206
+packages/nanolab/src/nanolab/tasks/experiment_02/cell.py                  185    185     60      0     0%   29-436
+packages/nanolab/src/nanolab/tasks/experiment_02/faasd.py                  44     44      2      0     0%   3-317
+packages/nanolab/src/nanolab/tasks/experiment_02/faasd_preparation.py      69     69     10      0     0%   3-292
+packages/nanolab/src/nanolab/tasks/experiment_02/generator.py              50     50      0      0     0%   14-153
+packages/nanolab/src/nanolab/tasks/experiment_02/platforms.py             174    174     28      0     0%   18-512
+packages/nanolab/src/nanolab/tasks/experiment_02/refusal.py                 2      2      0      0     0%   12-15
+packages/nanolab/src/nanolab/tasks/experiment_02/samples.py               101    101     28      0     0%   19-218
+packages/nanolab/src/nanolab/tasks/experiment_02/vm.py                     21     21      2      0     0%   10-49
+packages/nanolab/src/nanolab/tasks/experiment_02/workload.py               58     58     12      0     0%   14-160
+packages/nanolab/src/nanolab/tasks/function.py                             48     15     18      5    61%   33-39, 106-107, 111, 113, 116-128, 134->136, 137
+packages/nanolab/src/nanolab/tasks/heap_analysis/__init__.py                3      3      0      0     0%   3-14
+packages/nanolab/src/nanolab/tasks/heap_analysis/evidence.py               62     62     24      0     0%   3-146
+packages/nanolab/src/nanolab/tasks/heap_analysis/mat.py                   166    166     46      0     0%   19-422
+packages/nanolab/src/nanolab/tasks/heap_analysis/native.py                 53     53     14      0     0%   8-155
+packages/nanolab/src/nanolab/tasks/heap_analysis/runtime.py               350    350     64      0     0%   15-871
+packages/nanolab/src/nanolab/tasks/http_function.py                       345    236    110      7    25%   68, 78, 90-92, 106-129, 138-142, 174-176, 217-218, 222, 224-241, 244, 272, 279-282, 310, 355-368, 412-423, 460-471, 484, 488-527, 552-566, 596, 600-622, 653-662, 677, 685-752, 761-765, 770-773, 797-826, 835-840, 849-875, 884-903, 912-919, 927-931, 940-957, 980-990, 1074-1089, 1132
+packages/nanolab/src/nanolab/tasks/idle_reactivation.py                    72     72     42      0     0%   3-151
+packages/nanolab/src/nanolab/tasks/idle_reactivation_report.py            166    166     60      0     0%   3-393
+packages/nanolab/src/nanolab/tasks/idle_reactivation_runtime.py           208    208     44      0     0%   3-448
+packages/nanolab/src/nanolab/tasks/infra/ansible.py                        25      9      0      0    64%   22, 27, 45-67
+packages/nanolab/src/nanolab/tasks/invocation.py                           21     16     10      0    16%   21-39, 51-54
+packages/nanolab/src/nanolab/tasks/k6.py                                   25      2      2      1    89%   21, 34
+packages/nanolab/src/nanolab/tasks/kubectl.py                              71     50     18      0    24%   39-46, 66-134, 160-177
+packages/nanolab/src/nanolab/tasks/loadtest/__init__.py                   238     58     38      2    74%   152, 189, 210-213, 217-225, 248-251, 255-271, 299-301, 326, 343-344, 348-350, 378-379, 383-387, 448-449, 453-455, 478, 495, 503-504, 508-510, 567-569
+packages/nanolab/src/nanolab/tasks/loadtest/adapters.py                    11      1      0      0    91%   38
+packages/nanolab/src/nanolab/tasks/loadtest/autoscaling.py                212     11     44      5    94%   219-220, 244-245, 249-250, 259-260, 264, 312, 336, 360->exit
+packages/nanolab/src/nanolab/tasks/loadtest/comparison_report.py          187      5     56      8    95%   107, 115->117, 174->186, 203, 221, 257->255, 348, 428
+packages/nanolab/src/nanolab/tasks/loadtest/concurrency.py                249     28     58      3    87%   127, 368-380, 423-449, 552, 559
+packages/nanolab/src/nanolab/tasks/loadtest/models.py                      31      0      0      0   100%
+packages/nanolab/src/nanolab/tasks/loadtest/offload_conservation.py        92      3     36      4    95%   40, 45->47, 48, 51
+packages/nanolab/src/nanolab/tasks/loadtest/ports.py                        8      0      0      0   100%
+packages/nanolab/src/nanolab/tasks/loadtest/prometheus.py                  22      0      6      0   100%
+packages/nanolab/src/nanolab/tasks/loadtest/report.py                     191     32     56      8    81%   256-261, 271-295, 299-306, 335, 359-371, 386, 391, 509, 523-528, 541
+packages/nanolab/src/nanolab/tasks/loadtest/resources.py                  119     30     20      4    68%   94, 112, 120-129, 137-160, 187, 192, 202, 210, 216-219
+packages/nanolab/src/nanolab/tasks/loadtest/sampling.py                    64      0     18      0   100%
+packages/nanolab/src/nanolab/tasks/loadtest/soak.py                        62     37     10      0    35%   62-66, 75-81, 100-124, 127-145
+packages/nanolab/src/nanolab/tasks/loadtest/tasks.py                      144      5     30      5    94%   123-124, 126, 144, 167->169, 198, 220->228
+packages/nanolab/src/nanolab/tasks/loadtest/two_vm.py                       2      2      0      0     0%   3-5
+packages/nanolab/src/nanolab/tasks/managed_containers.py                   34     23      8      0    26%   28-93
+packages/nanolab/src/nanolab/tasks/manifest.py                             33      4     10      4    81%   45, 47, 51, 53
+packages/nanolab/src/nanolab/tasks/metrics.py                              25      8      0      0    68%   39-45, 59, 63, 81-85
+packages/nanolab/src/nanolab/tasks/module_cost.py                         188    188     16      0     0%   3-438
+packages/nanolab/src/nanolab/tasks/module_cost_build.py                   118    118     20      0     0%   3-335
+packages/nanolab/src/nanolab/tasks/module_cost_report.py                  211    211     44      0     0%   3-501
+packages/nanolab/src/nanolab/tasks/offload.py                              39     39      4      0     0%   3-188
+packages/nanolab/src/nanolab/tasks/offload_experiment.py                  114    114     28      0     0%   3-251
+packages/nanolab/src/nanolab/tasks/offload_experiment_report.py           327    327    154      0     0%   3-622
+packages/nanolab/src/nanolab/tasks/offload_loadtest.py                     35      0      4      0   100%
+packages/nanolab/src/nanolab/tasks/one_shot/__init__.py                     0      0      0      0   100%
+packages/nanolab/src/nanolab/tasks/one_shot/arrivals.py                    92     92     60      0     0%   3-192
+packages/nanolab/src/nanolab/tasks/one_shot/artifacts.py                   35     35      2      0     0%   3-68
+packages/nanolab/src/nanolab/tasks/one_shot/calibration.py                476    476    186      0     0%   3-1301
+packages/nanolab/src/nanolab/tasks/one_shot/capacity.py                   237    237    100      0     0%   3-535
+packages/nanolab/src/nanolab/tasks/one_shot/clock.py                       95     95     30      0     0%   3-189
+packages/nanolab/src/nanolab/tasks/one_shot/conservation.py                56     56     22      0     0%   3-103
+packages/nanolab/src/nanolab/tasks/one_shot/experiment.py                 705    705    292      0     0%   3-1936
+packages/nanolab/src/nanolab/tasks/one_shot/forecast_errors.py             87     87     20      0     0%   3-231
+packages/nanolab/src/nanolab/tasks/one_shot/forecast_replay.py            186    186     64      0     0%   12-294
+packages/nanolab/src/nanolab/tasks/one_shot/images.py                      58     58     32      0     0%   3-84
+packages/nanolab/src/nanolab/tasks/one_shot/logging.py                    422    422    130      0     0%   3-961
+packages/nanolab/src/nanolab/tasks/one_shot/observation.py                311    311     92      0     0%   3-871
+packages/nanolab/src/nanolab/tasks/one_shot/operator_logging.py           140    140     28      0     0%   12-293
+packages/nanolab/src/nanolab/tasks/one_shot/preflight.py                  353    353    124      0     0%   3-793
+packages/nanolab/src/nanolab/tasks/one_shot/qualification.py              340    340    120      0     0%   3-928
+packages/nanolab/src/nanolab/tasks/one_shot/qualification_load.py          95     95     20      0     0%   3-257
+packages/nanolab/src/nanolab/tasks/one_shot/queue_telemetry.py            129    129     44      0     0%   3-247
+packages/nanolab/src/nanolab/tasks/one_shot/receipts.py                    75     75     34      0     0%   3-183
+packages/nanolab/src/nanolab/tasks/one_shot/resources.py                   36     36      6      0     0%   3-68
+packages/nanolab/src/nanolab/tasks/one_shot/rewindow.py                    72     72     38      0     0%   3-134
+packages/nanolab/src/nanolab/tasks/one_shot/statistics.py                  28     28      8      0     0%   3-49
+packages/nanolab/src/nanolab/tasks/one_shot/timing.py                      29     29      8      0     0%   3-75
+packages/nanolab/src/nanolab/tasks/one_shot/trace.py                      185    185     96      0     0%   3-524
+packages/nanolab/src/nanolab/tasks/one_shot/verification.py               127    127     76      0     0%   3-263
+packages/nanolab/src/nanolab/tasks/one_shot/workload.py                    65     65     40      0     0%   3-158
+packages/nanolab/src/nanolab/tasks/platform.py                            253     71     64     18    64%   165, 167-168, 175, 200-205, 222-226, 288-323, 326->exit, 393->exit, 419, 448-451, 456, 459-471, 475, 483-487, 497->exit, 498->503, 503->538, 522, 541-548, 553->539, 580-590, 593-594, 612-618, 622-627, 773-804
+packages/nanolab/src/nanolab/tasks/provisioning/__init__.py                 5      0      0      0   100%
+packages/nanolab/src/nanolab/tasks/provisioning/bootstrap.py               67     37     18      0    35%   35, 59-72, 82-92, 107-141, 148-153, 162-188
+packages/nanolab/src/nanolab/tasks/provisioning/environment.py             77     52     26      0    24%   36-55, 68-75, 90-97, 105-111, 131-167
+packages/nanolab/src/nanolab/tasks/provisioning/providers.py               22     15     10      0    22%   18-32, 44-46
+packages/nanolab/src/nanolab/tasks/provisioning/resources.py               62     41     16      0    27%   29-46, 62-63, 67-69, 73, 100-147
+packages/nanolab/src/nanolab/tasks/recipes/__init__.py                      0      0      0      0   100%
+packages/nanolab/src/nanolab/tasks/recipes/builder.py                     137    110     36      0    16%   73-324
+packages/nanolab/src/nanolab/tasks/recipes/containerd.py                   36     22      4      0    35%   36-43, 47-90, 93
+packages/nanolab/src/nanolab/tasks/recipes/kubernetes.py                  212    172     68      0    14%   53-68, 84-97, 109-112, 123-147, 154, 165-187, 191, 202-297, 314, 341-342, 372-380, 384-534, 537
+packages/nanolab/src/nanolab/tasks/recipes/multiarch.py                   158    107     44      0    25%   42-44, 49-81, 86-88, 93-98, 143, 163-264, 276-304, 326-404
+packages/nanolab/src/nanolab/tasks/recipes/native_host.py                  17     17      6      0     0%   3-45
+packages/nanolab/src/nanolab/tasks/recipes/registry.py                    100    100     36      0     0%   3-220
+packages/nanolab/src/nanolab/tasks/recipes/remote.py                      130     97     30      0    21%   41, 46, 51, 56-58, 68-77, 82-115, 136-218, 240-295, 307-309
+packages/nanolab/src/nanolab/tasks/recipes/validation.py                  168    125     30      0    22%   44-128, 154-163, 167, 171, 174-182, 192, 215-258, 270-297, 313-318, 322-346, 352-357, 375-386, 390-465, 469
+packages/nanolab/src/nanolab/tasks/recipes/workflow.py                    323    227    116      0    22%   92-103, 107, 111, 114-119, 124-126, 131-133, 143-235, 242-247, 288-379, 393-409, 417-419, 423-427, 439-440, 466-492, 507, 555-566, 581-624, 645-660, 677, 691-694, 709-726
+packages/nanolab/src/nanolab/tasks/release_composites.py                   53     53      8      0     0%   20-328
+packages/nanolab/src/nanolab/tasks/resource_tasks.py                       43      9      2      0    76%   72-73, 76, 79, 84, 92-96
+packages/nanolab/src/nanolab/tasks/resources.py                           123     93     32      0    19%   41-48, 52-103, 107-115, 127-130, 134-138, 165-194, 197, 209-222, 226-227, 250-285
+packages/nanolab/src/nanolab/tasks/soak/__init__.py                         0      0      0      0   100%
+packages/nanolab/src/nanolab/tasks/soak/acceptance.py                     520    520    100      0     0%   52-1759
+packages/nanolab/src/nanolab/tasks/soak/adapters.py                       145    145     56      0     0%   3-359
+packages/nanolab/src/nanolab/tasks/soak/artifacts.py                       75     75     20      0     0%   3-164
+packages/nanolab/src/nanolab/tasks/soak/build_executor.py                 133    133     62      0     0%   3-291
+packages/nanolab/src/nanolab/tasks/soak/build_observation.py              257    257    100      0     0%   9-707
+packages/nanolab/src/nanolab/tasks/soak/build_provenance.py               330    330    170      0     0%   27-581
+packages/nanolab/src/nanolab/tasks/soak/builds.py                          92     92     16      0     0%   3-213
+packages/nanolab/src/nanolab/tasks/soak/collector.py                      118    118     30      0     0%   7-205
+packages/nanolab/src/nanolab/tasks/soak/composition.py                     34     34      6      0     0%   3-128
+packages/nanolab/src/nanolab/tasks/soak/containerd.py                      36     36      8      0     0%   3-84
+packages/nanolab/src/nanolab/tasks/soak/containerd_runtime.py             219    219     40      0     0%   3-450
+packages/nanolab/src/nanolab/tasks/soak/diagnostic_exec.py                342    342    152      0     0%   15-673
+packages/nanolab/src/nanolab/tasks/soak/diagnostic_helper.py              452    452    146      0     0%   8-1092
+packages/nanolab/src/nanolab/tasks/soak/diagnostics.py                    278    278     96      0     0%   9-636
+packages/nanolab/src/nanolab/tasks/soak/evaluate.py                       304    304    150      0     0%   7-698
+packages/nanolab/src/nanolab/tasks/soak/evidence_validation.py            115    115     28      0     0%   3-319
+packages/nanolab/src/nanolab/tasks/soak/helper_build.py                    93     93     24      0     0%   15-246
+packages/nanolab/src/nanolab/tasks/soak/images.py                         142    142     60      0     0%   3-284
+packages/nanolab/src/nanolab/tasks/soak/models.py                          33     33      0      0     0%   3-48
+packages/nanolab/src/nanolab/tasks/soak/observations.py                   169    169     68      0     0%   3-315
+packages/nanolab/src/nanolab/tasks/soak/observer.py                       102    102     36      0     0%   3-185
+packages/nanolab/src/nanolab/tasks/soak/owned_functions.py                 93     93     26      0     0%   3-200
+packages/nanolab/src/nanolab/tasks/soak/ports.py                           14     14      0      0     0%   3-50
+packages/nanolab/src/nanolab/tasks/soak/preflight.py                      106    106     38      0     0%   3-292
+packages/nanolab/src/nanolab/tasks/soak/preparation.py                    168    168     62      0     0%   3-351
+packages/nanolab/src/nanolab/tasks/soak/prerequisite_platform.py          304    304    116      0     0%   27-734
+packages/nanolab/src/nanolab/tasks/soak/prerequisite_runtime.py           416    416    166      0     0%   49-790
+packages/nanolab/src/nanolab/tasks/soak/prerequisites.py                  523    523    262      0     0%   26-1074
+packages/nanolab/src/nanolab/tasks/soak/probes.py                          57     57     26      0     0%   7-90
+packages/nanolab/src/nanolab/tasks/soak/processes.py                        2      2      0      0     0%   3-9
+packages/nanolab/src/nanolab/tasks/soak/recipe.py                         122    122     48      0     0%   3-341
+packages/nanolab/src/nanolab/tasks/soak/recipe_evidence.py                 83     83     28      0     0%   3-199
+packages/nanolab/src/nanolab/tasks/soak/recipe_observation.py             215    215     84      0     0%   3-603
+packages/nanolab/src/nanolab/tasks/soak/recipe_registry.py                104    104     44      0     0%   3-228
+packages/nanolab/src/nanolab/tasks/soak/report.py                          84     84     26      0     0%   3-204
+packages/nanolab/src/nanolab/tasks/soak/retention.py                      206    206     84      0     0%   3-434
+packages/nanolab/src/nanolab/tasks/soak/runtime.py                        964    964    350      0     0%   7-2563
+packages/nanolab/src/nanolab/tasks/soak/scheduler_switch.py               149    149     48      0     0%   38-412
+packages/nanolab/src/nanolab/tasks/soak/sources.py                         25     25      6      0     0%   3-49
+packages/nanolab/src/nanolab/tasks/soak/teardown.py                       236    236    124      0     0%   3-514
+packages/nanolab/src/nanolab/tasks/soak/workflow.py                       285    285     92      0     0%   3-597
+packages/nanolab/src/nanolab/tasks/soak/workload.py                       233    233     86      0     0%   3-577
+packages/nanolab/src/nanolab/tasks/telegram.py                             40     40      4      0     0%   3-87
+packages/nanolab/src/nanolab/tasks/validation/__init__.py                   0      0      0      0   100%
+packages/nanolab/src/nanolab/tasks/validation/cli_parity.py               255    255     82      0     0%   3-697
+packages/nanolab/src/nanolab/tasks/validation/contract_resources.py       306    306     86      0     0%   3-749
+packages/nanolab/src/nanolab/tasks/validation/function_contracts.py       336    336    158      0     0%   3-676
+packages/nanolab/src/nanolab/tasks/validation/native_kubernetes.py        271    226     82      0    13%   64-67, 70, 73-114, 128-241, 253-315, 319-331, 354-366, 371-377, 380-383, 388-420, 423-442, 447-461, 465-482, 493-572, 577-613, 617-707, 710
+packages/nanolab/src/nanolab/tasks/validation/recovery.py                 167    107     28      0    31%   33-35, 39, 54-56, 74-80, 95-99, 103-129, 141-143, 175-181, 184, 187, 190, 201-235, 246-247, 250, 260-277, 294-295, 298-317, 320, 344-360, 364-371, 375-389, 410-415, 418-434, 437, 453-480
+packages/nanolab/src/nanolab/tasks/validation/workflow.py                 140     86     48      0    29%   105-110, 125-146, 180-565
+packages/nanolab/src/nanolab/tasks/vm/__init__.py                           0      0      0      0   100%
+packages/nanolab/src/nanolab/tasks/vm/azure_existing.py                    87     87     30      0     0%   3-222
+packages/nanolab/src/nanolab/tasks/vm/models.py                            21      2      0      0    90%   40-41
+packages/nanolab/src/nanolab/tasks/vm/orchestrator.py                      24     12      4      0    43%   31-32, 42-52, 56
+packages/nanolab/src/nanolab/tasks/vm/runners.py                            2      0      0      0   100%
+packages/nanolab/src/nanolab/tasks/vm/sync.py                              10      5      2      0    42%   25-37
+packages/nanolab/src/nanolab/tui/__init__.py                                2      2      0      0     0%   3-5
+packages/nanolab/src/nanolab/tui/app.py                                   235    235     66      0     0%   3-652
+packages/nanolab/src/nanolab/tui/event_aggregator.py                      148    148     76      0     0%   3-281
+packages/nanolab/src/nanolab/tui/models.py                                 21     21      0      0     0%   3-48
+packages/nanolab/src/nanolab/tui/presentation.py                           13     13      6      0     0%   3-50
+packages/nanolab/src/nanolab/tui/setup.py                                   6      6      0      0     0%   7-31
+packages/nanolab/src/nanolab/tui/workflow.py                              217    217     42      0     0%   3-399
+packages/nanolab/src/nanolab/tui/workflow_controller.py                   130    130     30      0     0%   3-248
+packages/nanolab/src/nanolab/workbench/__init__.py                          0      0      0      0   100%
+packages/nanolab/src/nanolab/workbench/components.py                       89     89      6      0     0%   3-265
+packages/nanolab/src/nanolab/workbench/evidence.py                        112    112     20      0     0%   3-200
+packages/nanolab/src/nanolab/workbench/install.py                          86     86     14      0     0%   3-179
+packages/nanolab/src/nanolab/workbench/inventory.py                        44     44      8      0     0%   3-79
+packages/nanolab/src/nanolab/workbench/loadgen.py                          75     75     10      0     0%   9-164
+packages/nanolab/src/nanolab/workbench/platform.py                        265    265     50      0     0%   10-707
+packages/nanolab/src/nanolab/workbench/playbook.py                         41     41      6      0     0%   3-90
+packages/nanolab/src/nanolab/workbench/supervisor.py                       25     25      4      0     0%   3-55
+packages/nanolab/src/nanolab/workbench/vm_export.py                       116    116     32      0     0%   9-300
+packages/nanolab/src/nanolab/workspace/__init__.py                          1      0      0      0   100%
+packages/nanolab/src/nanolab/workspace/git.py                               5      1      0      0    80%   16
+packages/nanolab/src/nanolab/workspace/paths.py                            59     34     16      0    33%   30-35, 47, 52, 61-70, 75-78, 83-87, 92-93, 98-110, 115
+packages/nanolab/src/nanolab/workspace/provenance.py                       36     29      6      0    17%   21-32, 44-92, 113-118
+packages/nanolab/src/nanolab/workspace/recipe.py                           90     66     32      0    20%   31-53, 58-59, 70-96, 106-110, 115-116, 124-126, 133-179
+packages/nanolab/src/nanolab/workspace/staging.py                          94     94     24      0     0%   10-165
+-------------------------------------------------------------------------------------------------------------------
+TOTAL                                                                   39462  35202  12822    130     9%
+Coverage JSON written to file /tmp/nanolab-evolution-sampler-coverage.json
+217 passed in 9.36s

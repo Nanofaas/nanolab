@@ -72,3 +72,7 @@ def main() -> None:
         raise SystemExit(f"Quality checks failed: {joined}")
 
     sys.stdout.write("Quality checks passed\n")
+
+
+if __name__ == "__main__":
+    main()

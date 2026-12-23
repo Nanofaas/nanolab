@@ -1,0 +1,3343 @@
+{
+  "aggregation": "Known in-contract failure dominates missing proof. Full-row PASS requires complete applicable evidence, never exit code alone. Failed, blocked and exempt rows all retained in denominator. Baseline failure is retained even when a candidate scoped repair passes; FAIL is not automatically a regression or normative platform defect.",
+  "checkpoint": "final-v3",
+  "counts": {
+    "BLOCKED": 47,
+    "EXEMPT-ONE-SHOT": 3,
+    "EXEMPT-SOAK": 1,
+    "FAIL": 4
+  },
+  "evidence": {
+    "baseline-heap-java-product-root.log": {
+      "logical_path": "docs/testing/evolution-20261223/baseline-heap-java-product-root.log",
+      "original_sha256": "33100f5984da3ea5fed2831f59b124bb8c68c79c215521e874b51c2216464837",
+      "stored_path": "docs/testing/evolution-20261223/baseline-heap-java-product-root.log"
+    },
+    "baseline-pilot-k8s-java.log": {
+      "logical_path": "docs/testing/evolution-20261223/baseline-pilot-k8s-java.log",
+      "original_sha256": "0ecfca67052bc6482385002db8b72dae0e44c1d9cd855884972b70a5b48d242a",
+      "stored_path": "docs/testing/evolution-20261223/baseline-pilot-k8s-java.log"
+    },
+    "baseline-pilot-k8s-rust.log": {
+      "logical_path": "docs/testing/evolution-20261223/baseline-pilot-k8s-rust.log",
+      "original_sha256": "0ecfca67052bc6482385002db8b72dae0e44c1d9cd855884972b70a5b48d242a",
+      "stored_path": "docs/testing/evolution-20261223/baseline-pilot-k8s-rust.log"
+    },
+    "cli-output-baseline-final-v3-java.json": {
+      "logical_path": "docs/testing/evolution-20261223/cli-output-baseline-final-v3-java.json",
+      "original_sha256": "77a6702b866b1cef9c933c8b9e47a419d07fce151411439cb40786ebf0f27bfa",
+      "stored_path": "docs/testing/evolution-20261223/cli-output-baseline-final-v3-java.json"
+    },
+    "cli-output-baseline-final-v3-rust.json": {
+      "logical_path": "docs/testing/evolution-20261223/cli-output-baseline-final-v3-rust.json",
+      "original_sha256": "932646210fcfdef77b2396bbabe123c4df9d163744059c71905e6e381e1b8703",
+      "stored_path": "docs/testing/evolution-20261223/cli-output-baseline-final-v3-rust.json"
+    },
+    "cli-output-final-v3-java-rust.json": {
+      "logical_path": "docs/testing/evolution-20261223/cli-output-final-v3-java-rust.json",
+      "original_sha256": "593f819c5803f4d35c9354d8808a14c949bb6901360c09566b388ecb54af4e80",
+      "stored_path": "docs/testing/evolution-20261223/cli-output-final-v3-java-rust.json"
+    },
+    "evidence/autoscaling-java-baseline/run-metadata.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/autoscaling-java-baseline/run-metadata.json",
+      "original_sha256": "f2918f9d4448c826870382f5478153ed9ac12f58d60a2c56a3ac8359908093f2",
+      "stored_path": "docs/testing/evolution-20261223/evidence/autoscaling-java-baseline/run-metadata.json.gz"
+    },
+    "evidence/autoscaling-rust-baseline-failed/run-metadata.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/autoscaling-rust-baseline-failed/run-metadata.json",
+      "original_sha256": "4951116a12067aa1440bb8c2c702103fd6345672b38ebaf9bb1cb75d422b6540",
+      "stored_path": "docs/testing/evolution-20261223/evidence/autoscaling-rust-baseline-failed/run-metadata.json.gz"
+    },
+    "evidence/cli-baseline-java/manifest.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/cli-baseline-java/manifest.json",
+      "original_sha256": "c5eb6c342c3f3cd2fe6cca7eb4f27b8b4478c8239ce0894fb029b6ed56807896",
+      "stored_path": "docs/testing/evolution-20261223/evidence/cli-baseline-java/manifest.json"
+    },
+    "evidence/cli-baseline-rust/manifest.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/cli-baseline-rust/manifest.json",
+      "original_sha256": "c7756c585b3cb0edbe45b0f645b5cacdc6d0920b3dde53df519799a92311cfe3",
+      "stored_path": "docs/testing/evolution-20261223/evidence/cli-baseline-rust/manifest.json"
+    },
+    "evidence/container-java-baseline/run-metadata.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/container-java-baseline/run-metadata.json",
+      "original_sha256": "a14528ab18614902f8240d14b95f1065ee86d01c2fd9e788495999dfad68d810",
+      "stored_path": "docs/testing/evolution-20261223/evidence/container-java-baseline/run-metadata.json.gz"
+    },
+    "evidence/container-rust-baseline-failed/run-metadata.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/container-rust-baseline-failed/run-metadata.json",
+      "original_sha256": "dddb02c97e1982bfaf863d0c8589fd22d207ab705ad560569a63e2ec99ba0852",
+      "stored_path": "docs/testing/evolution-20261223/evidence/container-rust-baseline-failed/run-metadata.json.gz"
+    },
+    "evidence/final-v3-pilot1-java/run-metadata.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot1-java/run-metadata.json",
+      "original_sha256": "36ada0e96ad7bcc7ac18484669de87acfdb54a601f00b05506cae2d2ce492bc2",
+      "stored_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot1-java/run-metadata.json.gz"
+    },
+    "evidence/final-v3-pilot1-rust/run-metadata.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot1-rust/run-metadata.json",
+      "original_sha256": "9381a7964d2ed34d4c87dc6ef8f16a46c13334b7dce71e48301876561a3ab643",
+      "stored_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot1-rust/run-metadata.json.gz"
+    },
+    "evidence/final-v3-pilot2-java/metrics/prometheus-snapshot.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot2-java/metrics/prometheus-snapshot.json",
+      "original_sha256": "0d201a6a53092a084463f6be34a55fe58128f37edcedef304c0a4ec9ebc7556b",
+      "stored_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot2-java/metrics/prometheus-snapshot.json.gz"
+    },
+    "evidence/final-v3-pilot2-java/run-metadata.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot2-java/run-metadata.json",
+      "original_sha256": "034c90b64f28229398c784f71aad0a7ab56797d21ee4a183eb64a777babe5868",
+      "stored_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot2-java/run-metadata.json.gz"
+    },
+    "evidence/final-v3-pilot2-rust/metrics/prometheus-snapshot.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot2-rust/metrics/prometheus-snapshot.json",
+      "original_sha256": "490bcfb75e6b97c2e7a8368bfb284e6337f6d8c4811a9caea7e9011cdad32d02",
+      "stored_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot2-rust/metrics/prometheus-snapshot.json.gz"
+    },
+    "evidence/final-v3-pilot2-rust/run-metadata.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot2-rust/run-metadata.json",
+      "original_sha256": "dffcbc5ef5f7eda6d8da5f5a0d511ff94e6b72032028215adc9156368d35d224",
+      "stored_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot2-rust/run-metadata.json.gz"
+    },
+    "evidence/final-v3-pilot3-java/run-metadata.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot3-java/run-metadata.json",
+      "original_sha256": "7ac45cc3586bebb4bd11f673c0b15460f30f64e783a195e3d06ef50e6bc81be1",
+      "stored_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot3-java/run-metadata.json.gz"
+    },
+    "evidence/final-v3-pilot3-rust/run-metadata.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot3-rust/run-metadata.json",
+      "original_sha256": "e94af5ef6f8dcf3a68ea91fc6a0e8c8ef2be46215b84d82ef27b7f677cb87994",
+      "stored_path": "docs/testing/evolution-20261223/evidence/final-v3-pilot3-rust/run-metadata.json.gz"
+    },
+    "evidence/heap-java-baseline-failed/run-metadata.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/heap-java-baseline-failed/run-metadata.json",
+      "original_sha256": "a1e51c2637b33263c729f287d45df21c6b3544c5b1dd9d245a1cae6a5607dc68",
+      "stored_path": "docs/testing/evolution-20261223/evidence/heap-java-baseline-failed/run-metadata.json.gz"
+    },
+    "evidence/heap-java-final-v3-failed/measurement-verdict.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/heap-java-final-v3-failed/measurement-verdict.json",
+      "original_sha256": "d2982d1ad5e393a05c0a42b1b4dd96f481cfc143430f6a950a920d4e0aab5bca",
+      "stored_path": "docs/testing/evolution-20261223/evidence/heap-java-final-v3-failed/measurement-verdict.json.gz"
+    },
+    "evidence/heap-java-final-v3-failed/run-metadata.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/heap-java-final-v3-failed/run-metadata.json",
+      "original_sha256": "096065d1c73ede5cc1e133c0e3442c983bce7bd797711b6fa98fed08b25e1edf",
+      "stored_path": "docs/testing/evolution-20261223/evidence/heap-java-final-v3-failed/run-metadata.json.gz"
+    },
+    "evidence/heap-java-final-v3-failed/sha256.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/heap-java-final-v3-failed/sha256.json",
+      "original_sha256": "23a473db08012abab1c5b244c964e7300d8d1c168763e1fe635d9380b6dc7008",
+      "stored_path": "docs/testing/evolution-20261223/evidence/heap-java-final-v3-failed/sha256.json"
+    },
+    "evidence/heap-java-final-v3-failed/terminal.json": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/heap-java-final-v3-failed/terminal.json",
+      "original_sha256": "253ca68460f32a4a5de6efd1dcc9e719c801e1b18013bc5d1e3f8a206b50782e",
+      "stored_path": "docs/testing/evolution-20261223/evidence/heap-java-final-v3-failed/terminal.json.gz"
+    },
+    "evidence/heap-java-final-v3-failed/workflow.jsonl": {
+      "logical_path": "docs/testing/evolution-20261223/evidence/heap-java-final-v3-failed/workflow.jsonl",
+      "original_sha256": "5c0f26ac49b6d41d4deade84dd58352d5b2deba5aacded09ecda9e2c3bc69728",
+      "stored_path": "docs/testing/evolution-20261223/evidence/heap-java-final-v3-failed/workflow.jsonl.gz"
+    },
+    "final-v3-cli-output-summary.json": {
+      "logical_path": "docs/testing/evolution-20261223/final-v3-cli-output-summary.json",
+      "original_sha256": "56663ad875a6a0f5548cc3e3eb03029a7b2710c1cc802610deba7429cf862042",
+      "stored_path": "docs/testing/evolution-20261223/final-v3-cli-output-summary.json"
+    },
+    "final-v3-heap-java.log": {
+      "logical_path": "docs/testing/evolution-20261223/final-v3-heap-java.log",
+      "original_sha256": "7b92017f49b85284784f12081f83725bef8cc9ce82b5194bec6276b764d396a5",
+      "stored_path": "docs/testing/evolution-20261223/final-v3-heap-java.log"
+    },
+    "final-v3-pilot-summary.json": {
+      "logical_path": "docs/testing/evolution-20261223/final-v3-pilot-summary.json",
+      "original_sha256": "7ee9adf7bf5d2fcc2e47cb7ef57720f4b883d2e4adc4c70f7e9d99e33bd03fa4",
+      "stored_path": "docs/testing/evolution-20261223/final-v3-pilot-summary.json"
+    },
+    "final-v3-pure.log": {
+      "logical_path": "docs/testing/evolution-20261223/final-v3-pure.log",
+      "original_sha256": "14a47636134c6f0670e1de2538b99357261bb2c4d6f78da394baf70572d89db6",
+      "stored_path": "docs/testing/evolution-20261223/final-v3-pure.log"
+    },
+    "final-v3-resource-absence.json": {
+      "logical_path": "docs/testing/evolution-20261223/final-v3-resource-absence.json",
+      "original_sha256": "4e453222448e3b4821bda9d353725ddbe18861b5833d105878f8682002b01535",
+      "stored_path": "docs/testing/evolution-20261223/final-v3-resource-absence.json"
+    },
+    "standalone-distributions.json": {
+      "logical_path": "docs/testing/evolution-20261223/standalone-distributions.json",
+      "original_sha256": "fda05169a125284ae4e722063f28debffda1156975618031aae3012a58ccdb18",
+      "stored_path": "docs/testing/evolution-20261223/standalone-distributions.json"
+    }
+  },
+  "frozen_matrix": {
+    "e2e_exemptions": 4,
+    "mandatory": 51,
+    "meaning": "All 51 historical BLOCKED rows describe the sidecar generation checkpoint, not final runtime outcomes; apply this overlay without editing the frozen matrix",
+    "path": "docs/testing/evolution-20261223/traceability-matrix.jsonl",
+    "rows": 55,
+    "sha256": "b133602b1b505fd2cb4898b60943622d6ca75302ca10a367bfbdbf0dfe08160f"
+  },
+  "mandatory_counts": {
+    "BLOCKED": 47,
+    "FAIL": 4
+  },
+  "rows": [
+    {
+      "frozen_contract_success": [
+        "list/workflows work without NANOFAAS_ROOT; inspect resolves preset or explicit input; malformed inputs are usage errors"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "catalogue:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "missing tools reported through shared diagnostics"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "doctor:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "plan does not execute workflow; run forwards selection/keep/resume; rejects invalid slug, unsupported provider and retired release/compare-only direct entry before provisioning"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "scenario-entry:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "characterization_limit": "Retained historical pre-fix/scoped tests are not automatically attributed to the archived baseline or complete v3 contract",
+      "frozen_contract_success": [
+        "no-argument console and tui launch same application; menu maps to stable scenarios; cancel/back do not run; raw task IDs survive display normalization and late nested events",
+        "Dashboard phase and nested labels append task titles/details as literal Text: :warning: and markup-like strings are not interpreted; existing step_title normalization and raw identity remain",
+        "Seed all future rows from the actual selected runtime plan before acquisition; retain provisioning rows/logs and exact UUID task identity. Callback errors unwind provisioning. Do not mark the next pending task failed after an actual engine failure."
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "historical_characterization": {
+        "candidate_green": "181 TUI tests independently passed with --no-cov",
+        "candidate_status": "PASS",
+        "evidence": [
+          "docs/testing/evolution-20261223/traceability-tui-final-plan-tests.log",
+          "docs/testing/evolution-20261223/candidate-review.md"
+        ],
+        "excluded": [
+          "Actual heap/Docker tasks; execution boundary replaced",
+          "Full pure CI, remote-provider runtime parity and complete dynamic title catalogue"
+        ],
+        "scope": [
+          "Real runner two-build UUID identity boundary; actual selected plan published before execution",
+          "Future pending tasks visible; existing provisioning row/log retained; actual failures do not mark another task failed",
+          "Callback precedes acquisition and callback error unwinds provisioning without executing tasks",
+          "Central normalization of observed prerequisite/toolchain child titles preserves identity"
+        ],
+        "supersedes": "The provisional planned_steps=None/event-only design and its 174-test observation; final design supplies actual plan before execution."
+      },
+      "id": "tui:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "provider eligibility alone is insufficient: roles, endpoints, Maven inputs and recipe guards must also pass; external SSH and existing HTTP endpoint ownership remain distinct"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "provider-access:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "cli-distribution/profile-root require distribution; unsupported combinations rejected; clean revision/architecture/component validation before execution; source checkout stays read-only"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "source-and-distribution:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "cli-distribution/profile-root require distribution; unsupported combinations rejected; clean revision/architecture/component validation before execution; source checkout stays read-only"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "source-and-distribution:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Stays BLOCKED: row concerns source/distribution selection, clean revision/component/architecture validation and read-only source access. Loadtest missing-metric failure, heap context failure and strict CLI output differences are not evidence of this selection contract failing.",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations",
+        "Negative/unsupported combinations and all admitted source/distribution selector branches are not fully traced to paired evidence"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [
+              "final-v3-cli-output-summary.json",
+              "standalone-distributions.json"
+            ],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [
+              "final-v3-cli-output-summary.json",
+              "standalone-distributions.json"
+            ],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "client": "java",
+          "evidence": [
+            "final-v3-cli-output-summary.json",
+            "standalone-distributions.json",
+            "final-v3-resource-absence.json"
+          ],
+          "identity": "PASS",
+          "implementation": "java",
+          "phase": "candidate",
+          "scope": "Only selected standalone distribution acquisition and recorded process identity",
+          "source_environment_unset": true,
+          "status": "PASS"
+        },
+        {
+          "client": "java",
+          "evidence": [
+            "final-v3-cli-output-summary.json",
+            "standalone-distributions.json",
+            "final-v3-resource-absence.json"
+          ],
+          "identity": "PASS",
+          "implementation": "rust",
+          "phase": "candidate",
+          "scope": "Only selected standalone distribution acquisition and recorded process identity",
+          "source_environment_unset": true,
+          "status": "PASS"
+        },
+        {
+          "client": "rust-native",
+          "evidence": [
+            "final-v3-cli-output-summary.json",
+            "standalone-distributions.json",
+            "final-v3-resource-absence.json"
+          ],
+          "identity": "PASS",
+          "implementation": "rust",
+          "phase": "candidate",
+          "scope": "Only selected standalone distribution acquisition and recorded process identity",
+          "source_environment_unset": true,
+          "status": "PASS"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "local non-recipe k8s CLI requires explicit control-plane URL; no deployment of external control plane"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "external-http-cli:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "local non-recipe k8s CLI requires explicit control-plane URL; no deployment of external control plane"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "external-http-cli:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "runtime identity precedes deploy/register; lifecycle/error checks and cleanup preserve contract"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-validate:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "runtime identity precedes deploy/register; lifecycle/error checks and cleanup preserve contract"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-validate:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations",
+        "Other providers/backends, error/recovery branches and full paired performance/resource inventory are not established",
+        "Repaired candidate journal/lifecycle observations do not erase actual baseline failures or prove a regression"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "FAIL",
+      "phase_verdicts": {
+        "baseline": "FAIL",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [
+              "baseline-pilot-k8s-java.log"
+            ],
+            "failure_class": "workflow-journal-serialization",
+            "identity_limit": "Implementation is intended recipe selection; the journal failure does not prove a running server identity",
+            "reason": "Kubernetes validation aborts while serializing Resource into the workflow journal, before the complete lifecycle can execute",
+            "remaining_proof_status": "BLOCKED",
+            "status": "FAIL"
+          },
+          "rust": {
+            "evidence": [
+              "baseline-pilot-k8s-rust.log"
+            ],
+            "failure_class": "workflow-journal-serialization",
+            "identity_limit": "Implementation is intended recipe selection; the journal failure does not prove a running server identity",
+            "reason": "Kubernetes validation aborts while serializing Resource into the workflow journal, before the complete lifecycle can execute",
+            "remaining_proof_status": "BLOCKED",
+            "status": "FAIL"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [
+              "final-v3-pilot-summary.json",
+              "final-v3-resource-absence.json"
+            ],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [
+              "final-v3-pilot-summary.json",
+              "final-v3-resource-absence.json"
+            ],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "baseline-pilot-k8s-java.log"
+          ],
+          "implementation": "java",
+          "normative_platform_defect": "Not attributed to Java/Rust control-plane behavior; failure is in orchestration/journaling",
+          "phase": "baseline",
+          "scope": "Kubernetes validation journal setup",
+          "status": "FAIL"
+        },
+        {
+          "error": null,
+          "evidence": [
+            "evidence/container-java-baseline/run-metadata.json"
+          ],
+          "implementation": "java",
+          "phase": "baseline",
+          "recorded_status": "passed",
+          "scope": "Separate local container lifecycle only",
+          "status": "PASS"
+        },
+        {
+          "evidence": [
+            "final-v3-pilot-summary.json",
+            "evidence/final-v3-pilot1-java/run-metadata.json",
+            "final-v3-resource-absence.json"
+          ],
+          "identity": "PASS",
+          "implementation": "java",
+          "phase": "candidate",
+          "recorded_cleanup": "PASS",
+          "scope": "V3 local container lifecycle only",
+          "status": "PASS"
+        },
+        {
+          "evidence": [
+            "final-v3-pilot-summary.json",
+            "evidence/final-v3-pilot3-java/run-metadata.json",
+            "final-v3-resource-absence.json"
+          ],
+          "identity": "PASS",
+          "implementation": "java",
+          "phase": "candidate",
+          "recorded_cleanup": "PASS",
+          "scope": "V3 local Kubernetes lifecycle only",
+          "status": "PASS"
+        },
+        {
+          "evidence": [
+            "baseline-pilot-k8s-rust.log"
+          ],
+          "implementation": "rust",
+          "normative_platform_defect": "Not attributed to Java/Rust control-plane behavior; failure is in orchestration/journaling",
+          "phase": "baseline",
+          "scope": "Kubernetes validation journal setup",
+          "status": "FAIL"
+        },
+        {
+          "error": "Running control-plane build metadata differs from recipe",
+          "evidence": [
+            "evidence/container-rust-baseline-failed/run-metadata.json"
+          ],
+          "implementation": "rust",
+          "phase": "baseline",
+          "recorded_status": "failed",
+          "scope": "Separate local container lifecycle only",
+          "status": "FAIL"
+        },
+        {
+          "evidence": [
+            "final-v3-pilot-summary.json",
+            "evidence/final-v3-pilot1-rust/run-metadata.json",
+            "final-v3-resource-absence.json"
+          ],
+          "identity": "PASS",
+          "implementation": "rust",
+          "phase": "candidate",
+          "recorded_cleanup": "PASS",
+          "scope": "V3 local container lifecycle only",
+          "status": "PASS"
+        },
+        {
+          "evidence": [
+            "final-v3-pilot-summary.json",
+            "evidence/final-v3-pilot3-rust/run-metadata.json",
+            "final-v3-resource-absence.json"
+          ],
+          "identity": "PASS",
+          "implementation": "rust",
+          "phase": "candidate",
+          "recorded_cleanup": "PASS",
+          "scope": "V3 local Kubernetes lifecycle only",
+          "status": "PASS"
+        }
+      ],
+      "status": "FAIL"
+    },
+    {
+      "frozen_contract_success": [
+        "function and admin contracts conform; acquire precedes use; reverse release even on failure"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-cli:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "function and admin contracts conform; acquire precedes use; reverse release even on failure"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-cli:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations",
+        "Seven temporary --file inputs per captured run lack original bytes",
+        "Native Rust CLI has recorded workflow/identity PASS but no raw stdout/stderr differential",
+        "Full API/errors/backend/provider/performance conformance not established; comparator FAIL is not automatically a normative platform defect"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "FAIL",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "FAIL"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [
+              "final-v3-cli-output-summary.json",
+              "cli-output-baseline-final-v3-java.json"
+            ],
+            "failure_class": "strict-cli-differential-mismatch-not-automatically-platform-defect",
+            "input_file_equivalence_status": "BLOCKED",
+            "normative_platform_defect": "UNPROVEN: generated change/deployment IDs and format/schema differences require criterion-specific interpretation",
+            "reason": "Strict recorded-output differential has unexplained differences under the frozen normalization policy; temporary input-file bytes are also absent",
+            "remaining_proof_status": "BLOCKED",
+            "status": "FAIL"
+          },
+          "rust": {
+            "evidence": [
+              "final-v3-cli-output-summary.json",
+              "cli-output-baseline-final-v3-rust.json"
+            ],
+            "failure_class": "strict-cli-differential-mismatch-not-automatically-platform-defect",
+            "input_file_equivalence_status": "BLOCKED",
+            "normative_platform_defect": "UNPROVEN: generated change/deployment IDs and format/schema differences require criterion-specific interpretation",
+            "reason": "Strict recorded-output differential has unexplained differences under the frozen normalization policy; temporary input-file bytes are also absent",
+            "remaining_proof_status": "BLOCKED",
+            "status": "FAIL"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "evidence/cli-baseline-java/manifest.json"
+          ],
+          "full_contract_status": "BLOCKED",
+          "implementation": "java",
+          "phase": "baseline",
+          "scope": "Baseline Java-client captures exist; baseline is not assigned a standalone platform FAIL merely because paired outputs differ",
+          "status": "OBSERVED"
+        },
+        {
+          "evidence": [
+            "cli-output-baseline-final-v3-java.json"
+          ],
+          "implementation": "java",
+          "input_file_proof": "BLOCKED",
+          "normative_platform_defect": "UNPROVEN",
+          "output_counts": {
+            "FAIL": 3,
+            "PASS": 15
+          },
+          "phase": "candidate",
+          "scope": "Strict baseline-to-v3 Java-client output comparison only",
+          "status": "FAIL"
+        },
+        {
+          "evidence": [
+            "evidence/cli-baseline-rust/manifest.json"
+          ],
+          "full_contract_status": "BLOCKED",
+          "implementation": "rust",
+          "phase": "baseline",
+          "scope": "Baseline Java-client captures exist; baseline is not assigned a standalone platform FAIL merely because paired outputs differ",
+          "status": "OBSERVED"
+        },
+        {
+          "evidence": [
+            "cli-output-baseline-final-v3-rust.json"
+          ],
+          "implementation": "rust",
+          "input_file_proof": "BLOCKED",
+          "normative_platform_defect": "UNPROVEN",
+          "output_counts": {
+            "FAIL": 3,
+            "PASS": 15
+          },
+          "phase": "candidate",
+          "scope": "Strict baseline-to-v3 Java-client output comparison only",
+          "status": "FAIL"
+        },
+        {
+          "client": "java",
+          "evidence": [
+            "final-v3-cli-output-summary.json"
+          ],
+          "identity": "PASS",
+          "implementation": "java",
+          "phase": "candidate",
+          "raw_capture_status": "PASS",
+          "scope": "Recorded CLI workflow and process identity only",
+          "status": "PASS"
+        },
+        {
+          "client": "java",
+          "evidence": [
+            "final-v3-cli-output-summary.json"
+          ],
+          "identity": "PASS",
+          "implementation": "rust",
+          "phase": "candidate",
+          "raw_capture_status": "PASS",
+          "scope": "Recorded CLI workflow and process identity only",
+          "status": "PASS"
+        },
+        {
+          "client": "rust-native",
+          "evidence": [
+            "final-v3-cli-output-summary.json"
+          ],
+          "identity": "PASS",
+          "implementation": "rust",
+          "phase": "candidate",
+          "raw_capture_status": "BLOCKED",
+          "scope": "Recorded CLI workflow and process identity only",
+          "status": "PASS"
+        },
+        {
+          "evidence": [
+            "cli-output-final-v3-java-rust.json"
+          ],
+          "implementation": "java/rust",
+          "input_file_proof": "BLOCKED",
+          "normative_platform_defect": "UNPROVEN",
+          "phase": "candidate",
+          "scope": "Same Java client against Java/Rust server output comparison",
+          "status": "FAIL"
+        }
+      ],
+      "status": "FAIL"
+    },
+    {
+      "characterization_limit": "Retained historical pre-fix/scoped tests are not automatically attributed to the archived baseline or complete v3 contract",
+      "frozen_contract_success": [
+        "samples carry correct labels/units and missing values; samplers finalize on failure/cancel; workload and cleanup outcomes preserved",
+        "All three concrete watchers compensate interrupted Thread.start and transfer ownership only after success; preserve primary exceptions through cleanup failures."
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "historical_characterization": {
+        "candidate_green": "Historical 217/223-test checkpoints preserved. V3 delayed-bootstrap component evidence: 138 passed; package types clean. Old helper coverage is not current-byte coverage.",
+        "candidate_status": "PASS",
+        "evidence": [
+          "docs/testing/evolution-20261223/traceability-sampler-final-tests.log",
+          "docs/testing/evolution-20261223/traceability-sampler-coverage.json"
+        ],
+        "excluded": [
+          "Exhaustive asynchronous interleavings",
+          "Runtime metrics or E2E pair equivalence",
+          "Prior helper coverage is historical evidence, not coverage of current full source bytes"
+        ],
+        "red_result": "6 actual-watcher interruption cases failed before correction",
+        "scope": [
+          "Concurrency, resource and replica watcher start compensation before and after actual thread launch",
+          "Primary interruption preserved when join cleanup reports a secondary error",
+          "Helper coverage summary: 64/64 statements and 18/18 branches from provided coverage JSON"
+        ]
+      },
+      "id": "workflow-loadtest:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "characterization_limit": "Retained historical pre-fix/scoped tests are not automatically attributed to the archived baseline or complete v3 contract",
+      "frozen_contract_success": [
+        "samples carry correct labels/units and missing values; samplers finalize on failure/cancel; workload and cleanup outcomes preserved",
+        "All three concrete watchers compensate interrupted Thread.start and transfer ownership only after success; preserve primary exceptions through cleanup failures."
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "historical_characterization": {
+        "candidate_green": "Historical 217/223-test checkpoints preserved. V3 delayed-bootstrap component evidence: 138 passed; package types clean. Old helper coverage is not current-byte coverage.",
+        "candidate_status": "PASS",
+        "evidence": [
+          "docs/testing/evolution-20261223/traceability-sampler-final-tests.log",
+          "docs/testing/evolution-20261223/traceability-sampler-coverage.json"
+        ],
+        "excluded": [
+          "Exhaustive asynchronous interleavings",
+          "Runtime metrics or E2E pair equivalence",
+          "Prior helper coverage is historical evidence, not coverage of current full source bytes"
+        ],
+        "red_result": "6 actual-watcher interruption cases failed before correction",
+        "scope": [
+          "Concurrency, resource and replica watcher start compensation before and after actual thread launch",
+          "Primary interruption preserved when join cleanup reports a secondary error",
+          "Helper coverage summary: 64/64 statements and 18/18 branches from provided coverage JSON"
+        ]
+      },
+      "id": "workflow-loadtest:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations",
+        "Other load profiles/providers and cancellation/interleaving cases not covered by this pilot",
+        "Missing Rust queries remain missing data; no threshold or denominator change"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "FAIL",
+      "phase_verdicts": {
+        "baseline": "FAIL",
+        "candidate": "FAIL"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [
+              "evidence/autoscaling-rust-baseline-failed/run-metadata.json"
+            ],
+            "failure_class": "runtime-identity-precondition-failure",
+            "identity_limit": "Failure precedes successful equivalent workload; not a Rust throughput/performance verdict",
+            "reason": "Running control-plane build metadata differs from recipe",
+            "remaining_proof_status": "BLOCKED",
+            "status": "FAIL"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [
+              "final-v3-pilot-summary.json",
+              "evidence/final-v3-pilot2-java/run-metadata.json"
+            ],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [
+              "final-v3-pilot-summary.json",
+              "evidence/final-v3-pilot2-rust/run-metadata.json"
+            ],
+            "failure_class": "required-loadtest-observation-missing",
+            "reason": "Final v3 required-metrics threshold task fails: 19 required queries have no usable data; successful load generation, replicas and cleanup do not override it",
+            "remaining_proof_status": "BLOCKED",
+            "status": "FAIL"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pilot-summary.json",
+            "evidence/final-v3-pilot2-java/run-metadata.json",
+            "evidence/final-v3-pilot2-java/metrics/prometheus-snapshot.json"
+          ],
+          "implementation": "java",
+          "phase": "candidate",
+          "recorded_cleanup": "PASS",
+          "recorded_identity": "PASS",
+          "required_missing_metrics": [],
+          "scope": "Local container autoscaling-cycle workload, required measurements and cleanup",
+          "status": "PASS"
+        },
+        {
+          "evidence": [
+            "final-v3-pilot-summary.json",
+            "evidence/final-v3-pilot2-rust/run-metadata.json",
+            "evidence/final-v3-pilot2-rust/metrics/prometheus-snapshot.json"
+          ],
+          "implementation": "rust",
+          "phase": "candidate",
+          "recorded_cleanup": "PASS",
+          "recorded_identity": "PASS",
+          "required_missing_metrics": [
+            "process_uptime_seconds",
+            "replica_snapshot_entries",
+            "replica_snapshot_observation_age_seconds_max",
+            "replica_snapshot_refresh_queue_depth",
+            "replica_snapshot_refresh_active",
+            "replica_snapshot_refresh_rejected_total",
+            "replica_snapshot_refresh_failed_total",
+            "replica_snapshot_refresh_count",
+            "replica_snapshot_refresh_sum",
+            "process_cpu_usage",
+            "jvm_heap_used_bytes",
+            "netty_connections_active",
+            "netty_connections",
+            "netty_eventloop_pending",
+            "netty_eventloop_pending_per_loop",
+            "jvm_threads_live",
+            "jvm_threads_runnable",
+            "http_server_ok_count",
+            "http_server_ok_sum"
+          ],
+          "scope": "Local container autoscaling-cycle workload, required measurements and cleanup",
+          "status": "FAIL"
+        },
+        {
+          "error": null,
+          "evidence": [
+            "evidence/autoscaling-java-baseline/run-metadata.json"
+          ],
+          "implementation": "java",
+          "phase": "baseline",
+          "recorded_status": "passed",
+          "scope": "Archived local container autoscaling attempt only",
+          "status": "PASS"
+        },
+        {
+          "error": "Running control-plane build metadata differs from recipe",
+          "evidence": [
+            "evidence/autoscaling-rust-baseline-failed/run-metadata.json"
+          ],
+          "implementation": "rust",
+          "phase": "baseline",
+          "recorded_status": "failed",
+          "scope": "Archived local container autoscaling attempt only",
+          "status": "FAIL"
+        }
+      ],
+      "status": "FAIL"
+    },
+    {
+      "frozen_contract_success": [
+        "offload target and response contracts preserved with owned cleanup"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-offload:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "offload target and response contracts preserved with owned cleanup"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-offload:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "offload population conservation and workload outcome hold; invalid roles rejected before provisioning"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-offload-loadtest:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "offload population conservation and workload outcome hold; invalid roles rejected before provisioning"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-offload-loadtest:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "requires resolved scenario path and complete owned lifecycle; rejects partial/resume/keep/external endpoints"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-contract:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "requires resolved scenario path and complete owned lifecycle; rejects partial/resume/keep/external endpoints"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-contract:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "plan is side-effect-free; checkpoint/report provenance and owned cleanup preserved; Rust diagnostic rejection never passes heap E2E"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-heap-analysis:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "plan is side-effect-free; checkpoint/report provenance and owned cleanup preserved; Rust diagnostic rejection never passes heap E2E"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-heap-analysis:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations",
+        "Rust heap remains BLOCKED in both phases",
+        "No complete heap checkpoints/report/measurements; release-task PASS does not make heap E2E PASS",
+        "Repeated error text is not proof of a new regression or external product defect"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "FAIL",
+      "phase_verdicts": {
+        "baseline": "FAIL",
+        "candidate": "FAIL"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [
+              "evidence/heap-java-baseline-failed/run-metadata.json",
+              "baseline-heap-java-product-root.log"
+            ],
+            "failure_class": "heap-workflow-build-context-failure",
+            "reason": "ValueError: build context escapes the bound workspace",
+            "remaining_proof_status": "BLOCKED",
+            "status": "FAIL"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Rust heap runtime/checkpoint evidence absent; diagnostic rejection is not success and no exemption applies",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [
+              "evidence/heap-java-final-v3-failed/run-metadata.json",
+              "final-v3-heap-java.log"
+            ],
+            "failure_class": "heap-workflow-build-context-failure",
+            "identity_limit": "Intended Java heap attempt; no successful measured server/checkpoint identity established",
+            "reason": "ValueError: build context escapes the bound workspace",
+            "remaining_proof_status": "BLOCKED",
+            "status": "FAIL"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Rust heap runtime/checkpoint evidence absent; diagnostic rejection is not success and no exemption applies",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "evidence/heap-java-final-v3-failed/run-metadata.json",
+            "evidence/heap-java-final-v3-failed/measurement-verdict.json"
+          ],
+          "implementation": "java",
+          "mapping_reason": "Concrete failed build and capture tasks violate successful heap operation; inconclusive measurements are not zero or successful checkpoints",
+          "measurement_status": "INCONCLUSIVE",
+          "phase": "candidate",
+          "recorded_error": "ValueError: build context escapes the bound workspace",
+          "recorded_release_status": "PASS",
+          "recorded_releases": [
+            {
+              "detail": "",
+              "duration_seconds": 0.0,
+              "status": "passed",
+              "task_id": "003.release-capture-one-source-snapshot-for-all-soak-roles",
+              "title": "Release Capture one source snapshot for all soak roles"
+            },
+            {
+              "detail": "",
+              "duration_seconds": 1.788,
+              "status": "passed",
+              "task_id": "004.release-nanolab-heap-analysis-cc8e6a0522fd487fa6c9838a980156d2-buildx-builder",
+              "title": "Release nanolab-heap-analysis-cc8e6a0522fd487fa6c9838a980156d2 buildx builder"
+            },
+            {
+              "detail": "",
+              "duration_seconds": 0.529,
+              "status": "passed",
+              "task_id": "005.release-local-registry",
+              "title": "Release local registry"
+            }
+          ],
+          "recorded_run_status": "inconclusive",
+          "scope": "Heap capture/checkpoint/report operation could not complete",
+          "status": "FAIL"
+        },
+        {
+          "evidence": [
+            "evidence/heap-java-baseline-failed/run-metadata.json"
+          ],
+          "implementation": "java",
+          "phase": "baseline",
+          "recorded_error": "ValueError: build context escapes the bound workspace",
+          "recorded_run_status": "inconclusive",
+          "scope": "Recorded baseline product-root heap attempt",
+          "status": "FAIL"
+        }
+      ],
+      "status": "FAIL"
+    },
+    {
+      "frozen_contract_success": [
+        "ordered idle then reactivation observations retain timing and failure semantics"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-idle-reactivation:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "ordered idle then reactivation observations retain timing and failure semantics"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-idle-reactivation:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "all builds complete before ordered arms; exact recipe/module selection and paired evidence retained"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-module-cost:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "all builds complete before ordered arms; exact recipe/module selection and paired evidence retained"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-module-cost:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "plan and unit contracts remain mandatory; resource cleanup and evidence budgets preserved"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-soak:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "exemption_scope": "E2E only; associated unit-plan contracts remain mandatory",
+      "frozen_contract_success": [
+        "plan and unit contracts remain mandatory; resource cleanup and evidence budgets preserved"
+      ],
+      "frozen_status": "EXEMPT-SOAK",
+      "id": "workflow-soak:e2e",
+      "level": "e2e",
+      "mandatory": false,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [],
+      "pair_verdict": "EXEMPT-SOAK",
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-SOAK"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-SOAK"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-SOAK"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-SOAK"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "EXEMPT-SOAK"
+    },
+    {
+      "frozen_contract_success": [
+        "dry-run planning context resets on failure; resource identity/cleanup and preflight contracts remain mandatory despite E2E exemption"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-one-shot-calibration:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "exemption_scope": "E2E only; associated unit-plan contracts remain mandatory",
+      "frozen_contract_success": [
+        "dry-run planning context resets on failure; resource identity/cleanup and preflight contracts remain mandatory despite E2E exemption"
+      ],
+      "frozen_status": "EXEMPT-ONE-SHOT",
+      "id": "workflow-one-shot-calibration:e2e",
+      "level": "e2e",
+      "mandatory": false,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [],
+      "pair_verdict": "EXEMPT-ONE-SHOT",
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-ONE-SHOT"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-ONE-SHOT"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-ONE-SHOT"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-ONE-SHOT"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "EXEMPT-ONE-SHOT"
+    },
+    {
+      "frozen_contract_success": [
+        "dry-run planning context resets on failure; resource identity/cleanup and preflight contracts remain mandatory despite E2E exemption"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-one-shot-qualification:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "exemption_scope": "E2E only; associated unit-plan contracts remain mandatory",
+      "frozen_contract_success": [
+        "dry-run planning context resets on failure; resource identity/cleanup and preflight contracts remain mandatory despite E2E exemption"
+      ],
+      "frozen_status": "EXEMPT-ONE-SHOT",
+      "id": "workflow-one-shot-qualification:e2e",
+      "level": "e2e",
+      "mandatory": false,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [],
+      "pair_verdict": "EXEMPT-ONE-SHOT",
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-ONE-SHOT"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-ONE-SHOT"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-ONE-SHOT"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-ONE-SHOT"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "EXEMPT-ONE-SHOT"
+    },
+    {
+      "frozen_contract_success": [
+        "dry-run planning context resets on failure; resource identity/cleanup and preflight contracts remain mandatory despite E2E exemption"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "workflow-one-shot-experiment:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "exemption_scope": "E2E only; associated unit-plan contracts remain mandatory",
+      "frozen_contract_success": [
+        "dry-run planning context resets on failure; resource identity/cleanup and preflight contracts remain mandatory despite E2E exemption"
+      ],
+      "frozen_status": "EXEMPT-ONE-SHOT",
+      "id": "workflow-one-shot-experiment:e2e",
+      "level": "e2e",
+      "mandatory": false,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [],
+      "pair_verdict": "EXEMPT-ONE-SHOT",
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-ONE-SHOT"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-ONE-SHOT"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-ONE-SHOT"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "E2E exemption only; unit, plan and offline contracts remain mandatory",
+            "status": "EXEMPT-ONE-SHOT"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "EXEMPT-ONE-SHOT"
+    },
+    {
+      "frozen_contract_success": [
+        "comparison/mixed/experiment-01 dispatch to comparison builder; prepared comparison rejected outside supported branch; explicit image identity cannot silently rebuild"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "runtime-comparison:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "comparison/mixed/experiment-01 dispatch to comparison builder; prepared comparison rejected outside supported branch; explicit image identity cannot silently rebuild"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "runtime-comparison:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "selected variants, matrix order, attempts and identity agree; invalid protocol/cell rejected"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "compare:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "selected variants, matrix order, attempts and identity agree; invalid protocol/cell rejected"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "compare:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "recompute experiment-01 or experiment-02 aggregates; reject mismatched recorded order or missing evidence"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "compare-report:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "calibrate is a command group, not an E2E workflow"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "calibrate-groups:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "validated configuration routes collection and preserves collection errors"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "calibrate-run:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "validated configuration routes collection and preserves collection errors"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "calibrate-run:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "Rust workload selection and owned cleanup validated; no implied Java equivalence"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "calibrate-azure:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "held-out error analysis preserves missing measurements and malformed-input errors"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "calibrate-analyze:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "PASS/FAIL/INCONCLUSIVE/ABORTED map to 0/1/2/130; unreadable report cannot vouch for PASS"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "soak-evaluate:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "platform vs historical conformance dispatch and error behavior preserved"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "conformance:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "local release operations remain distinct from retired generic release scenario"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "release-groups:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "plan does not build; run never silently rebuilds rejected input; distribution integrity/architecture/daemon/tag ownership validated"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "release-profile:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "plan does not build; run never silently rebuilds rejected input; distribution integrity/architecture/daemon/tag ownership validated"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "release-profile:e2e",
+      "level": "e2e",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "java": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          },
+          "rust": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "dirty source rejected before prepare_version; delegate correctly using disposable test fixtures"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "release-prepare:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "retained aliases continue resolving to shared implementation; no removal before compatibility policy permits"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "python-compatibility:unit-plan",
+      "level": "unit-plan",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "frozen_contract_success": [
+        "CI commands, job dependencies/conditions and matrix remain inventoried; installed wheel assets resolve outside checkout; smoke checks ports/containers released"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "id": "ci-entrypoints:definition-contract",
+      "level": "definition-contract",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "characterization_limit": "Retained historical pre-fix/scoped tests are not automatically attributed to the archived baseline or complete v3 contract",
+      "frozen_contract_success": [
+        "Selected ordinary input loading, dispatch import and non-experiment run-directory lookup avoid forbidden experiment execution imports; declarative config models/helpers remain allowed",
+        "Preserve existing CLI/TUI runner.check_run and runner.run_and_record calls; no new API",
+        "Full common-operation isolation and plan execution remain separate unverified requirements; characterization PASS does not promote the broader baseline/candidate obligation"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "historical_characterization": {
+        "baseline_red": "3 failed, 1 passed (provided pre-fix log; not a new archive execution)",
+        "candidate_green": "4 passed including explicit denied-import negative guard",
+        "candidate_status": "PASS",
+        "excluded": [
+          "nanolab.config declarative models/helpers are intentionally allowed",
+          "full plan compilation/execution",
+          "CLI/TUI cold-start import isolation",
+          "all common operations and experiment lifecycle behavior"
+        ],
+        "forbidden_prefixes": [
+          "nanolab.tasks.soak",
+          "nanolab.tasks.one_shot",
+          "nanolab.tasks.heap_analysis",
+          "nanolab.plans.soak",
+          "nanolab.plans.one_shot",
+          "nanolab.plans.heap_analysis",
+          "nanolab.one_shot"
+        ],
+        "scope": [
+          "load deployment-lifecycle-container.yaml and default local environment",
+          "import build_scenario_workflow and assert callable only",
+          "compute non-experiment loadtest default_run_dir",
+          "deny explicit tasks.soak import in negative guard"
+        ]
+      },
+      "id": "common-runner-experiment-boundary:definition-contract",
+      "level": "definition-contract",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    {
+      "characterization_limit": "Retained historical pre-fix/scoped tests are not automatically attributed to the archived baseline or complete v3 contract",
+      "frozen_contract_success": [
+        "python -m nanolab.devtools.quality reaches main through standard __main__ guard",
+        "Mocked Ruff failure must propagate after attempting every check; no previously silent success",
+        "Actual Ruff/types/import/coupling gates remain a separate execution obligation"
+      ],
+      "frozen_status": "historical unexecuted inventory; not final runtime verdict",
+      "historical_characterization": {
+        "baseline_red": "3 passed, 1 failed: DID NOT RAISE SystemExit",
+        "candidate_green": "4 passed",
+        "candidate_status": "PASS",
+        "excluded": [
+          "actual Ruff/basedpyright/import-linter/coupling execution",
+          "fresh python -m subprocess invocation"
+        ],
+        "scope": "runpy __main__ execution with subprocess.run mocked: every CHECKS command attempted and Ruff failure propagated"
+      },
+      "id": "quality-module-entrypoint:definition-contract",
+      "level": "definition-contract",
+      "mandatory": true,
+      "mapping_limit": "Contract-local mapping only; no full inventory or Cartesian-product coverage claim",
+      "missing_proof": [
+        "No complete row-specific baseline/candidate evidence for all admitted selectors, errors and resource boundaries",
+        "No inference that 307 discovery rows are mandatory executable combinations"
+      ],
+      "missing_proof_status": "BLOCKED",
+      "pair_verdict": "BLOCKED",
+      "phase_verdicts": {
+        "baseline": "BLOCKED",
+        "candidate": "BLOCKED"
+      },
+      "results": {
+        "baseline": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        },
+        "candidate": {
+          "implementation-neutral": {
+            "evidence": [],
+            "reason": "Broad obligation not established by scoped observations; retain all missing/unsupported variants explicitly",
+            "status": "BLOCKED"
+          }
+        }
+      },
+      "scoped_observations": [
+        {
+          "evidence": [
+            "final-v3-pure.log"
+          ],
+          "implementation": "implementation-neutral",
+          "phase": "candidate-v3",
+          "scope": "Existing aggregate test log only; not a new execution or complete mapping to this row",
+          "status": "OBSERVED"
+        }
+      ],
+      "status": "BLOCKED"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "Contract-local outcome overlay on every frozen obligation ID; not full inventory verification",
+  "status": "FAIL",
+  "validation": {
+    "all_frozen_ids_present_once": true,
+    "four_exact_e2e_exemptions_preserved": true,
+    "frozen_order_preserved": true,
+    "heap_rust_not_exempt": true,
+    "no_production_tests_or_runtime_probes_run": true,
+    "no_unrelated_metric_failure_on_source_distribution": true
+  }
+}

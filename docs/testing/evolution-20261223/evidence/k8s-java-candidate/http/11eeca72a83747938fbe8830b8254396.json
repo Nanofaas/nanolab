@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "-fsS",
+    "-H",
+    "Content-Type: application/json",
+    "--data",
+    "{\"input\":{\"message\":\"warmup\"}}",
+    "http://127.0.0.1:38565/v1/functions/k8s-sync-queue:invoke"
+  ],
+  "returncode": 0,
+  "trace": "11eeca72a83747938fbe8830b8254396.trace"
+}

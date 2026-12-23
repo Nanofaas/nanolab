@@ -1,0 +1,30 @@
+[001.acquire-compose-endpoints-on-local] running  Acquire Compose endpoints on local
+[001.acquire-compose-endpoints-on-local] passed   0.0s
+[002.acquire-local-registry] running  Acquire local registry
+[002.acquire-local-registry] passed   0.2s
+[003.publish-recipe-deployment-lifecycle-container-rust-recipe-yaml] running  Publish recipe deployment-lifecycle-container-rust-recipe.yaml
+[003.publish-recipe-deployment-lifecycle-container-rust-recipe-yaml] passed   179.2s
+[004.acquire-docker-compose-project-nanofaas-validate-from-recipe] running  Acquire Docker Compose project nanofaas-validate from recipe
+[004.acquire-docker-compose-project-nanofaas-validate-from-recipe] passed   1.8s
+[005.verify-recipe-build-metadata] running  Verify recipe build metadata
+[005.verify-recipe-build-metadata] passed   0.0s
+[006.verify-recipe-control-plane-image] running  Verify recipe control-plane image
+[006.verify-recipe-control-plane-image] passed   0.1s
+[007.acquire-word-stats-java] running  Acquire word-stats-java
+[007.acquire-word-stats-java] passed   1.6s
+[008.invoke-word-stats-java] running  Invoke word-stats-java
+[008.invoke-word-stats-java] passed   0.1s
+[009.verify-recipe-image-of-word-stats-java] running  Verify recipe image of word-stats-java
+[009.verify-recipe-image-of-word-stats-java] passed   0.0s
+[010.inspect-resources-of-word-stats-java-replica-1] running  Inspect resources of word-stats-java replica 1
+[010.inspect-resources-of-word-stats-java-replica-1] passed   0.0s
+[011.release-word-stats-java] running  Release word-stats-java
+[011.release-word-stats-java] passed   0.2s
+[012.release-docker-compose-project-nanofaas-validate-from-recipe] running  Release Docker Compose project nanofaas-validate from recipe
+[012.release-docker-compose-project-nanofaas-validate-from-recipe] passed   0.5s
+[013.release-publish-recipe-deployment-lifecycle-container-rust-recipe-yaml] running  Release Publish recipe deployment-lifecycle-container-rust-recipe.yaml
+[013.release-publish-recipe-deployment-lifecycle-container-rust-recipe-yaml] passed   0.0s
+[014.release-local-registry] running  Release local registry
+[014.release-local-registry] passed   0.3s
+[015.release-compose-endpoints-on-local] running  Release Compose endpoints on local
+[015.release-compose-endpoints-on-local] passed   0.0s

@@ -1,0 +1,5 @@
+workflow: validate
+backend: container
+recipeProfile: deployment-lifecycle-container-rust-recipe.yaml
+functions:
+- word-stats-java

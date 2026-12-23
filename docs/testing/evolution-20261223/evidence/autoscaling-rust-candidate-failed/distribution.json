@@ -1,0 +1,111 @@
+{
+  "schemaVersion" : 2,
+  "recipe" : {
+    "name" : "autoscaling-cycle-container-rust-evolution",
+    "sha256" : "ff73e8ef979a41d7e67caa7f0d1fc669d8758e00be8ca11e85b988672aa5fd38",
+    "schemaVersion" : 3
+  },
+  "tag" : "recipe-2bd69adc031e",
+  "source" : {
+    "revision" : "4289bdbc71ba1de249883905021b5d097801fcda",
+    "dirty" : false
+  },
+  "modules" : [ "async-queue", "autoscaler", "build-metadata", "container-deployment-provider" ],
+  "components" : [ {
+    "kind" : "control-plane",
+    "name" : "control-plane",
+    "sdk" : "rust",
+    "mode" : "rust",
+    "artifact" : "control-plane/",
+    "image" : {
+      "reference" : "127.0.0.1:5000/nanofaas/control-plane:recipe-2bd69adc031e",
+      "status" : "published",
+      "id" : "sha256:cdd19ee5d05b0573c385898c1e0ca51144f8fd8b8c9d0c00a7d0f7d85819f197",
+      "digest" : "sha256:2c6bcd30b7aa3ba47ca1145ce1639d2d7694c14540e28ed55c50c81ad893339e"
+    },
+    "rust" : {
+      "manifest" : "control-plane/artifact-manifest.json",
+      "sourceCommit" : "8a5149a5792c4c0ff04d85323ed312f8402ed0c7",
+      "profile" : "release",
+      "target" : "aarch64-unknown-linux-gnu",
+      "binarySha256" : "029eb307e00de2f474afaf8399e4f4916347e036006d0d920240e6bbbcd032c0",
+      "lockfileSha256" : "08a5c8241582d9c4e1bb9655600e6af935ceb0994e42bea2e89e21f9af9189df"
+    },
+    "source" : {
+      "origin" : "https://github.com/Nanofaas/nanofaas-control-plane-rust",
+      "local" : false,
+      "revision" : "8a5149a5792c4c0ff04d85323ed312f8402ed0c7",
+      "dirty" : false,
+      "version" : "0.1.0"
+    },
+    "files" : [ {
+      "path" : "control-plane/.dockerignore",
+      "sha256" : "d50310a1e8e09f2b1723575eb3297589ea294eeb7c3616ee17690f3646810b0e"
+    }, {
+      "path" : "control-plane/artifact-manifest.json",
+      "sha256" : "67bff8b151079c0f0495f7941cecbf5a6362b564c772f564c3b0f7b6943d0059"
+    }, {
+      "path" : "control-plane/launch-args.json",
+      "sha256" : "a9804cb012911037b0d6052b65351f74bd622b8ba26dac2e0206e2d2fbc1ae25"
+    }, {
+      "path" : "control-plane/nanofaas-control-plane",
+      "sha256" : "029eb307e00de2f474afaf8399e4f4916347e036006d0d920240e6bbbcd032c0"
+    }, {
+      "path" : "control-plane/rootfs/app/launch-args.json",
+      "sha256" : "a9804cb012911037b0d6052b65351f74bd622b8ba26dac2e0206e2d2fbc1ae25"
+    }, {
+      "path" : "control-plane/rootfs/bin/nanofaas",
+      "sha256" : "029eb307e00de2f474afaf8399e4f4916347e036006d0d920240e6bbbcd032c0"
+    }, {
+      "path" : "control-plane/rootfs/etc/ssl/certs/ca-certificates.crt",
+      "sha256" : "0e4c9a8eb123513b1c131c0aec2d3f9ddaad02b77b8af53bff30e1e7fc3c6b71"
+    }, {
+      "path" : "control-plane/rootfs/lib/aarch64-linux-gnu/libc.so.6",
+      "sha256" : "2544e7902ec1bd3a68b526b6af427c34d2a98e56b9dbf8395b4b498dd2112cd6"
+    }, {
+      "path" : "control-plane/rootfs/lib/aarch64-linux-gnu/libgcc_s.so.1",
+      "sha256" : "f2d3ad2bf0b61f6bc944cc37d7b6ab7f88d2582b41ff989ca164803f56cc5f20"
+    }, {
+      "path" : "control-plane/rootfs/lib/ld-linux-aarch64.so.1",
+      "sha256" : "124e3f166bdc0be365eaa6dc59e415b876b0841a40463edd1b0e084b518bb7cd"
+    } ]
+  }, {
+    "kind" : "function",
+    "name" : "word-stats",
+    "sdk" : "java",
+    "mode" : "jvm",
+    "artifact" : "functions/java/word-stats/",
+    "image" : {
+      "reference" : "127.0.0.1:5000/nanofaas/word-stats-java:recipe-2bd69adc031e",
+      "status" : "published",
+      "id" : "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995",
+      "digest" : "sha256:b35bbed040a1d85045b936251c640426a0d2928980579401acf71f4db1046e30"
+    },
+    "source" : {
+      "version" : "0.1.0",
+      "origin" : "https://github.com/Nanofaas/nanofaas-functions",
+      "revision" : "314d6dac41107b4a13db32a39fcad28ac3322caf",
+      "local" : false,
+      "dirty" : false,
+      "subdir" : "functions/word-stats"
+    },
+    "sdkSource" : {
+      "version" : "0.25.0",
+      "origin" : "https://github.com/Nanofaas/nanofaas-sdks",
+      "revision" : "2dfcf116793a517b6fd3da2fcc9ecfc1dd6412cd",
+      "local" : false,
+      "dirty" : false,
+      "subdir" : "sdks/java"
+    },
+    "files" : [ {
+      "path" : "functions/java/word-stats/app.jar",
+      "sha256" : "3148c0b5729b1a6fe220ff1607bbf6d86f62e7537179d715ddc04f4696c720e7"
+    }, {
+      "path" : "functions/java/word-stats/jvm.options",
+      "sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }, {
+      "path" : "functions/java/word-stats/launch.args",
+      "sha256" : "6bb9f5cd5ee9554c6b383e4d02591845c04e1760eb0516d73c85268381c542c3"
+    } ]
+  } ]
+}

@@ -1,0 +1,5 @@
+[
+  "127.0.0.1:5000/nanofaas/control-plane:recipe-5dac75eeba7e",
+  "127.0.0.1:5000/nanofaas/word-stats-java:recipe-5dac75eeba7e",
+  "127.0.0.1:5000/nanofaas/java-warm-echo:recipe-5dac75eeba7e"
+]

@@ -1,0 +1,14 @@
+{
+  "argv": [
+    "-sS",
+    "-o",
+    "/dev/null",
+    "-w",
+    "%{http_code}",
+    "-X",
+    "DELETE",
+    "http://127.0.0.1:38565/v1/functions/k8s-sync-queue"
+  ],
+  "returncode": 0,
+  "trace": "560cb9fa4cd146d3b99192efd17b54c3.trace"
+}

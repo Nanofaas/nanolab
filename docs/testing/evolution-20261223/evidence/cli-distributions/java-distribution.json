@@ -1,0 +1,109 @@
+{
+  "schemaVersion" : 2,
+  "recipe" : {
+    "name" : "cli-contract-java",
+    "sha256" : "74b40798060f6c9b171ce7588ec822b8827835ba503b71784349a825af04c004",
+    "schemaVersion" : 3
+  },
+  "tag" : "local",
+  "source" : {
+    "revision" : "4289bdbc71ba1de249883905021b5d097801fcda",
+    "dirty" : false
+  },
+  "modules" : [ "container-deployment-provider", "runtime-config" ],
+  "components" : [ {
+    "kind" : "control-plane",
+    "name" : "control-plane",
+    "sdk" : "java",
+    "mode" : "jvm",
+    "artifact" : "control-plane/",
+    "image" : null,
+    "source" : {
+      "origin" : "https://github.com/Nanofaas/nanofaas-control-plane-java",
+      "local" : false,
+      "revision" : "2c387a4ba35fe839010838392d3b55911f35ba64",
+      "dirty" : false,
+      "version" : "0.24.0"
+    },
+    "files" : [ {
+      "path" : "control-plane/app.jar",
+      "sha256" : "13a5d71ee9fd8442b9f1aa78351540b82107595b0b79354a77da03098e4511e1"
+    }, {
+      "path" : "control-plane/jvm.options",
+      "sha256" : "e7a3b8f8cd1d861460e8aa1ad89efe9796a81f7a50e0f978730da96400f91430"
+    }, {
+      "path" : "control-plane/launch.args",
+      "sha256" : "6bb9f5cd5ee9554c6b383e4d02591845c04e1760eb0516d73c85268381c542c3"
+    } ]
+  }, {
+    "kind" : "cli",
+    "name" : "nanofaas-cli",
+    "sdk" : "java",
+    "mode" : "jvm",
+    "artifact" : "cli/nanofaas-cli-0.24.0.zip",
+    "sizeBytes" : 3274688,
+    "image" : null,
+    "source" : {
+      "origin" : "https://github.com/Nanofaas/nanofaas-control-plane-java",
+      "local" : false,
+      "revision" : "2c387a4ba35fe839010838392d3b55911f35ba64",
+      "dirty" : false,
+      "version" : "0.24.0"
+    },
+    "files" : [ {
+      "path" : "cli/nanofaas-cli-0.24.0.zip",
+      "sha256" : "1ce18341560ab9e7e363cdf16cb57567afbf6d76e306e33dbd82bbc0cf35e173"
+    } ]
+  }, {
+    "kind" : "function",
+    "name" : "word-stats",
+    "sdk" : "java",
+    "mode" : "jvm",
+    "artifact" : "functions/java/word-stats/",
+    "image" : {
+      "reference" : "nanofaas/cli-contract-java/word-stats-java:local",
+      "status" : "built",
+      "id" : "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995"
+    },
+    "source" : {
+      "version" : "0.1.0",
+      "origin" : "https://github.com/Nanofaas/nanofaas-functions",
+      "revision" : "314d6dac41107b4a13db32a39fcad28ac3322caf",
+      "local" : false,
+      "dirty" : false,
+      "subdir" : "functions/word-stats"
+    },
+    "sdkSource" : {
+      "version" : "0.25.0",
+      "origin" : "https://github.com/Nanofaas/nanofaas-sdks",
+      "revision" : "2dfcf116793a517b6fd3da2fcc9ecfc1dd6412cd",
+      "local" : false,
+      "dirty" : false,
+      "subdir" : "sdks/java"
+    },
+    "files" : [ {
+      "path" : "functions/java/word-stats/app.jar",
+      "sha256" : "3148c0b5729b1a6fe220ff1607bbf6d86f62e7537179d715ddc04f4696c720e7"
+    }, {
+      "path" : "functions/java/word-stats/jvm.options",
+      "sha256" : "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }, {
+      "path" : "functions/java/word-stats/launch.args",
+      "sha256" : "6bb9f5cd5ee9554c6b383e4d02591845c04e1760eb0516d73c85268381c542c3"
+    } ]
+  } ],
+  "moduleSources" : [ {
+    "id" : "container-deployment-provider",
+    "origin" : "official",
+    "version" : "0.24.0",
+    "revision" : "2c387a4ba35fe839010838392d3b55911f35ba64"
+  }, {
+    "id" : "runtime-config",
+    "origin" : "official",
+    "version" : "0.24.0",
+    "revision" : "2c387a4ba35fe839010838392d3b55911f35ba64"
+  } ],
+  "effectiveModules" : [ "container-deployment-provider", "runtime-config" ],
+  "requestedModules" : [ "container-deployment-provider", "runtime-config" ],
+  "coreVersion" : "0.24.0"
+}

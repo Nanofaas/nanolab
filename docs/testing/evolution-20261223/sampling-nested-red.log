@@ -1,0 +1,38 @@
+........F                                                                [100%]
+=================================== FAILURES ===================================
+_________________ test_k6_retains_all_nested_cleanup_failures __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-michele/pytest-28/test_k6_retains_all_nested_cle0')
+
+    def test_k6_retains_all_nested_cleanup_failures(tmp_path: Path):
+        events = []
+        primary = TimeoutError("load failure")
+    
+        class FailedLoad(FakeRunK6):
+            def run(self, inputs):
+                raise primary
+    
+        class FailedWriter(Sampler):
+            def write_series(self, path):
+                super().write_series(path)
+                raise OSError("series failure")
+    
+        watcher = ResourceWatcherGroup(
+            cast(ResourceWatcher, FailedWriter(
+                "resources", events, stop_error=RuntimeError("outer failure")
+            )),
+            tmp_path / "series.json",
+            inner=Sampler("inner", events, stop_error=RuntimeError("inner failure")),
+        )
+        with pytest.raises(TimeoutError) as caught:
+            RunK6Task(run_k6=FailedLoad(), watcher=watcher).run(TaskInputs.empty())
+        assert caught.value is primary
+        notes = " ".join(primary.__notes__)
+        for message in ("inner failure", "outer failure", "series failure"):
+>           assert message in notes
+E           assert 'outer failure' in "Sampler cleanup failed: RuntimeError('inner failure')"
+
+packages/nanolab/tests/tasks/loadtest/test_sampling_lifecycle.py:169: AssertionError
+=========================== short test summary info ============================
+FAILED packages/nanolab/tests/tasks/loadtest/test_sampling_lifecycle.py::test_k6_retains_all_nested_cleanup_failures
+1 failed, 8 passed in 0.19s

@@ -1,0 +1,80 @@
+..F..F                                                                   [100%]
+=================================== FAILURES ===================================
+___ test_failed_event_details_are_literal_text[False-error :warning: token] ____
+
+detail = 'error :warning: token', nested = False
+
+    @pytest.mark.parametrize(
+        "detail", ["[/unmatched]", "[red]failure[/red]", "error :warning: token"]
+    )
+    @pytest.mark.parametrize("nested", [False, True])
+    def test_failed_event_details_are_literal_text(detail, nested):
+        dashboard = WorkflowDashboard(
+            title="Inspect run",
+            planned_steps=[TaskDefinition("root", "Run probes")],
+        )
+        dashboard.apply_event(
+            build_task_event(
+                kind="task.failed",
+                task_id="root/child" if nested else "root",
+                parent_task_id="root" if nested else None,
+                title="009. Check readiness.",
+                detail=detail,
+            )
+        )
+        dashboard.error_detail = detail
+        dashboard.toggle_logs()
+        step = dashboard.steps[0].children[0] if nested else dashboard.steps[0]
+        for width in (20, 40, 120):
+            assert "\\[" not in _render(dashboard, width)
+        # Check the row itself: the separate error panel already uses literal Text.
+>       assert detail in Text.from_markup(dashboard._format_step_label(step)).plain
+E       AssertionError: assert 'error :warning: token' in '✗ Run probes error ⚠ token'
+E        +  where '✗ Run probes error ⚠ token' = <text '✗ Run probes error ⚠ token' [Span(0, 1, 'red'), Span(2, 12, 'bold'), Span(13, 26, 'dim')] ''>.plain
+E        +    where <text '✗ Run probes error ⚠ token' [Span(0, 1, 'red'), Span(2, 12, 'bold'), Span(13, 26, 'dim')] ''> = from_markup('[red]✗[/] [bold]Run probes[/] [dim]error :warning: token[/]')
+E        +      where from_markup = Text.from_markup
+E        +      and   '[red]✗[/] [bold]Run probes[/] [dim]error :warning: token[/]' = _format_step_label(WorkflowStepState(label='Run probes', state='failed', detail='error :warning: token', started_at=None, finished_at=1798020801.646886, children=[]))
+E        +        where _format_step_label = <nanolab.tui.workflow.WorkflowDashboard object at 0xf38da016f860>._format_step_label
+
+packages/nanolab/tests/test_tui_presentation.py:356: AssertionError
+____ test_failed_event_details_are_literal_text[True-error :warning: token] ____
+
+detail = 'error :warning: token', nested = True
+
+    @pytest.mark.parametrize(
+        "detail", ["[/unmatched]", "[red]failure[/red]", "error :warning: token"]
+    )
+    @pytest.mark.parametrize("nested", [False, True])
+    def test_failed_event_details_are_literal_text(detail, nested):
+        dashboard = WorkflowDashboard(
+            title="Inspect run",
+            planned_steps=[TaskDefinition("root", "Run probes")],
+        )
+        dashboard.apply_event(
+            build_task_event(
+                kind="task.failed",
+                task_id="root/child" if nested else "root",
+                parent_task_id="root" if nested else None,
+                title="009. Check readiness.",
+                detail=detail,
+            )
+        )
+        dashboard.error_detail = detail
+        dashboard.toggle_logs()
+        step = dashboard.steps[0].children[0] if nested else dashboard.steps[0]
+        for width in (20, 40, 120):
+            assert "\\[" not in _render(dashboard, width)
+        # Check the row itself: the separate error panel already uses literal Text.
+>       assert detail in Text.from_markup(dashboard._format_step_label(step)).plain
+E       AssertionError: assert 'error :warning: token' in '✗ Check readiness error ⚠ token'
+E        +  where '✗ Check readiness error ⚠ token' = <text '✗ Check readiness error ⚠ token' [Span(0, 1, 'red'), Span(2, 17, 'bold'), Span(18, 31, 'dim')] ''>.plain
+E        +    where <text '✗ Check readiness error ⚠ token' [Span(0, 1, 'red'), Span(2, 17, 'bold'), Span(18, 31, 'dim')] ''> = from_markup('[red]✗[/] [bold]Check readiness[/] [dim]error :warning: token[/]')
+E        +      where from_markup = Text.from_markup
+E        +      and   '[red]✗[/] [bold]Check readiness[/] [dim]error :warning: token[/]' = _format_step_label(WorkflowStepState(label='009. Check readiness.', state='failed', detail='error :warning: token', started_at=None, finished_at=1798020801.6956866, children=[]))
+E        +        where _format_step_label = <nanolab.tui.workflow.WorkflowDashboard object at 0xf38d9f3dbb90>._format_step_label
+
+packages/nanolab/tests/test_tui_presentation.py:356: AssertionError
+=========================== short test summary info ============================
+FAILED packages/nanolab/tests/test_tui_presentation.py::test_failed_event_details_are_literal_text[False-error :warning: token]
+FAILED packages/nanolab/tests/test_tui_presentation.py::test_failed_event_details_are_literal_text[True-error :warning: token]
+2 failed, 4 passed, 29 deselected in 0.41s

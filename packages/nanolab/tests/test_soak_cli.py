@@ -167,9 +167,11 @@ def test_soak_routes_before_comparison_and_plan_has_no_side_effects(
     tmp_path, monkeypatch
 ):
     from nanolab.plans import dispatch
+    from nanolab.plans.soak import unique_soak_run_dir
 
     calls = []
     module = ModuleType("nanolab.plans.soak")
+    module.unique_soak_run_dir = unique_soak_run_dir  # pyright: ignore[reportAttributeAccessIssue]
     module.build_soak_plan = lambda *args, **kwargs: (  # pyright: ignore[reportAttributeAccessIssue]
         calls.append((args, kwargs)) or "soak-plan"
     )
@@ -268,7 +270,9 @@ def test_soak_success_metadata_uses_terminal_status(tmp_path, monkeypatch):
         lambda *args, **kwargs: calls.append(kwargs),
     )
     monkeypatch.setattr(runner_module, "execute_workflow", lambda **_kwargs: None)
-    monkeypatch.setattr(runner_module, "finalize_soak_terminal", lambda *_args: None)
+    monkeypatch.setattr(
+        "nanolab.tasks.soak.workflow.finalize_soak_terminal", lambda *_args: None
+    )
     monkeypatch.setattr(runner_module, "git_provenance", lambda _root: {})
     runner_module.run_and_record(
         sink=None,
@@ -616,8 +620,10 @@ def test_a_run_directory_never_holds_the_staged_checkout(
     the artifact budget counted the clone.
     """
     from nanolab.plans import dispatch
+    from nanolab.plans.soak import unique_soak_run_dir
 
     module = ModuleType(f"nanolab.plans.{workflow.replace('-', '_')}")
+    module.unique_soak_run_dir = unique_soak_run_dir  # pyright: ignore[reportAttributeAccessIssue]
     for name in ("build_soak_plan", "build_heap_analysis_plan"):
         setattr(module, name, lambda *args, **kwargs: "plan")
     module.unique_heap_analysis_run_dir = lambda runs: runs / "heap"  # pyright: ignore[reportAttributeAccessIssue]

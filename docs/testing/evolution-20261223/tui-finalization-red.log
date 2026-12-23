@@ -1,0 +1,28 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/michele/Documents/nanolab/packages/nanolab
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.14.2
+collected 8 items / 7 deselected / 1 selected
+
+packages/nanolab/tests/test_tui_identity.py F                            [100%]
+
+=================================== FAILURES ===================================
+_____________ test_finalization_leaves_no_waiting_rows_or_children _____________
+
+    def test_finalization_leaves_no_waiting_rows_or_children():
+        aggregator = WorkflowEventAggregator(
+            planned_steps=[TaskDefinition("001.a", "Run load"), TaskDefinition("002.b", "Collect metrics")]
+        )
+        aggregator.handle_event(build_task_event(kind="task.started", task_id="001.a", title="Run load"))
+        aggregator.handle_event(build_task_event(
+            kind="task.started", task_id="001.a/probe", parent_task_id="001.a", title="Sample metrics"
+        ))
+>       aggregator.finish()
+        ^^^^^^^^^^^^^^^^^
+E       AttributeError: 'WorkflowEventAggregator' object has no attribute 'finish'
+
+packages/nanolab/tests/test_tui_identity.py:89: AttributeError
+=========================== short test summary info ============================
+FAILED packages/nanolab/tests/test_tui_identity.py::test_finalization_leaves_no_waiting_rows_or_children
+======================= 1 failed, 7 deselected in 0.41s ========================

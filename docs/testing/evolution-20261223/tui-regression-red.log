@@ -1,0 +1,179 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/michele/Documents/nanolab/packages/nanolab
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.14.2
+collected 6 items
+
+packages/nanolab/tests/test_tui_identity.py FFFFFF                       [100%]
+
+=================================== FAILURES ===================================
+_ test_identified_preview_handles_reordered_repeated_and_renamed_titles[task.passed-success] _
+
+kind = 'task.passed', status = 'success'
+
+    @pytest.mark.parametrize(
+        ("kind", "status"),
+        [
+            ("task.passed", "success"),
+            ("task.failed", "failed"),
+            ("task.skipped", "skipped"),
+        ],
+    )
+    def test_identified_preview_handles_reordered_repeated_and_renamed_titles(kind, status):
+        aggregator = WorkflowEventAggregator(
+            planned_steps=[
+                TaskDefinition("001.a", "Run k6"),
+                TaskDefinition("002.b", "Run k6"),
+            ]
+        )
+        for task_id in ("002.b", "001.a"):
+            aggregator.handle_event(
+                build_task_event(kind=kind, task_id=task_id, title="Run measured load")
+            )
+        phases = aggregator.snapshot().phases
+>       assert [(p.task_id, p.status) for p in phases] == [
+            ("001.a", status),
+            ("002.b", status),
+        ]
+E       AssertionError: assert [(None, 'pend...e, 'pending')] == [('001.a', 's...', 'success')]
+E         
+E         At index 0 diff: (None, 'pending') != ('001.a', 'success')
+E         Use -v to get more diff
+
+packages/nanolab/tests/test_tui_identity.py:31: AssertionError
+_ test_identified_preview_handles_reordered_repeated_and_renamed_titles[task.failed-failed] _
+
+kind = 'task.failed', status = 'failed'
+
+    @pytest.mark.parametrize(
+        ("kind", "status"),
+        [
+            ("task.passed", "success"),
+            ("task.failed", "failed"),
+            ("task.skipped", "skipped"),
+        ],
+    )
+    def test_identified_preview_handles_reordered_repeated_and_renamed_titles(kind, status):
+        aggregator = WorkflowEventAggregator(
+            planned_steps=[
+                TaskDefinition("001.a", "Run k6"),
+                TaskDefinition("002.b", "Run k6"),
+            ]
+        )
+        for task_id in ("002.b", "001.a"):
+            aggregator.handle_event(
+                build_task_event(kind=kind, task_id=task_id, title="Run measured load")
+            )
+        phases = aggregator.snapshot().phases
+>       assert [(p.task_id, p.status) for p in phases] == [
+            ("001.a", status),
+            ("002.b", status),
+        ]
+E       AssertionError: assert [(None, 'pend...e, 'pending')] == [('001.a', 'f...b', 'failed')]
+E         
+E         At index 0 diff: (None, 'pending') != ('001.a', 'failed')
+E         Use -v to get more diff
+
+packages/nanolab/tests/test_tui_identity.py:31: AssertionError
+_ test_identified_preview_handles_reordered_repeated_and_renamed_titles[task.skipped-skipped] _
+
+kind = 'task.skipped', status = 'skipped'
+
+    @pytest.mark.parametrize(
+        ("kind", "status"),
+        [
+            ("task.passed", "success"),
+            ("task.failed", "failed"),
+            ("task.skipped", "skipped"),
+        ],
+    )
+    def test_identified_preview_handles_reordered_repeated_and_renamed_titles(kind, status):
+        aggregator = WorkflowEventAggregator(
+            planned_steps=[
+                TaskDefinition("001.a", "Run k6"),
+                TaskDefinition("002.b", "Run k6"),
+            ]
+        )
+        for task_id in ("002.b", "001.a"):
+            aggregator.handle_event(
+                build_task_event(kind=kind, task_id=task_id, title="Run measured load")
+            )
+        phases = aggregator.snapshot().phases
+>       assert [(p.task_id, p.status) for p in phases] == [
+            ("001.a", status),
+            ("002.b", status),
+        ]
+E       AssertionError: assert [(None, 'pend...e, 'pending')] == [('001.a', 's...', 'skipped')]
+E         
+E         At index 0 diff: (None, 'pending') != ('001.a', 'skipped')
+E         Use -v to get more diff
+
+packages/nanolab/tests/test_tui_identity.py:31: AssertionError
+________ test_dynamic_step_does_not_consume_an_identified_preview_slot _________
+
+    def test_dynamic_step_does_not_consume_an_identified_preview_slot():
+        aggregator = WorkflowEventAggregator(
+            planned_steps=[TaskDefinition("001.expected", "Collect metrics")]
+        )
+        aggregator.handle_event(
+            build_task_event(kind="task.passed", task_id="dynamic", title="Collect metrics")
+        )
+        phases = aggregator.snapshot().phases
+>       assert [(p.task_id, p.status) for p in phases] == [
+            ("001.expected", "pending"),
+            ("dynamic", "success"),
+        ]
+E       AssertionError: assert [(None, 'pending')] == [('001.expect...', 'success')]
+E         
+E         At index 0 diff: (None, 'pending') != ('001.expected', 'pending')
+E         Right contains one more item: ('dynamic', 'success')
+E         Use -v to get more diff
+
+packages/nanolab/tests/test_tui_identity.py:47: AssertionError
+____ test_child_event_can_use_the_identified_parent_before_its_start_event _____
+
+    def test_child_event_can_use_the_identified_parent_before_its_start_event():
+        aggregator = WorkflowEventAggregator(
+            planned_steps=[TaskDefinition("001.parent", "Run validation")]
+        )
+        aggregator.handle_event(
+            build_task_event(
+                kind="task.skipped",
+                task_id="001.parent/probe",
+                parent_task_id="001.parent",
+                title="Check readiness",
+            )
+        )
+        children = aggregator.snapshot().phases[0].children
+>       assert [(p.task_id, p.status) for p in children] == [
+            ("001.parent/probe", "skipped")
+        ]
+E       AssertionError: assert [] == [('001.parent...', 'skipped')]
+E         
+E         Right contains one more item: ('001.parent/probe', 'skipped')
+E         Use -v to get more diff
+
+packages/nanolab/tests/test_tui_identity.py:66: AssertionError
+________ test_dashboard_hides_ordinals_without_changing_the_step_label _________
+
+    def test_dashboard_hides_ordinals_without_changing_the_step_label():
+        dashboard = WorkflowDashboard(title="Run validation")
+        step = WorkflowStepState(label="001. Collect metrics")
+        shown = dashboard._format_step_label(step, index=7)
+>       assert "001." not in shown
+E       AssertionError: assert '001.' not in '[dim]○[/] 7...t metrics[/]'
+E         
+E         '001.' is contained here:
+E           [dim]○[/] 7. [bold]001. Collect metrics[/]
+E         ?                    ++++
+
+packages/nanolab/tests/test_tui_identity.py:75: AssertionError
+=========================== short test summary info ============================
+FAILED packages/nanolab/tests/test_tui_identity.py::test_identified_preview_handles_reordered_repeated_and_renamed_titles[task.passed-success]
+FAILED packages/nanolab/tests/test_tui_identity.py::test_identified_preview_handles_reordered_repeated_and_renamed_titles[task.failed-failed]
+FAILED packages/nanolab/tests/test_tui_identity.py::test_identified_preview_handles_reordered_repeated_and_renamed_titles[task.skipped-skipped]
+FAILED packages/nanolab/tests/test_tui_identity.py::test_dynamic_step_does_not_consume_an_identified_preview_slot
+FAILED packages/nanolab/tests/test_tui_identity.py::test_child_event_can_use_the_identified_parent_before_its_start_event
+FAILED packages/nanolab/tests/test_tui_identity.py::test_dashboard_hides_ordinals_without_changing_the_step_label
+============================== 6 failed in 0.40s ===============================

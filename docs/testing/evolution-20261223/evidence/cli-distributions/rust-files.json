@@ -1,0 +1,34 @@
+{
+  "distribution": "/tmp/nanolab-evolution-cli-artifacts-platform/build/recipes/cli-contract-rust/distribution.json",
+  "sha256": "7e4abb8fe2fe273fc5162d34d5129aadafb7d2baa0f49b323bb82e6ccddb1032",
+  "component_files": [
+    {
+      "path": "/tmp/nanolab-evolution-cli-artifacts-platform/build/recipes/cli-contract-rust/control-plane/artifact-manifest.json",
+      "sha256": "79ce226b0734c8c7ee241fc58ec835cf91418bf06f3d35d41833736e2efec621"
+    },
+    {
+      "path": "/tmp/nanolab-evolution-cli-artifacts-platform/build/recipes/cli-contract-rust/control-plane/nanofaas-control-plane",
+      "sha256": "bfd3ba702b03c468109a9ee334fb9587930c222737d16bb3b81d9f1c1a7d3436"
+    },
+    {
+      "path": "/tmp/nanolab-evolution-cli-artifacts-platform/build/recipes/cli-contract-rust/cli/artifact-manifest.json",
+      "sha256": "16d8d35b56748c59d2dc8cd3347816e9b25cd379f80b5506e6c3e0fdfb36fa3e"
+    },
+    {
+      "path": "/tmp/nanolab-evolution-cli-artifacts-platform/build/recipes/cli-contract-rust/cli/nanofaas",
+      "sha256": "45e97a8173f98c0494c983e5152ba040db9a9d54b1e0b722758241515e3f193a"
+    },
+    {
+      "path": "/tmp/nanolab-evolution-cli-artifacts-platform/build/recipes/cli-contract-rust/functions/java/word-stats/app.jar",
+      "sha256": "3148c0b5729b1a6fe220ff1607bbf6d86f62e7537179d715ddc04f4696c720e7"
+    },
+    {
+      "path": "/tmp/nanolab-evolution-cli-artifacts-platform/build/recipes/cli-contract-rust/functions/java/word-stats/jvm.options",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "/tmp/nanolab-evolution-cli-artifacts-platform/build/recipes/cli-contract-rust/functions/java/word-stats/launch.args",
+      "sha256": "6bb9f5cd5ee9554c6b383e4d02591845c04e1760eb0516d73c85268381c542c3"
+    }
+  ]
+}

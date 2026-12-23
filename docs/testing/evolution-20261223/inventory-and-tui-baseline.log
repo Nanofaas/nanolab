@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.14, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/michele/Documents/nanolab/packages/nanolab
+configfile: pyproject.toml
+plugins: cov-7.1.0, anyio-4.14.2
+collected 17 items
+
+packages/nanolab/tests/test_evolution_inventory.py ..                    [ 11%]
+packages/nanolab/tests/test_tui_event_aggregator.py ...............      [100%]
+
+============================== 17 passed in 0.79s ==============================

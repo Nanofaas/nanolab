@@ -1,0 +1,13 @@
+001.acquire-compose-endpoints-on-local  Acquire Compose endpoints on local
+002.acquire-local-registry  Acquire local registry
+003.publish-recipe-loadtest-container-jvm-yaml  Publish recipe loadtest-container-jvm.yaml
+004.acquire-docker-compose-project-nanofaas-loadtest-from-recipe  Acquire Docker Compose project nanofaas-loadtest from recipe
+005.verify-recipe-build-metadata  Verify recipe build metadata
+006.verify-recipe-control-plane-image  Verify recipe control-plane image
+007.acquire-word-stats-java  Acquire word-stats-java
+008.run-the-load-test  Run the load test
+009.release-word-stats-java  Release word-stats-java
+010.release-docker-compose-project-nanofaas-loadtest-from-recipe  Release Docker Compose project nanofaas-loadtest from recipe
+011.release-publish-recipe-loadtest-container-jvm-yaml  Release Publish recipe loadtest-container-jvm.yaml
+012.release-local-registry  Release local registry
+013.release-compose-endpoints-on-local  Release Compose endpoints on local

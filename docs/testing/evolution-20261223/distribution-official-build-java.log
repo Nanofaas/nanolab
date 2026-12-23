@@ -1,0 +1,18 @@
+
+FAILURE: Build failed with an exception.
+
+* Where:
+Settings file '/tmp/nanolab-evolution-cli-artifacts-platform/settings.gradle' line: 17
+
+* What went wrong:
+An exception occurred applying plugin request [id: 'io.github.nanofaas.build', version: '0.3.0']
+> Failed to apply plugin 'io.github.nanofaas.build'.
+   > /tmp/nanolab-evolution-cli-artifacts-platform/recipes/cli-contract-java.yaml: -PrecipeTag requires a registry section in the recipe
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 618ms

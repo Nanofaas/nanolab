@@ -1,0 +1,133 @@
+........F..                                                              [100%]
+=================================== FAILURES ===================================
+____ test_phase_failures_are_bounded_persisted_and_reaped[release-stubborn] ____
+
+tmp_path = PosixPath('/tmp/pytest-of-michele/pytest-116/test_phase_failures_are_bounde8')
+inputs = {'images': {'control-plane': 'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'java': 'sha25...e8/payload.json', 'size_bytes': 12, 'sha256': 'dc60e632a90329ccfd34fbe904d94704dbbb6669575185e26389854ff64139c3'}, ...}
+fault = 'release-stubborn'
+
+    @pytest.mark.parametrize(
+        "fault",
+        [
+            "acquire-error",
+            "acquire-timeout",
+            "acquire-stubborn",
+            "body-error",
+            "body-timeout",
+            "body-stubborn",
+            "release-error",
+            "release-timeout",
+            "release-stubborn",
+            "body-timeout-release-stubborn",
+            "background-stubborn",
+        ],
+    )
+    def test_phase_failures_are_bounded_persisted_and_reaped(tmp_path, inputs, fault):
+        import multiprocessing
+        from time import monotonic
+    
+        # Retain intentional background work until the owned worker shuts down.
+        background_tasks = []
+    
+        class FaultContext:
+            async def __aenter__(self):
+                if fault == "acquire-error":
+                    raise RuntimeError("acquire exploded")
+                if fault == "acquire-timeout":
+                    await asyncio.sleep(10)
+                if fault == "acquire-stubborn":
+                    await _never_finish()
+                session = Session(inputs)
+                if fault in {
+                    "body-timeout",
+                    "body-stubborn",
+                    "body-timeout-release-stubborn",
+                    "background-stubborn",
+                }:
+                    original = session.exercise
+    
+                    async def exercise(coverage):
+                        if fault == "body-stubborn":
+                            await _never_finish()
+                        if fault == "background-stubborn":
+                            background_tasks.append(asyncio.create_task(_never_finish()))
+                            return await original(coverage)
+                        await asyncio.sleep(10)
+                        return None
+    
+                    session.exercise = exercise
+                if fault == "body-error":
+                    session.crash = True
+                return session
+    
+            async def __aexit__(self, *exc):
+                assert list((tmp_path / "fault").glob("prerequisite-*-partial.json")), (
+                    "partial evidence must precede release"
+                )
+                if fault == "release-error":
+                    raise RuntimeError("release exploded")
+                if fault == "release-timeout":
+                    await asyncio.sleep(10)
+                if fault in {"release-stubborn", "body-timeout-release-stubborn"}:
+                    await _never_finish()
+                return False
+    
+        async def exercise():
+            tasks_before = asyncio.all_tasks()
+            writer = ArtifactWriter(tmp_path / "fault", 100_000)
+            started = monotonic()
+            receipt = await api().run_prerequisites(
+                inputs=inputs,
+                required_coverage=frozenset({"sync"}),
+                runner=lambda *_: FaultContext(),
+                writer=writer,
+                timeout_s=0.08,
+                acquire_timeout_s=0.08,
+                release_timeout_s=0.08,
+                stop_timeout_s=0.08,
+            )
+            writer.close()
+            assert monotonic() - started < 2
+            assert asyncio.all_tasks() == tasks_before
+            return receipt
+    
+        children_before = {p.pid for p in multiprocessing.active_children()}
+>       receipt = asyncio.run(exercise())
+                  ^^^^^^^^^^^^^^^^^^^^^^^
+
+/tmp/nanolab-evolution-baseline-code/packages/nanolab/tests/soak/test_prerequisites.py:645: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+../../.local/share/uv/python/cpython-3.12.14-linux-aarch64-gnu/lib/python3.12/asyncio/runners.py:195: in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.14-linux-aarch64-gnu/lib/python3.12/asyncio/runners.py:118: in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../.local/share/uv/python/cpython-3.12.14-linux-aarch64-gnu/lib/python3.12/asyncio/base_events.py:691: in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    async def exercise():
+        tasks_before = asyncio.all_tasks()
+        writer = ArtifactWriter(tmp_path / "fault", 100_000)
+        started = monotonic()
+        receipt = await api().run_prerequisites(
+            inputs=inputs,
+            required_coverage=frozenset({"sync"}),
+            runner=lambda *_: FaultContext(),
+            writer=writer,
+            timeout_s=0.08,
+            acquire_timeout_s=0.08,
+            release_timeout_s=0.08,
+            stop_timeout_s=0.08,
+        )
+        writer.close()
+>       assert monotonic() - started < 2
+E       assert (2245546.899625445 - 2245542.563335323) < 2
+E        +  where 2245546.899625445 = <built-in function monotonic>()
+
+/tmp/nanolab-evolution-baseline-code/packages/nanolab/tests/soak/test_prerequisites.py:640: AssertionError
+=========================== short test summary info ============================
+FAILED ../../../../tmp/nanolab-evolution-baseline-code/packages/nanolab/tests/soak/test_prerequisites.py::test_phase_failures_are_bounded_persisted_and_reaped[release-stubborn]
+1 failed, 10 passed in 6.96s

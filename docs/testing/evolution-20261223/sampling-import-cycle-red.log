@@ -1,0 +1,23 @@
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+____ test_sampler_primitive_has_no_reverse_import_including_type_only_edges ____
+
+    def test_sampler_primitive_has_no_reverse_import_including_type_only_edges():
+>       assert_independent(grimp.build_graph("nanolab", cache_dir=None))
+
+packages/nanolab/tests/test_sampling_import_boundary.py:22: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+graph = <ImportGraph: 'nanolab.tasks.soak.composition', 'nanolab.config.idle_reactivation', 'nanolab.workspace', 'nanolab.tasks.components.bootstrap', 'nanolab.tasks.experiment_02.generator', ...>
+
+    def assert_independent(graph):
+        for consumer in CONSUMERS:
+            chain = graph.find_shortest_chain(importer=PRIMITIVE, imported=consumer)
+>           assert chain is None, chain
+E           AssertionError: ('nanolab.tasks.loadtest.sampling', 'nanolab.tasks.loadtest.autoscaling')
+E           assert ('nanolab.tasks.loadtest.sampling', 'nanolab.tasks.loadtest.autoscaling') is None
+
+packages/nanolab/tests/test_sampling_import_boundary.py:18: AssertionError
+=========================== short test summary info ============================
+FAILED packages/nanolab/tests/test_sampling_import_boundary.py::test_sampler_primitive_has_no_reverse_import_including_type_only_edges
+1 failed, 1 passed in 0.06s

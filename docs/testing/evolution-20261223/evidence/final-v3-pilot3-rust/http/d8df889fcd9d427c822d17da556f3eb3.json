@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "-sS",
+    "--retry",
+    "10",
+    "--retry-delay",
+    "1",
+    "--retry-max-time",
+    "30",
+    "--retry-connrefused",
+    "-w",
+    "\\n%{http_code}",
+    "http://127.0.0.1:35897/v1/functions/k8s-sync-queue"
+  ],
+  "returncode": 0,
+  "trace": "d8df889fcd9d427c822d17da556f3eb3.trace"
+}
