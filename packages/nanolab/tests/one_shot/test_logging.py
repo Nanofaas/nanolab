@@ -123,7 +123,9 @@ def fake_collector(
     from nanolab.tasks.one_shot.logging import collector_resource
 
     root = tmp_path / "root"
-    assets = root / "deploy/observability"
+    platform = tmp_path / "platform"
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(platform))
+    assets = platform / "deploy/observability"
     assets.mkdir(parents=True)
     for filename in ["fluent-bit.conf", "parsers.conf"]:
         (assets / filename).write_text(filename)
@@ -477,6 +479,11 @@ def test_backend_export_disk_error_does_not_skip_owned_cleanup(tmp_path, monkeyp
         "nanolab.tasks.one_shot.logging.subprocess.check_output",
         lambda *args, **kwargs: "",
     )
+    assets = tmp_path / "platform/deploy/observability"
+    assets.mkdir(parents=True)
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(tmp_path / "platform"))
+    for name in ("compose.yaml", "loki.yaml", "grafana-datasources.yaml"):
+        (assets / name).touch()
     monkeypatch.setattr(Path, "write_text", disk_full)
     resource = backend_resource(logs, root=tmp_path, run_dir=tmp_path)
     assert logs.endpoint is not None
@@ -484,6 +491,7 @@ def test_backend_export_disk_error_does_not_skip_owned_cleanup(tmp_path, monkeyp
     with pytest.raises(RuntimeError, match="archive"):
         release_now(resource, TaskInputs._for_resources({}, set()), logs.endpoint)
     assert any("down" in argv for argv in commands)
+    assert str(assets / "compose.yaml") in commands[-1]
 
 
 def test_backend_rejects_unconfigured_endpoint_even_outside_scenario(tmp_path):
@@ -540,6 +548,11 @@ def test_backend_raw_is_stopped_and_archived_before_volume_removal(
         }
     ).observability.logs
     calls = []
+    monkeypatch.delenv("NANOFAAS_PLATFORM_ROOT", raising=False)
+    assets = tmp_path / "deploy/observability"
+    assets.mkdir(parents=True)
+    for name in ("compose.yaml", "loki.yaml", "grafana-datasources.yaml"):
+        (assets / name).touch()
 
     def command(argv, **kwargs):
         calls.append(argv)
