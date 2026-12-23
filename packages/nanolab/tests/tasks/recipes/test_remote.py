@@ -309,3 +309,269 @@ def test_a_vm_report_must_name_the_source_its_run_staged(tmp_path: Path) -> None
         acquire_now(
             distribution, TaskInputs._for_resources({resource: remote}, {resource})
         )
+
+
+def _helm_report(root: Path, mode: str, published: bool):
+    import hashlib
+
+    import yaml
+
+    from nanolab.workspace.paths import discover_tool_root
+
+    recipe = discover_tool_root() / f"recipes/validate-k8s-{mode}.yaml"
+    profile = yaml.safe_load(recipe.read_text())
+    control = profile["controlPlane"]
+    modules = control["modules"]
+    report = _report(recipe, "001", "published" if published else "built")
+    report["modules"] = modules
+    component = report["components"][0]
+    component["mode"] = mode
+    image = component["image"]
+    image["id"] = "sha256:" + "b" * 64
+    if published:
+        image["digest"] = "sha256:" + "c" * 64
+    for kind in ("function", "service"):
+        entry = profile[kind + "s"][0]
+        report["components"].append(
+            {
+                "kind": kind,
+                "sdk": entry["sdk"],
+                "name": entry["name"],
+                "mode": entry["build"]["mode"],
+                "image": {
+                    **image,
+                    "reference": image["reference"].replace(
+                        "control-plane", entry["container"]["image"]
+                    ),
+                },
+            }
+        )
+    if mode != "rust":
+        component["variant"] = control["build"]["variant"]
+        component["optimization"] = "3" if mode == "native" else "c2"
+        return recipe, report
+
+    artifact = root / "distribution/control-plane"
+    artifact.mkdir(parents=True)
+    binary = artifact / "nanofaas-control-plane"
+    binary.write_bytes(b"fixture")
+    revision = "a" * 40
+    metadata = {
+        "sourceCommit": revision,
+        "profile": "release",
+        "target": "aarch64-unknown-linux-gnu",
+        "binarySha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
+        "lockfileSha256": "f" * 64,
+    }
+    manifest = artifact / "artifact-manifest.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                **metadata,
+                "schemaVersion": 1,
+                "requestedModules": modules,
+                "effectiveModules": modules,
+                "moduleSources": [
+                    {
+                        "id": name,
+                        "origin": "official",
+                        "version": "1",
+                        "revision": revision,
+                    }
+                    for name in modules
+                ],
+            }
+        )
+    )
+    component.pop("variant")
+    component.pop("optimization")
+    component.update(
+        sdk="rust",
+        source={"revision": revision, "dirty": False},
+        artifact="control-plane/",
+        rust={**metadata, "manifest": "control-plane/artifact-manifest.json"},
+        files=[
+            {
+                "path": "control-plane/" + file.name,
+                "sha256": hashlib.sha256(file.read_bytes()).hexdigest(),
+            }
+            for file in (binary, manifest)
+        ],
+    )
+    return recipe, report
+
+
+@pytest.mark.nanofaas
+@pytest.mark.parametrize(
+    ("mode", "published", "error"),
+    [
+        *(
+            (mode, published, None)
+            for mode in ("jvm", "native", "rust")
+            for published in (False, True)
+        ),
+        ("rust", False, "module"),
+        ("rust", True, "digest"),
+        ("rust", False, "profile"),
+    ],
+)
+def test_recipe_helm_inputs(tmp_path, monkeypatch, mode, published, error):
+    import os
+
+    import yaml
+    from sonata_tasks.execution.models import TaskResult
+
+    from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
+    from nanolab.tasks.platform import (
+        PlatformFunction,
+        PlatformRequest,
+        _helm_release_with_endpoint,
+    )
+    from nanolab.tasks.recipes.workflow import (
+        RecipeBinding,
+        assembled_recipe_distribution_resource,
+    )
+    from tests.tasks.recipes.test_validation import (
+        RecordingExecutor,
+        acquire_in_workflow,
+    )
+    from tests.tasks.recipes.test_workflow import _Executor
+
+    platform = Path(
+        os.environ.get("NANOFAAS_PLATFORM_ROOT", os.environ["NANOFAAS_ROOT"])
+    )
+    script = "scripts/helm_values.py"
+    if not (platform / script).exists():
+        pytest.skip("Historical platform without distribution Helm values")
+    node = tmp_path / "vm" if published else tmp_path
+    recipe, report = _helm_report(node, mode, published)
+    if error == "profile":
+        report["components"][0]["rust"]["profile"] = "dev"
+    run = RecipeRun(tmp_path / "source", recipe, tmp_path / "distribution", "001")
+    (tmp_path / "recipe-inputs.json").write_text(
+        json.dumps({"revision": "123", "patchSha256": "edits"})
+    )
+    for root in {node, tmp_path}:
+        (root / "source/scripts").mkdir(parents=True)
+        shutil.copyfile(platform / script, root / "source" / script)
+    role = "stack" if published else "host"
+    release_report = node / "distribution/distribution.json"
+    required = frozenset({"k8s-deployment-provider", "build-metadata", "sync-queue"})
+    if error == "module":
+        required |= {"async-queue"}
+    functions = (("word-stats", "java"),)
+    services = (("warm-echo", "java"),)
+    if published:
+        remote = RemoteRecipeRun(run, node)
+        staged = resource_of("VM", lambda _: remote, lambda *_: None)
+
+        def publish(*args, **kwargs):
+            release_report.write_text(json.dumps(report))
+
+        monkeypatch.setattr("nanolab.tasks.recipes.remote.run_remote_logged", publish)
+        distribution = remote_recipe_distribution_resource(
+            run=staged,
+            provider=cast(VmCommandProvider, _LocalVm()),
+            request=VmRequest(lifecycle="multipass", name="test"),
+            functions=functions,
+            services=services,
+            required_modules=required,
+        )
+    else:
+        staged = resource_of("Local", lambda _: run, lambda *_: None)
+        distribution = assembled_recipe_distribution_resource(
+            run=staged,
+            executor=_Executor(release_report, report),
+            functions=functions,
+            services=services,
+            required_modules=required,
+        )
+
+    class Executor(RecordingExecutor):
+        def run(self, task, *, dry_run=False):
+            self.specs.append(task)
+            assert task.role == role
+            if task.argv[0] == "python3":
+                assert str(node / "source" / script) in task.argv
+                assert str(release_report) in task.argv
+                if error == "digest":
+                    release_report.write_text(release_report.read_text() + " ")
+                done = subprocess.run(task.argv, text=True, capture_output=True)
+                if done.returncode:
+                    raise RuntimeError(done.stderr)
+            return TaskResult(
+                task_id="", status="passed", return_code=0, stdout="10.1.2.3"
+            )
+
+    values = control_plane_helm_values(
+        namespace="verify",
+        control_plane_image=None,
+        image_pull_policy="IfNotPresent",
+        sync_queue_admission_enabled=True,
+    )
+    executor = Executor()
+    request = PlatformRequest(
+        backend="k8s",
+        functions=(PlatformFunction("fn", "image", "{}", ("true",)),),
+        recipe=RecipeBinding(distribution, {}, tmp_path),
+        execution_role=role,
+        namespace="verify",
+        helm_chart=str(platform / "deploy/helm/nanofaas"),
+        helm_values=helm_set_args(values),
+    )
+    release = _helm_release_with_endpoint(request, executor, tmp_path, ())
+    if error:
+        messages = {
+            "module": "required control-plane modules",
+            "digest": "does not match",
+            "profile": "Rust profile differs",
+        }
+        with pytest.raises((ValueError, RuntimeError), match=messages[error]):
+            acquire_in_workflow(release)
+        assert not any(task.argv[0] == "helm" for task in executor.specs)
+        return
+    assert acquire_in_workflow(release) == "http://10.1.2.3:8080"
+    assert [task.argv[0] for task in executor.specs] == [
+        "python3",
+        "helm",
+        "kubectl",
+        "helm",
+    ]
+    args = executor.specs[1].argv
+    assert not any(
+        v.startswith(("controlPlane.image.repository=", "controlPlane.image.tag="))
+        for v in args
+    )
+    path = Path(args[args.index("-f") + 1])
+    assert path.parent == node
+    assert set(json.loads(path.read_text())["controlPlane"]["modules"]) == required
+    if published:
+        assert list(run.output_dir.iterdir()) == [run.output_dir / "distribution.json"]
+    rendered = subprocess.check_output(
+        (
+            "helm",
+            "template",
+            "test",
+            request.helm_chart,
+            "--show-only",
+            "templates/control-plane-deployment.yaml",
+            *args[args.index("-f") :],
+        ),
+        text=True,
+    )
+    container = yaml.safe_load(rendered)["spec"]["template"]["spec"]["containers"][0]
+    assert container["image"] == report["components"][0]["image"]["reference"]
+    assert container["imagePullPolicy"] == "IfNotPresent"
+    assert [p["containerPort"] for p in container["ports"]] == [8080, 8081]
+    env = {entry["name"]: entry.get("value") for entry in container["env"]}
+    if mode == "rust":
+        assert "JAVA_TOOL_OPTIONS" not in env
+        assert "--listen" in container["args"]
+        assert env["SYNCQUEUE_ADMISSIONENABLED"] == "true"
+        assert env["NANOFAAS_DEPLOYMENT_DEFAULTBACKEND"] == "k8s"
+        assert env["NANOFAAS_K8S_CALLBACKURL"].startswith(
+            "http://control-plane.verify."
+        )
+    else:
+        assert env["JAVA_TOOL_OPTIONS"] in container["args"]
+        assert env["SYNC_QUEUE_ADMISSION_ENABLED"] == "true"

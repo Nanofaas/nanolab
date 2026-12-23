@@ -5,8 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from dataclasses import dataclass, replace
+from pathlib import Path, PurePath, PurePosixPath
 from typing import TYPE_CHECKING, Any, Generic, Literal, overload, override
 
 import yaml
@@ -84,6 +84,8 @@ class RecipeDistribution(Generic[_Image]):
     modules: tuple[str, ...]
     components: tuple[RecipeComponent[_Image], ...]
     report_sha256: str | None = None
+    # Paths on the Helm node, never supplied by distribution.json.
+    helm_inputs: tuple[PurePath, PurePath] | None = None
 
     def control_plane(self) -> RecipeComponent[_Image]:
         """Return the one control plane."""
@@ -220,6 +222,13 @@ def verify_recipe_identity(
             optimization = jvm_tier(jvm.get("args", []))
     control_component = next(c for c in components if c.kind == "control-plane")
     if (
+        build_mode == "rust"
+        and "profile" in build
+        and isinstance(control_component, RecipeComponent)
+        and (control_component.rust or {}).get("profile") != build["profile"]
+    ):
+        raise ValueError("Recipe distribution Rust profile differs from recipe")
+    if (
         control_component.variant != variant
         or control_component.optimization != optimization
     ):
@@ -355,7 +364,8 @@ def read_distribution(
                 if (allow_files and kind == "function") or "sdkSource" in item
                 else None,
                 rust=require_object(item.get("rust"), "Rust metadata")
-                if allow_files and sdk == "rust" and local_file
+                if sdk == "rust"
+                and (local_file or (kind == "control-plane" and "rust" in item))
                 else None,
                 artifact=item.get("artifact"),
             )
@@ -672,6 +682,18 @@ def recipe_run_resource(
     )
 
 
+def staged_helm_inputs(
+    run: RecipeRun,
+    source: PurePath,
+    output: PurePath,
+) -> tuple[PurePath, PurePath] | None:
+    """Locate the converter in the verified checkout before running Gradle."""
+    script = "scripts/helm_values.py"
+    if not (run.source_dir / script).is_file():
+        return None
+    return source / script, output / "distribution.json"
+
+
 def assembled_recipe_distribution_resource(
     *,
     run: Resource[RecipeRun],
@@ -686,6 +708,7 @@ def assembled_recipe_distribution_resource(
 
     def acquire(inputs: TaskInputs) -> RecipeDistribution:
         staged = inputs.resource(run)
+        helm_inputs = staged_helm_inputs(staged, staged.source_dir, staged.output_dir)
         result = AssembleRecipeTask(staged, executor=executor).run(inputs).value
         if result is None:
             raise RuntimeError("assembleRecipe produced no distribution")
@@ -696,7 +719,7 @@ def assembled_recipe_distribution_resource(
             platform_sources=platform_sources,
             required_modules=required_modules,
         )
-        return result
+        return replace(result, helm_inputs=helm_inputs)
 
     return resource_of(
         "Assemble staged recipe",

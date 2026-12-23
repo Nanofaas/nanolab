@@ -8,9 +8,6 @@ from nanolab.core.deployment import (
     CONTROL_PLANE_NODE_PORT,
     PROMETHEUS_NODE_PORT,
 )
-from nanolab.tasks.loadtest.two_vm import (
-    TWO_VM_CONTROL_PLANE_ACTUATOR_NODE_PORT,
-)
 
 
 def _image_parts(image: str) -> tuple[str, str]:
@@ -23,7 +20,7 @@ def _image_parts(image: str) -> tuple[str, str]:
 def control_plane_helm_values(  # NOSONAR (S3776): the flat key map needs conditionals
     *,
     namespace: str,
-    control_plane_image: str,
+    control_plane_image: str | None,
     image_pull_policy: str = "Always",
     expose_node_port: bool = False,
     metrics_profile: str | None = None,
@@ -39,7 +36,6 @@ def control_plane_helm_values(  # NOSONAR (S3776): the flat key map needs condit
     `None` and `False` mean "leave the chart default alone", so only the keys
     the scenario actually asked about end up in the returned map.
     """
-    repository, tag = _image_parts(control_plane_image)
     callback_url = (
         f"http://control-plane.{namespace}"  # NOSONAR (S5332): in-cluster service DNS
         ".svc.cluster.local:8080/v1/internal/executions"
@@ -47,12 +43,14 @@ def control_plane_helm_values(  # NOSONAR (S3776): the flat key map needs condit
     values = {
         "namespace.create": "false",
         "namespace.name": namespace,
-        "controlPlane.image.repository": repository,
-        "controlPlane.image.tag": tag,
         "controlPlane.image.pullPolicy": image_pull_policy,
         "demos.enabled": "false",
         "prometheus.create": "false",
     }
+    if control_plane_image is not None:
+        repository, tag = _image_parts(control_plane_image)
+        values["controlPlane.image.repository"] = repository
+        values["controlPlane.image.tag"] = tag
     if sync_queue_max_depth is not None:
         sync_queue_depth_value = sync_queue_max_depth
     elif expose_node_port:
@@ -93,6 +91,10 @@ def control_plane_helm_values(  # NOSONAR (S3776): the flat key map needs condit
         values[f"controlPlane.extraEnv[{index}].name"] = name
         values[f"controlPlane.extraEnv[{index}].value"] = value
     if expose_node_port:
+        from nanolab.tasks.loadtest.two_vm import (
+            TWO_VM_CONTROL_PLANE_ACTUATOR_NODE_PORT,
+        )
+
         values["controlPlane.service.type"] = "NodePort"
         values["controlPlane.service.nodePorts.http"] = str(CONTROL_PLANE_NODE_PORT)
         values["controlPlane.service.nodePorts.actuator"] = str(
@@ -148,3 +150,46 @@ def helm_set_args(values: Mapping[str, str]) -> tuple[str, ...]:
     for key, value in values.items():
         args.extend(["--set", f"{key}={value}"])
     return tuple(args)
+
+
+def recipe_helm_overrides(
+    args: tuple[str, ...], *, mode: str | None
+) -> tuple[str, ...]:
+    """Keep scenario settings separate from the verified control-plane selection."""
+    protected = (
+        "controlPlane.runtime",
+        "controlPlane.modules",
+        "controlPlane.moduleCapabilities",
+        "controlPlane.image",
+    )
+    values: dict[str, str] = {}
+    for flag, assignment in zip(args[::2], args[1::2], strict=True):
+        key, separator, value = assignment.partition("=")
+        if (
+            flag != "--set"
+            or not separator
+            or "," in assignment
+            or "\\" in key
+            or key == "controlPlane"
+            or (key.startswith(protected) and key != "controlPlane.image.pullPolicy")
+        ):
+            raise ValueError(f"Invalid recipe Helm override: {key}")
+        if mode == "rust" and key.endswith(".name"):
+            # Rust uses canonical Spring environment names with hyphens removed.
+            if value.startswith("SYNC_QUEUE_"):
+                value = "SYNCQUEUE_" + value.removeprefix("SYNC_QUEUE_").replace(
+                    "_", ""
+                )
+            elif value == "NANOFAAS_DEPLOYMENT_DEFAULT_BACKEND":
+                value = "NANOFAAS_DEPLOYMENT_DEFAULTBACKEND"
+            elif value == "NANOFAAS_K8S_CALLBACK_URL":
+                value = "NANOFAAS_K8S_CALLBACKURL"
+        values[key] = value
+    if mode == "native":
+        values.setdefault("controlPlane.resources.limits.cpu", "1")
+        values["controlPlane.jvm.ioWorkerCount"] = ""
+    if mode == "rust":
+        index = sum(key.endswith("].name") for key in values)
+        values[f"controlPlane.extraEnv[{index}].name"] = "NANOFAAS_K8S_IMAGEPULLPOLICY"
+        values[f"controlPlane.extraEnv[{index}].value"] = "IfNotPresent"
+    return helm_set_args(values)

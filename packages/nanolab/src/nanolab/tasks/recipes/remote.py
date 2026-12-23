@@ -7,7 +7,7 @@ import hashlib
 import io
 import json
 import tarfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -20,6 +20,7 @@ from nanolab.tasks.recipes.workflow import (
     read_distribution,
     recipe_command,
     require_validation_distribution,
+    staged_helm_inputs,
 )
 from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.vm.models import VmRequest, vm_remote_home
@@ -239,6 +240,7 @@ def remote_recipe_distribution_resource(
     def acquire(inputs: TaskInputs) -> RecipeDistribution:
         remote = inputs.resource(run)
         local = remote.local
+        helm_inputs = staged_helm_inputs(local, remote.source, remote.output)
         report = local.output_dir / "distribution.json"
         log = local.output_dir.parent / "gradle.log"
         remote_log = remote.root / "gradle.log"
@@ -288,7 +290,7 @@ def remote_recipe_distribution_resource(
             platform_sources=platform_sources,
             required_modules=required_modules,
         )
-        return distribution
+        return replace(distribution, helm_inputs=helm_inputs)
 
     return resource_of(
         "Publish staged recipe in stack VM",
