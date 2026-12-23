@@ -16,7 +16,10 @@ this directory.
 | `validate-container-native.yaml` | Native container builder, container provider, build metadata | Java native word-stats | Native container lifecycle validation |
 | `validate-k8s-jvm.yaml` | JVM, Kubernetes provider, build metadata, sync queue | Java JVM word-stats and warm-echo | Kubernetes lifecycle validation on Minikube or Multipass |
 | `validate-k8s-native.yaml` | Native, Kubernetes provider, build metadata, sync queue | Java JVM word-stats and warm-echo | Native Kubernetes API, quota, log and thread validation |
+| `validate-k8s-rust.yaml` | Rust release, Kubernetes provider, build metadata, sync queue | Java JVM word-stats and warm-echo | Kubernetes lifecycle validation candidate |
 | `validate-containerd-jvm.yaml` | JVM, containerd provider, build metadata | Java JVM word-stats | Rootless containerd lifecycle validation on Multipass |
+| `validate-containerd-native.yaml` | Native container builder, containerd provider, build metadata | Java JVM word-stats | Rootless containerd candidate pending Multipass qualification |
+| `validate-containerd-rust.yaml` | Rust release, containerd provider, build metadata | Java JVM word-stats | Rootless containerd candidate pending Multipass qualification |
 | `loadtest-container-jvm.yaml` | JVM, container provider, autoscaler, async queue, build metadata | Java JVM word-stats | Container autoscaling load test |
 | `soak-container-p24-jvm.yaml` | JVM Serial GC/C1, container provider, async queue, build metadata | Java JVM and JavaScript word-stats | Canonical ARM64 P24 image preparation; qualification pending |
 
@@ -136,12 +139,14 @@ export NANOFAAS_ROOT=/path/to/nanofaas
 publishes the JVM recipe to its local registry. It checks the running server
 metadata, the function image and OCI limits before teardown.
 
-For the platform, use a clean catalog matching `sources.functions.rev` and
-a Java Git repository containing `sources.java.rev`. Only the committed
-`deploy/containerd-rootless/dependencies.env` is read from Java. The worker
-needs access to the BOM repositories and a published Gradle plugin with
-containerd Maven delegation. Match the plugin version in `gradle.properties`
-and `bom.yaml`. Version 0.1.11 and earlier cannot run this flow.
+For the platform, use a clean catalog matching `sources.functions.rev`.
+For JVM and native control planes, point `NANOFAAS_JAVA_ROOT` at a Git
+repository containing `sources.java.rev`. NanoLab reads the committed
+`scripts/containerd/dependencies.env` at that revision. Older revisions
+use `deploy/containerd-rootless/dependencies.env`. The worker needs access
+to the BOM repositories and a published Gradle plugin with containerd Maven
+delegation. Match the plugin version in `gradle.properties` and `bom.yaml`.
+Version 0.1.11 and earlier cannot run this flow.
 
 ```bash
 export NANOFAAS_ROOT=/path/to/nanofaas-platform
@@ -150,15 +155,24 @@ export NANOFAAS_JAVA_ROOT=/path/to/nanofaas-control-plane-java
 nanolab plan deployment-lifecycle-containerd.yaml --environment /path/to/multipass-containerd.yaml
 ```
 
-The JVM service checks the host-approved report digest and runtime files
-on every start. It uses the distributed JAR, JVM options and recipe config.
-The validation unit has no soak quotas. Custom profiles must use the VM
-registry `127.0.0.1:5000`, JVM mode, `containerd-deployment-provider` and
-`build-metadata`. For the historical checkout, set `NANOFAAS_ROOT` to Java
+On every platform start the service checks the host-approved report digest
+and all control-plane files before launching the JAR or executable. The
+validation unit has no soak quotas. A recipe needs a single-platform image
+in the VM registry `127.0.0.1:5000`, `containerd-deployment-provider` and
+`build-metadata`.
+
+The native and Rust profiles are candidates pending live Multipass validation.
+Both require the platform and pinned catalog. Native uses the container builder.
+Rust uses the release profile with explicit API and management listeners. Its
+worker must already have Cargo and the toolchain pinned in the Rust checkout's
+`rust-toolchain.toml`. The base playbook does not install them. Rust skips the
+Java provider Maven repository.
+
+For the historical JVM checkout, set `NANOFAAS_ROOT` to Java
 at `9cb4b94c` and unset both other variables. This keeps the original Java
 service with containerd-java/core and CNI 0.25.0 and libcni-java 0.24.0.
 
-The environment must provide an absolute host path to the Maven repository
+For Java control planes, set the absolute host path to the Maven repository
 produced by `scripts/bootstrap-containerd-dependencies.sh` in NanoFaaS. Copy
 `packages/nanolab/src/nanolab/assets/presets/environments/multipass-containerd.yaml.example`, set that
 path and use the same environment file for planning and execution.

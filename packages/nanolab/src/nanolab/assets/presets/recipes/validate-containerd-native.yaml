@@ -1,0 +1,29 @@
+schemaVersion: 3
+name: validate-containerd-native
+
+registry:
+  repository: 127.0.0.1:5000/nanofaas
+  tag: recipe-v2-containerd-native
+
+controlPlane:
+  modules: [containerd-deployment-provider, build-metadata]
+  build:
+    mode: native
+    builder: container
+    variant: recipe-v2-containerd-native
+  container:
+    image: control-plane
+  config:
+    nanofaas:
+      deployment:
+        default-backend: containerd
+      metrics:
+        profile: advanced
+
+functions:
+  - name: word-stats
+    sdk: java
+    build:
+      mode: jvm
+    container:
+      image: word-stats-java
