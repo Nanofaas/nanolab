@@ -804,9 +804,29 @@ def test_rootless_distribution_by_runtime(session_home, tmp_path, mode, fault):
     runtime = tmp_path / "runtime/containerd-rootless"
     runtime.mkdir(parents=True)
     (runtime / "child_pid").write_text("42")
-    env.update(XDG_RUNTIME_DIR=str(runtime.parent), HOME=str(home))
+    launcher_env = {
+        "NANOFAAS_ROOT": str(output),
+        "NANOFAAS_PLATFORM_ROOT": str(home),
+        "NANOFAAS_CONTROL_PLANE_MODE": mode,
+        "NANOFAAS_CONTROL_PLANE_ARTIFACT": str(program),
+        "NANOFAAS_CONTROL_PLANE_NATIVE_ARGS": "-Dexample",
+        "NANOFAAS_CONTAINERD_BINDHOST": "127.0.0.1",
+    }
+    settings = {
+        "NANOFAAS_CONTAINERD_NAMESPACE": "run123",
+        "NANOFAAS_CONTAINERD_CALLBACKURL": "http://10.90.0.1:8080",
+        "NANOFAAS_REGISTRY_PATH": str(home / "functions.json"),
+        "NANOFAAS_UNKNOWN_SETTING": "must reach the parser",
+    }
+    env = {
+        "PATH": env["PATH"],
+        "XDG_RUNTIME_DIR": str(runtime.parent),
+        "HOME": str(home),
+        **launcher_env,
+        **settings,
+    }
     enter = tmp_path / "bin/nsenter"
-    enter.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+    enter.write_text('#!/bin/sh\nenv | grep "^NANOFAAS_" >&2\nprintf "%s\\n" "$@"\n')
     enter.chmod(0o755)
 
     def invoke(action):
@@ -825,6 +845,8 @@ def test_rootless_distribution_by_runtime(session_home, tmp_path, mode, fault):
     assert checked.returncode == 0, checked.stderr
     started = invoke("run")
     assert started.returncode == 0, started.stderr
+    received = dict(line.split("=", 1) for line in started.stderr.splitlines())
+    assert received == (settings if mode == "rust" else settings | launcher_env)
     assert started.stdout.splitlines() == [
         "-t",
         "42",

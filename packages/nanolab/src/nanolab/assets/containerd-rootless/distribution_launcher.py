@@ -176,7 +176,7 @@ def main() -> None:
     """Enter the same rootless network and mount namespaces as the provider."""
     action, output, digest = sys.argv[1:]
     try:
-        _, command = verified_command(Path(output), digest)
+        directory, command = verified_command(Path(output), digest)
     except (OSError, KeyError, TypeError, ValueError) as error:
         raise SystemExit(f"invalid distribution: {error}") from error
     if action == "check":
@@ -187,6 +187,17 @@ def main() -> None:
     pid = pid_file.read_text().strip()
     if not re.fullmatch("[1-9][0-9]*", pid):
         raise SystemExit("invalid RootlessKit child PID")
+    if command[0] == str(directory / _RUST_BINARY):
+        # Rust rejects unknown NANOFAAS_* settings. Keep operator errors visible.
+        for key in (
+            "NANOFAAS_ROOT",
+            "NANOFAAS_PLATFORM_ROOT",
+            "NANOFAAS_CONTROL_PLANE_MODE",
+            "NANOFAAS_CONTROL_PLANE_ARTIFACT",
+            "NANOFAAS_CONTROL_PLANE_NATIVE_ARGS",
+            "NANOFAAS_CONTAINERD_BINDHOST",
+        ):
+            os.environ.pop(key, None)
     os.execvp(
         "nsenter",
         [
