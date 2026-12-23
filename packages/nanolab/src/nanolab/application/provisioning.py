@@ -44,6 +44,7 @@ from nanolab.tasks.containerd_maven import (
     platform_coordinates,
     remote_repository_path,
     require_platform_plugin,
+    requires_containerd_maven,
     stage_snapshot_repository,
 )
 from nanolab.tasks.provisioning import (
@@ -371,14 +372,6 @@ def provision_environment(
     provider = provider_for_environment(
         environment, repo_root, orchestrator_factory=orchestrator_factory
     )
-    if (
-        scenario.backend == "containerd"
-        and environment.containerd_maven_repository is None
-    ):
-        raise ValueError(
-            "containerdMavenRepository must point to an isolated host Maven repository"
-        )
-
     role_providers = {
         role: command_provider_for(vm_request_for_role(environment, role), repo_root)
         for role, target in environment.roles.items()
@@ -386,9 +379,12 @@ def provision_environment(
     }
     with TemporaryDirectory(prefix="nanolab-containerd-maven-") as staging:
         maven_source = None
-        if scenario.backend == "containerd":
+        if requires_containerd_maven(scenario):
             if environment.containerd_maven_repository is None:
-                raise ValueError("containerd Maven repository is required")
+                raise ValueError(
+                    "containerdMavenRepository must point to an isolated "
+                    "host Maven repository"
+                )
             maven_source = Path(staging) / "maven"
             coordinates = None
             if (

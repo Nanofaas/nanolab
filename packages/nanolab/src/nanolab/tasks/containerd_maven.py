@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from nanolab.config.environment import EnvironmentConfig
+from nanolab.config.scenario import ScenarioConfig
 from nanolab.release.profile import _read as _read_profile
 from nanolab.tasks.recipes.workflow import require_object
 
@@ -22,6 +23,17 @@ _COORDINATES: Coordinates = (
     ("io/github/nanofaas", "libcni-java", "0.24.0"),
 )
 _MAX_STAGED_BYTES = 64 * 1024 * 1024
+
+
+def requires_containerd_maven(scenario: ScenarioConfig) -> bool:
+    """Only Java control planes use the staged containerd provider dependencies."""
+    if scenario.backend != "containerd":
+        return False
+    if scenario.workflow != "validate" or scenario.recipe_profile is None:
+        return True
+    profile = _read_profile(scenario.recipe_profile)
+    server = require_object(profile.get("controlPlane"), "containerd controlPlane")
+    return require_object(server.get("build"), "containerd build").get("mode") != "rust"
 
 
 def require_platform_plugin(platform: Path) -> None:
