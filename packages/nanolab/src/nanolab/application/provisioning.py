@@ -57,7 +57,7 @@ from nanolab.tasks.provisioning import (
 from nanolab.tasks.provisioning.providers import command_provider_for
 from nanolab.tasks.vm.models import VmRequest
 from nanolab.workspace.git import git_output
-from nanolab.workspace.paths import ToolPaths, bundled_assets_root
+from nanolab.workspace.paths import ToolPaths, bundled_assets_root, platform_root
 
 
 def _request(
@@ -393,10 +393,14 @@ def provision_environment(
             if (
                 scenario.workflow == "validate"
                 and scenario.recipe_profile is not None
-                and (repo_root / "bom.yaml").is_file()
+                and (
+                    (repo_root / "bom.yaml").is_file()
+                    or configured_functions_root() is not None
+                )
             ):
-                require_platform_plugin(repo_root)
-                coordinates = platform_coordinates(repo_root)
+                platform = platform_root(repo_root) or repo_root
+                require_platform_plugin(platform)
+                coordinates = platform_coordinates(platform)
             stage_snapshot_repository(
                 environment.containerd_maven_repository,
                 maven_source,
