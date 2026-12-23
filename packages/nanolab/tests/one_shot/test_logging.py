@@ -11,6 +11,16 @@ from nanolab.one_shot.infrastructure import NodeResource
 from nanolab.tasks.resource_tasks import acquire_now, release_now, resource_of
 
 
+def make_backend_assets(root: Path, monkeypatch) -> Path:
+    monkeypatch.delenv("NANOFAAS_PLATFORM_ROOT", raising=False)
+    assets = root / "deploy/observability"
+    assets.mkdir(parents=True)
+    (assets / "compose.yaml").write_text("services: {loki: {image: grafana/loki}}\n")
+    (assets / "loki.yaml").write_text("auth_enabled: false\n")
+    (assets / "grafana-datasources.yaml").write_text("apiVersion: 1\ndatasources: []\n")
+    return assets
+
+
 def settings(logs=None):
     data = {
         "provider": "multipass",
@@ -479,11 +489,8 @@ def test_backend_export_disk_error_does_not_skip_owned_cleanup(tmp_path, monkeyp
         "nanolab.tasks.one_shot.logging.subprocess.check_output",
         lambda *args, **kwargs: "",
     )
-    assets = tmp_path / "platform/deploy/observability"
-    assets.mkdir(parents=True)
+    assets = make_backend_assets(tmp_path / "platform", monkeypatch)
     monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(tmp_path / "platform"))
-    for name in ("compose.yaml", "loki.yaml", "grafana-datasources.yaml"):
-        (assets / name).touch()
     monkeypatch.setattr(Path, "write_text", disk_full)
     resource = backend_resource(logs, root=tmp_path, run_dir=tmp_path)
     assert logs.endpoint is not None
@@ -548,11 +555,7 @@ def test_backend_raw_is_stopped_and_archived_before_volume_removal(
         }
     ).observability.logs
     calls = []
-    monkeypatch.delenv("NANOFAAS_PLATFORM_ROOT", raising=False)
-    assets = tmp_path / "deploy/observability"
-    assets.mkdir(parents=True)
-    for name in ("compose.yaml", "loki.yaml", "grafana-datasources.yaml"):
-        (assets / name).touch()
+    make_backend_assets(tmp_path, monkeypatch)
 
     def command(argv, **kwargs):
         calls.append(argv)
