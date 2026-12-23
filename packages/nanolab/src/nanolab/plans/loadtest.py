@@ -1082,6 +1082,9 @@ def _build_steps_after(  # NOSONAR (S107): all values describe one post-run task
     after.extend(
         (
             CapturePrometheusTask(
+                distribution=request.recipe.distribution
+                if request and request.recipe
+                else None,
                 snapshot=lambda window: CapturePrometheusSnapshot(
                     task_id="",
                     title="Capture Prometheus snapshot",
@@ -1101,7 +1104,7 @@ def _build_steps_after(  # NOSONAR (S107): all values describe one post-run task
                     window=window,
                     output_dir=run_dir,
                     lead_seconds=snapshot_lead_seconds,
-                )
+                ),
             ),
             WriteReportTask(
                 report=WriteK6Report(

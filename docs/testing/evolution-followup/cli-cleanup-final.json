@@ -1,0 +1,236 @@
+{
+  "containers": [
+    {
+      "container_id": "18cf15959dc5e2431413a6cdf3a36866059f6a71cba5cf944001abf3805b8c05",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 18cf15959dc5e2431413a6cdf3a36866059f6a71cba5cf944001abf3805b8c05\n"
+    },
+    {
+      "container_id": "1cef86472a8475bfa61c848ea39bf90df1cbc3970eba8d459b750e0070013259",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 1cef86472a8475bfa61c848ea39bf90df1cbc3970eba8d459b750e0070013259\n"
+    },
+    {
+      "container_id": "242ce99e718972e929d0858466d9108fb537bdfd1484d33f71f4a9db36dd367f",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 242ce99e718972e929d0858466d9108fb537bdfd1484d33f71f4a9db36dd367f\n"
+    },
+    {
+      "container_id": "282f2c33570542fcf3d917c5756a6c51f92e756ebfc04bd773f6eaba1934b84d",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 282f2c33570542fcf3d917c5756a6c51f92e756ebfc04bd773f6eaba1934b84d\n"
+    },
+    {
+      "container_id": "2de13ea9eb9b5659807015118b1ed07e884769306f08da3dd55fd813b359db19",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 2de13ea9eb9b5659807015118b1ed07e884769306f08da3dd55fd813b359db19\n"
+    },
+    {
+      "container_id": "316bda2dfeebcd14a1bd46a86b2b4d136926d57738951921d0432fe784e2cef2",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 316bda2dfeebcd14a1bd46a86b2b4d136926d57738951921d0432fe784e2cef2\n"
+    },
+    {
+      "container_id": "36e04cb0fdfe1b68b4e68984438ec80c6e9cb4265e02bc4c5eae1fb8debe5685",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 36e04cb0fdfe1b68b4e68984438ec80c6e9cb4265e02bc4c5eae1fb8debe5685\n"
+    },
+    {
+      "container_id": "377d43976da11d60920be3e11cc8763fcce8f1556fd3137bb470512f344e3342",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 377d43976da11d60920be3e11cc8763fcce8f1556fd3137bb470512f344e3342\n"
+    },
+    {
+      "container_id": "4c18bca3e4ee1e7b2d76147f23ee2d74cc6807f3add356aa64beacf2c41ed685",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 4c18bca3e4ee1e7b2d76147f23ee2d74cc6807f3add356aa64beacf2c41ed685\n"
+    },
+    {
+      "container_id": "4dfa68aaee26470bb136bef52ccb3aa8e074907fe5a4b283c8a55b71a140ce29",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 4dfa68aaee26470bb136bef52ccb3aa8e074907fe5a4b283c8a55b71a140ce29\n"
+    },
+    {
+      "container_id": "5ec741cd4d73b297e70af084b5eebd30efc21a423e2caab93f51cab7227cab18",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 5ec741cd4d73b297e70af084b5eebd30efc21a423e2caab93f51cab7227cab18\n"
+    },
+    {
+      "container_id": "6079f39c7fc0f4fd351964c9fc3b165b50e18c4942ba60c40f54ba0cd6be2de7",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 6079f39c7fc0f4fd351964c9fc3b165b50e18c4942ba60c40f54ba0cd6be2de7\n"
+    },
+    {
+      "container_id": "65354bf1defb9bd54f832334c0f79c08d82d457db1fa317e50f66ce9666c30c3",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 65354bf1defb9bd54f832334c0f79c08d82d457db1fa317e50f66ce9666c30c3\n"
+    },
+    {
+      "container_id": "81b31ef487bcdcb0d58828d63f53e9af666551d82e85e6c56954e4b08827f090",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r2",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 81b31ef487bcdcb0d58828d63f53e9af666551d82e85e6c56954e4b08827f090\n"
+    },
+    {
+      "container_id": "8399381db6a2a85511472e34e11b79056bd0099537122c0a5b510bc161809b42",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r2",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 8399381db6a2a85511472e34e11b79056bd0099537122c0a5b510bc161809b42\n"
+    },
+    {
+      "container_id": "8ff0b91ccb9133292c3dee4c7a7bb3df95ea91f746267083dbb0965c6a374c12",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 8ff0b91ccb9133292c3dee4c7a7bb3df95ea91f746267083dbb0965c6a374c12\n"
+    },
+    {
+      "container_id": "9932085a72234c456819543dca72ff48b21165f014e4947f06f27d467735884f",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r2",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: 9932085a72234c456819543dca72ff48b21165f014e4947f06f27d467735884f\n"
+    },
+    {
+      "container_id": "a11f4f8cc806793ee3a875afcfd784a19ecb21e05b0795d8136167bb3f24f179",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r2",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: a11f4f8cc806793ee3a875afcfd784a19ecb21e05b0795d8136167bb3f24f179\n"
+    },
+    {
+      "container_id": "a666a9eeac675b70e93f7e2639e5eae47e4da5ef83155ba1863a1cbcb5e1bdd5",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r2",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: a666a9eeac675b70e93f7e2639e5eae47e4da5ef83155ba1863a1cbcb5e1bdd5\n"
+    },
+    {
+      "container_id": "b79e141a19d27293d122638a1a7b39722eba1f57844c907fada1a15f41455df1",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: b79e141a19d27293d122638a1a7b39722eba1f57844c907fada1a15f41455df1\n"
+    },
+    {
+      "container_id": "bdbea656d58c28f061cf45585dc04d5b206bd8232b3d02afb87714d7fae1c191",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: bdbea656d58c28f061cf45585dc04d5b206bd8232b3d02afb87714d7fae1c191\n"
+    },
+    {
+      "container_id": "cfe51e46f2661ecbac286b03dee89bd07c2e52905548060de706909f84c1629e",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: cfe51e46f2661ecbac286b03dee89bd07c2e52905548060de706909f84c1629e\n"
+    },
+    {
+      "container_id": "dbf46c832cacac271c73a90cf0c252338271b24d7daecbb670e7ae4e743c0839",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: dbf46c832cacac271c73a90cf0c252338271b24d7daecbb670e7ae4e743c0839\n"
+    },
+    {
+      "container_id": "e337e64412bc4e6715484059d5b47e9fca0d172d30213e69087c4831d6a943da",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: e337e64412bc4e6715484059d5b47e9fca0d172d30213e69087c4831d6a943da\n"
+    },
+    {
+      "container_id": "ffddc23f5800e3ead25c7da0437109d870c49965fc70b3ea9848c2fc0d4b352b",
+      "name": "nanofaas-word-stats-java-622c743afc33c2e2-r2",
+      "returncode": 1,
+      "status": "PASS",
+      "stderr": "Error response from daemon: No such container: ffddc23f5800e3ead25c7da0437109d870c49965fc70b3ea9848c2fc0d4b352b\n"
+    }
+  ],
+  "listener_probe": {
+    "argv": [
+      "ss",
+      "-H",
+      "-ltn",
+      "( sport = :18080 or sport = :18081 )"
+    ],
+    "returncode": 0,
+    "stderr": "",
+    "stdout": ""
+  },
+  "processes": [
+    {
+      "owned_server_still_running": false,
+      "pid": 276662,
+      "receipt": "cli-baseline-java-identity.json",
+      "status": "PASS"
+    },
+    {
+      "owned_server_still_running": false,
+      "pid": 279476,
+      "receipt": "cli-retry-baseline-java-identity.json",
+      "status": "PASS"
+    },
+    {
+      "owned_server_still_running": false,
+      "pid": 283626,
+      "receipt": "cli-retry-baseline-rust-identity.json",
+      "status": "PASS"
+    },
+    {
+      "owned_server_still_running": false,
+      "pid": 288341,
+      "receipt": "cli-retry-candidate-java-identity.json",
+      "status": "PASS"
+    },
+    {
+      "owned_server_still_running": false,
+      "pid": 293033,
+      "receipt": "cli-retry-candidate-rust-identity.json",
+      "status": "PASS"
+    },
+    {
+      "owned_server_still_running": false,
+      "pid": 341160,
+      "receipt": "cli-installed-final-candidate-java-identity.json",
+      "status": "PASS"
+    },
+    {
+      "owned_server_still_running": false,
+      "pid": 359039,
+      "receipt": "cli-installed-final-candidate-rust-identity.json",
+      "status": "PASS"
+    }
+  ],
+  "scope": "Independent final absence of exactly recorded CLI container IDs and owned server artifacts; fixed-port listener check. No resources removed by this probe.",
+  "status": "PASS"
+}

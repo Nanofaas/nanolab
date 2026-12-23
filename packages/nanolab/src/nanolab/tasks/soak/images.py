@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, cast
@@ -41,6 +42,11 @@ class BuildRecipe:
     bake: dict[str, Any] | None
     recipe_fingerprint: str
     provenance_receipt: str | None
+
+    @property
+    def host_compilation(self) -> bool:
+        """Node prepares SDK inputs on the host but compiles in Docker."""
+        return self.prerequisite_argv is not None and self.variant != "default"
 
 
 @dataclass(frozen=True)
@@ -291,4 +297,39 @@ def freeze_build_receipt(
         tuple(sorted(toolchains.items())),
         tuple(sorted(base_images.items())),
         evidence,
+    )
+
+
+def bind_catalog_recipe(
+    recipe: BuildRecipe, root: Path, work: Path, revision: str
+) -> BuildRecipe:
+    """Bind the function context and its preparation to the same pinned checkout."""
+
+    def local(value: str) -> str:
+        path = Path(value)
+        if not path.is_absolute():
+            return value
+        relative = path.relative_to(root)
+        staged = (work / relative).resolve(strict=True)
+        if not staged.is_relative_to(work):
+            raise ValueError("Catalog input escapes the bound workspace")
+        return str(staged)
+
+    bake = deepcopy(recipe.bake)
+    if not bake:
+        raise ValueError("Expected a catalog bake definition")
+    target = next(iter(bake["target"].values()))
+    target["context"] = local(target["context"])
+    argv = (
+        tuple(map(local, recipe.prerequisite_argv))
+        if recipe.prerequisite_argv
+        else None
+    )
+    return replace(
+        recipe,
+        bake=bake,
+        prerequisite_argv=argv,
+        recipe_fingerprint=fingerprint(
+            {"recipe": recipe.recipe_fingerprint, "catalog_revision": revision}
+        ),
     )

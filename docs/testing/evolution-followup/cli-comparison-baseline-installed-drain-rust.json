@@ -1,0 +1,780 @@
+{
+  "counts": {
+    "FAIL": 3,
+    "PASS": 15
+  },
+  "left": "docs/testing/evolution-followup/cli-capture-baseline-rust",
+  "legacy_tool_sha256": "86160a047ecbdef25f92457ae15b0edf85d7f17123ecc97e9817434f2c132774",
+  "limit": "Pre-launch snapshots cannot prove absence of a subsequent external TOCTOU mutation. Classification never suppresses a difference or establishes a normative platform defect.",
+  "right": "docs/testing/evolution-followup/cli-capture-installed-drain-rust",
+  "rows": [
+    {
+      "bindings": {
+        "left": [],
+        "right": []
+      },
+      "command": [
+        "fn",
+        "list"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_binding_count": 0,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "PASS",
+      "ordinal": 1,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [
+          {
+            "argv_index": 8,
+            "bytes": 200,
+            "sha256": "8832eb2a3ea4533f8592a6458959056f677e6c15cb4d5694b076ee610e2383db"
+          }
+        ],
+        "right": [
+          {
+            "argv_index": 8,
+            "bytes": 200,
+            "sha256": "8832eb2a3ea4533f8592a6458959056f677e6c15cb4d5694b076ee610e2383db"
+          }
+        ]
+      },
+      "command": [
+        "fn",
+        "apply",
+        "--file",
+        "/tmp/tmp.vlDXkQrapb"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_binding_count": 1,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "FAIL",
+      "ordinal": 2,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [
+        {
+          "left_preview": "\"/tmp/tmp.vlDXkQrapb\"\n",
+          "left_sha256": "1cdd1ff2e27536c14973518ac39e9468658bcc1bd9556e9ea34f4a19923c41a2",
+          "path": "/argv/8",
+          "right_preview": "\"/tmp/tmp.Jdy8Y5Ln7z\"\n",
+          "right_sha256": "3a826e257d710934949ce7933dc40f486afd217d96c5cfd536b19674da993abe"
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [],
+        "right": []
+      },
+      "command": [
+        "fn",
+        "list"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_binding_count": 0,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "PASS",
+      "ordinal": 3,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [],
+        "right": []
+      },
+      "command": [
+        "control-plane",
+        "info"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_binding_count": 0,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "PASS",
+      "ordinal": 4,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [],
+        "right": []
+      },
+      "command": [
+        "control-plane",
+        "contract"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_binding_count": 0,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "PASS",
+      "ordinal": 5,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [],
+        "right": []
+      },
+      "command": [
+        "control-plane",
+        "config",
+        "get"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_binding_count": 0,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "PASS",
+      "ordinal": 6,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [
+          {
+            "argv_index": 10,
+            "bytes": 27,
+            "sha256": "eff68fb2f7f07ad6dae810a193ee152ecb14886d2432be2b89c92ada559e27c3"
+          }
+        ],
+        "right": [
+          {
+            "argv_index": 10,
+            "bytes": 27,
+            "sha256": "eff68fb2f7f07ad6dae810a193ee152ecb14886d2432be2b89c92ada559e27c3"
+          }
+        ]
+      },
+      "command": [
+        "control-plane",
+        "config",
+        "validate",
+        "control-plane",
+        "--file",
+        "/tmp/tmp.4C2o53HePj"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_binding_count": 1,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "FAIL",
+      "ordinal": 7,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [
+        {
+          "left_preview": "\"/tmp/tmp.4C2o53HePj\"\n",
+          "left_sha256": "bc0a458420824e4e00fe6071545eb70ea60e634df930b0f20751420c77e1fe76",
+          "path": "/argv/10",
+          "right_preview": "\"/tmp/tmp.wOHmzaflZi\"\n",
+          "right_sha256": "5c484c09ee6704fd861dc881a425f16a8b2594b39f1d4eed13846bbfecc5b19a"
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [
+          {
+            "argv_index": 10,
+            "bytes": 23,
+            "sha256": "e2d5526c22ede10bac3d2d60da1c91abbc6c69113fc6b6c50cb4b1e175efff0b"
+          }
+        ],
+        "right": [
+          {
+            "argv_index": 10,
+            "bytes": 23,
+            "sha256": "e2d5526c22ede10bac3d2d60da1c91abbc6c69113fc6b6c50cb4b1e175efff0b"
+          }
+        ]
+      },
+      "command": [
+        "control-plane",
+        "config",
+        "validate",
+        "control-plane",
+        "--file",
+        "/tmp/tmp.0OHlZ3W14M"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_binding_count": 1,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "FAIL",
+      "ordinal": 8,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [
+        {
+          "left_preview": "\"/tmp/tmp.0OHlZ3W14M\"\n",
+          "left_sha256": "0e1fd0aeb801c67f46ba62fbc4bfeb43b47b859143c4fb2a929ee7860e4ea1ff",
+          "path": "/argv/10",
+          "right_preview": "\"/tmp/tmp.RnM9kuMdsN\"\n",
+          "right_sha256": "46b38803c4cb20e3eea1c7e4fe90cdb333da2fac1fab92b3ec3feea0d29a8661"
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [
+          {
+            "argv_index": 10,
+            "bytes": 27,
+            "sha256": "eff68fb2f7f07ad6dae810a193ee152ecb14886d2432be2b89c92ada559e27c3"
+          }
+        ],
+        "right": [
+          {
+            "argv_index": 10,
+            "bytes": 27,
+            "sha256": "eff68fb2f7f07ad6dae810a193ee152ecb14886d2432be2b89c92ada559e27c3"
+          }
+        ]
+      },
+      "command": [
+        "control-plane",
+        "config",
+        "patch",
+        "control-plane",
+        "--file",
+        "/tmp/tmp.0PxgK20tdP"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_binding_count": 1,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "FAIL",
+      "ordinal": 9,
+      "output_differences": [
+        {
+          "classification": "run-varying-UUID-field; retained as FAIL, not normalized",
+          "left_exact": {
+            "present": true,
+            "value": "6372a742-02de-4ac1-bb47-afb71a5dac8a"
+          },
+          "left_preview": "\"6372a742-02de-4ac1-bb47-afb71a5dac8a\"\n",
+          "left_sha256": "7f76c4c28bc595d44cbdbbcd18e25ad936dfe78478a65609721c1112be847c78",
+          "path": "/stdout/value/changeId",
+          "right_exact": {
+            "present": true,
+            "value": "bec90aff-dbd3-4fa5-9ae4-798c00a8fa62"
+          },
+          "right_preview": "\"bec90aff-dbd3-4fa5-9ae4-798c00a8fa62\"\n",
+          "right_sha256": "d6ad8f8273b20ce38af7c48257bdd38c8ae8891899720625a372ff93ccc96c6f"
+        }
+      ],
+      "output_status": "FAIL",
+      "raw_argv_differences": [
+        {
+          "left_preview": "\"/tmp/tmp.0PxgK20tdP\"\n",
+          "left_sha256": "e7c53db85cff6ebb3aad4198bc2e7bd85cbfc2eced1ca4224be086e152ba7451",
+          "path": "/argv/10",
+          "right_preview": "\"/tmp/tmp.6olN3qfTQB\"\n",
+          "right_sha256": "8d340f08b1a08f411d57e282af1264ec77d04d2e6d712818ece63ee5da4f4e86"
+        }
+      ],
+      "status": "FAIL"
+    },
+    {
+      "bindings": {
+        "left": [],
+        "right": []
+      },
+      "command": [
+        "invoke",
+        "word-stats-java",
+        "--data",
+        "{\"text\":\"systems process message network latency distributed systems process message network latency, distributed systems process message network latency. distributed systems process message network, latency distributed systems process message network latency distributed systems process message, network. latency distributed systems process message network latency distributed systems process, message network latency distributed systems process message. network latency distributed systems, process message network latency distributed systems process message network latency distributed, systems process. message network latency distributed systems process message network latency, distributed systems process message network latency distributed systems. process message network, latency distributed systems process message network latency distributed systems process message, network\",\"topN\":10}"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_binding_count": 0,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "PASS",
+      "ordinal": 10,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [
+          {
+            "argv_index": 9,
+            "bytes": 45,
+            "sha256": "53d76ac726fd161aaf93aed1647ba42fec5ff5cc028eed0cdabf56c0f77b0756"
+          }
+        ],
+        "right": [
+          {
+            "argv_index": 9,
+            "bytes": 45,
+            "sha256": "53d76ac726fd161aaf93aed1647ba42fec5ff5cc028eed0cdabf56c0f77b0756"
+          }
+        ]
+      },
+      "command": [
+        "fn",
+        "update",
+        "word-stats-java",
+        "--file",
+        "/tmp/tmp.Ij48RxZImA"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_binding_count": 1,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "FAIL",
+      "ordinal": 11,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [
+        {
+          "left_preview": "\"/tmp/tmp.Ij48RxZImA\"\n",
+          "left_sha256": "b4fba58b915bc7302b426513963c5bb814f0efdd227078a8b281e090c40ae4f9",
+          "path": "/argv/9",
+          "right_preview": "\"/tmp/tmp.NYCnohaM2O\"\n",
+          "right_sha256": "a500499e6d230c9df1f5b746be0e024eb6d2a4e96c6238af1c4c5508a0cd99f5"
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [],
+        "right": []
+      },
+      "command": [
+        "fn",
+        "get",
+        "word-stats-java"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_binding_count": 0,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "PASS",
+      "ordinal": 12,
+      "output_differences": [
+        {
+          "classification": "run-varying-UUID-field; retained as FAIL, not normalized",
+          "left_exact": {
+            "present": true,
+            "value": "2f030e7e-21d9-4d09-bc5b-97c0f5864b14"
+          },
+          "left_preview": "\"2f030e7e-21d9-4d09-bc5b-97c0f5864b14\"\n",
+          "left_sha256": "43fc0d8c616000c954db2840fa0e87c05b33f8728d6e3731695c50d6ee9bbab9",
+          "path": "/stdout/value/deploymentObjects/invocationTargetInstance",
+          "right_exact": {
+            "present": true,
+            "value": "1995881a-2803-48c9-881b-fae9f1c73ce6"
+          },
+          "right_preview": "\"1995881a-2803-48c9-881b-fae9f1c73ce6\"\n",
+          "right_sha256": "1f999b38968799e116b7b40642e064b7679abce3910d11d4e44dfe8861ad865b"
+        }
+      ],
+      "output_status": "FAIL",
+      "raw_argv_differences": [],
+      "status": "FAIL"
+    },
+    {
+      "bindings": {
+        "left": [],
+        "right": []
+      },
+      "command": [
+        "fn",
+        "replicas",
+        "set",
+        "word-stats-java",
+        "2"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_binding_count": 0,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "PASS",
+      "ordinal": 13,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [],
+        "right": []
+      },
+      "command": [
+        "fn",
+        "replicas",
+        "get",
+        "word-stats-java"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_binding_count": 0,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "PASS",
+      "ordinal": 14,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [
+          {
+            "argv_index": 8,
+            "bytes": 200,
+            "sha256": "a7a402c64d62b2de58aef96748b7ec19453c019652e81444054c62ba6712dde3"
+          }
+        ],
+        "right": [
+          {
+            "argv_index": 8,
+            "bytes": 200,
+            "sha256": "a7a402c64d62b2de58aef96748b7ec19453c019652e81444054c62ba6712dde3"
+          }
+        ]
+      },
+      "command": [
+        "fn",
+        "apply",
+        "--file",
+        "/tmp/tmp.ubW9KeAWB5"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_binding_count": 1,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "FAIL",
+      "ordinal": 15,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [
+        {
+          "left_preview": "\"/tmp/tmp.ubW9KeAWB5\"\n",
+          "left_sha256": "770bf00fc0c13f9c5baf850343bc0bf57a2c99bb509859e9eabae0db567d56f4",
+          "path": "/argv/8",
+          "right_preview": "\"/tmp/tmp.2RMnl5XE5p\"\n",
+          "right_sha256": "b8ae36df0f3d086321abb9324fd08ed9aadc010da8c5a90b09422729aa73c88e"
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [
+          {
+            "argv_index": 9,
+            "bytes": 200,
+            "sha256": "a7a402c64d62b2de58aef96748b7ec19453c019652e81444054c62ba6712dde3"
+          }
+        ],
+        "right": [
+          {
+            "argv_index": 9,
+            "bytes": 200,
+            "sha256": "a7a402c64d62b2de58aef96748b7ec19453c019652e81444054c62ba6712dde3"
+          }
+        ]
+      },
+      "command": [
+        "fn",
+        "apply",
+        "--replace",
+        "--file",
+        "/tmp/tmp.KknkctCdXu"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_binding_count": 1,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "FAIL",
+      "ordinal": 16,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [
+        {
+          "left_preview": "\"/tmp/tmp.KknkctCdXu\"\n",
+          "left_sha256": "988bd131b1defb839af8fa8bcd72a8e02173d9845add39ef4f27e208e035b9dd",
+          "path": "/argv/9",
+          "right_preview": "\"/tmp/tmp.VYtbil96I0\"\n",
+          "right_sha256": "171a21e2e82e98b84fdf9636544926dbe2bb275f78269cde003d94a39464d689"
+        }
+      ],
+      "status": "PASS"
+    },
+    {
+      "bindings": {
+        "left": [],
+        "right": []
+      },
+      "command": [
+        "fn",
+        "get",
+        "word-stats-java"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "json",
+          "right": "json"
+        }
+      },
+      "input_binding_count": 0,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "PASS",
+      "ordinal": 17,
+      "output_differences": [
+        {
+          "classification": "run-varying-UUID-field; retained as FAIL, not normalized",
+          "left_exact": {
+            "present": true,
+            "value": "b3f4bac8-1516-41d5-b4e2-2f441e46d68e"
+          },
+          "left_preview": "\"b3f4bac8-1516-41d5-b4e2-2f441e46d68e\"\n",
+          "left_sha256": "ffd6a38cd83d21ba0107678bb1d3058b48d23a635bd3a3b3a0d20c9ae6fbaebe",
+          "path": "/stdout/value/deploymentObjects/invocationTargetInstance",
+          "right_exact": {
+            "present": true,
+            "value": "cb90a478-79a8-42a8-836b-1f38d65d3ee3"
+          },
+          "right_preview": "\"cb90a478-79a8-42a8-836b-1f38d65d3ee3\"\n",
+          "right_sha256": "6b40ab95097e5efda9af3f1724f8aea2514082a340a3eb30090725c952c26e26"
+        }
+      ],
+      "output_status": "FAIL",
+      "raw_argv_differences": [],
+      "status": "FAIL"
+    },
+    {
+      "bindings": {
+        "left": [],
+        "right": []
+      },
+      "command": [
+        "fn",
+        "delete",
+        "word-stats-java"
+      ],
+      "content_argv_differences": [],
+      "content_bound_argv_status": "PASS",
+      "formats": {
+        "stderr": {
+          "left": "text",
+          "right": "text"
+        },
+        "stdout": {
+          "left": "text",
+          "right": "text"
+        }
+      },
+      "input_binding_count": 0,
+      "input_equivalence": "PASS",
+      "legacy_strict_argv_status": "PASS",
+      "ordinal": 18,
+      "output_differences": [],
+      "output_status": "PASS",
+      "raw_argv_differences": [],
+      "status": "PASS"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "New input observations only; historical verdicts unchanged",
+  "status": "FAIL",
+  "tool_sha256": "27b3fe3dc9e8a108dda211b6a5251f9cca15df7e9972e4d3f5726046a60a7976"
+}

@@ -48,9 +48,9 @@
     {
       "compressed_bytes": 232588,
       "compressed_sha256": "6e5363270ef3e3178756caa4313757e36834aa39a3bdbdcf9e5086ca332ea111",
-      "logical_path": "docs/testing/evolution-20261223/traceability.json",
+      "logical_path": "docs/testing/evolution-20261223/traceability-pre-heap-followup.json",
       "round_trip_exact": true,
-      "stored_path": "docs/testing/evolution-20261223/traceability.json.gz",
+      "stored_path": "docs/testing/evolution-20261223/traceability-pre-heap-followup.json.gz",
       "uncompressed_bytes": 4275179,
       "uncompressed_sha256": "112ca0c88900ac2350ee1a80fdae337c05cbf9049b5f6adea419035158101dd5"
     }

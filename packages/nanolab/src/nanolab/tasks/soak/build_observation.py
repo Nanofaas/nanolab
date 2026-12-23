@@ -285,7 +285,7 @@ class BuildObservationCapture:
         target["context"] = str(context)
         generated = context / (".nanolab-observation-" + self.token)
         prerequisite = self.original.prerequisite_argv
-        if prerequisite is not None:
+        if prerequisite is not None and self.original.host_compilation:
             if Path(prerequisite[0]).name not in {"gradle", "gradlew"}:
                 raise ValueError(
                     "prerequisite requires Gradle compiler instrumentation"
@@ -299,6 +299,15 @@ class BuildObservationCapture:
             )
             prerequisite = (*prerequisite, "--init-script", str(init), *_GRADLE_OPTIONS)
         else:
+            if prerequisite is not None:
+                script = self.workspace / "scripts/prepare.py"
+                if (
+                    prerequisite
+                    != ("python3", str(script), f"{context.parent.name}/{context.name}")
+                    or script.resolve() != script
+                    or not script.is_file()
+                ):
+                    raise ValueError("Unexpected catalog preparation command")
             dockerfile = (context / target.get("dockerfile", "Dockerfile")).resolve(
                 strict=True
             )
@@ -636,7 +645,7 @@ class BuildObservationCapture:
         item["log"] = self._write(
             self.directory / "builder-node.log", selected[0].encode()
         )
-        if self.recipe.prerequisite_argv is None:
+        if not self.recipe.host_compilation:
             local = record.get("buildx.build.provenance")
             if local:
                 materials = provenance_materials(

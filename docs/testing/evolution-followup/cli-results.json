@@ -1,0 +1,849 @@
+{
+  "baseline_scope": "Retrospective NanoLab archive with existing local dependency environment; external platform source environment unset; not an original-dependency-environment replay",
+  "cleanup": {
+    "containers": [
+      {
+        "container_id": "43ad1013550ae3b97a884bffd26b763a3e31895f272e73ab9e1882b09b9c316f",
+        "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+        "returncode": 1,
+        "status": "PASS",
+        "stderr": "Error response from daemon: No such container: 43ad1013550ae3b97a884bffd26b763a3e31895f272e73ab9e1882b09b9c316f\n"
+      },
+      {
+        "container_id": "90585e112ee0aed214e1eb545f80482f29d3d4e0f8c440268e49db7339ecdc94",
+        "name": "nanofaas-word-stats-java-622c743afc33c2e2-r2",
+        "returncode": 1,
+        "status": "PASS",
+        "stderr": "Error response from daemon: No such container: 90585e112ee0aed214e1eb545f80482f29d3d4e0f8c440268e49db7339ecdc94\n"
+      },
+      {
+        "container_id": "910e14db17e4d473cdea0f82a915ad2b23ffdd102fc189c6f2cd804d7203e561",
+        "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+        "returncode": 1,
+        "status": "PASS",
+        "stderr": "Error response from daemon: No such container: 910e14db17e4d473cdea0f82a915ad2b23ffdd102fc189c6f2cd804d7203e561\n"
+      },
+      {
+        "container_id": "9c5aba5860be2718c3df6eea25eeffb01bf6aacc8a048e4e0d68700d51c0156c",
+        "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+        "returncode": 1,
+        "status": "PASS",
+        "stderr": "Error response from daemon: No such container: 9c5aba5860be2718c3df6eea25eeffb01bf6aacc8a048e4e0d68700d51c0156c\n"
+      },
+      {
+        "container_id": "a9dad30293c64440caad4e41b439b6c0e6fe7145d0eac2209677359dfe4ecced",
+        "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+        "returncode": 1,
+        "status": "PASS",
+        "stderr": "Error response from daemon: No such container: a9dad30293c64440caad4e41b439b6c0e6fe7145d0eac2209677359dfe4ecced\n"
+      },
+      {
+        "container_id": "b8bfa4f35d63dac59713225fff42393ca6d7d520930986c4e748b6b9fdc37bab",
+        "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+        "returncode": 1,
+        "status": "PASS",
+        "stderr": "Error response from daemon: No such container: b8bfa4f35d63dac59713225fff42393ca6d7d520930986c4e748b6b9fdc37bab\n"
+      },
+      {
+        "container_id": "edbc7fa202750b5820467a1fb82ca808ec442888fffadec1fe1ff82597e07183",
+        "name": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+        "returncode": 1,
+        "status": "PASS",
+        "stderr": "Error response from daemon: No such container: edbc7fa202750b5820467a1fb82ca808ec442888fffadec1fe1ff82597e07183\n"
+      },
+      {
+        "container_id": "fc3220f7562467df74c3ec81cee080b3ea4a66f8a13522e941512ed8016bd627",
+        "name": "nanofaas-word-stats-java-622c743afc33c2e2-r2",
+        "returncode": 1,
+        "status": "PASS",
+        "stderr": "Error response from daemon: No such container: fc3220f7562467df74c3ec81cee080b3ea4a66f8a13522e941512ed8016bd627\n"
+      }
+    ],
+    "listener_probe": {
+      "argv": [
+        "ss",
+        "-H",
+        "-ltn",
+        "( sport = :18080 or sport = :18081 )"
+      ],
+      "returncode": 0,
+      "stderr": "",
+      "stdout": ""
+    },
+    "processes": [
+      {
+        "owned_server_still_running": false,
+        "pid": 395480,
+        "receipt": "cli-installed-drain-candidate-java-identity.json",
+        "status": "PASS"
+      },
+      {
+        "owned_server_still_running": false,
+        "pid": 399286,
+        "receipt": "cli-installed-drain-candidate-rust-identity.json",
+        "status": "PASS"
+      }
+    ],
+    "scope": "Independent final absence of exactly recorded CLI container IDs and owned server artifacts; fixed-port listener check. No resources removed by this probe.",
+    "status": "PASS"
+  },
+  "code_sha256": {
+    "packages/nanolab/tests/test_evolution_cli_followup.py": "635cc9a2bf80720b942b7ccd8536705d50e0f8d7d9c00c7ec8bea6176f84326c",
+    "scripts/evolution-cli-followup.py": "27b3fe3dc9e8a108dda211b6a5251f9cca15df7e9972e4d3f5726046a60a7976",
+    "scripts/evolution-cli-inputs.py": "6606da8120429d25acaa070306dce4ae4c92784963365446857f8bfb7c2466fa",
+    "scripts/evolution-cli-output.py": "86160a047ecbdef25f92457ae15b0edf85d7f17123ecc97e9817434f2c132774",
+    "scripts/evolution-record-java-cli.py": "22de8e04deb3c2040ed56ec9e14f6153e0702a3ce53e855bf3fc1728402c4a49"
+  },
+  "comparisons": [
+    {
+      "classifications": {
+        "run-varying-UUID-field; retained as FAIL, not normalized": 3
+      },
+      "content_bound_argv_status": "PASS",
+      "counts": {
+        "FAIL": 3,
+        "PASS": 15
+      },
+      "exact_file_input_bindings_compared": 7,
+      "id": "baseline-installed-drain-java",
+      "input_equivalence": "PASS",
+      "report": "cli-comparison-baseline-installed-drain-java.json",
+      "sha256": "fc5fc222602ba47627074719d1b1b902ee3f66409a6e787557a3e453a42f5ab4",
+      "status": "FAIL"
+    },
+    {
+      "classifications": {
+        "run-varying-UUID-field; retained as FAIL, not normalized": 3
+      },
+      "content_bound_argv_status": "PASS",
+      "counts": {
+        "FAIL": 3,
+        "PASS": 15
+      },
+      "exact_file_input_bindings_compared": 7,
+      "id": "baseline-installed-drain-rust",
+      "input_equivalence": "PASS",
+      "report": "cli-comparison-baseline-installed-drain-rust.json",
+      "sha256": "62261d1d80ac7fec41a072298b57894b07f192307be7d595fabbc0bd154170e5",
+      "status": "FAIL"
+    },
+    {
+      "classifications": {
+        "OpenAPI-documentation-difference": 111,
+        "OpenAPI-example-difference": 1,
+        "OpenAPI-vendor-extension-difference": 2,
+        "run-varying-UUID-field; retained as FAIL, not normalized": 3,
+        "unexplained-output-difference": 2
+      },
+      "content_bound_argv_status": "PASS",
+      "counts": {
+        "FAIL": 4,
+        "PASS": 14
+      },
+      "exact_file_input_bindings_compared": 7,
+      "id": "installed-drain-java-rust",
+      "input_equivalence": "PASS",
+      "report": "cli-comparison-installed-drain-java-rust.json",
+      "sha256": "4276e15d275525f73a784ced11254b88230f1e8661d7b5258009c542d431de5e",
+      "status": "FAIL"
+    }
+  ],
+  "diagnostic_attempts": [
+    {
+      "classification": "Recorder rejected exact YAML update fixture before launching that command; fixed after dedicated RED. Raw partial attempt preserved in cli-attempt1-raw; not a platform failure.",
+      "ledger": "cli-executions.json",
+      "status": "FAIL"
+    },
+    {
+      "classification": "Baseline Rust workflow/identity/container/server cleanup passed; strict immediate bind saw TIME_WAIT. Original receipt retained; no listener and reuse bind succeeded; final independent absence PASS.",
+      "ledger": "cli-retry-executions.json",
+      "recheck": "cli-port-recheck.json",
+      "status": "FAIL at initial non-reuse port probe only"
+    }
+  ],
+  "drain_refresh": {
+    "code_changes": false,
+    "existing_baseline_reused": true,
+    "reason": "Repeat latest installed wheel after request=None guard in plans/loadtest.py",
+    "source_delta": {
+      "plans/loadtest.py": {
+        "current": "e7a4d945ce871d594a883d11ad470f1f14e605bba1a786ba00c9a13926fd13cf",
+        "previous": "1ee52dc46dd6e1a8e2922d7a131cff1e829278b25079a93f8ff606a7f8aa71b5"
+      }
+    },
+    "source_hashes_unchanged_after_execution": true,
+    "validation": "Existing collector hash/input binding checks, exact fixture allowlist, deterministic comparison reproduction and independent cleanup; no unit tests rerun for evidence-only update"
+  },
+  "final_candidate_PYTHONPATH": "unset",
+  "final_candidate_cwd": "/tmp",
+  "final_candidate_entrypoint": "/tmp/nanolab-followup-installed-drain/bin/nanolab",
+  "final_candidate_source_receipt": "cli-installed-drain-source.json",
+  "historical_input_gap_status": "BLOCKED: old captures lack original files; never retroactively changed",
+  "limits": [
+    "Run-varying UUIDs remain differences; classification does not establish a normative defect or permit new normalization",
+    "OpenAPI documentation/examples/extensions classified with exact values; missing versus null retained",
+    "Pre-launch hashes do not exclude later external TOCTOU mutation",
+    "Native Rust CLI not run here: official Java client used against both servers",
+    "No complete API/workflow/performance parity claim; concurrent heap precludes benchmark conclusions",
+    "Historical comparator, old reports and raw receipts unchanged; previous snapshot-candidate results preserved"
+  ],
+  "new_file_input_evidence_status": "PASS",
+  "observations": [
+    {
+      "capture": "docs/testing/evolution-followup/cli-capture-baseline-java",
+      "identity": "cli-retry-baseline-java-identity.json",
+      "identity_status": "PASS",
+      "implementation": "java",
+      "independent_cleanup_evidence": "cli-cleanup-final.json",
+      "input_binding_count": 7,
+      "input_retention_review": "PASS: every retained input satisfies exact secret-free fixture allowlist",
+      "ledger": "cli-retry-executions.json",
+      "no_heap_overlap": true,
+      "output_secret_review": "Reviewed fixture outputs and OpenAPI descriptions; no private-key or long bearer-token patterns found. Not a generic guarantee for arbitrary output.",
+      "passed_workflow_tasks": 19,
+      "phase": "baseline",
+      "runtime_cleanup_checkpoint": {
+        "fixed_ports_free": true,
+        "owned_container_results": [
+          {
+            "container_id": "6079f39c7fc0f4fd351964c9fc3b165b50e18c4942ba60c40f54ba0cd6be2de7",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 6079f39c7fc0f4fd351964c9fc3b165b50e18c4942ba60c40f54ba0cd6be2de7\n"
+          },
+          {
+            "container_id": "8ff0b91ccb9133292c3dee4c7a7bb3df95ea91f746267083dbb0965c6a374c12",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 8ff0b91ccb9133292c3dee4c7a7bb3df95ea91f746267083dbb0965c6a374c12\n"
+          },
+          {
+            "container_id": "a11f4f8cc806793ee3a875afcfd784a19ecb21e05b0795d8136167bb3f24f179",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: a11f4f8cc806793ee3a875afcfd784a19ecb21e05b0795d8136167bb3f24f179\n"
+          },
+          {
+            "container_id": "282f2c33570542fcf3d917c5756a6c51f92e756ebfc04bd773f6eaba1934b84d",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 282f2c33570542fcf3d917c5756a6c51f92e756ebfc04bd773f6eaba1934b84d\n"
+          }
+        ],
+        "owned_server_absent": true,
+        "protected_heap_resources": [
+          {
+            "id": "831594f03fce88128376b836dc4ae61a2e45002b0f75634cbc5db72b9247cb4a",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-1-1",
+            "still_present": true
+          },
+          {
+            "id": "8d7d8b66b4c80623d681b747496d2d6a7a77b711253e8c9027e3426e63ea20dc",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-control-plane-1",
+            "still_present": true
+          },
+          {
+            "id": "b7edad4c04e89608502e60fd9ecb4641cd4ffaf36d9933266c38598c33d361d0",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-2-1",
+            "still_present": true
+          },
+          {
+            "id": "f416529df55578711fa5fc50184200f6a828a041d3a041cfbb44668e1155d16c",
+            "name": "nanofaas-e2e-registry",
+            "still_present": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "server_artifact_sha256": "13a5d71ee9fd8442b9f1aa78351540b82107595b0b79354a77da03098e4511e1",
+      "workflow_status": "PASS"
+    },
+    {
+      "capture": "docs/testing/evolution-followup/cli-capture-baseline-rust",
+      "identity": "cli-retry-baseline-rust-identity.json",
+      "identity_status": "PASS",
+      "implementation": "rust",
+      "independent_cleanup_evidence": "cli-cleanup-final.json",
+      "input_binding_count": 7,
+      "input_retention_review": "PASS: every retained input satisfies exact secret-free fixture allowlist",
+      "ledger": "cli-retry-executions.json",
+      "no_heap_overlap": true,
+      "output_secret_review": "Reviewed fixture outputs and OpenAPI descriptions; no private-key or long bearer-token patterns found. Not a generic guarantee for arbitrary output.",
+      "passed_workflow_tasks": 19,
+      "phase": "baseline",
+      "runtime_cleanup_checkpoint": {
+        "fixed_ports_free": false,
+        "owned_container_results": [
+          {
+            "container_id": "377d43976da11d60920be3e11cc8763fcce8f1556fd3137bb470512f344e3342",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 377d43976da11d60920be3e11cc8763fcce8f1556fd3137bb470512f344e3342\n"
+          },
+          {
+            "container_id": "36e04cb0fdfe1b68b4e68984438ec80c6e9cb4265e02bc4c5eae1fb8debe5685",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 36e04cb0fdfe1b68b4e68984438ec80c6e9cb4265e02bc4c5eae1fb8debe5685\n"
+          },
+          {
+            "container_id": "ffddc23f5800e3ead25c7da0437109d870c49965fc70b3ea9848c2fc0d4b352b",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: ffddc23f5800e3ead25c7da0437109d870c49965fc70b3ea9848c2fc0d4b352b\n"
+          },
+          {
+            "container_id": "65354bf1defb9bd54f832334c0f79c08d82d457db1fa317e50f66ce9666c30c3",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 65354bf1defb9bd54f832334c0f79c08d82d457db1fa317e50f66ce9666c30c3\n"
+          }
+        ],
+        "owned_server_absent": true,
+        "protected_heap_resources": [
+          {
+            "id": "831594f03fce88128376b836dc4ae61a2e45002b0f75634cbc5db72b9247cb4a",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-1-1",
+            "still_present": true
+          },
+          {
+            "id": "8d7d8b66b4c80623d681b747496d2d6a7a77b711253e8c9027e3426e63ea20dc",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-control-plane-1",
+            "still_present": true
+          },
+          {
+            "id": "b7edad4c04e89608502e60fd9ecb4641cd4ffaf36d9933266c38598c33d361d0",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-2-1",
+            "still_present": true
+          },
+          {
+            "id": "f416529df55578711fa5fc50184200f6a828a041d3a041cfbb44668e1155d16c",
+            "name": "nanofaas-e2e-registry",
+            "still_present": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "server_artifact_sha256": "bfd3ba702b03c468109a9ee334fb9587930c222737d16bb3b81d9f1c1a7d3436",
+      "workflow_status": "PASS"
+    },
+    {
+      "capture": "docs/testing/evolution-followup/cli-capture-snapshot-candidate-java",
+      "identity": "cli-retry-candidate-java-identity.json",
+      "identity_status": "PASS",
+      "implementation": "java",
+      "independent_cleanup_evidence": "cli-cleanup-final.json",
+      "input_binding_count": 7,
+      "input_retention_review": "PASS: every retained input satisfies exact secret-free fixture allowlist",
+      "ledger": "cli-candidate-executions.json",
+      "no_heap_overlap": true,
+      "output_secret_review": "Reviewed fixture outputs and OpenAPI descriptions; no private-key or long bearer-token patterns found. Not a generic guarantee for arbitrary output.",
+      "passed_workflow_tasks": 19,
+      "phase": "snapshot-candidate",
+      "runtime_cleanup_checkpoint": {
+        "fixed_ports_free": true,
+        "owned_container_results": [
+          {
+            "container_id": "b79e141a19d27293d122638a1a7b39722eba1f57844c907fada1a15f41455df1",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: b79e141a19d27293d122638a1a7b39722eba1f57844c907fada1a15f41455df1\n"
+          },
+          {
+            "container_id": "cfe51e46f2661ecbac286b03dee89bd07c2e52905548060de706909f84c1629e",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: cfe51e46f2661ecbac286b03dee89bd07c2e52905548060de706909f84c1629e\n"
+          },
+          {
+            "container_id": "9932085a72234c456819543dca72ff48b21165f014e4947f06f27d467735884f",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 9932085a72234c456819543dca72ff48b21165f014e4947f06f27d467735884f\n"
+          },
+          {
+            "container_id": "dbf46c832cacac271c73a90cf0c252338271b24d7daecbb670e7ae4e743c0839",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: dbf46c832cacac271c73a90cf0c252338271b24d7daecbb670e7ae4e743c0839\n"
+          }
+        ],
+        "owned_server_absent": true,
+        "port_probe": "SO_REUSEADDR bind, tolerates closed TIME_WAIT and rejects active listeners",
+        "protected_heap_resources": [
+          {
+            "id": "831594f03fce88128376b836dc4ae61a2e45002b0f75634cbc5db72b9247cb4a",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-1-1",
+            "still_present": true
+          },
+          {
+            "id": "8d7d8b66b4c80623d681b747496d2d6a7a77b711253e8c9027e3426e63ea20dc",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-control-plane-1",
+            "still_present": true
+          },
+          {
+            "id": "b7edad4c04e89608502e60fd9ecb4641cd4ffaf36d9933266c38598c33d361d0",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-2-1",
+            "still_present": true
+          },
+          {
+            "id": "f416529df55578711fa5fc50184200f6a828a041d3a041cfbb44668e1155d16c",
+            "name": "nanofaas-e2e-registry",
+            "still_present": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "server_artifact_sha256": "13a5d71ee9fd8442b9f1aa78351540b82107595b0b79354a77da03098e4511e1",
+      "workflow_status": "PASS"
+    },
+    {
+      "capture": "docs/testing/evolution-followup/cli-capture-snapshot-candidate-rust",
+      "identity": "cli-retry-candidate-rust-identity.json",
+      "identity_status": "PASS",
+      "implementation": "rust",
+      "independent_cleanup_evidence": "cli-cleanup-final.json",
+      "input_binding_count": 7,
+      "input_retention_review": "PASS: every retained input satisfies exact secret-free fixture allowlist",
+      "ledger": "cli-candidate-executions.json",
+      "no_heap_overlap": true,
+      "output_secret_review": "Reviewed fixture outputs and OpenAPI descriptions; no private-key or long bearer-token patterns found. Not a generic guarantee for arbitrary output.",
+      "passed_workflow_tasks": 19,
+      "phase": "snapshot-candidate",
+      "runtime_cleanup_checkpoint": {
+        "fixed_ports_free": true,
+        "owned_container_results": [
+          {
+            "container_id": "18cf15959dc5e2431413a6cdf3a36866059f6a71cba5cf944001abf3805b8c05",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 18cf15959dc5e2431413a6cdf3a36866059f6a71cba5cf944001abf3805b8c05\n"
+          },
+          {
+            "container_id": "242ce99e718972e929d0858466d9108fb537bdfd1484d33f71f4a9db36dd367f",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 242ce99e718972e929d0858466d9108fb537bdfd1484d33f71f4a9db36dd367f\n"
+          },
+          {
+            "container_id": "81b31ef487bcdcb0d58828d63f53e9af666551d82e85e6c56954e4b08827f090",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 81b31ef487bcdcb0d58828d63f53e9af666551d82e85e6c56954e4b08827f090\n"
+          },
+          {
+            "container_id": "316bda2dfeebcd14a1bd46a86b2b4d136926d57738951921d0432fe784e2cef2",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 316bda2dfeebcd14a1bd46a86b2b4d136926d57738951921d0432fe784e2cef2\n"
+          }
+        ],
+        "owned_server_absent": true,
+        "port_probe": "SO_REUSEADDR bind, tolerates closed TIME_WAIT and rejects active listeners",
+        "protected_heap_resources": [
+          {
+            "id": "831594f03fce88128376b836dc4ae61a2e45002b0f75634cbc5db72b9247cb4a",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-1-1",
+            "still_present": true
+          },
+          {
+            "id": "8d7d8b66b4c80623d681b747496d2d6a7a77b711253e8c9027e3426e63ea20dc",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-control-plane-1",
+            "still_present": true
+          },
+          {
+            "id": "b7edad4c04e89608502e60fd9ecb4641cd4ffaf36d9933266c38598c33d361d0",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-2-1",
+            "still_present": true
+          },
+          {
+            "id": "f416529df55578711fa5fc50184200f6a828a041d3a041cfbb44668e1155d16c",
+            "name": "nanofaas-e2e-registry",
+            "still_present": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "server_artifact_sha256": "bfd3ba702b03c468109a9ee334fb9587930c222737d16bb3b81d9f1c1a7d3436",
+      "workflow_status": "PASS"
+    },
+    {
+      "capture": "docs/testing/evolution-followup/cli-capture-installed-final-java",
+      "identity": "cli-installed-final-candidate-java-identity.json",
+      "identity_status": "PASS",
+      "implementation": "java",
+      "independent_cleanup_evidence": "cli-cleanup-final.json",
+      "input_binding_count": 7,
+      "input_retention_review": "PASS: every retained input satisfies exact secret-free fixture allowlist",
+      "ledger": "cli-installed-final-executions.json",
+      "no_heap_overlap": true,
+      "output_secret_review": "Reviewed fixture outputs and OpenAPI descriptions; no private-key or long bearer-token patterns found. Not a generic guarantee for arbitrary output.",
+      "passed_workflow_tasks": 19,
+      "phase": "installed-final",
+      "runtime_cleanup_checkpoint": {
+        "fixed_ports_free": true,
+        "owned_container_results": [
+          {
+            "container_id": "2de13ea9eb9b5659807015118b1ed07e884769306f08da3dd55fd813b359db19",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 2de13ea9eb9b5659807015118b1ed07e884769306f08da3dd55fd813b359db19\n"
+          },
+          {
+            "container_id": "1cef86472a8475bfa61c848ea39bf90df1cbc3970eba8d459b750e0070013259",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 1cef86472a8475bfa61c848ea39bf90df1cbc3970eba8d459b750e0070013259\n"
+          },
+          {
+            "container_id": "8399381db6a2a85511472e34e11b79056bd0099537122c0a5b510bc161809b42",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 8399381db6a2a85511472e34e11b79056bd0099537122c0a5b510bc161809b42\n"
+          },
+          {
+            "container_id": "4c18bca3e4ee1e7b2d76147f23ee2d74cc6807f3add356aa64beacf2c41ed685",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 4c18bca3e4ee1e7b2d76147f23ee2d74cc6807f3add356aa64beacf2c41ed685\n"
+          }
+        ],
+        "owned_server_absent": true,
+        "port_probe": "SO_REUSEADDR bind, tolerates closed TIME_WAIT and rejects active listeners",
+        "protected_heap_resources": [
+          {
+            "id": "831594f03fce88128376b836dc4ae61a2e45002b0f75634cbc5db72b9247cb4a",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-1-1",
+            "still_present": true
+          },
+          {
+            "id": "8d7d8b66b4c80623d681b747496d2d6a7a77b711253e8c9027e3426e63ea20dc",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-control-plane-1",
+            "still_present": true
+          },
+          {
+            "id": "b7edad4c04e89608502e60fd9ecb4641cd4ffaf36d9933266c38598c33d361d0",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-2-1",
+            "still_present": true
+          },
+          {
+            "id": "f416529df55578711fa5fc50184200f6a828a041d3a041cfbb44668e1155d16c",
+            "name": "nanofaas-e2e-registry",
+            "still_present": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "server_artifact_sha256": "13a5d71ee9fd8442b9f1aa78351540b82107595b0b79354a77da03098e4511e1",
+      "workflow_status": "PASS"
+    },
+    {
+      "capture": "docs/testing/evolution-followup/cli-capture-installed-final-rust",
+      "identity": "cli-installed-final-candidate-rust-identity.json",
+      "identity_status": "PASS",
+      "implementation": "rust",
+      "independent_cleanup_evidence": "cli-cleanup-final.json",
+      "input_binding_count": 7,
+      "input_retention_review": "PASS: every retained input satisfies exact secret-free fixture allowlist",
+      "ledger": "cli-installed-final-executions.json",
+      "no_heap_overlap": true,
+      "output_secret_review": "Reviewed fixture outputs and OpenAPI descriptions; no private-key or long bearer-token patterns found. Not a generic guarantee for arbitrary output.",
+      "passed_workflow_tasks": 19,
+      "phase": "installed-final",
+      "runtime_cleanup_checkpoint": {
+        "fixed_ports_free": true,
+        "owned_container_results": [
+          {
+            "container_id": "5ec741cd4d73b297e70af084b5eebd30efc21a423e2caab93f51cab7227cab18",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 5ec741cd4d73b297e70af084b5eebd30efc21a423e2caab93f51cab7227cab18\n"
+          },
+          {
+            "container_id": "bdbea656d58c28f061cf45585dc04d5b206bd8232b3d02afb87714d7fae1c191",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: bdbea656d58c28f061cf45585dc04d5b206bd8232b3d02afb87714d7fae1c191\n"
+          },
+          {
+            "container_id": "a666a9eeac675b70e93f7e2639e5eae47e4da5ef83155ba1863a1cbcb5e1bdd5",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: a666a9eeac675b70e93f7e2639e5eae47e4da5ef83155ba1863a1cbcb5e1bdd5\n"
+          },
+          {
+            "container_id": "4dfa68aaee26470bb136bef52ccb3aa8e074907fe5a4b283c8a55b71a140ce29",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 4dfa68aaee26470bb136bef52ccb3aa8e074907fe5a4b283c8a55b71a140ce29\n"
+          }
+        ],
+        "owned_server_absent": true,
+        "port_probe": "SO_REUSEADDR bind, tolerates closed TIME_WAIT and rejects active listeners",
+        "protected_heap_resources": [
+          {
+            "id": "831594f03fce88128376b836dc4ae61a2e45002b0f75634cbc5db72b9247cb4a",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-1-1",
+            "still_present": true
+          },
+          {
+            "id": "8d7d8b66b4c80623d681b747496d2d6a7a77b711253e8c9027e3426e63ea20dc",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-control-plane-1",
+            "still_present": true
+          },
+          {
+            "id": "b7edad4c04e89608502e60fd9ecb4641cd4ffaf36d9933266c38598c33d361d0",
+            "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-2-1",
+            "still_present": true
+          },
+          {
+            "id": "f416529df55578711fa5fc50184200f6a828a041d3a041cfbb44668e1155d16c",
+            "name": "nanofaas-e2e-registry",
+            "still_present": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "server_artifact_sha256": "bfd3ba702b03c468109a9ee334fb9587930c222737d16bb3b81d9f1c1a7d3436",
+      "workflow_status": "PASS"
+    },
+    {
+      "capture": "docs/testing/evolution-followup/cli-capture-installed-drain-java",
+      "identity": "cli-installed-drain-candidate-java-identity.json",
+      "identity_status": "PASS",
+      "implementation": "java",
+      "independent_cleanup_evidence": "cli-cleanup-installed-drain.json",
+      "input_binding_count": 7,
+      "input_retention_review": "PASS: every retained input satisfies exact secret-free fixture allowlist",
+      "ledger": "cli-installed-drain-executions.json",
+      "no_heap_overlap": true,
+      "output_secret_review": "Reviewed fixture outputs and OpenAPI descriptions; no private-key or long bearer-token patterns found. Not a generic guarantee for arbitrary output.",
+      "passed_workflow_tasks": 19,
+      "phase": "installed-drain",
+      "runtime_cleanup_checkpoint": {
+        "fixed_ports_free": true,
+        "owned_container_results": [
+          {
+            "container_id": "43ad1013550ae3b97a884bffd26b763a3e31895f272e73ab9e1882b09b9c316f",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 43ad1013550ae3b97a884bffd26b763a3e31895f272e73ab9e1882b09b9c316f\n"
+          },
+          {
+            "container_id": "9c5aba5860be2718c3df6eea25eeffb01bf6aacc8a048e4e0d68700d51c0156c",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 9c5aba5860be2718c3df6eea25eeffb01bf6aacc8a048e4e0d68700d51c0156c\n"
+          },
+          {
+            "container_id": "fc3220f7562467df74c3ec81cee080b3ea4a66f8a13522e941512ed8016bd627",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: fc3220f7562467df74c3ec81cee080b3ea4a66f8a13522e941512ed8016bd627\n"
+          },
+          {
+            "container_id": "edbc7fa202750b5820467a1fb82ca808ec442888fffadec1fe1ff82597e07183",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: edbc7fa202750b5820467a1fb82ca808ec442888fffadec1fe1ff82597e07183\n"
+          }
+        ],
+        "owned_server_absent": true,
+        "port_probe": "SO_REUSEADDR bind, tolerates closed TIME_WAIT and rejects active listeners",
+        "protected_heap_resources": [
+          {
+            "id": "d35a837568788a0d15515c25a29d74a101692e117280b723306232a290e7189c",
+            "name": "soak-ea252a3bbe16438b960fde475b6aa95d-control-plane-1",
+            "still_present": true
+          },
+          {
+            "id": "062bd085acf5ed90cf1ea6453957da7068bf2a982adf622235ab03a742980d4b",
+            "name": "soak-ea252a3bbe16438b960fde475b6aa95d-function-2-1",
+            "still_present": true
+          },
+          {
+            "id": "aa21e8b0eafae28770249eb9a6c73bc6e79cb786184fb09b91719fc86abc6507",
+            "name": "soak-ea252a3bbe16438b960fde475b6aa95d-function-1-1",
+            "still_present": true
+          },
+          {
+            "id": "b13e784707eceee6bf2391701c772423a1a1e725b0e1f34d5d1288ccfa97a572",
+            "name": "nanofaas-e2e-registry",
+            "still_present": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "server_artifact_sha256": "13a5d71ee9fd8442b9f1aa78351540b82107595b0b79354a77da03098e4511e1",
+      "workflow_status": "PASS"
+    },
+    {
+      "capture": "docs/testing/evolution-followup/cli-capture-installed-drain-rust",
+      "identity": "cli-installed-drain-candidate-rust-identity.json",
+      "identity_status": "PASS",
+      "implementation": "rust",
+      "independent_cleanup_evidence": "cli-cleanup-installed-drain.json",
+      "input_binding_count": 7,
+      "input_retention_review": "PASS: every retained input satisfies exact secret-free fixture allowlist",
+      "ledger": "cli-installed-drain-executions.json",
+      "no_heap_overlap": true,
+      "output_secret_review": "Reviewed fixture outputs and OpenAPI descriptions; no private-key or long bearer-token patterns found. Not a generic guarantee for arbitrary output.",
+      "passed_workflow_tasks": 19,
+      "phase": "installed-drain",
+      "runtime_cleanup_checkpoint": {
+        "fixed_ports_free": true,
+        "owned_container_results": [
+          {
+            "container_id": "b8bfa4f35d63dac59713225fff42393ca6d7d520930986c4e748b6b9fdc37bab",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: b8bfa4f35d63dac59713225fff42393ca6d7d520930986c4e748b6b9fdc37bab\n"
+          },
+          {
+            "container_id": "910e14db17e4d473cdea0f82a915ad2b23ffdd102fc189c6f2cd804d7203e561",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 910e14db17e4d473cdea0f82a915ad2b23ffdd102fc189c6f2cd804d7203e561\n"
+          },
+          {
+            "container_id": "90585e112ee0aed214e1eb545f80482f29d3d4e0f8c440268e49db7339ecdc94",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: 90585e112ee0aed214e1eb545f80482f29d3d4e0f8c440268e49db7339ecdc94\n"
+          },
+          {
+            "container_id": "a9dad30293c64440caad4e41b439b6c0e6fe7145d0eac2209677359dfe4ecced",
+            "returncode": 1,
+            "status": "PASS",
+            "stderr": "Error response from daemon: No such container: a9dad30293c64440caad4e41b439b6c0e6fe7145d0eac2209677359dfe4ecced\n"
+          }
+        ],
+        "owned_server_absent": true,
+        "port_probe": "SO_REUSEADDR bind, tolerates closed TIME_WAIT and rejects active listeners",
+        "protected_heap_resources": [
+          {
+            "id": "d35a837568788a0d15515c25a29d74a101692e117280b723306232a290e7189c",
+            "name": "soak-ea252a3bbe16438b960fde475b6aa95d-control-plane-1",
+            "still_present": true
+          },
+          {
+            "id": "062bd085acf5ed90cf1ea6453957da7068bf2a982adf622235ab03a742980d4b",
+            "name": "soak-ea252a3bbe16438b960fde475b6aa95d-function-2-1",
+            "still_present": true
+          },
+          {
+            "id": "aa21e8b0eafae28770249eb9a6c73bc6e79cb786184fb09b91719fc86abc6507",
+            "name": "soak-ea252a3bbe16438b960fde475b6aa95d-function-1-1",
+            "still_present": true
+          },
+          {
+            "id": "b13e784707eceee6bf2391701c772423a1a1e725b0e1f34d5d1288ccfa97a572",
+            "name": "nanofaas-e2e-registry",
+            "still_present": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "server_artifact_sha256": "bfd3ba702b03c468109a9ee334fb9587930c222737d16bb3b81d9f1c1a7d3436",
+      "workflow_status": "PASS"
+    }
+  ],
+  "previous_cleanup_evidence": "cli-cleanup-final.json",
+  "previous_comparisons": [
+    {
+      "classifications": {
+        "run-varying-UUID-field; retained as FAIL, not normalized": 3
+      },
+      "content_bound_argv_status": "PASS",
+      "counts": {
+        "FAIL": 3,
+        "PASS": 15
+      },
+      "exact_file_input_bindings_compared": 7,
+      "id": "baseline-installed-final-java",
+      "input_equivalence": "PASS",
+      "report": "cli-comparison-baseline-installed-final-java.json",
+      "sha256": "d6c453ac149071efae0bd17e5198ba74410a85bb7aa9203b47ddb37194a7b67c",
+      "status": "FAIL"
+    },
+    {
+      "classifications": {
+        "run-varying-UUID-field; retained as FAIL, not normalized": 3
+      },
+      "content_bound_argv_status": "PASS",
+      "counts": {
+        "FAIL": 3,
+        "PASS": 15
+      },
+      "exact_file_input_bindings_compared": 7,
+      "id": "baseline-installed-final-rust",
+      "input_equivalence": "PASS",
+      "report": "cli-comparison-baseline-installed-final-rust.json",
+      "sha256": "240e04551b1147234775a318274e6fbe7ef3d4b2648f6313c92527eae5e1c45b",
+      "status": "FAIL"
+    },
+    {
+      "classifications": {
+        "OpenAPI-documentation-difference": 111,
+        "OpenAPI-example-difference": 1,
+        "OpenAPI-vendor-extension-difference": 2,
+        "run-varying-UUID-field; retained as FAIL, not normalized": 3,
+        "unexplained-output-difference": 2
+      },
+      "content_bound_argv_status": "PASS",
+      "counts": {
+        "FAIL": 4,
+        "PASS": 14
+      },
+      "exact_file_input_bindings_compared": 7,
+      "id": "installed-final-java-rust",
+      "input_equivalence": "PASS",
+      "report": "cli-comparison-installed-final-java-rust.json",
+      "sha256": "afd1948f8688a5c0cb4f40d7288eb97037c225a131cf009fd1cdd77dd420b92a",
+      "status": "FAIL"
+    },
+    {
+      "classifications": {
+        "run-varying-UUID-field; retained as FAIL, not normalized": 3
+      },
+      "content_bound_argv_status": "PASS",
+      "counts": {
+        "FAIL": 3,
+        "PASS": 15
+      },
+      "exact_file_input_bindings_compared": 7,
+      "id": "snapshot-installed-final-java",
+      "input_equivalence": "PASS",
+      "report": "cli-comparison-snapshot-installed-final-java.json",
+      "sha256": "f5e8f8228126b5641b3cdbc86525849271ae4f48999f9fe51fd87170c311f714",
+      "status": "FAIL"
+    },
+    {
+      "classifications": {
+        "run-varying-UUID-field; retained as FAIL, not normalized": 3
+      },
+      "content_bound_argv_status": "PASS",
+      "counts": {
+        "FAIL": 3,
+        "PASS": 15
+      },
+      "exact_file_input_bindings_compared": 7,
+      "id": "snapshot-installed-final-rust",
+      "input_equivalence": "PASS",
+      "report": "cli-comparison-snapshot-installed-final-rust.json",
+      "sha256": "ecd6de7d5c931e007a2e8532546e3995f2c163c5a9be13b7ae55e3c3fe35a88b",
+      "status": "FAIL"
+    }
+  ],
+  "previous_results_receipt": "cli-results-before-drain.json.gz",
+  "runtime_complete": true,
+  "schema_version": 1,
+  "strict_differential_status": "FAIL",
+  "tests": {
+    "green": "cli-offline-tests.log",
+    "red": "cli-red.log",
+    "result": "32 passed with --no-cov; Ruff passed",
+    "secret_red": "cli-secret-red.log",
+    "yaml_red": "cli-yaml-red.log"
+  }
+}

@@ -1,0 +1,198 @@
+[001.acquire-verified-cli-distribution] running  Acquire verified CLI distribution
+[001.acquire-verified-cli-distribution] passed   0.1s
+[002.acquire-local-control-plane] running  Acquire local control plane
+[002.acquire-local-control-plane] passed   3.1s
+[003.acquire-word-stats-java] running  Acquire word-stats-java
+[003.acquire-word-stats-java] passed   3.4s
+[004.list-functions] running  List functions
+[004.list-functions] passed   0.8s
+[005.control-plane-info] running  Control-plane info
+[005.control-plane-info] passed   0.8s
+[006.control-plane-contract] running  Control-plane contract
+[006.control-plane-contract] passed   0.8s
+[007.runtime-config-snapshot] running  Runtime config snapshot
+[007.runtime-config-snapshot] passed   0.8s
+[008.validate-runtime-config] running  Validate runtime config
+[008.validate-runtime-config] passed   0.9s
+[009.reject-invalid-runtime-config] running  Reject invalid runtime config
+[009.reject-invalid-runtime-config] passed   0.8s
+[010.patch-runtime-config] running  Patch runtime config
+[010.patch-runtime-config] passed   0.9s
+[011.invoke-word-stats-java] running  Invoke word-stats-java
+[011.invoke-word-stats-java] passed   1.0s
+[012.update-word-stats-java] running  Update word-stats-java
+[012.update-word-stats-java] failed   0.1s  Update word-stats-java failed (exit 1): Traceback (most recent call last):
+  File "/tmp/nanolab-evolution-cli-followup-20261223/java-observer/bin/java", line 31, in <module>
+    receipt = runpy.run_path(str(helper))["capture_inputs"](
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michele/Documents/nanolab/scripts/evolution-cli-inputs.py", line 64, in capture_inputs
+    verify_fixture(payload)
+  File "/home/michele/Documents/nanolab/scripts/evolution-cli-inputs.py", line 20, in verify_fixture
+    value = json.loads(payload, object_pairs_hook=unique)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 359, in loads
+    return cls(**kw).decode(s)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+[017.release-word-stats-java] running  Release word-stats-java
+[017.release-word-stats-java] passed   0.9s
+[018.release-local-control-plane] running  Release local control plane
+[018.release-local-control-plane] passed   2.4s
+[019.release-verified-cli-distribution] running  Release verified CLI distribution
+[019.release-verified-cli-distribution] passed   0.0s
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ /tmp/nanolab-evolution-baseline-code/packages/nanolab/src/nanolab/cli/produc │
+│ t.py:389 in run_command                                                      │
+│                                                                              │
+│   386 │   │   │   effective_run_dir = run_directory(scenario_config,         │
+│       run_dir, paths)                                                        │
+│   387 │   │   sealed = scenario_config.workflow in SEALED_WORKFLOWS          │
+│   388 │   │   try:                                                           │
+│ ❱ 389 │   │   │   run_and_record(                                            │
+│   390 │   │   │   │   sink=ConsoleProgressSink(),                            │
+│   391 │   │   │   │   scenario_config=scenario_config,                       │
+│   392 │   │   │   │   environment_config=environment_config,                 │
+│                                                                              │
+│ /tmp/nanolab-evolution-baseline-code/packages/nanolab/src/nanolab/runner/__i │
+│ nit__.py:678 in run_and_record                                               │
+│                                                                              │
+│   675 │   │   │   )                                                          │
+│   676 │                                                                      │
+│   677 │   try:                                                               │
+│ ❱ 678 │   │   execute_workflow(                                              │
+│   679 │   │   │   sink=sink,                                                 │
+│   680 │   │   │   scenario_config=scenario_config,                           │
+│   681 │   │   │   environment_config=environment_config,                     │
+│                                                                              │
+│ /tmp/nanolab-evolution-baseline-code/packages/nanolab/src/nanolab/runner/__i │
+│ nit__.py:536 in execute_workflow                                             │
+│                                                                              │
+│   533 │   │   │   │   journal_path = directory / "workflow.jsonl"            │
+│   534 │   │   │   one_shot_workflow_completed = False                        │
+│   535 │   │   │   try:                                                       │
+│ ❱ 536 │   │   │   │   _run_selected_workflow(                                │
+│   537 │   │   │   │   │   sonata_workflow,                                   │
+│   538 │   │   │   │   │   selection=selection,                               │
+│   539 │   │   │   │   │   observers=observers,                               │
+│                                                                              │
+│ /tmp/nanolab-evolution-baseline-code/packages/nanolab/src/nanolab/runner/__i │
+│ nit__.py:403 in _run_selected_workflow                                       │
+│                                                                              │
+│   400 │   │   │   │   if isinstance(unit.task, VerifiedImageBuild)           │
+│   401 │   │   │   }                                                          │
+│   402 │   │   try:                                                           │
+│ ❱ 403 │   │   │   sonata_workflow.run(                                       │
+│   404 │   │   │   │   select=selection,                                      │
+│   405 │   │   │   │   observers=observers,                                   │
+│   406 │   │   │   │   journal=JournalConfig(journal_path),                   │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:330 in run                                             │
+│                                                                              │
+│   327 │   │   started_at = datetime.now(UTC)                                 │
+│   328 │   │   error: BaseException | None = None                             │
+│   329 │   │   try:                                                           │
+│ ❱ 330 │   │   │   return self._run_compiled(                                 │
+│   331 │   │   │   │   self.compile(select=select),                           │
+│   332 │   │   │   │   journal=journal,                                       │
+│   333 │   │   │   │   resume=resume,                                         │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:432 in _run_compiled                                   │
+│                                                                              │
+│   429 │   │   │   self._release_pending(                                     │
+│   430 │   │   │   │   pending, release_errors, state, jrnl,                  │
+│       retained_resources                                                     │
+│   431 │   │   │   )                                                          │
+│ ❱ 432 │   │   self._raise_final(main_error, release_errors)                  │
+│   433 │   │   return WorkflowResult(workflow_id=compiled.workflow_id,        │
+│       tasks=tuple(executions))                                               │
+│   434 │                                                                      │
+│   435 │   def _retained_resources(self, compiled: CompiledWorkflow) ->       │
+│       frozenset[int]:                                                        │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:530 in _raise_final                                    │
+│                                                                              │
+│   527 │   │   │   │   │   str(error) for error in release_errors             │
+│   528 │   │   │   │   )                                                      │
+│   529 │   │   │   │   raise RuntimeError(combined) from main_error           │
+│ ❱ 530 │   │   │   raise main_error                                           │
+│   531 │   │   if release_errors:                                             │
+│   532 │   │   │   raise RuntimeError(                                        │
+│   533 │   │   │   │   "Cleanup failed:\n" + "\n".join(str(error) for error   │
+│       in release_errors)                                                     │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:415 in _run_compiled                                   │
+│                                                                              │
+│   412 │   │   │   │   │   )                                                  │
+│   413 │   │   │   │   │   continue                                           │
+│   414 │   │   │   │   executions.append(                                     │
+│ ❱ 415 │   │   │   │   │   self._run_unit(                                    │
+│   416 │   │   │   │   │   │   compiled_task,                                 │
+│   417 │   │   │   │   │   │   jrnl,                                          │
+│   418 │   │   │   │   │   │   state,                                         │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:587 in _run_unit                                       │
+│                                                                              │
+│   584 │   │   │   if on_executed is not None:                                │
+│   585 │   │   │   │   on_executed()                                          │
+│   586 │   │                                                                  │
+│ ❱ 587 │   │   return _execute_recorded(                                      │
+│   588 │   │   │   task=compiled_task.task,                                   │
+│   589 │   │   │   task_id=compiled_task.task_id,                             │
+│   590 │   │   │   make_inputs=make_inputs,                                   │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_en │
+│ gine/core/workflow.py:134 in _execute_recorded                               │
+│                                                                              │
+│   131 │   │   record(lambda: jrnl.record_started(task_id, attempt))          │
+│   132 │   try:                                                               │
+│   133 │   │   with _task_lifecycle(task_id=task_id, title=task.title):       │
+│ ❱ 134 │   │   │   outcome = task.run(make_inputs())                          │
+│   135 │   │   │   if not isinstance(outcome, TaskOutcome):                   │
+│   136 │   │   │   │   raise InvalidTaskOutcomeError(                         │
+│   137 │   │   │   │   │   f"{task_id} returned {outcome!r}, expected         │
+│       TaskOutcome"                                                           │
+│                                                                              │
+│ /home/michele/Documents/nanolab/.venv/lib/python3.12/site-packages/sonata_ta │
+│ sks/core/command.py:117 in run                                               │
+│                                                                              │
+│   114 │   │   │   │   )                                                      │
+│   115 │   │   │   │   or "no output"                                         │
+│   116 │   │   │   )                                                          │
+│ ❱ 117 │   │   │   raise RuntimeError(                                        │
+│   118 │   │   │   │   f"{self.title} failed (exit {result.return_code}):     │
+│       {detail}"                                                              │
+│   119 │   │   │   )                                                          │
+│   120 │   │   if self.verify is not None:                                    │
+╰──────────────────────────────────────────────────────────────────────────────╯
+RuntimeError: Update word-stats-java failed (exit 1): Traceback (most recent 
+call last):
+  File "/tmp/nanolab-evolution-cli-followup-20261223/java-observer/bin/java", 
+line 31, in <module>
+    receipt = runpy.run_path(str(helper))["capture_inputs"](
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/michele/Documents/nanolab/scripts/evolution-cli-inputs.py", line 
+64, in capture_inputs
+    verify_fixture(payload)
+  File "/home/michele/Documents/nanolab/scripts/evolution-cli-inputs.py", line 
+20, in verify_fixture
+    value = json.loads(payload, object_pairs_hook=unique)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/__init__.py", line 359, in loads
+    return cls(**kw).decode(s)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/json/decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)

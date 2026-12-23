@@ -1,0 +1,181 @@
+{
+  "run": "/tmp/nanolab-evolution-heap-followup-2/runs/heap-analysis-2ba60bab4d1547e995b81f9c6676d95c",
+  "terminal": "PASS",
+  "measurement": "PASS",
+  "workload_status": "PASS",
+  "source": {
+    "dirty": false,
+    "entry_count": 3374,
+    "fingerprint": "014d14127f6f7116c3c1ce7682de72ddcfb3471fbba8b27891afa887b44e11c6",
+    "manifest_sha256": "c1361f65efda0734add13d11ff17f9aa05922efddcc4d4cd91c37d80581b2e2f",
+    "revision": "2c387a4ba35fe839010838392d3b55911f35ba64",
+    "root": "/tmp/nanolab-evolution-heap-followup-2/runs/heap-analysis-2ba60bab4d1547e995b81f9c6676d95c/evidence/source/tree",
+    "schema": "nanolab-soak-v1",
+    "source_root": "/tmp/nanolab-evolution-java",
+    "status": "captured"
+  },
+  "catalog": {
+    "revision": "314d6dac41107b4a13db32a39fcad28ac3322caf",
+    "sdk": "2dfcf116793a517b6fd3da2fcc9ecfc1dd6412cd"
+  },
+  "frozen": {
+    "images": {
+      "control-plane": "localhost:5000/nanofaas/control-plane@sha256:e1d58bb8fb1583d7d9965ce58b0c999bca361b214008b339d8a50dc2d768acd4",
+      "word-stats-java": "localhost:5000/nanofaas/java-word-stats@sha256:477983b48b6f5695336d543f1f127c6396b17d808943edae6dc6cbf3d63c5934",
+      "word-stats-javascript": "localhost:5000/nanofaas/javascript-word-stats@sha256:16aecbd54d325ab85909eac1a7ddf001100c459255e74314601ca4e3f56ebe10"
+    },
+    "schema": "nanolab-soak-v1",
+    "source_fingerprint": "014d14127f6f7116c3c1ce7682de72ddcfb3471fbba8b27891afa887b44e11c6"
+  },
+  "live": {
+    "cid": "d35a837568788a0d15515c25a29d74a101692e117280b723306232a290e7189c",
+    "running": "true",
+    "image": "sha256:591b3a00322e4327c4ab5666ade9e3b0ba8c52206dc3c1fb2b0dd2b9c5e36a06",
+    "configured": "localhost:5000/nanofaas/control-plane@sha256:e1d58bb8fb1583d7d9965ce58b0c999bca361b214008b339d8a50dc2d768acd4",
+    "frozen": "localhost:5000/nanofaas/control-plane@sha256:e1d58bb8fb1583d7d9965ce58b0c999bca361b214008b339d8a50dc2d768acd4",
+    "expected": "sha256:591b3a00322e4327c4ab5666ade9e3b0ba8c52206dc3c1fb2b0dd2b9c5e36a06"
+  },
+  "sha256": {
+    "measurement-verdict.json": "aea9d8ef728b3bfff8b0c75fd2af13f65e23036c1ba066afe809264f361ec3b6",
+    "terminal.json": "471a94106bcdf51bbf38c2373a2e82ae8fc1aad52017fcd1e9ed170f77c1e37c",
+    "report.json": "827cb69267dfef8e4ddf0d1dcd6c176d26bef3b9cd047365cf5b1ba77947ba64",
+    "run-metadata.json": "3a89a5a9841449a75bfb1b811d40d683139aff8c252c801fba086c33fbe36c26",
+    "cleanup.jsonl": "5183cefaf6d6cec9bc2b15ef81292cf024cb7560d7ffae552ce588d3e0295197",
+    "analysis/manifest.json": "1665c7f98c518f90f448094e5abcf9ab7125a18b2c7925a9282d9a334a178a66",
+    "analysis/mat-worker-receipt.json": "b84118ef9e77a048d20fb0b182e9d943f42f305e7f42c9b04224b6c6687ab2c4",
+    "evidence/builds/build-0.json": "cb45c42eb5d6db504f5da04ab6fda467f8ee581689dc0ffb9668984d61783c64",
+    "evidence/builds/build-1.json": "a99c4baaa36cbf34347195b408487f2bbada6e46b9b980a91acfebd28aa86486",
+    "evidence/builds/build-2.json": "5605b8d2ef85ce3f3ba0f1b4d1df7d411f934626a74fa4cc37ebf38ade66dad0",
+    "evidence/warmup/workload-receipt.json": "9c92d9961ebf473983747f4d59b8184dc451982eed61ff153d4c7ac1acec1106",
+    "evidence/steady/workload-receipt.json": "5b25b4790ca991359255a1b604b53f0ed22b1d9b76590664404512ed8a78c36f",
+    "evidence/baseline-gc/diagnostic.json": "4a65a96b99079ee059d4532f8354842ec2c56c058145ff5b08b7e8ac5225319f",
+    "evidence/baseline-heap_dump/diagnostic.json": "33daab8c72893ad7f6718c5c659f779f81bd7cd02808074486361a8bceb1ddcc",
+    "evidence/final-gc/diagnostic.json": "bf8f1cc65468e4338695d323d5b6beda481820dea490549524c3946bb5c01d44",
+    "evidence/final-heap_dump/diagnostic.json": "2816d150423dc45f0895302260d247baf57fb0bb48ccca3b616b9ba9d7dee162"
+  },
+  "control-plane": {
+    "original_recipe_fingerprint": "3742f84eec6972116d6c1792facc35f0d1456a17a0a2419043038d4178fc55aa",
+    "recipe_fingerprint": "dd65b64424b4a402e5baa621f71772cf59c10ab694d113c9576f179d0ac883e0",
+    "image_digest": "localhost:5000/nanofaas/control-plane@sha256:e1d58bb8fb1583d7d9965ce58b0c999bca361b214008b339d8a50dc2d768acd4",
+    "toolchains": [
+      [
+        "buildkit",
+        "v0.27.1"
+      ],
+      [
+        "gradle",
+        "9.9.3"
+      ],
+      [
+        "java",
+        "25.0.4"
+      ]
+    ],
+    "platform": "linux/arm64",
+    "matches_requested": true
+  },
+  "word-stats-java": {
+    "original_recipe_fingerprint": "58ee0911b2b01d8fd4297b1273bf084aa9d21a426d1b26cdf9e5988901d6ed83",
+    "recipe_fingerprint": "89a78fc1888d70db730ecc42da478343478d098cee6feddf9cd266cba5b51a18",
+    "image_digest": "localhost:5000/nanofaas/java-word-stats@sha256:477983b48b6f5695336d543f1f127c6396b17d808943edae6dc6cbf3d63c5934",
+    "toolchains": [
+      [
+        "buildkit",
+        "v0.27.1"
+      ],
+      [
+        "gradle",
+        "9.9.3"
+      ],
+      [
+        "java",
+        "25.0.4"
+      ]
+    ],
+    "platform": "linux/arm64",
+    "matches_requested": true
+  },
+  "word-stats-javascript": {
+    "original_recipe_fingerprint": "860d8d4b285dc17cab73303590ddd5a6e34472875b20d24beea9e3ddfdcefbaa",
+    "recipe_fingerprint": "3954ffa2d0ad6c3dbc8ff7c75ab89843a7095caedf7a3b15790b9e6347e06fef",
+    "image_digest": "localhost:5000/nanofaas/javascript-word-stats@sha256:16aecbd54d325ab85909eac1a7ddf001100c459255e74314601ca4e3f56ebe10",
+    "toolchains": [
+      [
+        "buildkit",
+        "v0.27.1"
+      ],
+      [
+        "node",
+        "24.24.0"
+      ]
+    ],
+    "platform": "linux/arm64",
+    "matches_requested": true
+  },
+  "warmup": {
+    "duration_s": 120,
+    "completed": true,
+    "exit_code": 99,
+    "threshold_failed": true,
+    "cleanup_complete": true,
+    "counts": {
+      "admitted": null,
+      "dropped": 0,
+      "error": 1,
+      "offered": 24002,
+      "replay": 0,
+      "retry": 0,
+      "success": 24001
+    }
+  },
+  "steady": {
+    "duration_s": 900,
+    "completed": true,
+    "exit_code": 0,
+    "threshold_failed": false,
+    "cleanup_complete": true,
+    "counts": {
+      "admitted": null,
+      "dropped": 0,
+      "error": 0,
+      "offered": 180001,
+      "replay": 0,
+      "retry": 0,
+      "success": 180001
+    }
+  },
+  "baseline-gc": {
+    "exit_code": 0,
+    "status": "PASS",
+    "full_gc_verified": true,
+    "availability": "observed"
+  },
+  "baseline-heap_dump": {
+    "exit_code": 0,
+    "status": "PASS",
+    "full_gc_verified": false,
+    "availability": "observed",
+    "dump": {
+      "path": "artifacts/capture.hprof",
+      "sha256": "64e18e1b3012bf4cb9da81e00f2288621a7f051cb8c39c8346c96b3b698ecad7",
+      "size_bytes": 52735095
+    }
+  },
+  "final-gc": {
+    "exit_code": 0,
+    "status": "PASS",
+    "full_gc_verified": true,
+    "availability": "observed"
+  },
+  "final-heap_dump": {
+    "exit_code": 0,
+    "status": "PASS",
+    "full_gc_verified": false,
+    "availability": "observed",
+    "dump": {
+      "path": "artifacts/capture.hprof",
+      "sha256": "c01ffe6398b902f31bcbe0e2bdcb1aa1857d6cd6092820f5c09e33db1a7ed6c3",
+      "size_bytes": 48026480
+    }
+  }
+}

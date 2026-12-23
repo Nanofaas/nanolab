@@ -46,6 +46,7 @@ from nanolab.tasks.platform import (
     add_platform,
     add_recipe_identity_checks,
 )
+from nanolab.tasks.recipes.workflow import RecipeDistribution
 
 # Sonata steps over the load-test implementations in the sibling submodules
 # (`.tasks`, `.autoscaling`, `.models`), which are ordinary classes with a
@@ -284,16 +285,21 @@ class CapturePrometheusTask(Task[LoadtestOutcome]):
         *,
         snapshot: Callable[[TimeWindow], CapturePrometheusSnapshot],
         title: str = "Capture Prometheus snapshot",
+        distribution: Resource[RecipeDistribution] | None = None,
     ) -> None:
         """Record the snapshot factory, called once the window is known."""
         self.title = title
         self._snapshot = snapshot
+        self._distribution = distribution
 
     @override
     def run(self, inputs: TaskInputs) -> TaskOutcome[LoadtestOutcome]:
         outcome = load_outcome(inputs, self.title)
         window = TimeWindow(start=outcome.k6.started_at, end=outcome.k6.ended_at)
         snapshot = self._snapshot(window)
+        if self._distribution is not None:
+            verified = inputs.resource(self._distribution)
+            snapshot.control_plane_sdk = verified.control_plane().sdk
         try:
             path = snapshot.run()
         except RuntimeError as exc:

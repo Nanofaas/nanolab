@@ -248,6 +248,13 @@ def test_reviewed_final_delta_preserves_baseline_and_prior_reviews(report):
         for path in (
             "tasks/loadtest/sampling.py",
             "tasks/loadtest/autoscaling.py",
+            "plans/contract.py",
+            "plans/loadtest.py",
+            "tasks/loadtest/__init__.py",
+            "tasks/soak/builds.py",
+            "tasks/soak/images.py",
+            "tasks/soak/preparation.py",
+            "workspace/recipe.py",
         )
     }
     cursor = report

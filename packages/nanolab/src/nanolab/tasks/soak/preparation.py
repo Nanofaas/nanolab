@@ -15,6 +15,7 @@ from sonata_engine import Task, TaskInputs, TaskOutcome, Workflow
 
 from nanolab.config.soak import SoakConfig
 from nanolab.core.deployment import LOCAL_NANOFAAS_REPOSITORY
+from nanolab.functions.catalog import configured_functions_root
 from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.soak.artifacts import ArtifactWriter
 from nanolab.tasks.soak.build_executor import OwnedBuildCommandExecutor
@@ -308,6 +309,9 @@ def prepare_soak(
                 task = BuildImagesTask(
                     recipes,
                     snapshot=snapshot,
+                    catalog=configured_functions_root()
+                    if config.purpose == "diagnostic"
+                    else None,
                     executor=executor,
                     output_dir=evidence / "builds",
                     collect=observer,

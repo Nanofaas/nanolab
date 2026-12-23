@@ -1,0 +1,8 @@
+{
+  "cid": "d35a837568788a0d15515c25a29d74a101692e117280b723306232a290e7189c",
+  "running": "true",
+  "image": "sha256:591b3a00322e4327c4ab5666ade9e3b0ba8c52206dc3c1fb2b0dd2b9c5e36a06",
+  "configured": "localhost:5000/nanofaas/control-plane@sha256:e1d58bb8fb1583d7d9965ce58b0c999bca361b214008b339d8a50dc2d768acd4",
+  "frozen": "localhost:5000/nanofaas/control-plane@sha256:e1d58bb8fb1583d7d9965ce58b0c999bca361b214008b339d8a50dc2d768acd4",
+  "expected": "sha256:591b3a00322e4327c4ab5666ade9e3b0ba8c52206dc3c1fb2b0dd2b9c5e36a06"
+}

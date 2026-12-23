@@ -1,0 +1,24 @@
+[
+  {
+    "port": 18080,
+    "reuseaddr": false,
+    "bind": "PASS"
+  },
+  {
+    "port": 18080,
+    "reuseaddr": true,
+    "bind": "PASS"
+  },
+  {
+    "port": 18081,
+    "reuseaddr": false,
+    "bind": "FAIL",
+    "errno": 98,
+    "error": "[Errno 98] Address already in use"
+  },
+  {
+    "port": 18081,
+    "reuseaddr": true,
+    "bind": "PASS"
+  }
+]

@@ -1,0 +1,6 @@
+{
+  "historical_wrapper_sha256": "86c87400932a661f25f54898873d2bcc98c2d2bfd2afa42ff580ca62c19d5547",
+  "frozen_preimage": "cli-recorder-before.py.gz",
+  "hash_reference_check": "No matching original wrapper SHA found in root historical JSON/gzip snapshots. Existing replay documentation references the path. Historical receipts/tools remain unchanged.",
+  "new_mode": "Opt-in NANOLAB_CLI_CAPTURE_INPUTS=1; default schema remains argv/returncode"
+}

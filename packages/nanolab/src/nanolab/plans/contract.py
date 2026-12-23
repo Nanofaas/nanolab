@@ -32,8 +32,7 @@ from nanolab.tasks.validation.function_contracts import (
     check_contract_logs,
     validate_case_observation,
 )
-from nanolab.workspace.git import git_output
-from nanolab.workspace.recipe import RecipeRun
+from nanolab.workspace.recipe import RecipeRun, stage_catalog
 
 EXCLUSIONS = (
     "Other families, fixtures and service images have no approved independent corpus.",
@@ -47,35 +46,7 @@ def _freeze_catalog(
     root: Path, scenario: Path, destination: Path, tag: str
 ) -> RecipeRun:
     """Capture the clean functions and SDK revisions in an isolated tree."""
-    if destination.resolve().is_relative_to(root.resolve()):
-        raise ValueError("Contract outputs must be outside the catalog")
-    if git_output(root, "status", "--porcelain"):
-        raise ValueError("Contract qualification requires a clean functions catalog")
-    revision = git_output(root, "rev-parse", "HEAD").decode().strip()
-    sdk = Path(".nanofaas/sdk")
-    pin = git_output(root, "rev-parse", f"HEAD:{sdk}").decode().strip()
-    sdk_root = root / sdk
-    origin = "https://github.com/Nanofaas/nanofaas-sdks"
-    if (
-        not (sdk_root / ".git").exists()
-        or git_output(sdk_root, "config", "--get", "remote.origin.url")
-        .decode()
-        .strip()
-        .removesuffix(".git")
-        != origin
-    ):
-        raise ValueError("Initialize the catalog SDK submodule from its public origin")
-    destination.mkdir(parents=True, exist_ok=False)
-    stage = destination / "source"
-    git_output(root, "clone", "--no-hardlinks", "--no-checkout", str(root), str(stage))
-    git_output(stage, "checkout", "--detach", revision)
-    git_output(
-        stage, "clone", "--no-hardlinks", "--no-checkout", str(sdk_root), str(sdk)
-    )
-    git_output(stage / sdk, "remote", "set-url", "origin", origin)
-    git_output(stage / sdk, "checkout", "--detach", pin)
-    if git_output(stage, "status", "--porcelain"):
-        raise ValueError("Contract source differs from the selected commit")
+    stage = stage_catalog(root, destination)
     profile = destination / "scenario.yaml"
     profile.write_bytes(scenario.read_bytes())
     return RecipeRun(stage, profile, destination / "distribution", tag)

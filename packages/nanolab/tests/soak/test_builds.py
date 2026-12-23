@@ -15,7 +15,7 @@ from nanolab.tasks.soak.images import BuildRecipe, freeze_build_receipt
 
 
 def synthetic_build(
-    tmp_path, monkeypatch, variant, *, fail=False, platform="linux/amd64"
+    tmp_path, monkeypatch, variant, *, fail=False, platform="linux/amd64", catalog=None
 ):
     """Use the real executor/task/collector, replacing only process execution."""
     from nanolab.tasks.soak.artifacts import fingerprint
@@ -219,6 +219,7 @@ def synthetic_build(
         (recipe,),
         snapshot=snapshot,
         builder="builder",
+        catalog=catalog,
         executor=executor,
         output_dir=output,
         collect=collector.collect,

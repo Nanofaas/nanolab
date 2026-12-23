@@ -1,0 +1,7 @@
+START baseline-java
+END baseline-java 1 0 PASS owned 1
+Traceback (most recent call last):
+  File "/tmp/nanolab-evolution-followup-cli-sequence.py", line 81, in <module>
+    if code or identity_code or overlap or not ports_free or running or any(r['status']=='FAIL' for r in cleanup):raise RuntimeError('Stopped after recorded run/identity/isolation/cleanup failure; no broad cleanup attempted')
+                                                                                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Stopped after recorded run/identity/isolation/cleanup failure; no broad cleanup attempted

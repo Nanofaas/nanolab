@@ -1,0 +1,490 @@
+{
+  "final-v3-java": {
+    "run": "/tmp/nanolab-evolution-final-v3-pilot-2-java/runs/recipe-8b23e7dc5dfa41f1b7a6fb9c5c06347d",
+    "status": "passed",
+    "error": null,
+    "missing": [],
+    "query_count": 70,
+    "identity": {
+      "container": "14c079f57819d141259024491e90176fdd40e5f966d309a70aec4b65a990279b",
+      "imageId": "sha256:5c79e22b14d9ec3cf3813488e4ecbdbdc4c02c37d43d6b59ea8e98e105b5c2ab",
+      "reference": "127.0.0.1:5000/nanofaas/control-plane:recipe-92bd7fc3ad1c"
+    },
+    "build": {
+      "version": "0.24.0",
+      "revision": "2c387a4ba35fe839010838392d3b55911f35ba64",
+      "dirty": false,
+      "modules": [
+        "async-queue",
+        "autoscaler",
+        "build-metadata",
+        "container-deployment-provider"
+      ],
+      "build": {
+        "type": "jvm",
+        "variant": "loadtest-container-jvm",
+        "optimization": "c2",
+        "baseImages": {
+          "builder": "eclipse-temurin:25-jdk",
+          "runtime": "gcr.io/distroless/base-debian13:nonroot"
+        }
+      },
+      "runtime": {
+        "architecture": "arm64",
+        "kernelVersion": "7.0.0-1025-nvidia",
+        "javaVersion": "25.0.4",
+        "vm": "OpenJDK 64-Bit Server VM",
+        "garbageCollectors": [
+          "Copy",
+          "MarkSweepCompact"
+        ]
+      }
+    },
+    "sdk": null,
+    "excluded": {},
+    "tasks": {
+      "005.verify-recipe-build-metadata": "passed",
+      "006.verify-recipe-control-plane-image": "passed",
+      "008.run-the-load-test/verify-recipe-image-of-word-stats-java": "passed",
+      "009.release-word-stats-java": "passed",
+      "010.release-docker-compose-project-nanofaas-loadtest-from-recipe": "passed",
+      "011.release-publish-recipe-loadtest-container-jvm-yaml": "passed",
+      "012.release-local-registry": "passed",
+      "013.release-compose-endpoints-on-local": "passed"
+    },
+    "sha256": {
+      "k6-summary.json": "e6ee55e805340fab74753c19673d18b67ddd5ef96592d18ca264de68486cc4c3",
+      "metrics/prometheus-snapshot.json": "0d201a6a53092a084463f6be34a55fe58128f37edcedef304c0a4ec9ebc7556b",
+      "run-metadata.json": "034c90b64f28229398c784f71aad0a7ab56797d21ee4a183eb64a777babe5868",
+      "build-metadata.json": "af0eb95581b2b3a470fe72b6dddb7301a530e958f8f30d218cb3f9d3a3b58f73",
+      "image-control-plane-control-plane.json": "adb4b43a9d5bcf6e61be127464d7d56487265c2338a1ea7ee16040a55ded93c8"
+    },
+    "k6": {
+      "http_reqs": {
+        "count": 41041,
+        "rate": 315.6825575066586
+      },
+      "http_req_failed": {
+        "passes": 0,
+        "fails": 41041,
+        "thresholds": {
+          "rate<0.3": false
+        },
+        "value": 0
+      },
+      "http_req_duration": {
+        "p(95)": 4.508012,
+        "p(99)": 7.074618199999982,
+        "avg": 4.212861479959044,
+        "min": 0.685306,
+        "med": 2.769482,
+        "max": 1926.191464,
+        "p(50)": 2.769482,
+        "p(90)": 3.966561
+      },
+      "iterations": {
+        "rate": 315.6825575066586,
+        "count": 41041
+      }
+    }
+  },
+  "final-v3-rust": {
+    "run": "/tmp/nanolab-evolution-final-v3-pilot-2-rust/runs/recipe-4a8b7d0c904c4913a500a590dfdec24e",
+    "status": "failed",
+    "error": "required queries with no usable data (19): 'process_uptime_seconds' returned no data; 'replica_snapshot_entries' returned no data; 'replica_snapshot_observation_age_seconds_max' returned no data; 'replica_snapshot_refresh_queue_depth' returned no data; 'replica_snapshot_refresh_active' returned no data; 'replica_snapshot_refresh_rejected_total' returned no data; 'replica_snapshot_refresh_failed_total' returned no data; 'replica_snapshot_refresh_count' returned no data; 'replica_snapshot_refresh_sum' returned no data; 'process_cpu_usage' returned no data; 'jvm_heap_used_bytes' returned no data; 'netty_connections_active' returned no data; 'netty_connections' returned no data; 'netty_eventloop_pending' returned no data; 'netty_eventloop_pending_per_loop' returned no data; 'jvm_threads_live' returned no data; 'jvm_threads_runnable' returned no data; 'http_server_ok_count' returned no data; 'http_server_ok_sum' returned no data - snapshot kept at /tmp/nanolab-evolution-final-v3-pilot-2-rust/runs/recipe-4a8b7d0c904c4913a500a590dfdec24e/metrics/prometheus-snapshot.json",
+    "missing": [
+      "process_uptime_seconds",
+      "replica_snapshot_entries",
+      "replica_snapshot_observation_age_seconds_max",
+      "replica_snapshot_refresh_queue_depth",
+      "replica_snapshot_refresh_active",
+      "replica_snapshot_refresh_rejected_total",
+      "replica_snapshot_refresh_failed_total",
+      "replica_snapshot_refresh_count",
+      "replica_snapshot_refresh_sum",
+      "process_cpu_usage",
+      "jvm_heap_used_bytes",
+      "netty_connections_active",
+      "netty_connections",
+      "netty_eventloop_pending",
+      "netty_eventloop_pending_per_loop",
+      "jvm_threads_live",
+      "jvm_threads_runnable",
+      "http_server_ok_count",
+      "http_server_ok_sum"
+    ],
+    "query_count": 70,
+    "identity": {
+      "container": "403ebedd4ca2bd6ce08cb8d8fa1d488ed8aced971054ce441df44326eae1ed54",
+      "imageId": "sha256:cdd19ee5d05b0573c385898c1e0ca51144f8fd8b8c9d0c00a7d0f7d85819f197",
+      "reference": "127.0.0.1:5000/nanofaas/control-plane:recipe-85a8dc3fb581"
+    },
+    "build": {
+      "version": "0.1.0",
+      "revision": "8a5149a5792c4c0ff04d85323ed312f8402ed0c7",
+      "dirty": false,
+      "modules": [
+        "async-queue",
+        "autoscaler",
+        "build-metadata",
+        "container-deployment-provider"
+      ],
+      "build": {
+        "type": "rust",
+        "variant": "release",
+        "optimization": "3",
+        "baseImages": {
+          "builder": null,
+          "runtime": null
+        }
+      },
+      "runtime": {
+        "architecture": "arm64",
+        "kernelVersion": "7.0.0-1025-nvidia",
+        "javaVersion": null,
+        "vm": null,
+        "garbageCollectors": null
+      }
+    },
+    "sdk": null,
+    "excluded": {},
+    "tasks": {
+      "005.verify-recipe-build-metadata": "passed",
+      "006.verify-recipe-control-plane-image": "passed",
+      "008.run-the-load-test/verify-recipe-image-of-word-stats-java": "passed",
+      "008.run-the-load-test/evaluate-the-thresholds": "failed",
+      "008.run-the-load-test": "failed",
+      "009.release-word-stats-java": "passed",
+      "010.release-docker-compose-project-nanofaas-loadtest-from-recipe": "passed",
+      "011.release-publish-recipe-autoscaling-cycle-container-rust-recipe-yaml": "passed",
+      "012.release-local-registry": "passed",
+      "013.release-compose-endpoints-on-local": "passed"
+    },
+    "sha256": {
+      "k6-summary.json": "4b3429d26c08a2cb4c30d12c28d1cace2dd0a5f3069d781151bbf9f34246266a",
+      "metrics/prometheus-snapshot.json": "490bcfb75e6b97c2e7a8368bfb284e6337f6d8c4811a9caea7e9011cdad32d02",
+      "run-metadata.json": "dffcbc5ef5f7eda6d8da5f5a0d511ff94e6b72032028215adc9156368d35d224",
+      "build-metadata.json": "381ed094503622aa3ca87e04574c198bcb7ab455c0d1541a9ce09a093ae1a187",
+      "image-control-plane-control-plane.json": "b9083040d323c78e35af30bb3c46f21b76789537ff5dde14d95142aaa8ea275b"
+    },
+    "k6": {
+      "http_reqs": {
+        "rate": 326.50509805582647,
+        "count": 42458
+      },
+      "http_req_failed": {
+        "passes": 0,
+        "fails": 42458,
+        "thresholds": {
+          "rate<0.3": false
+        },
+        "value": 0
+      },
+      "http_req_duration": {
+        "avg": 2.4263623387818627,
+        "min": 0.443997,
+        "med": 2.2366669999999997,
+        "max": 1765.495502,
+        "p(50)": 2.2366669999999997,
+        "p(90)": 3.2229643,
+        "p(95)": 3.5642699999999996,
+        "p(99)": 4.603056529999999
+      },
+      "iterations": {
+        "count": 42458,
+        "rate": 326.50509805582647
+      }
+    }
+  },
+  "followup-java": {
+    "run": "/tmp/nanolab-evolution-followup-pilot-2-java/runs/recipe-5e5ed04783b64261b0f13f88664a934e",
+    "status": "passed",
+    "error": null,
+    "missing": [],
+    "query_count": 70,
+    "identity": {
+      "container": "4ac90e6a996b8d2614cdccb854984b4b2d8436cf5ca146b0f698637ef5717872",
+      "imageId": "sha256:5c79e22b14d9ec3cf3813488e4ecbdbdc4c02c37d43d6b59ea8e98e105b5c2ab",
+      "reference": "127.0.0.1:5000/nanofaas/control-plane:recipe-7899ede4a358"
+    },
+    "build": {
+      "version": "0.24.0",
+      "revision": "2c387a4ba35fe839010838392d3b55911f35ba64",
+      "dirty": false,
+      "modules": [
+        "async-queue",
+        "autoscaler",
+        "build-metadata",
+        "container-deployment-provider"
+      ],
+      "build": {
+        "type": "jvm",
+        "variant": "loadtest-container-jvm",
+        "optimization": "c2",
+        "baseImages": {
+          "builder": "eclipse-temurin:25-jdk",
+          "runtime": "gcr.io/distroless/base-debian13:nonroot"
+        }
+      },
+      "runtime": {
+        "architecture": "arm64",
+        "kernelVersion": "7.0.0-1025-nvidia",
+        "javaVersion": "25.0.4",
+        "vm": "OpenJDK 64-Bit Server VM",
+        "garbageCollectors": [
+          "Copy",
+          "MarkSweepCompact"
+        ]
+      }
+    },
+    "sdk": "java",
+    "excluded": {},
+    "tasks": {
+      "005.verify-recipe-build-metadata": "passed",
+      "006.verify-recipe-control-plane-image": "passed",
+      "008.run-the-load-test/verify-recipe-image-of-word-stats-java": "passed",
+      "009.release-word-stats-java": "passed",
+      "010.release-docker-compose-project-nanofaas-loadtest-from-recipe": "passed",
+      "011.release-publish-recipe-loadtest-container-jvm-yaml": "passed",
+      "012.release-local-registry": "passed",
+      "013.release-compose-endpoints-on-local": "passed"
+    },
+    "sha256": {
+      "k6-summary.json": "eb9fb92b352b4f2d894e40e2637231799bba46c834be45a58980245b5ca9b884",
+      "metrics/prometheus-snapshot.json": "79727f6a04f0da7d9b246a58c056353a0542081b02e927bc06ba4ddbb6cd5e95",
+      "run-metadata.json": "668341c204a2e8e853e01916315d7cd19b520d63fe8c2eff71a3c077865f0497",
+      "build-metadata.json": "af0eb95581b2b3a470fe72b6dddb7301a530e958f8f30d218cb3f9d3a3b58f73",
+      "image-control-plane-control-plane.json": "c6310200919aafb41729025f978783f6b8be648642891e4fc59bb818fe9ea588"
+    },
+    "k6": {
+      "http_reqs": {
+        "count": 40897,
+        "rate": 314.4794275974714
+      },
+      "http_req_failed": {
+        "fails": 40897,
+        "passes": 0,
+        "thresholds": {
+          "rate<0.3": false
+        },
+        "value": 0
+      },
+      "http_req_duration": {
+        "max": 1937.622728,
+        "p(50)": 2.876829,
+        "p(90)": 4.181186,
+        "p(95)": 4.7522666,
+        "p(99)": 7.43862192,
+        "avg": 4.358931701836285,
+        "min": 0.807703,
+        "med": 2.876829
+      },
+      "iterations": {
+        "count": 40897,
+        "rate": 314.4794275974714
+      }
+    }
+  },
+  "followup-rust": {
+    "run": "/tmp/nanolab-evolution-followup-pilot-2-rust/runs/recipe-20cbf31307a34532b9ab3ea3a5156bfa",
+    "status": "failed",
+    "error": "required queries with no usable data (12): 'process_uptime_seconds' returned no data; 'replica_snapshot_entries' returned no data; 'replica_snapshot_observation_age_seconds_max' returned no data; 'replica_snapshot_refresh_queue_depth' returned no data; 'replica_snapshot_refresh_active' returned no data; 'replica_snapshot_refresh_rejected_total' returned no data; 'replica_snapshot_refresh_failed_total' returned no data; 'replica_snapshot_refresh_count' returned no data; 'replica_snapshot_refresh_sum' returned no data; 'process_cpu_usage' returned no data; 'http_server_ok_count' returned no data; 'http_server_ok_sum' returned no data - snapshot kept at /tmp/nanolab-evolution-followup-pilot-2-rust/runs/recipe-20cbf31307a34532b9ab3ea3a5156bfa/metrics/prometheus-snapshot.json",
+    "missing": [
+      "process_uptime_seconds",
+      "replica_snapshot_entries",
+      "replica_snapshot_observation_age_seconds_max",
+      "replica_snapshot_refresh_queue_depth",
+      "replica_snapshot_refresh_active",
+      "replica_snapshot_refresh_rejected_total",
+      "replica_snapshot_refresh_failed_total",
+      "replica_snapshot_refresh_count",
+      "replica_snapshot_refresh_sum",
+      "process_cpu_usage",
+      "http_server_ok_count",
+      "http_server_ok_sum"
+    ],
+    "query_count": 50,
+    "identity": {
+      "container": "22e2922bf8c3f8b0b2c11e0ff378e54107ea72677ed2c2618b73bdf9f9884d45",
+      "imageId": "sha256:cdd19ee5d05b0573c385898c1e0ca51144f8fd8b8c9d0c00a7d0f7d85819f197",
+      "reference": "127.0.0.1:5000/nanofaas/control-plane:recipe-7aab12a9c4d1"
+    },
+    "build": {
+      "version": "0.1.0",
+      "revision": "8a5149a5792c4c0ff04d85323ed312f8402ed0c7",
+      "dirty": false,
+      "modules": [
+        "async-queue",
+        "autoscaler",
+        "build-metadata",
+        "container-deployment-provider"
+      ],
+      "build": {
+        "type": "rust",
+        "variant": "release",
+        "optimization": "3",
+        "baseImages": {
+          "builder": null,
+          "runtime": null
+        }
+      },
+      "runtime": {
+        "architecture": "arm64",
+        "kernelVersion": "7.0.0-1025-nvidia",
+        "javaVersion": null,
+        "vm": null,
+        "garbageCollectors": null
+      }
+    },
+    "sdk": "rust",
+    "excluded": {
+      "jvm_heap_used_bytes": {
+        "query": "jvm_memory_used_bytes{app=\"nanofaas-control-plane\",area=\"heap\"}",
+        "required_by_catalogue": true,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jvm_gc_collection_count": {
+        "query": "jvm_gc_collection_count_total{app=\"nanofaas-control-plane\"}",
+        "required_by_catalogue": false,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jvm_gc_collection_time": {
+        "query": "jvm_gc_collection_time_seconds_total{app=\"nanofaas-control-plane\"}",
+        "required_by_catalogue": false,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jvm_gc_pause_count": {
+        "query": "jvm_gc_pause_seconds_count{app=\"nanofaas-control-plane\"}",
+        "required_by_catalogue": false,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jvm_gc_pause_sum": {
+        "query": "jvm_gc_pause_seconds_sum{app=\"nanofaas-control-plane\"}",
+        "required_by_catalogue": false,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jvm_gc_time_fraction": {
+        "query": "jvm_gc_time_fraction{app=\"nanofaas-control-plane\"}",
+        "required_by_catalogue": false,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "gc_metrics_source_mxbean": {
+        "query": "nanofaas_gc_metrics_source{app=\"nanofaas-control-plane\",source=\"mxbean\"}",
+        "required_by_catalogue": false,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jfr_vm_operation_count": {
+        "query": "nanofaas_jfr_vm_operation_count_total{app=\"nanofaas-control-plane\"}",
+        "required_by_catalogue": false,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jfr_vm_operation_time": {
+        "query": "nanofaas_jfr_vm_operation_time_seconds_total{app=\"nanofaas-control-plane\"}",
+        "required_by_catalogue": false,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jfr_gc_operation_time": {
+        "query": "nanofaas_jfr_vm_operation_time_seconds_total{app=\"nanofaas-control-plane\",operation=~\".*(G|g)arbage.*|.*GC.*|.*[Cc]ollect.*\"}",
+        "required_by_catalogue": false,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jvm_gc_young_count": {
+        "query": "jvm_gc_collection_count_total{app=\"nanofaas-control-plane\",gc=~\"Copy|PS Scavenge|G1 Young Generation|young generation scavenger\"}",
+        "required_by_catalogue": false,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jvm_gc_full_count": {
+        "query": "jvm_gc_collection_count_total{app=\"nanofaas-control-plane\",gc=~\"MarkSweepCompact|PS MarkSweep|G1 Old Generation|G1 Concurrent GC|complete scavenger\"}",
+        "required_by_catalogue": false,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jvm_gc_young_time": {
+        "query": "jvm_gc_collection_time_seconds_total{app=\"nanofaas-control-plane\",gc=~\"Copy|PS Scavenge|G1 Young Generation|young generation scavenger\"}",
+        "required_by_catalogue": false,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jvm_gc_full_time": {
+        "query": "jvm_gc_collection_time_seconds_total{app=\"nanofaas-control-plane\",gc=~\"MarkSweepCompact|PS MarkSweep|G1 Old Generation|G1 Concurrent GC|complete scavenger\"}",
+        "required_by_catalogue": false,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "netty_connections_active": {
+        "query": "reactor_netty_http_server_connections_active{app=\"nanofaas-control-plane\"}",
+        "required_by_catalogue": true,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "netty_connections": {
+        "query": "reactor_netty_http_server_connections{app=\"nanofaas-control-plane\"}",
+        "required_by_catalogue": true,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "netty_eventloop_pending": {
+        "query": "sum(reactor_netty_eventloop_pending_tasks{app=\"nanofaas-control-plane\"})",
+        "required_by_catalogue": true,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "netty_eventloop_pending_per_loop": {
+        "query": "reactor_netty_eventloop_pending_tasks{app=\"nanofaas-control-plane\"}",
+        "required_by_catalogue": true,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jvm_threads_live": {
+        "query": "jvm_threads_live_threads{app=\"nanofaas-control-plane\"}",
+        "required_by_catalogue": true,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      },
+      "jvm_threads_runnable": {
+        "query": "jvm_threads_states_threads{app=\"nanofaas-control-plane\",state=\"runnable\"}",
+        "required_by_catalogue": true,
+        "reason": "Rust control plane has no JVM, JFR or Reactor Netty publisher"
+      }
+    },
+    "tasks": {
+      "005.verify-recipe-build-metadata": "passed",
+      "006.verify-recipe-control-plane-image": "passed",
+      "008.run-the-load-test/verify-recipe-image-of-word-stats-java": "passed",
+      "008.run-the-load-test/evaluate-the-thresholds": "failed",
+      "008.run-the-load-test": "failed",
+      "009.release-word-stats-java": "passed",
+      "010.release-docker-compose-project-nanofaas-loadtest-from-recipe": "passed",
+      "011.release-publish-recipe-autoscaling-cycle-container-rust-recipe-yaml": "passed",
+      "012.release-local-registry": "passed",
+      "013.release-compose-endpoints-on-local": "passed"
+    },
+    "sha256": {
+      "k6-summary.json": "3297a59146e76138e4a8e701c4dbdb8baa2fc80a325f2f86259a05f93f838ed7",
+      "metrics/prometheus-snapshot.json": "9000a79537ac0078189422d31d2aaed37f52a1a2da8a023b2cf7cfa1a4fc910d",
+      "run-metadata.json": "728330a3efd03f465df840e34486c75206abb9449be37483c0640094d2770d9a",
+      "build-metadata.json": "381ed094503622aa3ca87e04574c198bcb7ab455c0d1541a9ce09a093ae1a187",
+      "image-control-plane-control-plane.json": "7322f1a8dfb886251fa997f69b79ef4f7074b221175e61efa32742d258b028e1"
+    },
+    "k6": {
+      "http_reqs": {
+        "count": 42373,
+        "rate": 325.9085278269517
+      },
+      "http_req_failed": {
+        "passes": 0,
+        "fails": 42373,
+        "thresholds": {
+          "rate<0.3": false
+        },
+        "value": 0
+      },
+      "http_req_duration": {
+        "med": 2.337758,
+        "max": 1620.567888,
+        "p(50)": 2.337758,
+        "p(90)": 3.2908034,
+        "p(95)": 3.6192155999999995,
+        "p(99)": 4.620251919999999,
+        "avg": 2.4958324048804754,
+        "min": 0.408493
+      },
+      "iterations": {
+        "count": 42373,
+        "rate": 325.9085278269517
+      }
+    }
+  }
+}

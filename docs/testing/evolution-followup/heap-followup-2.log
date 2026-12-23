@@ -1,0 +1,65 @@
+[001.acquire-local-registry] running  Acquire local registry
+[001.acquire-local-registry] passed   0.2s
+[002.acquire-nanolab-heap-analysis-0f3f0fea91fe475e98754647e2f7b9c9-buildx-builder] running  Acquire nanolab-heap-analysis-0f3f0fea91fe475e98754647e2f7b9c9 buildx builder
+[002.acquire-nanolab-heap-analysis-0f3f0fea91fe475e98754647e2f7b9c9-buildx-builder] passed   0.9s
+[003.capture-and-analyze-control-plane-heap-dumps] running  Capture and analyze control-plane heap dumps
+[001.capture-one-source-snapshot-for-all-soak-roles] running  Capture one source snapshot for all soak roles
+[001.capture-one-source-snapshot-for-all-soak-roles] passed   1.3s
+[002.build-all-images-before-deploying-or-measuring] running  Build all images before deploying or measuring
+[002.build-all-images-before-deploying-or-measuring/prerequisite-control-plane] running  prerequisite control-plane
+[002.build-all-images-before-deploying-or-measuring/prerequisite-control-plane] passed   25.5s
+[002.build-all-images-before-deploying-or-measuring/build-control-plane] running  build control-plane
+[002.build-all-images-before-deploying-or-measuring/build-control-plane] passed   10.8s
+[002.build-all-images-before-deploying-or-measuring/toolchain-control-plane] running  toolchain control-plane
+[002.build-all-images-before-deploying-or-measuring/toolchain-control-plane] passed   0.1s
+[002.build-all-images-before-deploying-or-measuring/prerequisite-word-stats-java] running  prerequisite word-stats-java
+[002.build-all-images-before-deploying-or-measuring/prerequisite-word-stats-java] passed   10.7s
+[002.build-all-images-before-deploying-or-measuring/build-word-stats-java] running  build word-stats-java
+[002.build-all-images-before-deploying-or-measuring/build-word-stats-java] passed   6.4s
+[002.build-all-images-before-deploying-or-measuring/toolchain-word-stats-java] running  toolchain word-stats-java
+[002.build-all-images-before-deploying-or-measuring/toolchain-word-stats-java] passed   0.1s
+[002.build-all-images-before-deploying-or-measuring/prerequisite-word-stats-javascript] running  prerequisite word-stats-javascript
+[002.build-all-images-before-deploying-or-measuring/prerequisite-word-stats-javascript] passed   0.9s
+[002.build-all-images-before-deploying-or-measuring/build-word-stats-javascript] running  build word-stats-javascript
+[002.build-all-images-before-deploying-or-measuring/build-word-stats-javascript] passed   6.7s
+[002.build-all-images-before-deploying-or-measuring/toolchain-word-stats-javascript] running  toolchain word-stats-javascript
+[002.build-all-images-before-deploying-or-measuring/toolchain-word-stats-javascript] passed   0.1s
+[002.build-all-images-before-deploying-or-measuring] passed   64.6s
+[003.release-capture-one-source-snapshot-for-all-soak-roles] running  Release Capture one source snapshot for all soak roles
+[003.release-capture-one-source-snapshot-for-all-soak-roles] passed   0.0s
+[001.own-exclusive-soak-endpoint-allocation] running  Own exclusive soak endpoint allocation
+[001.own-exclusive-soak-endpoint-allocation] passed   0.0s
+[002.acquire-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d] running  Acquire Docker Compose project soak-ea252a3bbe16438b960fde475b6aa95d
+[002.acquire-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d/clear-any-previous-soak-ea252a3bbe16438b960fde475b6aa95d-state] running  Clear any previous soak-ea252a3bbe16438b960fde475b6aa95d state
+[002.acquire-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d/clear-any-previous-soak-ea252a3bbe16438b960fde475b6aa95d-state] passed   0.5s
+[002.acquire-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d/deploy-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d] running  Deploy Docker Compose project soak-ea252a3bbe16438b960fde475b6aa95d
+[002.acquire-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d/deploy-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d] passed   2.5s
+[002.acquire-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d/wait-for-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d] running  Wait for Docker Compose project soak-ea252a3bbe16438b960fde475b6aa95d
+[002.acquire-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d/wait-for-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d] passed   2.1s
+[002.acquire-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d] passed   5.0s
+[003.acquire-word-stats-java] running  Acquire word-stats-java
+[003.acquire-word-stats-java] passed   0.1s
+[004.acquire-word-stats-javascript] running  Acquire word-stats-javascript
+[004.acquire-word-stats-javascript] passed   0.0s
+[005.own-continuous-soak-observer] running  Own continuous soak observer
+[005.own-continuous-soak-observer] passed   0.0s
+[006.measure-the-control-plane-heap-around-a-bounded-workload] running  Measure the control-plane heap around a bounded workload
+[006.measure-the-control-plane-heap-around-a-bounded-workload] passed   1455.6s
+[007.release-own-continuous-soak-observer] running  Release Own continuous soak observer
+[007.release-own-continuous-soak-observer] passed   0.0s
+[008.release-word-stats-javascript] running  Release word-stats-javascript
+[008.release-word-stats-javascript] passed   0.0s
+[009.release-word-stats-java] running  Release word-stats-java
+[009.release-word-stats-java] passed   0.0s
+[010.release-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d] running  Release Docker Compose project soak-ea252a3bbe16438b960fde475b6aa95d
+[010.release-docker-compose-project-soak-ea252a3bbe16438b960fde475b6aa95d] passed   2.8s
+[011.release-own-exclusive-soak-endpoint-allocation] running  Release Own exclusive soak endpoint allocation
+[011.release-own-exclusive-soak-endpoint-allocation] passed   0.0s
+[012.analyze-the-released-control-plane-heap-dumps] running  Analyze the released control-plane heap dumps
+[012.analyze-the-released-control-plane-heap-dumps] passed   32.2s
+[003.capture-and-analyze-control-plane-heap-dumps] passed   1607.0s
+[004.release-nanolab-heap-analysis-0f3f0fea91fe475e98754647e2f7b9c9-buildx-builder] running  Release nanolab-heap-analysis-0f3f0fea91fe475e98754647e2f7b9c9 buildx builder
+[004.release-nanolab-heap-analysis-0f3f0fea91fe475e98754647e2f7b9c9-buildx-builder] passed   1.3s
+[005.release-local-registry] running  Release local registry
+[005.release-local-registry] passed   0.2s
+PASS: /tmp/nanolab-evolution-heap-followup-2/runs/heap-analysis-2ba60bab4d1547e995b81f9c6676d95c

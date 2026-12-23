@@ -1,0 +1,15 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_________________ test_heap_catalog_isolated_and_instrumented __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-michele/pytest-122/test_heap_catalog_isolated_and0')
+
+    @pytest.mark.nanofaas
+    def test_heap_catalog_isolated_and_instrumented(tmp_path):
+>       from nanolab.tasks.soak.images import bind_catalog_recipe
+E       ImportError: cannot import name 'bind_catalog_recipe' from 'nanolab.tasks.soak.images' (/home/michele/Documents/nanolab/packages/nanolab/src/nanolab/tasks/soak/images.py)
+
+packages/nanolab/tests/soak/test_heap_catalog.py:15: ImportError
+=========================== short test summary info ============================
+FAILED packages/nanolab/tests/soak/test_heap_catalog.py::test_heap_catalog_isolated_and_instrumented
+1 failed in 1.43s

@@ -177,3 +177,42 @@ def prepare_recipe_run(
         shutil.rmtree(partial, ignore_errors=True)
         raise
     return result
+
+
+def stage_catalog(
+    root: Path, destination: Path, *, revision: str | None = None
+) -> Path:
+    """Materialize the clean catalog and its pinned SDK in an owned checkout."""
+    if destination.resolve().is_relative_to(root.resolve()):
+        raise ValueError("Contract outputs must be outside the catalog")
+    if git_output(root, "status", "--porcelain"):
+        raise ValueError("Contract qualification requires a clean functions catalog")
+    head = git_output(root, "rev-parse", "HEAD").decode().strip()
+    if revision is not None and head != revision:
+        raise ValueError("Functions catalog revision changed before staging")
+    revision = head
+    sdk = Path(".nanofaas/sdk")
+    pin = git_output(root, "rev-parse", f"{revision}:{sdk}").decode().strip()
+    sdk_root = root / sdk
+    origin = "https://github.com/Nanofaas/nanofaas-sdks"
+    if (
+        not (sdk_root / ".git").exists()
+        or git_output(sdk_root, "config", "--get", "remote.origin.url")
+        .decode()
+        .strip()
+        .removesuffix(".git")
+        != origin
+    ):
+        raise ValueError("Initialize the catalog SDK submodule from its public origin")
+    destination.mkdir(parents=True, exist_ok=False)
+    stage = destination / "source"
+    git_output(root, "clone", "--no-hardlinks", "--no-checkout", str(root), str(stage))
+    git_output(stage, "checkout", "--detach", revision)
+    git_output(
+        stage, "clone", "--no-hardlinks", "--no-checkout", str(sdk_root), str(sdk)
+    )
+    git_output(stage / sdk, "remote", "set-url", "origin", origin)
+    git_output(stage / sdk, "checkout", "--detach", pin)
+    if git_output(stage, "status", "--porcelain"):
+        raise ValueError("Contract source differs from the selected commit")
+    return stage

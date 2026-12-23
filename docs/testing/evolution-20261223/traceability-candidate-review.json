@@ -157,6 +157,7 @@
     "docs/testing/evolution-20261223/traceability-common-import-format-tests.log": "704d2475ca30067b8e078611d408923a572d761ee88b8e3e21f9dc49322ee6a5",
     "docs/testing/evolution-20261223/traceability-pending-identity-sampling.json": "992bad6394518099e37d712802a01cfe6aae0a9b7e201e261fd500617c02eac3",
     "docs/testing/evolution-20261223/traceability-pre-delayed-bootstrap.json": "3cf78448da2fdb6b1aa8ede63c8d42b3f4ef47300ab7a2f5f689d3002c74d4d0",
+    "docs/testing/evolution-20261223/traceability-pre-heap-followup.json": "112ca0c88900ac2350ee1a80fdae337c05cbf9049b5f6adea419035158101dd5",
     "docs/testing/evolution-20261223/traceability-sampler-coverage.json": "1b5760e734c6e8a5b06e592fc1569463d98e9aa4b1c6c831328655371d5f78d5",
     "docs/testing/evolution-20261223/traceability-sampler-final-tests.log": "b5e6aedac32bcb1fac3bcfe92ce605ee078642fda09a556e19ae642f45fb1264",
     "docs/testing/evolution-20261223/traceability-sampler-reviewed-pending-tui.json": "aa91445af1c59d3d6edca2b57f9a369b964c09033957a49285546b58cdae3052",
@@ -167,6 +168,7 @@
     "docs/testing/evolution-20261223/traceability-v3-import-tests.log": "6affff3fa6ce0c6f95578cfcdc5fb8f6e18696d0b51309940bab380bda460a3e",
     "docs/testing/evolution-20261223/tui-literal-candidate.log": "f9d21d29ad94f244e4c06e6b7bec03e2894e5e9eeb82aedff2d47955c5f849fe",
     "docs/testing/evolution-20261223/tui-literal-emoji-red.log": "19017ff6c82f6a40cc5839a37e7f07f882dea8255774f9dcac3df3bd072ca64b",
+    "packages/nanolab/tests/soak/test_heap_catalog.py": "4b3613efe4eaeef813b1352df7a7bf6570823ca9fd7ac8d52d60714524f522f1",
     "packages/nanolab/tests/tasks/loadtest/test_adapters.py": "6a9bd8c3e8b3213acaca3169ab642eb910fb31ebd8355ca40276c56992e3829e",
     "packages/nanolab/tests/tasks/loadtest/test_autoscaling.py": "44ea7b968747bf207fbbeb085904e3bf03b3c3a8e28a6c48c86f157d6c099c86",
     "packages/nanolab/tests/tasks/loadtest/test_comparison_report.py": "1b3899f1a9e8b05351ad84473f5173ca2c0857c7da1bf567fd7ea0aef3b237c4",
@@ -177,6 +179,7 @@
     "packages/nanolab/tests/tasks/loadtest/test_prometheus_client.py": "f9bf8df160c696f68453ecf6553e78dafae5b582d935a839690983ac79d399c1",
     "packages/nanolab/tests/tasks/loadtest/test_report.py": "3ca1bbde4ecf28c47431d85ac343a4f571f3cf37d490a7769fea0592b1cfa8a2",
     "packages/nanolab/tests/tasks/loadtest/test_resources.py": "77f8125444a664a2a3a3f22f0627580e528670f9c51290b8ce8f261d9e45a392",
+    "packages/nanolab/tests/tasks/loadtest/test_runtime_metrics.py": "ff2206e7014e244bc7733bcc648eaaccac1f17a88ee8e010492dfad5033568bf",
     "packages/nanolab/tests/tasks/loadtest/test_sampling_lifecycle.py": "e5c3428155d05a63b4fc1ba6ac0dcfebece8b135d94110aad788108a3fbd194e",
     "packages/nanolab/tests/tasks/loadtest/test_snapshot_window.py": "5c1c99982567c596960a430d3ef400455c330855e114c85e90503fff0c664506",
     "packages/nanolab/tests/tasks/loadtest/test_tasks.py": "f8372e19117309cdff81d6c679cb42a5c7c7ffac2c89035209f6fb5d124b0253",
@@ -207,19 +210,58 @@
     "historical_archive_projection_version": 1,
     "reason": "Close the four-file sampler guard gap. Archived v1 fingerprint and original evidence retained unchanged; this is additional candidate coverage, not an exclusion."
   },
-  "id": "reviewed-v3-sampling-admission-gate",
+  "id": "reviewed-heap-catalog-and-runtime-metrics",
   "immediate_predecessor": {
     "module_delta": {
-      "packages/nanolab/src/nanolab/tasks/loadtest/sampling.py": {
-        "after": "5c79677ee8c014054732f327d231ff1f7803e8e5aa1d569a71e181463fab73f5",
-        "before": "b6b389609102586ee3244f8b4a656ce3b35f32be6966eae9076748570ee959a4"
+      "packages/nanolab/src/nanolab/plans/contract.py": {
+        "after": "4116a66fa105ba27d48d74222c7d43b500118d23431cb0cb682fe70bbda76bf7",
+        "before": "77b6624cc5e9849dd6299e4566b6ad7ff8563964e077dea65e0f33b74f4385ef"
+      },
+      "packages/nanolab/src/nanolab/plans/loadtest.py": {
+        "after": "6c94c610500e6d847fde470669fb0f9efc5acb0c34fe9c7b28f82d440e1e9bca",
+        "before": "6bbeec457327c8b7928eb53819ff7f67aeac2cc33b3a7585ece7c97d34973e32"
+      },
+      "packages/nanolab/src/nanolab/tasks/loadtest/__init__.py": {
+        "after": "b288d9470093ba90dfab79a0b6c3d176f46f559c5c22af3760621492a48e743e",
+        "before": "3b937144c9e673f2f144c970841ed32a5b55cab40827691bf056993c7967c889"
+      },
+      "packages/nanolab/src/nanolab/tasks/soak/builds.py": {
+        "after": "bbfa5d42aa8122790f97bfaa86f923fe93a294fd8b2d7d509c9cf8ae0897582a",
+        "before": "b55551d29b3a2905a9158dffc5af6f797ec76673bb88df96c790481392eebe78"
+      },
+      "packages/nanolab/src/nanolab/tasks/soak/images.py": {
+        "after": "205085a23d644c7f064c6bf9661e6013a92ac7a2712c7917ad2d26de076431c1",
+        "before": "197108854c46ff95baac3237283b8de866f07f61fd177b8b30a464398b199bb1"
+      },
+      "packages/nanolab/src/nanolab/tasks/soak/preparation.py": {
+        "after": "30347be468d466f9d86cd4873949f19feebdf24e137e7e90f9e23cdd62fbc577",
+        "before": "2eca76ab86df0dceb4a2014926b2f45ea028ace40b47043d34ef346e7a4fbea9"
+      },
+      "packages/nanolab/src/nanolab/workspace/recipe.py": {
+        "after": "dd0e4ef1ecc2fed8e3e1a1aa95427830749748a43fb292c7c74922dba2907004",
+        "before": "c6480fdfe51d94259864abc2b07fe52e467df72a8972672945abf71525f4998d"
       }
     },
-    "review_id": "reviewed-sampling-import-cycle",
-    "sha256": "3cf78448da2fdb6b1aa8ede63c8d42b3f4ef47300ab7a2f5f689d3002c74d4d0",
-    "snapshot": "docs/testing/evolution-20261223/traceability-pre-delayed-bootstrap.json"
+    "review_id": "reviewed-v3-sampling-admission-gate",
+    "sha256": "112ca0c88900ac2350ee1a80fdae337c05cbf9049b5f6adea419035158101dd5",
+    "snapshot": "docs/testing/evolution-20261223/traceability-pre-heap-followup.json"
   },
   "module_delta": {
+    "packages/nanolab/src/nanolab/plans/contract.py": {
+      "after": "4116a66fa105ba27d48d74222c7d43b500118d23431cb0cb682fe70bbda76bf7",
+      "before": "77b6624cc5e9849dd6299e4566b6ad7ff8563964e077dea65e0f33b74f4385ef",
+      "review": "Use shared catalog staging."
+    },
+    "packages/nanolab/src/nanolab/plans/loadtest.py": {
+      "after": "6c94c610500e6d847fde470669fb0f9efc5acb0c34fe9c7b28f82d440e1e9bca",
+      "before": "6bbeec457327c8b7928eb53819ff7f67aeac2cc33b3a7585ece7c97d34973e32",
+      "review": "Pass acquired distribution to the metric collector."
+    },
+    "packages/nanolab/src/nanolab/tasks/loadtest/__init__.py": {
+      "after": "b288d9470093ba90dfab79a0b6c3d176f46f559c5c22af3760621492a48e743e",
+      "before": "3b937144c9e673f2f144c970841ed32a5b55cab40827691bf056993c7967c889",
+      "review": "Resolve runtime from acquired distribution."
+    },
     "packages/nanolab/src/nanolab/tasks/loadtest/autoscaling.py": {
       "after": "51cf37abdd3e53b0e48661b07c05990a112d99489104afc1206b4ec1516b02f6",
       "before": "d6581d86f1733e85bffa0d2bbe712f4ace264aaaa2b3bc5d1b1600ac741a034a",
@@ -229,12 +271,32 @@
       "after": "5c79677ee8c014054732f327d231ff1f7803e8e5aa1d569a71e181463fab73f5",
       "before": "81a58f0f2bac80de658e1c55a43a37d156427b1bbddbdcb96b0b7220698b5f6c",
       "review": "Move unchanged Sampling protocol into shared primitive; remove TYPE_CHECKING reverse consumer import. V3 adds per-launch admission event/decision: failed unpublished worker cannot call target, even after stop event is cleared by an immediate restart."
+    },
+    "packages/nanolab/src/nanolab/tasks/soak/builds.py": {
+      "after": "bbfa5d42aa8122790f97bfaa86f923fe93a294fd8b2d7d509c9cf8ae0897582a",
+      "before": "b55551d29b3a2905a9158dffc5af6f797ec76673bb88df96c790481392eebe78",
+      "review": "Build functions from staged catalog and record requested and effective recipes."
+    },
+    "packages/nanolab/src/nanolab/tasks/soak/images.py": {
+      "after": "205085a23d644c7f064c6bf9661e6013a92ac7a2712c7917ad2d26de076431c1",
+      "before": "197108854c46ff95baac3237283b8de866f07f61fd177b8b30a464398b199bb1",
+      "review": "Bind build paths inside the staged workspace."
+    },
+    "packages/nanolab/src/nanolab/tasks/soak/preparation.py": {
+      "after": "30347be468d466f9d86cd4873949f19feebdf24e137e7e90f9e23cdd62fbc577",
+      "before": "2eca76ab86df0dceb4a2014926b2f45ea028ace40b47043d34ef346e7a4fbea9",
+      "review": "Resolve function root for diagnostic builds."
+    },
+    "packages/nanolab/src/nanolab/workspace/recipe.py": {
+      "after": "dd0e4ef1ecc2fed8e3e1a1aa95427830749748a43fb292c7c74922dba2907004",
+      "before": "c6480fdfe51d94259864abc2b07fe52e467df72a8972672945abf71525f4998d",
+      "review": "Share pinned catalog and SDK staging."
     }
   },
   "previous_review_id": "reviewed-final-runtime-plan-and-sampling",
   "previous_snapshot": "docs/testing/evolution-20261223/traceability-pre-sampling-import-cycle.json",
   "previous_snapshot_sha256": "4acc3c4419683987bfa9522f792c5cde2e0637c67e970f925afbabb14044ebd0",
-  "review_limit": "Cumulative exact two-file guard from pre-cycle v1; immediate v2-to-v3 delta is sampling.py only, bound to frozen v2 snapshot. No source or test edits by reviewer. No blanket hash bypass; full pure/build/metrics reruns remain required.",
+  "review_limit": "Cumulative sampler, catalog staging and metric applicability delta. Dispatch unchanged. No live parity inferred.",
   "reviewed_evidence_delta": {
     "packages/nanolab/tests/tasks/loadtest/test_sampling_lifecycle.py": {
       "after": "e5c3428155d05a63b4fc1ba6ac0dcfebece8b135d94110aad788108a3fbd194e",

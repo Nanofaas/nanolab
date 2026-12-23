@@ -1,0 +1,38 @@
+[001.acquire-verified-cli-distribution] running  Acquire verified CLI distribution
+[001.acquire-verified-cli-distribution] passed   0.2s
+[002.acquire-local-control-plane] running  Acquire local control plane
+[002.acquire-local-control-plane] passed   3.1s
+[003.acquire-word-stats-java] running  Acquire word-stats-java
+[003.acquire-word-stats-java] passed   3.4s
+[004.list-functions] running  List functions
+[004.list-functions] passed   0.8s
+[005.control-plane-info] running  Control-plane info
+[005.control-plane-info] passed   0.8s
+[006.control-plane-contract] running  Control-plane contract
+[006.control-plane-contract] passed   0.8s
+[007.runtime-config-snapshot] running  Runtime config snapshot
+[007.runtime-config-snapshot] passed   0.8s
+[008.validate-runtime-config] running  Validate runtime config
+[008.validate-runtime-config] passed   0.8s
+[009.reject-invalid-runtime-config] running  Reject invalid runtime config
+[009.reject-invalid-runtime-config] passed   0.8s
+[010.patch-runtime-config] running  Patch runtime config
+[010.patch-runtime-config] passed   0.8s
+[011.invoke-word-stats-java] running  Invoke word-stats-java
+[011.invoke-word-stats-java] passed   0.9s
+[012.update-word-stats-java] running  Update word-stats-java
+[012.update-word-stats-java] passed   3.3s
+[013.scale-word-stats-java] running  Scale word-stats-java
+[013.scale-word-stats-java] passed   2.2s
+[014.replicas-of-word-stats-java] running  Replicas of word-stats-java
+[014.replicas-of-word-stats-java] passed   0.9s
+[015.refuse-unreplaced-change-to-word-stats-java] running  Refuse unreplaced change to word-stats-java
+[015.refuse-unreplaced-change-to-word-stats-java] passed   0.9s
+[016.replace-word-stats-java] running  Replace word-stats-java
+[016.replace-word-stats-java] passed   3.7s
+[017.release-word-stats-java] running  Release word-stats-java
+[017.release-word-stats-java] passed   0.9s
+[018.release-local-control-plane] running  Release local control plane
+[018.release-local-control-plane] passed   2.4s
+[019.release-verified-cli-distribution] running  Release verified CLI distribution
+[019.release-verified-cli-distribution] passed   0.0s

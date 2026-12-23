@@ -1,0 +1,408 @@
+[
+  {
+    "argv": [
+      "/home/michele/Documents/nanolab/.venv/bin/python",
+      "-c",
+      "from nanolab.app.main import main; main()",
+      "run",
+      "cli-contract-container.yaml",
+      "--environment",
+      "local.yaml",
+      "--profile-root",
+      "/tmp/nanolab-evolution-distribution-profiles",
+      "--distribution",
+      "/tmp/nanolab-evolution-standalone-distributions/java/distribution.json"
+    ],
+    "cleanup": {
+      "fixed_ports_free": true,
+      "owned_container_results": [
+        {
+          "container_id": "b79e141a19d27293d122638a1a7b39722eba1f57844c907fada1a15f41455df1",
+          "returncode": 1,
+          "status": "PASS",
+          "stderr": "Error response from daemon: No such container: b79e141a19d27293d122638a1a7b39722eba1f57844c907fada1a15f41455df1\n"
+        },
+        {
+          "container_id": "cfe51e46f2661ecbac286b03dee89bd07c2e52905548060de706909f84c1629e",
+          "returncode": 1,
+          "status": "PASS",
+          "stderr": "Error response from daemon: No such container: cfe51e46f2661ecbac286b03dee89bd07c2e52905548060de706909f84c1629e\n"
+        },
+        {
+          "container_id": "9932085a72234c456819543dca72ff48b21165f014e4947f06f27d467735884f",
+          "returncode": 1,
+          "status": "PASS",
+          "stderr": "Error response from daemon: No such container: 9932085a72234c456819543dca72ff48b21165f014e4947f06f27d467735884f\n"
+        },
+        {
+          "container_id": "dbf46c832cacac271c73a90cf0c252338271b24d7daecbb670e7ae4e743c0839",
+          "returncode": 1,
+          "status": "PASS",
+          "stderr": "Error response from daemon: No such container: dbf46c832cacac271c73a90cf0c252338271b24d7daecbb670e7ae4e743c0839\n"
+        }
+      ],
+      "owned_server_absent": true,
+      "port_probe": "SO_REUSEADDR bind, tolerates closed TIME_WAIT and rejects active listeners",
+      "protected_heap_resources": [
+        {
+          "id": "831594f03fce88128376b836dc4ae61a2e45002b0f75634cbc5db72b9247cb4a",
+          "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-1-1",
+          "still_present": true
+        },
+        {
+          "id": "8d7d8b66b4c80623d681b747496d2d6a7a77b711253e8c9027e3426e63ea20dc",
+          "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-control-plane-1",
+          "still_present": true
+        },
+        {
+          "id": "b7edad4c04e89608502e60fd9ecb4641cd4ffaf36d9933266c38598c33d361d0",
+          "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-2-1",
+          "still_present": true
+        },
+        {
+          "id": "f416529df55578711fa5fc50184200f6a828a041d3a041cfbb44668e1155d16c",
+          "name": "nanofaas-e2e-registry",
+          "still_present": true
+        }
+      ],
+      "status": "PASS"
+    },
+    "external_source_environment_unset": true,
+    "function_image": "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995",
+    "identity": "cli-retry-candidate-java-identity.json",
+    "identity_error": "",
+    "identity_returncode": 0,
+    "implementation": "java",
+    "log": "cli-retry-candidate-java-workflow.log",
+    "overlap": [],
+    "owned_function_containers": [
+      {
+        "Command": "\"/opt/jre/bin/java @/app/jvm.options @/app/launch.args\"",
+        "CreatedAt": "2026-12-23 14:39:43 +0100 CET",
+        "HealthStatus": "none",
+        "ID": "b79e141a19d27293d122638a1a7b39722eba1f57844c907fada1a15f41455df1",
+        "Image": "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995",
+        "Labels": "io.nanofaas.function=word-stats-java,io.nanofaas.managed=true,io.nanofaas.replica=1,io.nanofaas.template=043c875f10c5494d586ac8bf64015bfdbac73779ae394921b1f1ae4325847852",
+        "LocalVolumes": "0",
+        "Mounts": "",
+        "Names": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+        "Networks": "bridge",
+        "Platform": null,
+        "Ports": "127.0.0.1:42557->8080/tcp",
+        "RunningFor": "9 seconds ago",
+        "Size": "32.8kB (virtual 127MB)",
+        "State": "running",
+        "Status": "Up 9 seconds"
+      },
+      {
+        "Command": "\"/opt/jre/bin/java @/app/jvm.options @/app/launch.args\"",
+        "CreatedAt": "2026-12-23 14:39:52 +0100 CET",
+        "HealthStatus": "none",
+        "ID": "cfe51e46f2661ecbac286b03dee89bd07c2e52905548060de706909f84c1629e",
+        "Image": "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995",
+        "Labels": "io.nanofaas.function=word-stats-java,io.nanofaas.managed=true,io.nanofaas.replica=1,io.nanofaas.template=986f06e4c1111eed2c5c0de9d0c5de6d10d647f1dbca93d0ef377c1bdcc3e557",
+        "LocalVolumes": "0",
+        "Mounts": "",
+        "Names": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+        "Networks": "bridge",
+        "Platform": null,
+        "Ports": "127.0.0.1:45215->8080/tcp",
+        "RunningFor": "8 seconds ago",
+        "Size": "32.8kB (virtual 127MB)",
+        "State": "running",
+        "Status": "Up 7 seconds"
+      },
+      {
+        "Command": "\"/opt/jre/bin/java @/app/jvm.options @/app/launch.args\"",
+        "CreatedAt": "2026-12-23 14:39:56 +0100 CET",
+        "HealthStatus": "none",
+        "ID": "9932085a72234c456819543dca72ff48b21165f014e4947f06f27d467735884f",
+        "Image": "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995",
+        "Labels": "io.nanofaas.function=word-stats-java,io.nanofaas.managed=true,io.nanofaas.replica=2,io.nanofaas.template=986f06e4c1111eed2c5c0de9d0c5de6d10d647f1dbca93d0ef377c1bdcc3e557",
+        "LocalVolumes": "0",
+        "Mounts": "",
+        "Names": "nanofaas-word-stats-java-622c743afc33c2e2-r2",
+        "Networks": "bridge",
+        "Platform": null,
+        "Ports": "127.0.0.1:36321->8080/tcp",
+        "RunningFor": "4 seconds ago",
+        "Size": "32.8kB (virtual 127MB)",
+        "State": "running",
+        "Status": "Up 4 seconds"
+      },
+      {
+        "Command": "\"/opt/jre/bin/java @/app/jvm.options @/app/launch.args\"",
+        "CreatedAt": "2026-12-23 14:40:00 +0100 CET",
+        "HealthStatus": "none",
+        "ID": "dbf46c832cacac271c73a90cf0c252338271b24d7daecbb670e7ae4e743c0839",
+        "Image": "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995",
+        "Labels": "io.nanofaas.function=word-stats-java,io.nanofaas.managed=true,io.nanofaas.replica=1,io.nanofaas.template=043c875f10c5494d586ac8bf64015bfdbac73779ae394921b1f1ae4325847852",
+        "LocalVolumes": "0",
+        "Mounts": "",
+        "Names": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+        "Networks": "bridge",
+        "Platform": null,
+        "Ports": "127.0.0.1:36107->8080/tcp",
+        "RunningFor": "3 seconds ago",
+        "Size": "32.8kB (virtual 127MB)",
+        "State": "running",
+        "Status": "Up 3 seconds"
+      }
+    ],
+    "phase": "candidate",
+    "preexisting_resources": [
+      {
+        "id": "434f49f7f652cf89372e87a058538835115dbfa16b2a37d34189f55c933a44c2",
+        "labels": "com.docker.compose.project=soak-9a54c4498a2e41299cf88d05711a2ecc,nanolab.diagnostic.target=8d7d8b66b4c80623d681b747496d2d6a7a77b711253e8c9027e3426e63ea20dc,org.nanofaas.sonata-tasks.version=0.7.1",
+        "name": "nanolab-diag-5b53949da24b4240867427cf34bcf1d6",
+        "ports": ""
+      },
+      {
+        "id": "831594f03fce88128376b836dc4ae61a2e45002b0f75634cbc5db72b9247cb4a",
+        "labels": "com.docker.compose.config-hash=33f993696bc865f15a4603adcaf2e6c2469fc18cae2861f3ebcc7648f940143d,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:9a245982392a102ffacccdc65ef52818fff1a9cd054578e7a3d8979dc292067f,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/tmp/nanolab-evolution-heap-followup-1/runs/heap-analysis-01e383cbae98496daaaaa691dda764ba/soak-compose.json,com.docker.compose.project.working_dir=/tmp/nanolab-evolution-heap-followup-1/runs/heap-analysis-01e383cbae98496daaaaa691dda764ba,com.docker.compose.project=soak-9a54c4498a2e41299cf88d05711a2ecc,com.docker.compose.service=function-1,com.docker.compose.version=5.2.0",
+        "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-1-1",
+        "ports": "127.0.0.1:58239->8080/tcp"
+      },
+      {
+        "id": "8d7d8b66b4c80623d681b747496d2d6a7a77b711253e8c9027e3426e63ea20dc",
+        "labels": "com.docker.compose.config-hash=f8345f74c689bc63074ad725a7a84167d76ccc93fe78f655312607bf6efeed6b,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:d63fa1abadd5937b59742c86fccb19be09ab2e19c9631bf4187c337be89c42b6,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/tmp/nanolab-evolution-heap-followup-1/runs/heap-analysis-01e383cbae98496daaaaa691dda764ba/soak-compose.json,com.docker.compose.project.working_dir=/tmp/nanolab-evolution-heap-followup-1/runs/heap-analysis-01e383cbae98496daaaaa691dda764ba,com.docker.compose.project=soak-9a54c4498a2e41299cf88d05711a2ecc,com.docker.compose.service=control-plane,com.docker.compose.version=5.2.0",
+        "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-control-plane-1",
+        "ports": "127.0.0.1:45837->8080/tcp, 127.0.0.1:54423->8081/tcp"
+      },
+      {
+        "id": "b7edad4c04e89608502e60fd9ecb4641cd4ffaf36d9933266c38598c33d361d0",
+        "labels": "com.docker.compose.config-hash=9c8aa90b2d3c4371ef38d80031cfa9580a4d4099aaa34beb70ee8159d2fb1dcc,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:b33a72740ae870de15d180525a6b7008bd9a79e90333c0d0b828e9d04a888838,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/tmp/nanolab-evolution-heap-followup-1/runs/heap-analysis-01e383cbae98496daaaaa691dda764ba/soak-compose.json,com.docker.compose.project.working_dir=/tmp/nanolab-evolution-heap-followup-1/runs/heap-analysis-01e383cbae98496daaaaa691dda764ba,com.docker.compose.project=soak-9a54c4498a2e41299cf88d05711a2ecc,com.docker.compose.service=function-2,com.docker.compose.version=5.2.0",
+        "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-2-1",
+        "ports": "127.0.0.1:39915->8080/tcp"
+      },
+      {
+        "id": "bccc65698dba7782810cfb3563ac2ee2fa4228dc76f5ad76bbd97d48f9414d56",
+        "labels": "",
+        "name": "buildx_buildkit_nanolab-heap-analysis-263864b487b64d85bb107a49d1556bb4-c16114f2c10a44539e4bfc14b83541f1",
+        "ports": ""
+      },
+      {
+        "id": "f416529df55578711fa5fc50184200f6a828a041d3a041cfbb44668e1155d16c",
+        "labels": "",
+        "name": "nanofaas-e2e-registry",
+        "ports": "0.0.0.0:5000->5000/tcp, [::]:5000->5000/tcp"
+      },
+      {
+        "id": "cc0bac6c44086b363a606c5d88a8ff2c5bd37583519b0a54fdbb0fdffbb11858",
+        "labels": "",
+        "name": "buildx_buildkit_nanolab-heap-analysis0",
+        "ports": ""
+      }
+    ],
+    "returncode": 0,
+    "source_import_paths": [
+      "/tmp/nanolab-evolution-cli-followup-20261223/candidate-source"
+    ],
+    "standalone_distribution_sha256": "549d53116fd352b5139c7a4b719bcd165db3aa7835cdaf55301598d7166eab2c",
+    "workspace": "/tmp/nanolab-evolution-cli-followup-20261223-candidate/candidate-java"
+  },
+  {
+    "argv": [
+      "/home/michele/Documents/nanolab/.venv/bin/python",
+      "-c",
+      "from nanolab.app.main import main; main()",
+      "run",
+      "cli-contract-container.yaml",
+      "--environment",
+      "local.yaml",
+      "--profile-root",
+      "/tmp/nanolab-evolution-distribution-profiles",
+      "--distribution",
+      "/tmp/nanolab-evolution-standalone-distributions/rust/distribution.json",
+      "--cli-distribution",
+      "/tmp/nanolab-evolution-standalone-distributions/java/distribution.json"
+    ],
+    "cleanup": {
+      "fixed_ports_free": true,
+      "owned_container_results": [
+        {
+          "container_id": "18cf15959dc5e2431413a6cdf3a36866059f6a71cba5cf944001abf3805b8c05",
+          "returncode": 1,
+          "status": "PASS",
+          "stderr": "Error response from daemon: No such container: 18cf15959dc5e2431413a6cdf3a36866059f6a71cba5cf944001abf3805b8c05\n"
+        },
+        {
+          "container_id": "242ce99e718972e929d0858466d9108fb537bdfd1484d33f71f4a9db36dd367f",
+          "returncode": 1,
+          "status": "PASS",
+          "stderr": "Error response from daemon: No such container: 242ce99e718972e929d0858466d9108fb537bdfd1484d33f71f4a9db36dd367f\n"
+        },
+        {
+          "container_id": "81b31ef487bcdcb0d58828d63f53e9af666551d82e85e6c56954e4b08827f090",
+          "returncode": 1,
+          "status": "PASS",
+          "stderr": "Error response from daemon: No such container: 81b31ef487bcdcb0d58828d63f53e9af666551d82e85e6c56954e4b08827f090\n"
+        },
+        {
+          "container_id": "316bda2dfeebcd14a1bd46a86b2b4d136926d57738951921d0432fe784e2cef2",
+          "returncode": 1,
+          "status": "PASS",
+          "stderr": "Error response from daemon: No such container: 316bda2dfeebcd14a1bd46a86b2b4d136926d57738951921d0432fe784e2cef2\n"
+        }
+      ],
+      "owned_server_absent": true,
+      "port_probe": "SO_REUSEADDR bind, tolerates closed TIME_WAIT and rejects active listeners",
+      "protected_heap_resources": [
+        {
+          "id": "831594f03fce88128376b836dc4ae61a2e45002b0f75634cbc5db72b9247cb4a",
+          "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-1-1",
+          "still_present": true
+        },
+        {
+          "id": "8d7d8b66b4c80623d681b747496d2d6a7a77b711253e8c9027e3426e63ea20dc",
+          "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-control-plane-1",
+          "still_present": true
+        },
+        {
+          "id": "b7edad4c04e89608502e60fd9ecb4641cd4ffaf36d9933266c38598c33d361d0",
+          "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-2-1",
+          "still_present": true
+        },
+        {
+          "id": "f416529df55578711fa5fc50184200f6a828a041d3a041cfbb44668e1155d16c",
+          "name": "nanofaas-e2e-registry",
+          "still_present": true
+        }
+      ],
+      "status": "PASS"
+    },
+    "external_source_environment_unset": true,
+    "function_image": "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995",
+    "identity": "cli-retry-candidate-rust-identity.json",
+    "identity_error": "",
+    "identity_returncode": 0,
+    "implementation": "rust",
+    "log": "cli-retry-candidate-rust-workflow.log",
+    "overlap": [],
+    "owned_function_containers": [
+      {
+        "Command": "\"/opt/jre/bin/java @/app/jvm.options @/app/launch.args\"",
+        "CreatedAt": "2026-12-23 14:40:09 +0100 CET",
+        "HealthStatus": "none",
+        "ID": "18cf15959dc5e2431413a6cdf3a36866059f6a71cba5cf944001abf3805b8c05",
+        "Image": "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995",
+        "Labels": "io.nanofaas.function=word-stats-java,io.nanofaas.managed=true,io.nanofaas.replica=1,io.nanofaas.template=043c875f10c5494d586ac8bf64015bfdbac73779ae394921b1f1ae4325847852",
+        "LocalVolumes": "0",
+        "Mounts": "",
+        "Names": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+        "Networks": "bridge",
+        "Platform": null,
+        "Ports": "127.0.0.1:43317->8080/tcp",
+        "RunningFor": "9 seconds ago",
+        "Size": "32.8kB (virtual 127MB)",
+        "State": "running",
+        "Status": "Up 8 seconds"
+      },
+      {
+        "Command": "\"/opt/jre/bin/java @/app/jvm.options @/app/launch.args\"",
+        "CreatedAt": "2026-12-23 14:40:18 +0100 CET",
+        "HealthStatus": "none",
+        "ID": "242ce99e718972e929d0858466d9108fb537bdfd1484d33f71f4a9db36dd367f",
+        "Image": "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995",
+        "Labels": "io.nanofaas.function=word-stats-java,io.nanofaas.managed=true,io.nanofaas.replica=1,io.nanofaas.template=986f06e4c1111eed2c5c0de9d0c5de6d10d647f1dbca93d0ef377c1bdcc3e557",
+        "LocalVolumes": "0",
+        "Mounts": "",
+        "Names": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+        "Networks": "bridge",
+        "Platform": null,
+        "Ports": "127.0.0.1:44809->8080/tcp",
+        "RunningFor": "8 seconds ago",
+        "Size": "32.8kB (virtual 127MB)",
+        "State": "running",
+        "Status": "Up 7 seconds"
+      },
+      {
+        "Command": "\"/opt/jre/bin/java @/app/jvm.options @/app/launch.args\"",
+        "CreatedAt": "2026-12-23 14:40:21 +0100 CET",
+        "HealthStatus": "none",
+        "ID": "81b31ef487bcdcb0d58828d63f53e9af666551d82e85e6c56954e4b08827f090",
+        "Image": "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995",
+        "Labels": "io.nanofaas.function=word-stats-java,io.nanofaas.managed=true,io.nanofaas.replica=2,io.nanofaas.template=986f06e4c1111eed2c5c0de9d0c5de6d10d647f1dbca93d0ef377c1bdcc3e557",
+        "LocalVolumes": "0",
+        "Mounts": "",
+        "Names": "nanofaas-word-stats-java-622c743afc33c2e2-r2",
+        "Networks": "bridge",
+        "Platform": null,
+        "Ports": "127.0.0.1:33687->8080/tcp",
+        "RunningFor": "5 seconds ago",
+        "Size": "32.8kB (virtual 127MB)",
+        "State": "running",
+        "Status": "Up 4 seconds"
+      },
+      {
+        "Command": "\"/opt/jre/bin/java @/app/jvm.options @/app/launch.args\"",
+        "CreatedAt": "2026-12-23 14:40:26 +0100 CET",
+        "HealthStatus": "none",
+        "ID": "316bda2dfeebcd14a1bd46a86b2b4d136926d57738951921d0432fe784e2cef2",
+        "Image": "sha256:685464c1a13b5691f99cfef2207a6a81ea5017c9c571cdbeebda4d2d7d0f8995",
+        "Labels": "io.nanofaas.function=word-stats-java,io.nanofaas.managed=true,io.nanofaas.replica=1,io.nanofaas.template=043c875f10c5494d586ac8bf64015bfdbac73779ae394921b1f1ae4325847852",
+        "LocalVolumes": "0",
+        "Mounts": "",
+        "Names": "nanofaas-word-stats-java-622c743afc33c2e2-r1",
+        "Networks": "bridge",
+        "Platform": null,
+        "Ports": "127.0.0.1:34289->8080/tcp",
+        "RunningFor": "3 seconds ago",
+        "Size": "32.8kB (virtual 127MB)",
+        "State": "running",
+        "Status": "Up 3 seconds"
+      }
+    ],
+    "phase": "candidate",
+    "preexisting_resources": [
+      {
+        "id": "434f49f7f652cf89372e87a058538835115dbfa16b2a37d34189f55c933a44c2",
+        "labels": "com.docker.compose.project=soak-9a54c4498a2e41299cf88d05711a2ecc,nanolab.diagnostic.target=8d7d8b66b4c80623d681b747496d2d6a7a77b711253e8c9027e3426e63ea20dc,org.nanofaas.sonata-tasks.version=0.7.1",
+        "name": "nanolab-diag-5b53949da24b4240867427cf34bcf1d6",
+        "ports": ""
+      },
+      {
+        "id": "831594f03fce88128376b836dc4ae61a2e45002b0f75634cbc5db72b9247cb4a",
+        "labels": "com.docker.compose.config-hash=33f993696bc865f15a4603adcaf2e6c2469fc18cae2861f3ebcc7648f940143d,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:9a245982392a102ffacccdc65ef52818fff1a9cd054578e7a3d8979dc292067f,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/tmp/nanolab-evolution-heap-followup-1/runs/heap-analysis-01e383cbae98496daaaaa691dda764ba/soak-compose.json,com.docker.compose.project.working_dir=/tmp/nanolab-evolution-heap-followup-1/runs/heap-analysis-01e383cbae98496daaaaa691dda764ba,com.docker.compose.project=soak-9a54c4498a2e41299cf88d05711a2ecc,com.docker.compose.service=function-1,com.docker.compose.version=5.2.0",
+        "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-1-1",
+        "ports": "127.0.0.1:58239->8080/tcp"
+      },
+      {
+        "id": "8d7d8b66b4c80623d681b747496d2d6a7a77b711253e8c9027e3426e63ea20dc",
+        "labels": "com.docker.compose.config-hash=f8345f74c689bc63074ad725a7a84167d76ccc93fe78f655312607bf6efeed6b,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:d63fa1abadd5937b59742c86fccb19be09ab2e19c9631bf4187c337be89c42b6,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/tmp/nanolab-evolution-heap-followup-1/runs/heap-analysis-01e383cbae98496daaaaa691dda764ba/soak-compose.json,com.docker.compose.project.working_dir=/tmp/nanolab-evolution-heap-followup-1/runs/heap-analysis-01e383cbae98496daaaaa691dda764ba,com.docker.compose.project=soak-9a54c4498a2e41299cf88d05711a2ecc,com.docker.compose.service=control-plane,com.docker.compose.version=5.2.0",
+        "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-control-plane-1",
+        "ports": "127.0.0.1:45837->8080/tcp, 127.0.0.1:54423->8081/tcp"
+      },
+      {
+        "id": "b7edad4c04e89608502e60fd9ecb4641cd4ffaf36d9933266c38598c33d361d0",
+        "labels": "com.docker.compose.config-hash=9c8aa90b2d3c4371ef38d80031cfa9580a4d4099aaa34beb70ee8159d2fb1dcc,com.docker.compose.container-number=1,com.docker.compose.depends_on=,com.docker.compose.image=sha256:b33a72740ae870de15d180525a6b7008bd9a79e90333c0d0b828e9d04a888838,com.docker.compose.oneoff=False,com.docker.compose.project.config_files=/tmp/nanolab-evolution-heap-followup-1/runs/heap-analysis-01e383cbae98496daaaaa691dda764ba/soak-compose.json,com.docker.compose.project.working_dir=/tmp/nanolab-evolution-heap-followup-1/runs/heap-analysis-01e383cbae98496daaaaa691dda764ba,com.docker.compose.project=soak-9a54c4498a2e41299cf88d05711a2ecc,com.docker.compose.service=function-2,com.docker.compose.version=5.2.0",
+        "name": "soak-9a54c4498a2e41299cf88d05711a2ecc-function-2-1",
+        "ports": "127.0.0.1:39915->8080/tcp"
+      },
+      {
+        "id": "bccc65698dba7782810cfb3563ac2ee2fa4228dc76f5ad76bbd97d48f9414d56",
+        "labels": "",
+        "name": "buildx_buildkit_nanolab-heap-analysis-263864b487b64d85bb107a49d1556bb4-c16114f2c10a44539e4bfc14b83541f1",
+        "ports": ""
+      },
+      {
+        "id": "f416529df55578711fa5fc50184200f6a828a041d3a041cfbb44668e1155d16c",
+        "labels": "",
+        "name": "nanofaas-e2e-registry",
+        "ports": "0.0.0.0:5000->5000/tcp, [::]:5000->5000/tcp"
+      },
+      {
+        "id": "cc0bac6c44086b363a606c5d88a8ff2c5bd37583519b0a54fdbb0fdffbb11858",
+        "labels": "",
+        "name": "buildx_buildkit_nanolab-heap-analysis0",
+        "ports": ""
+      }
+    ],
+    "returncode": 0,
+    "source_import_paths": [
+      "/tmp/nanolab-evolution-cli-followup-20261223/candidate-source"
+    ],
+    "standalone_distribution_sha256": "7e4abb8fe2fe273fc5162d34d5129aadafb7d2baa0f49b323bb82e6ccddb1032",
+    "workspace": "/tmp/nanolab-evolution-cli-followup-20261223-candidate/candidate-rust"
+  }
+]

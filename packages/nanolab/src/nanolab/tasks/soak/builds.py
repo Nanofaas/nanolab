@@ -3,8 +3,9 @@
 import json
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, replace
+from functools import partial
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from sonata_engine import Resource, Steps, Task, TaskInputs, TaskOutcome
 from sonata_tasks.command import CommandTask
@@ -12,12 +13,22 @@ from sonata_tasks.execution.bindings import CommandTaskExecutor
 from sonata_tasks.execution.models import CommandOptions
 
 from nanolab.tasks.soak.artifacts import ArtifactWriter
-from nanolab.tasks.soak.images import BuildReceipt, BuildRecipe, freeze_build_receipt
+from nanolab.tasks.soak.images import (
+    BuildReceipt,
+    BuildRecipe,
+    bind_catalog_recipe,
+    freeze_build_receipt,
+)
 from nanolab.tasks.soak.sources import (
     SourceSnapshot,
     materialize_snapshot,
     verify_snapshot,
 )
+from nanolab.workspace.git import git_output
+from nanolab.workspace.recipe import stage_catalog
+
+if TYPE_CHECKING:
+    from nanolab.tasks.soak.build_observation import BuildObservationCapture
 
 
 @dataclass(frozen=True)
@@ -52,6 +63,7 @@ class BuildImagesTask(Task[tuple[BuildReceipt, ...]]):
         collect: Callable[[BuildRecipe, Path, Path], ObservedBuild],
         artifact_limit_bytes: int,
         builder: str | None = None,
+        catalog: Path | None = None,
     ) -> None:
         """Bind immutable recipes, an owned snapshot and observed provenance."""
         if not recipes or len({recipe.role for recipe in recipes}) != len(recipes):
@@ -61,6 +73,7 @@ class BuildImagesTask(Task[tuple[BuildReceipt, ...]]):
                 "build execution requires build recipes; "
                 "prebuilt needs receipt validation"
             )
+        self.catalog = catalog
         self.builder = builder
         self.recipes = recipes
         self.snapshot = snapshot
@@ -78,10 +91,17 @@ class BuildImagesTask(Task[tuple[BuildReceipt, ...]]):
         receipts = []
         capture = None
         try:
+            pinned_catalog = self._pin_catalog(writer)
             for index, recipe in enumerate(self.recipes):
-                work = materialize_snapshot(
-                    snapshot, self.output_dir / f"workspace-{index}"
-                )
+                destination = self.output_dir / f"workspace-{index}"
+                env = {"BUILDX_METADATA_PROVENANCE": "max"}
+                if recipe.role != "control-plane" and pinned_catalog is not None:
+                    catalog, revision = pinned_catalog
+                    work = stage_catalog(catalog, destination, revision=revision)
+                    recipe = bind_catalog_recipe(recipe, catalog, work, revision)
+                    env["NANOFAAS_SDK"] = str(work / ".nanofaas/sdk")
+                else:
+                    work = materialize_snapshot(snapshot, destination)
                 bake = self.output_dir / f"bake-{index}.json"
                 metadata = self.output_dir / f"metadata-{index}.json"
                 capture = BuildObservationCapture(
@@ -111,49 +131,12 @@ class BuildImagesTask(Task[tuple[BuildReceipt, ...]]):
                     "build-events", {"role": recipe.role, "status": "started"}
                 )
 
-                # Bound explicitly: the closure is only ever called inside
-                # this iteration, but the defaults keep that true by
-                # construction rather than by reading the call sites.
-                def execute(
-                    kind, argv, recipe=recipe, work=work, capture=capture, **extra
-                ):
-                    previous_log = getattr(self.executor, "last_log_path", None)
-                    try:
-                        Steps(
-                            title=f"Observe {kind} {recipe.role}",
-                            steps=(
-                                CommandTask(
-                                    title=f"{kind} {recipe.role}",
-                                    argv=argv,
-                                    executor=self.executor,
-                                    role="host",
-                                    options=CommandOptions(
-                                        cwd=work,
-                                        env={"BUILDX_METADATA_PROVENANCE": "max"},
-                                    ),
-                                ),
-                            ),
-                        ).run(inputs)
-                    except BaseException as error:
-                        if (
-                            getattr(self.executor, "last_log_path", None)
-                            != previous_log
-                        ):
-                            try:
-                                capture.record(kind, argv, self.executor, **extra)
-                            except BaseException as capture_error:
-                                error.add_note(f"command observation: {capture_error}")
-                        raise
-                    if getattr(self.executor, "last_log_path", None) == previous_log:
-                        raise ValueError(
-                            "owned executor did not produce a fresh command log"
-                        )
-                    capture.record(kind, argv, self.executor, **extra)
-
+                execute = partial(self._execute, inputs, recipe, work, capture, env)
                 if recipe.prerequisite_argv is not None:
                     execute("prerequisite", recipe.prerequisite_argv)
-                    capture.capture_toolchains("prerequisite")
-                    capture.require_toolchains({"java", "gradle"})
+                    if recipe.host_compilation:
+                        capture.capture_toolchains("prerequisite")
+                        capture.require_toolchains({"java", "gradle"})
                 execute("build", build_argv)
                 observe = getattr(self.executor, "observe", None)
                 if not callable(observe):
@@ -171,7 +154,7 @@ class BuildImagesTask(Task[tuple[BuildReceipt, ...]]):
                             dict.fromkeys((*observed.logs, *capture.evidence_paths))
                         ),
                     ),
-                    original_recipe_fingerprint=capture.original.recipe_fingerprint,
+                    original_recipe_fingerprint=self.recipes[index].recipe_fingerprint,
                 )
                 writer.write_json(
                     f"build-{index}.json",
@@ -211,3 +194,53 @@ class BuildImagesTask(Task[tuple[BuildReceipt, ...]]):
             raise
         finally:
             writer.close()
+
+    def _execute(
+        self,
+        inputs: TaskInputs,
+        recipe: BuildRecipe,
+        work: Path,
+        capture: "BuildObservationCapture",
+        env: dict[str, str],
+        kind: str,
+        argv: tuple[str, ...],
+        **extra: object,
+    ) -> None:
+        previous_log = getattr(self.executor, "last_log_path", None)
+        try:
+            Steps(
+                title=f"Observe {kind} {recipe.role}",
+                steps=(
+                    CommandTask(
+                        title=f"{kind} {recipe.role}",
+                        argv=argv,
+                        executor=self.executor,
+                        role="host",
+                        options=CommandOptions(
+                            cwd=work,
+                            env=env,
+                        ),
+                    ),
+                ),
+            ).run(inputs)
+        except BaseException as error:
+            if getattr(self.executor, "last_log_path", None) != previous_log:
+                try:
+                    capture.record(kind, argv, self.executor, **extra)
+                except BaseException as capture_error:
+                    error.add_note(f"command observation: {capture_error}")
+            raise
+        if getattr(self.executor, "last_log_path", None) == previous_log:
+            raise ValueError("owned executor did not produce a fresh command log")
+        capture.record(kind, argv, self.executor, **extra)
+
+    def _pin_catalog(self, writer: ArtifactWriter) -> tuple[Path, str] | None:
+        catalog = self.catalog
+        if catalog is None:
+            return None
+        revision = git_output(catalog, "rev-parse", "HEAD").decode().strip()
+        sdk = git_output(catalog, "rev-parse", f"{revision}:.nanofaas/sdk")
+        writer.write_json(
+            "catalog.json", {"revision": revision, "sdk": sdk.decode().strip()}
+        )
+        return catalog, revision

@@ -418,7 +418,7 @@ class BuildProvenanceCollector:
             else:
                 expected_scope = (
                     "host"
-                    if recipe.prerequisite_argv and name in {"java", "gradle"}
+                    if recipe.host_compilation and name in {"java", "gradle"}
                     else "build"
                 )
                 if item.get("scope") != expected_scope:
@@ -458,7 +458,7 @@ class BuildProvenanceCollector:
         }:
             raise ValueError("build/prerequisite command coverage is incomplete")
         required = {"buildkit"}
-        if recipe.prerequisite_argv is not None:
+        if recipe.host_compilation:
             required.update(("java", "gradle"))
         elif recipe.variant.startswith("native-"):
             required.add("native-image")

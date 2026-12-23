@@ -1,0 +1,2304 @@
+{
+  "reports": [
+    {
+      "differences": [
+        {
+          "classification": "run-varying-UUID-field; retained as FAIL, not normalized",
+          "formats": {
+            "left": "json",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "ef564bec-14cd-4f70-8851-071530533fb0"
+          },
+          "ordinal": 9,
+          "path": "/stdout/value/changeId",
+          "right_exact": {
+            "present": true,
+            "value": "9e977545-e9b9-456a-b8fd-8b87bb3214bf"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "run-varying-UUID-field; retained as FAIL, not normalized",
+          "formats": {
+            "left": "json",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "6df94ebb-c1d3-4136-8535-fa2331cbbb00"
+          },
+          "ordinal": 12,
+          "path": "/stdout/value/deploymentObjects/invocationTargetInstance",
+          "right_exact": {
+            "present": true,
+            "value": "4630c719-92d5-4da5-bfcc-c77d8c2aaa23"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "run-varying-UUID-field; retained as FAIL, not normalized",
+          "formats": {
+            "left": "json",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "3e561e11-1cc4-4419-b536-84ea156d0a76"
+          },
+          "ordinal": 17,
+          "path": "/stdout/value/deploymentObjects/invocationTargetInstance",
+          "right_exact": {
+            "present": true,
+            "value": "09148731-9922-4f0c-bd4a-e6440e94e758"
+          },
+          "status": "FAIL"
+        }
+      ],
+      "id": "baseline-java-to-v3-java",
+      "input_evidence": "BLOCKED in historical captures; cannot retroactively recover deleted files",
+      "status": "FAIL"
+    },
+    {
+      "differences": [
+        {
+          "classification": "run-varying-UUID-field; retained as FAIL, not normalized",
+          "formats": {
+            "left": "json",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "8bd00f05-b566-4d6e-9ea0-8ab675666cd6"
+          },
+          "ordinal": 9,
+          "path": "/stdout/value/changeId",
+          "right_exact": {
+            "present": true,
+            "value": "a54ca7db-85c1-4637-b95d-fd21dcdb9ab9"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "run-varying-UUID-field; retained as FAIL, not normalized",
+          "formats": {
+            "left": "json",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "fba55e16-3740-45da-adab-494221afb698"
+          },
+          "ordinal": 12,
+          "path": "/stdout/value/deploymentObjects/invocationTargetInstance",
+          "right_exact": {
+            "present": true,
+            "value": "6fe46170-d21d-4db6-9421-6bde95bafea5"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "run-varying-UUID-field; retained as FAIL, not normalized",
+          "formats": {
+            "left": "json",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "135d794b-8a2c-4faf-83f8-b4eebc39069e"
+          },
+          "ordinal": 17,
+          "path": "/stdout/value/deploymentObjects/invocationTargetInstance",
+          "right_exact": {
+            "present": true,
+            "value": "63f4a707-c72a-4807-95bd-7ca1825d7f4f"
+          },
+          "status": "FAIL"
+        }
+      ],
+      "id": "baseline-rust-to-v3-rust",
+      "input_evidence": "BLOCKED in historical captures; cannot retroactively recover deleted files",
+      "status": "FAIL"
+    },
+    {
+      "differences": [
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Client-provided key to deduplicate requests. A key stays bound to its\nexecution for the execution's whole life and for\n`nanofaas.execution-store.ttl` after it completes. A replay within that\nwindow returns the stored outcome — or `410 Gone` if the outcome payload\nwas evicted for capacity — instead of re-invoking the function. After the\nwindow elapses the same key may start a new execution.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/parameters/IdempotencyKey/description",
+          "right_exact": {
+            "present": true,
+            "value": "Idempotency key scoped by the (function name, key) pair. A blank value follows the unkeyed Java isBlank path; nonblank contents are preserved exactly."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Max time in milliseconds for sync invocation."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/parameters/TimeoutMs/description",
+          "right_exact": {
+            "present": true,
+            "value": "Max time in milliseconds for a synchronous invocation."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Trace identifier propagated to function pods."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/parameters/TraceId/description",
+          "right_exact": {
+            "present": true,
+            "value": "Trace identifier propagated to the function endpoint."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Per-function concurrency governor. Requires the concurrency-control module; without it the function keeps its configured `concurrency` unchanged. The resulting limit never exceeds `concurrency`, which acts as a ceiling."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ConcurrencyControlConfig/description",
+          "right_exact": {
+            "present": true,
+            "value": "Per-function concurrency governor. The concurrency-control module is not implemented in M1."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "ADAPTIVE_PER_POD only. Fraction by which the interval's mean service time may exceed the function's best observed service time before the per-replica target is lowered. 0.5 means \"back off once latency reaches 2x its best\"."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ConcurrencyControlConfig/properties/highLoadThreshold/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "ADAPTIVE_PER_POD only. Below this degradation fraction the per-replica target is raised again. 0.15 means \"grow while latency stays under ~1.18x its best\"."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ConcurrencyControlConfig/properties/lowLoadThreshold/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "`FIXED` leaves `concurrency` alone; `STATIC_PER_POD` sets it to `readyReplicas x targetInFlightPerPod`; `ADAPTIVE_PER_POD` moves the per-replica target with observed service time; `BUDGETED` sizes the limit to meet `targetLatencyMs` and takes it from a concurrency budget shared with every other BUDGETED function, so the limits cannot add up to more than the platform has; `SOJOURN` searches for the limit that minimises the time a caller spends in the system, queue wait included, which is the quantity the other modes leave out."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ConcurrencyControlConfig/properties/mode/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "In-flight invocations per replica; the starting point in ADAPTIVE_PER_POD"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ConcurrencyControlConfig/properties/targetInFlightPerPod/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "BUDGETED and SOJOURN. An absolute target an operator can take from a service agreement, rather than a ratio against the function's own past behaviour as the ADAPTIVE_PER_POD thresholds are. It means different things to the two modes: BUDGETED holds the function to it as a SERVICE-TIME SLO and sizes the limit to meet it, while for SOJOURN it is an END-TO-END promise, queue wait included, and the limit is left alone while the function is inside it."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ConcurrencyControlConfig/properties/targetLatencyMs/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "BUDGETED only. This function's claim on the shared budget when it cannot satisfy every function at once. Only relative values matter, and equal weights mean an equal split."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ConcurrencyControlConfig/properties/weight/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Whether this execution paid a runtime cold start."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ExecutionStatus/properties/coldStart/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Encoding of `output`. Retained under the same rule as `output`.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ExecutionStatus/properties/encoding/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "When the invocation reached a terminal state. Absent until then."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ExecutionStatus/properties/finishedAt/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Response headers the handler set. Retained under the same rule as\n`output`, and null for a plain synchronous execution.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ExecutionStatus/properties/headers/description",
+          "right_exact": {
+            "present": true,
+            "value": "Keyless synchronous outcomes retain only x-nanofaas-terminal-execution-id; readable outcomes retain result headers. Approved D10: header map keys are lowercase, values unchanged."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Runtime initialisation time, present only on a cold start."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ExecutionStatus/properties/initDurationMs/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "JSON output. Present on success for asynchronous and idempotency-keyed\nexecutions, whose caller has only the execution id and for whom this is\nthe only way to the result.\n\nNull for a plain synchronous execution: its output was already returned\nin the body of the `:invoke` response, on the connection the caller was\nholding, and a second copy is not retained.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ExecutionStatus/properties/output/description",
+          "right_exact": {
+            "present": true,
+            "value": "JSON output retained for asynchronous and idempotency-keyed executions; null for a plain synchronous execution."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "When the invocation was ADMITTED, not when a runtime first ran it. It is set as\nsoon as the execution exists, so a `queued` execution already reports it, and it\ndoes not move when an internal retry starts a new attempt — the invocation began\nonce. Use `finishedAt - startedAt` for what the caller experienced end to end.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ExecutionStatus/properties/startedAt/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Terminal states are `success`, `error`, and `timeout`.\n`timeout` records an execution-level deadline (for example a queue-wait\nexpiry), never a single caller's wait budget. A caller whose own wait budget\nexpired may later poll this endpoint and observe in-flight work\n(`queued`/`running`) and then the real result.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ExecutionStatus/properties/status/description",
+          "right_exact": {
+            "present": true,
+            "value": "Terminal states are success, error and timeout. A caller's wait timeout does not make the execution terminal."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "HTTP status chosen by the handler, or the platform error status for a failed external invocation."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ExecutionStatus/properties/statusCode/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Max concurrent in-flight invocations for this function"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionResponse/properties/concurrency/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Historical reason for a fallback recorded by an earlier control plane."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionResponse/properties/degradationReason/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Selected managed deployment backend (`k8s`, `container-local`, or `containerd`) when `effectiveExecutionMode=DEPLOYMENT`"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionResponse/properties/deploymentBackend/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-example-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "k8s"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionResponse/properties/deploymentBackend/example",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Names of the objects the deployment backend created for this function. On Kubernetes these include the Deployment, Service and namespace. Absent for non-managed functions."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionResponse/properties/deploymentObjects/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Execution mode in use. Older catalog entries may differ from the requested mode."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionResponse/properties/effectiveExecutionMode/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "External or provider-supplied endpoint. May be null when a managed provider resolves replicas internally."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionResponse/properties/endpointUrl/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Container image for the function runtime"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionResponse/properties/image/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Number of retries for failed invocations"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionResponse/properties/maxRetries/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Function name"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionResponse/properties/name/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Bounded in-memory queue size"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionResponse/properties/queueSize/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Execution mode requested at registration time"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionResponse/properties/requestedExecutionMode/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "HTTP endpoint required for EXTERNAL. Supplying an endpoint never changes the execution mode."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionSpec/properties/endpointUrl/description",
+          "right_exact": {
+            "present": true,
+            "value": "HTTP endpoint of the function, required for EXTERNAL execution mode"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "DEPLOYMENT (default) requires a managed provider. Select EXTERNAL explicitly to forward to an existing endpoint."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionSpec/properties/executionMode/description",
+          "right_exact": {
+            "present": true,
+            "value": "Omitted mode resolves to DEPLOYMENT. DEPLOYMENT requires a managed deployment provider."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Optional Kubernetes imagePullSecrets names used for private registry pulls."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionSpec/properties/imagePullSecrets/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Number of retries for failed invocations (default 3; 0 disables retries).\nRetries use capped exponential backoff with jitter. Unmarked upstream 429 and 503 responses may\nextend that delay through Retry-After. Function-selected status responses are returned as function\nresults. Queue deadlines and maximum execution lifetime can end an invocation before another\nattempt is eligible; a caller's waiter timeout does not cancel the shared execution.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionSpec/properties/maxRetries/description",
+          "right_exact": {
+            "present": true,
+            "value": "Java default 3; any validated non-negative value is accepted for EXTERNAL. timeoutMs x (maxRetries + 1) must fit the execution lifetime."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Bounded in-memory queue size"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionSpec/properties/queueSize/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Custom command to run the function process.\nDefault depends on runtime (e.g., \"java -jar /app/app.jar\" for Java).\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionSpec/properties/runtimeCommand/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "How the watchdog interacts with the function process:\nOmit to preserve the image's own watchdog default.\n- HTTP: Function exposes HTTP server (Java Spring, Python FastAPI)\n- STDIO: Function reads stdin JSON, writes stdout JSON (scripts)\n- FILE: Function reads input file, writes output file (Bash, binaries)\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionSpec/properties/runtimeMode/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Partial update of a registered function. A field left out keeps its current value.\n`queueSize` is not mutable: the queue is sized when the function is first registered.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionUpdateRequest/description",
+          "right_exact": {
+            "present": true,
+            "value": "Java FunctionUpdateRequest. Only these control-plane knobs are mutable; immutable/unknown fields are rejected. Null preserves the current value; concurrencyControl replaces the whole block and retains the other scaling fields."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "New ceiling for concurrent in-flight invocations. The concurrency governor can throttle below this value but never above it."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionUpdateRequest/properties/concurrency/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Replaces the whole block; it is not merged field by field."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionUpdateRequest/properties/concurrencyControl/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Complete user environment. Omit to keep it or supply {} to clear it."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionUpdateRequest/properties/env/description",
+          "right_exact": {
+            "present": true,
+            "value": "Complete user environment. Omit to keep or supply {} to clear."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Managed function image. Prefer an immutable digest."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/FunctionUpdateRequest/properties/image/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Required non-null JSON input for the function. For binary payloads, use a base64 string and include the appropriate metadata in the function input contract."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/InvocationRequest/properties/input/description",
+          "right_exact": {
+            "present": true,
+            "value": "JSON input for the function"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Encoding marker for `output`. `base64` marks binary output carried as a base64 string inside the JSON response envelope."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/InvocationResponse/properties/encoding/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Allowed response metadata, including Retry-After for retryable platform errors."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/InvocationResponse/properties/headers/description",
+          "right_exact": {
+            "present": true,
+            "value": "Allowed response metadata, including Retry-After for retryable platform errors. Approved permanent delta D10: map keys are lowercase in Rust; header values are unchanged. Java emitted the handler's original casing."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "JSON output from the function. Binary output is represented as a base64 string when `encoding` is `base64`; the original Content-Type is available in `headers`."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/InvocationResponse/properties/output/description",
+          "right_exact": {
+            "present": true,
+            "value": "JSON output from the function"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Handler-selected status for success, or upstream platform failure status for error."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/InvocationResponse/properties/statusCode/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Per-function offload policy. Omit the block to follow the global offload defaults (pressure-based offload when the offload module is active)."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/OffloadPolicy/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "`false` opts the function out of offloading entirely"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/OffloadPolicy/properties/enabled/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "`always` offloads eagerly; `pressure` offloads only on sync-queue rejection"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/OffloadPolicy/properties/mode/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Overrides the globally configured remote nanofaas base URL"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/OffloadPolicy/properties/targetUrl/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "CPU cores (for example, 0.25 is one quarter of a core)"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ResourceQuantity/properties/cpu/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Memory in mebibytes"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ResourceQuantity/properties/memoryMiB/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Optional per-function soft requests and hard limits. Kubernetes maps both directly; the local container provider maps requests to CPU shares and memory reservation, and limits to CPU quota and memory limit."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ResourceSpec/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Who owns the replica count: the internal scaler, an external HPA, or nobody (fixed replicas). Concurrency control is independent of this choice."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ScalingConfig/properties/strategy/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Optional backend-specific query, used by external strategies"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ScalingMetric/properties/query/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Target value the scaler drives the metric towards"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ScalingMetric/properties/target/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Only these three are accepted for the INTERNAL strategy"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/components/schemas/ScalingMetric/properties/type/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Minimal FaaS control plane API for function registration and invocation.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/info/description",
+          "right_exact": {
+            "present": true,
+            "value": "Versioned subset of the pinned Java openapi/core.yaml at baseline 283e01a81fad40b05ff1f9a0b0586fcbf13e0205. It documents the HTTP operations implemented by the Rust M1 slice plus the M2 callback-completion, bounded-retry, idempotency and durable-catalog increments, and the optional asynchronous enqueue operation. The function catalog is durable by default at build/nanofaas/functions.json (relative to the process working directory), with --catalog-path and NANOFAAS_REGISTRY_PATH overrides; --experimental-in-memory is an explicit volatile test mode that never touches disk. Registration accepts EXTERNAL functions with the Java default maxRetries=3 or any validated non-negative value; retries preserve the execution id and canonical input, honor unmarked 429/503 Retry-After hints, and are bounded by the direct scheduler limit. PATCH accepts concurrency, timeoutMs, maxRetries, concurrencyControl and managed image/env; null preserves, the control block is replaced wholesale and immutable/unknown fields are rejected. A persisted managed record whose provider is unavailable remains a hidden recovery record: get/list hide it, registration and PATCH reserve its name and return 409 FUNCTION_APPLICATION_PENDING, and DELETE must not forget it while its backend is unavailable. Idempotency-Key is scoped by the (function name, key) pair (D11), a deliberate correction of Java's delimiter collision; blank keys follow the unkeyed path and nonblank contents are preserved. DEPLOYMENT and replica routes require a managed deployment provider. The asynchronous queue requires its module. The internal callback route is implemented but is intentionally excluded from this public contract, matching the Java core.yaml. A GLOBAL fixed epoch-second rate limiter (nanofaas.rate.max-per-second) guards only POST :invoke and :enqueue before JSON parsing: a refusal is an empty 429 with Retry-After: 1, while a declared or streamed oversized body remains the outer filter's empty 413. Invocation path matching follows the pinned Spring PathPattern: literal matrix parameters are stripped from each raw segment before percent-decoding, an encoded %3B remains part of the captured name, an empty captured name still matches the mixed capture-plus-literal suffix, and the query string is preserved. This document is served by GET /openapi.yaml; the management listener is intentionally excluded."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "nanofaas Control Plane API"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/info/title",
+          "right_exact": {
+            "present": true,
+            "value": "nanofaas Control Plane API (Rust M1 subset)"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Namespace or admin runtime-config API not found"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1admin~1runtime-config~1{namespace}/get/responses/404/description",
+          "right_exact": {
+            "present": true,
+            "value": "RUNTIME_CONFIG_NAMESPACE_NOT_FOUND when the admin API is enabled."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Invalid JSON or request body is missing `expectedRevision` or `values`"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1admin~1runtime-config~1{namespace}/patch/responses/400/description",
+          "right_exact": {
+            "present": true,
+            "value": "INVALID_RUNTIME_CONFIG_REQUEST. Missing required fields or malformed request body."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Namespace or admin runtime-config API not found"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1admin~1runtime-config~1{namespace}/patch/responses/404/description",
+          "right_exact": {
+            "present": true,
+            "value": "RUNTIME_CONFIG_NAMESPACE_NOT_FOUND when the admin API is enabled."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "The change did not commit: it was refused at or before its commit point (a prepare/apply failure, or the admin request queue was full) and no new revision was published. For the `scheduler` namespace that is the whole story — a switch is not a partial update, so a refused one simply leaves the previous strategy active and there is nothing to roll back. Retry is safe."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1admin~1runtime-config~1{namespace}/patch/responses/503/description",
+          "right_exact": {
+            "present": true,
+            "value": "The admin queue is full or the change failed before commit. No new revision was published."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Invalid runtime-config body"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1admin~1runtime-config~1{namespace}~1validate/post/responses/400/description",
+          "right_exact": {
+            "present": true,
+            "value": "INVALID_RUNTIME_CONFIG_REQUEST. Missing required fields or malformed request body."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Namespace or admin runtime-config API not found"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1admin~1runtime-config~1{namespace}~1validate/post/responses/404/description",
+          "right_exact": {
+            "present": true,
+            "value": "RUNTIME_CONFIG_NAMESPACE_NOT_FOUND when the admin API is enabled."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": false
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1executions~1{executionId}/get/description",
+          "right_exact": {
+            "present": true,
+            "value": "Terminal values are success, error and timeout. A caller's wait timeout does not make the execution terminal."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Execution status. Terminal values (`success`, `error`, `timeout`) are stable\nand are not rewritten by late callbacks. A caller's wait timeout does NOT make\nthe execution terminal: a later poll may first observe in-flight work\n(`queued`/`running`) and then the real result.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1executions~1{executionId}/get/responses/200/description",
+          "right_exact": {
+            "present": true,
+            "value": "Execution status"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": false
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions/get/description",
+          "right_exact": {
+            "present": true,
+            "value": "Lists the available functions in the durable catalog. Unavailable managed recovery records are retained in the catalog but hidden here, matching Java FunctionService.listRegistered."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": false
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions/post/description",
+          "right_exact": {
+            "present": true,
+            "value": "Registers EXTERNAL or a managed DEPLOYMENT function. Omission selects DEPLOYMENT. The registration is made visible after provider provisioning and the catalog commit."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Function already exists"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions/post/responses/409/description",
+          "right_exact": {
+            "present": true,
+            "value": "FUNCTION_ALREADY_EXISTS for an available function, or FUNCTION_APPLICATION_PENDING when an unavailable managed recovery record reserves the name."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Registration body exceeds the input limit"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions/post/responses/413/description",
+          "right_exact": {
+            "present": true,
+            "value": "JSON request body exceeds the configured global codec limit; error CONTENT_TOO_LARGE with message Request error"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Catalog, deployment provider or image registry unavailable."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions/post/responses/503/description",
+          "right_exact": {
+            "present": true,
+            "value": "The catalog or registry cannot accept the operation, a configured provider is unavailable during its registration probe (SERVICE_UNAVAILABLE), or the configured provider reported an image registry failure (IMAGE_REGISTRY_UNAVAILABLE)."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Removes the function and the deployment behind it.\n\nIf the deployment backend cannot delete every resource it owns, the function enters\n**pending removal** instead of being reported as deleted or as restored: the entry stays in\nthe catalog so the leftover resources remain traceable, it admits no invocation and accepts\nno change (409 `FUNCTION_REMOVAL_PENDING` on invoke, enqueue, patch, replicas and\nre-registration), and repeating this DELETE resumes the cleanup idempotently. The 409 body\nnames the resources the backend still owns.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}/delete/description",
+          "right_exact": {
+            "present": true,
+            "value": "Removes an available function and persists the remaining recovery map before acknowledging. An unavailable managed recovery record is not forgotten while its provider is unavailable: DELETE answers 503 and keeps the durable record so a retry can resume cleanup. Pending-removal partial-deprovision handling remains M4 work."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Deleted"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}/delete/responses/204/description",
+          "right_exact": {
+            "present": true,
+            "value": "Deleted and durably committed"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Catalog or deployment provider unavailable"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}/delete/responses/503/description",
+          "right_exact": {
+            "present": true,
+            "value": "A managed recovery record whose provider is unavailable, the catalog could not be written before the atomic rename, the mutation queue is saturated, or the process has failed closed after a post-rename commit uncertainty."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": false
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}/get/description",
+          "right_exact": {
+            "present": true,
+            "value": "Returns an available function. An unavailable managed recovery record is hidden and answers 404, matching Java FunctionService.getRegistered."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Desired function configuration"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}/get/responses/200/description",
+          "right_exact": {
+            "present": true,
+            "value": "Function details"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "True while applying a saved PATCH or awaiting a retry."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}/get/responses/200/headers/X-Nanofaas-Update-Pending/description",
+          "right_exact": {
+            "present": false
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Keep the registration and update the supplied fields. Image and env are\nrestricted to managed deployments. A changed pod template may cause downtime.\nThe catalog records the desired configuration before rollout. Retry the\nsame PATCH after a provider failure. Concurrent updates are serialized\nper function. A successful response for a deployment change means that\nreplacement completed at the current scale, including scale zero.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}/patch/description",
+          "right_exact": {
+            "present": true,
+            "value": "Java FunctionUpdateRequest contract: concurrency (>=1), timeoutMs (>=1), maxRetries (>=0) and a concurrencyControl block are mutable. Managed deployments also accept image and full env replacement. Check X-Nanofaas-Update-Pending on GET and retry the same PATCH after a failed rollout. Unknown or immutable fields are rejected with 400. Null fields preserve the current value. concurrencyControl replaces the whole block without merging and retains the other scaling fields. An equal record with no pending application neither saves nor notifies. The registration incarnation is preserved. An unavailable managed recovery record answers 409 FUNCTION_APPLICATION_PENDING."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Invalid value, or an attempt to change an immutable field"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}/patch/responses/400/description",
+          "right_exact": {
+            "present": true,
+            "value": "Invalid field, unknown/immutable field or validation failure"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Function not found"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}/patch/responses/404/description",
+          "right_exact": {
+            "present": true,
+            "value": "Not found"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Function removal, application (FUNCTION_APPLICATION_PENDING) or replica control is pending"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}/patch/responses/409/description",
+          "right_exact": {
+            "present": true,
+            "value": "FUNCTION_APPLICATION_PENDING when the function is an unavailable managed recovery record."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Update body exceeds the input limit"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}/patch/responses/413/description",
+          "right_exact": {
+            "present": true,
+            "value": "JSON request body exceeds the configured global codec limit; error CONTENT_TOO_LARGE with message Request error"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Catalog or deployment provider unavailable"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}/patch/responses/503/description",
+          "right_exact": {
+            "present": true,
+            "value": "The catalog could not be written before the atomic rename, the mutation queue is saturated, or the process has failed closed after a post-rename commit uncertainty."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Update the mutable settings of a function"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}/patch/summary",
+          "right_exact": {
+            "present": true,
+            "value": "Partially update a registered function"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Desired and ready replicas reported by the deployment backend"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}~1replicas/get/responses/200/description",
+          "right_exact": {
+            "present": true,
+            "value": "Replica count"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "The function does not use a managed deployment backend"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}~1replicas/get/responses/400/description",
+          "right_exact": {
+            "present": true,
+            "value": "Function is not in DEPLOYMENT mode"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "The deployment backend could not report replica status"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}~1replicas/get/responses/503/description",
+          "right_exact": {
+            "present": true,
+            "value": "Catalog unavailable or mutation admission exhausted"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Desired replica count accepted"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}~1replicas/put/responses/200/description",
+          "right_exact": {
+            "present": true,
+            "value": "Replica count"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Invalid replica count or unmanaged function"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}~1replicas/put/responses/400/description",
+          "right_exact": {
+            "present": true,
+            "value": "Invalid replica count or function is not in DEPLOYMENT mode"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "The deployment backend could not set the replica count"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}~1replicas/put/responses/503/description",
+          "right_exact": {
+            "present": true,
+            "value": "Catalog unavailable or mutation admission exhausted"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": false
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:enqueue/post/description",
+          "right_exact": {
+            "present": true,
+            "value": "M1 binds and validates the body, then refuses the asynchronous path because no async-queue module is compiled in."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Invalid JSON, missing or null input, or invalid invocation metadata"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:enqueue/post/responses/400/description",
+          "right_exact": {
+            "present": true,
+            "value": "Invalid request body or validation"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Invocation request body exceeded `nanofaas.invocation-capacity.ingress-body-bytes`. The limit\nis enforced before complete JSON aggregation and before idempotency replay;\nbodies without Content-Length are counted and rejected as received bytes\ncross the same boundary.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:enqueue/post/responses/413/description",
+          "right_exact": {
+            "present": true,
+            "value": "Invocation request body exceeded the ingress byte limit; the response body is empty."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Content-Type must be application/json or application/*+json"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:enqueue/post/responses/415/description",
+          "right_exact": {
+            "present": true,
+            "value": "Content-Type must be application/json or application/*+json."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Too many requests. Returned for queue/new-execution admission backpressure\nand an exhausted idempotency-key budget. Body validation and idempotency lookup\nprecede new-execution reservation/publication. Invocation quota failures return\nRetry-After 1 and the stable InvocationQuotaError body; other 429 responses may\nhave no body.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:enqueue/post/responses/429/description",
+          "right_exact": {
+            "present": true,
+            "value": "The GLOBAL per-second rate limit is exhausted. The decision is made before catalog lookup and JSON parsing, so malformed JSON and missing functions also return this empty body with Retry-After: 1. A declared or streamed body over the ingress limit remains 413."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Seconds to wait before retrying, when the overload is retryable."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:enqueue/post/responses/429/headers/Retry-After/description",
+          "right_exact": {
+            "present": true,
+            "value": "Seconds to wait before retrying."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "The async-queue module is not part of this build, so the asynchronous path is unavailable."
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:enqueue/post/responses/501/description",
+          "right_exact": {
+            "present": true,
+            "value": "The async-queue module is not part of this build, so the asynchronous path is unavailable. The response body is empty."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": false
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:invoke/post/description",
+          "right_exact": {
+            "present": true,
+            "value": "Dispatches one invocation and waits for the caller's budget. The caller's timeout does not cancel the shared execution. An Idempotency-Key binds the (function name, key) pair: a replay returns the original execution's archived result without a second dispatch, a duplicate pending claim waits up to the function timeout, and an evicted keyed outcome returns 410. A blank key follows the unkeyed path. Unmarked EXTERNAL text/plain responses support UTF-8 (default), US-ASCII, ISO-8859-1, UTF-16/LE/BE and windows-1252, including their JDK aliases. Other declared plaintext charsets produce EXTERNAL_ERROR HTTP 502 (D12); marked runtime envelopes retain JSON-byte decoding."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Function result. The body is always the JSON `InvocationResponse` envelope,\nnever raw handler output. Binary handler output is carried as a base64 string\nin `output` with `encoding: base64`; the handler's Content-Type is in `headers`.\nWhen the handler decides its own HTTP status,\nthat status replaces this 200 — signalled by the\n`X-NanoFaaS-Function-Status` response header — while the body remains\n`InvocationResponse` JSON.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:invoke/post/responses/200/description",
+          "right_exact": {
+            "present": true,
+            "value": "Function result. The body is always the InvocationResponse envelope. A function-selected status replaces this 200 and is signalled by X-NanoFaaS-Function-Status: true."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Marker (value `true`) that the HTTP status is function-decided\nrather than control-plane-decided. A marked non-2xx status is still\na completed invocation, not a platform error.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:invoke/post/responses/200/headers/X-NanoFaaS-Function-Status/description",
+          "right_exact": {
+            "present": true,
+            "value": "Marker (value true) that the HTTP status was selected by the function rather than the control plane."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Invalid JSON, missing or null input, or invalid invocation metadata"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:invoke/post/responses/400/description",
+          "right_exact": {
+            "present": true,
+            "value": "Invalid invocation input, timeout header or request body"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "The caller's wait budget expired; only this caller's wait concluded. The\nshared execution keeps running, and a later poll of\n`GET /v1/executions/{executionId}` (or a replay of the same\n`Idempotency-Key`) may first observe in-flight work (`queued`/`running`)\nand then the real result — never a fabricated `timeout` borrowed from\nanother caller's budget. This also applies to offloaded work: the remote\ninvocation uses the function's timeout, independently of this waiter's budget.\nThis platform timeout does not set the X-NanoFaaS-Function-Status marker;\na function-selected 408 retains that marker and its function response metadata.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:invoke/post/responses/408/description",
+          "right_exact": {
+            "present": true,
+            "value": "The caller's wait budget expired. Only this caller's wait concluded; the shared execution may still complete. The body is an InvocationResponse with status timeout."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "The function is in pending removal: a previous DELETE deprovisioned it only partially\nand its deployment backend still owns resources. No new invocation is admitted under\nthat generation until a retried DELETE finishes the cleanup. Body carries\n`FUNCTION_REMOVAL_PENDING`.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:invoke/post/responses/409/description",
+          "right_exact": {
+            "present": true,
+            "value": "IDEMPOTENCY_KEY_IN_USE when the key is still claimed by another request after the function timeout, or FUNCTION_APPLICATION_PENDING when the function is an unavailable managed recovery record. The latter is distinct from FUNCTION_REMOVAL_PENDING."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "The invocation already completed under this `Idempotency-Key`, but its\noutcome payload was evicted for capacity before the retention window\nended. The function was NOT re-invoked: the deduplication guarantee\nholds, only the stored result is gone. The `X-Execution-Id` header names\nthe completed execution.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:invoke/post/responses/410/description",
+          "right_exact": {
+            "present": true,
+            "value": "The idempotency key is terminal but its outcome payload was evicted for capacity. The response body is empty and carries the completed execution id; nothing is redispatched."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Invocation request body exceeded `nanofaas.invocation-capacity.ingress-body-bytes`. The limit\nis enforced before complete JSON aggregation and before idempotency replay;\nbodies without Content-Length are counted and rejected as received bytes\ncross the same boundary.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:invoke/post/responses/413/description",
+          "right_exact": {
+            "present": true,
+            "value": "Invocation request body exceeded the ingress byte limit; the response body is empty."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Content-Type must be application/json or application/*+json"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:invoke/post/responses/415/description",
+          "right_exact": {
+            "present": true,
+            "value": "Content-Type must be application/json or application/*+json."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Too many requests. Returned for rate limiting, waiter or new-execution\nadmission backpressure, queue backpressure, and an exhausted idempotency-key\nbudget, and runtime handler/callback saturation (including remote refusals).\nRuntime errors return an InvocationResponse with status error, typed error.code\nand statusCode 429, without X-NanoFaaS-Function-Status.\nRetry-After is present for retryable overload. Body validation runs\nbefore replay. A new execution reserves and publishes execution/input ownership\nbefore waiter admission; waiter refusal rolls it back. Replay skips those new\nowners and reserves only its waiter. Invocation quota failures return Retry-After\n1 and the stable InvocationQuotaError body; other 429 responses may have no body.\n"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:invoke/post/responses/429/description",
+          "right_exact": {
+            "present": true,
+            "value": "Global per-second rate limit exhausted, admission quota exhausted, direct-dispatch saturation, or idempotency maxKeys exhausted by a new key. A rate refusal is decided before catalog lookup and JSON parsing and returns an empty body with Retry-After: 1; it also applies to malformed JSON and missing functions. Quota failures carry Retry-After: 1 and InvocationQuotaError; saturation and the key budget return an empty body. A replay of an existing key is served even at key saturation."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Upstream transport or protocol failure"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:invoke/post/responses/502/description",
+          "right_exact": {
+            "present": true,
+            "value": "M1 external dispatch failure. An execution that failed before publishing a result returns ApiError EXTERNAL_ERROR; an upstream failure returns an InvocationResponse envelope. D12 also returns an InvocationResponse EXTERNAL_ERROR for unsupported declared plaintext charsets, including empty response bodies."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-documentation-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "Runtime unavailable or stopping"
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/paths/~1v1~1functions~1{name}:invoke/post/responses/503/description",
+          "right_exact": {
+            "present": true,
+            "value": "Runtime stopping; the response body is empty."
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-vendor-extension-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": false
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/x-nanofaas-m1",
+          "right_exact": {
+            "present": true,
+            "value": {
+              "baseline": "283e01a81fad40b05ff1f9a0b0586fcbf13e0205",
+              "catalog": "durable Java schema-1 snapshot at build/nanofaas/functions.json by default; --catalog-path and NANOFAAS_REGISTRY_PATH override the path; --experimental-in-memory is an explicit volatile mode that never touches disk",
+              "d10": "Approved permanent delta D10: InvocationResponse.headers and ExecutionStatus.headers map keys are lowercase in Rust; header values are unchanged. Java emitted the handler's original casing.",
+              "internalRoutes": "Routes under /v1/internal/ are callbacks for function pods and are intentionally excluded from this public contract. POST /v1/internal/executions/{executionId}:complete is implemented for M2 Task 2a: a valid body always returns 204 for an unknown, stale or duplicate execution id; a positive X-Dispatch-Attempt fences the current attempt (one physical attempt is number 1), while absent, blank, unparsable, overflowing or non-positive values use Java's unspecified legacy path.",
+              "management": "Health and probe routes live on the management listener and are intentionally excluded from this API document.",
+              "milestone": "M1",
+              "modules": "core only unless an optional module fragment is compiled in; only build-metadata is implemented in M1",
+              "provisionalLimits": {
+                "functions": 1024,
+                "note": "provisional internal M1 bounds, not Java parity values",
+                "registrationBodyBytes": 1048576,
+                "registryBytes": 8388608
+              },
+              "selfEndpoint": "GET /openapi.yaml is served as a static document but is intentionally not listed under paths, matching the Java static-resource contract.",
+              "subsetOf": "openapi/core.yaml",
+              "supportedCapabilities": [
+                "EXTERNAL execution",
+                "EXTERNAL retry scheduling (Java default maxRetries=3; capped exponential backoff with equal jitter and unmarked 429/503 Retry-After hints)",
+                "GET /openapi.yaml",
+                "internal callback completion (attempt fencing, retry preparation and terminal selection)",
+                "idempotency keys scoped by (function name, key)",
+                "durable function catalog with atomic publication and startup restore",
+                "PATCH /v1/functions/{name} for concurrency, timeoutMs, maxRetries, concurrencyControl and managed image/env",
+                "unavailable managed recovery records hidden from public get/list and refused with 409 FUNCTION_APPLICATION_PENDING"
+              ],
+              "unavailableCapabilities": [
+                "DEPLOYMENT execution",
+                "async-queue",
+                "replica routes",
+                "managed provider application/reconciliation (M4)"
+              ]
+            }
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "OpenAPI-vendor-extension-difference",
+          "formats": {
+            "left": "yaml",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": false
+          },
+          "ordinal": 5,
+          "path": "/stdout/value/x-nanofaas-m2",
+          "right_exact": {
+            "present": true,
+            "value": {
+              "d12": {
+                "aliases": "JDK aliases for these seven charsets, case-insensitive",
+                "compatibility": "Approved permanent difference from the extended Java charset set; existing SDKs are unchanged",
+                "defaultCharset": "UTF-8",
+                "markedFunctionEnvelope": "Always parsed as JSON bytes, regardless of Content-Type",
+                "supportedCharsets": [
+                  "UTF-8",
+                  "US-ASCII",
+                  "ISO-8859-1",
+                  "UTF-16",
+                  "UTF-16LE",
+                  "UTF-16BE",
+                  "windows-1252"
+                ],
+                "unsupportedPlaintextCharset": "EXTERNAL_ERROR HTTP 502 under normal retry policy, including empty bodies and upstream error responses"
+              },
+              "implemented": [
+                "per-execution retained-input physical reader cap (nanofaas.invocation-capacity.max-input-references, NANOFAAS_INVOCATIONCAPACITY_MAXINPUTREFERENCES) counts the canonical base owner plus every in-flight physical attempt with native RAII release; a reader refused at the cap completes warm INPUT_CAPACITY_EXHAUSTED before upstream dispatch, retries cannot exceed the cap while a prior transport still holds input, and duplicate/stale callbacks cannot double-release a guard; this limits readers, not heap, ingress or output bytes",
+                "terminal GET execution-status envelopes share one encoded body while a delivery still holds it; every request consults the outcome store first, live status is never cached, invocation and status views use distinct cache keys, and the wire schema is unchanged",
+                "GLOBAL fixed epoch-second rate limiter (nanofaas.rate.max-per-second, NANOFAAS_RATE_MAXPERSECOND) for POST :invoke/:enqueue before JSON parsing; signed int with zero/negative limits refusing invocations without failing startup; empty 429 with Retry-After: 1 after a bounded, non-collecting body drain; declared and streamed oversized bodies remain 413; Spring PathPattern matrix-parameter and empty-capture semantics preserved before routing",
+                "Twenty-seven canonical startup properties/environment inputs with CLI precedence, checked normalization, nanosecond-precise store/retry durations, a shared JSON body limit for registration, PATCH and callback, the GLOBAL rate limit and the per-execution physical reader cap; remaining settings are explicitly unsupported",
+                "D12: seven declared text/plain charsets with Java/Netty replacement and BOM behavior; unsupported declared plaintext charsets return EXTERNAL_ERROR HTTP 502",
+                "POST /v1/internal/executions/{executionId}:complete",
+                "positive X-Dispatch-Attempt fencing against the current attempt",
+                "callback-selected statusCode, headers and encoding forwarded to the waiting caller",
+                "logical settlement releases the execution admission; physical input and concurrency remain owned until transport drain",
+                "keyless SYNC archived GET keeps statusCode and only X-NanoFaaS-Terminal-Execution-Id, with output null",
+                "Java default maxRetries=3 means four total attempts; retries preserve the execution id and raw canonical input",
+                "capped exponential backoff with equal jitter; the later of local eligibility and an unmarked 429/503 Retry-After wins",
+                "one bounded retry wait per admitted execution; physical concurrency is reacquired per attempt and never reused before drain",
+                "an unavailable lease, a changed function generation or the 264-job bound refuses the retry with the triggering failed answer",
+                "Idempotency-Key claims are pending/published/abandoned/terminal with bounded maxKeys slots; existing lookup precedes fresh input admission",
+                "a duplicate pending claim waits at most the function timeout, then returns 409 IDEMPOTENCY_KEY_IN_USE",
+                "keyed terminal outcomes retain the full output, status, headers and encoding for the terminal ttl; byte eviction leaves a tombstone replayed as 410",
+                "blank keys are unkeyed (Java isBlank); nonblank key bytes are preserved and scoped by the (function, key) pair",
+                "the catalog is a Java schema-1 snapshot restored before listeners bind; malformed, unknown-schema or over-limit catalogs fail startup",
+                "register/delete/PATCH save the whole recovery map atomically before the visible registry commit; a pre-rename failure preserves the previous catalog and visible state",
+                "a post-rename parent-sync failure fails closed: readiness is DOWN and mutations/invocations are refused until restart",
+                "PATCH accepts only concurrency, timeoutMs, maxRetries and concurrencyControl; null preserves, the control block is replaced wholesale and immutable/unknown fields are rejected",
+                "an equal PATCH without a pending application neither saves nor notifies",
+                "PATCH preserves the registration incarnation; DELETE followed by re-register creates a new generation",
+                "a managed recovery record without a provider stays hidden, reserves its name and returns 409 FUNCTION_APPLICATION_PENDING; DELETE does not forget it while its backend is unavailable"
+              ],
+              "increment": "5b3c2",
+              "notImplemented": [
+                "DEPLOYMENT provider application and reconciliation (M4)",
+                "replica routes",
+                "asynchronous queue"
+              ],
+              "scope": "Implemented callback, retry, idempotency, durable catalog, D12 text charsets, twenty-seven canonical startup inputs, the GLOBAL rate limiter, shared terminal delivery serialization and per-execution physical reader accounting; remaining configuration and aggregate resource ownership remain M2 work, while queues and deployment providers remain subsequent milestones"
+            }
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "run-varying-UUID-field; retained as FAIL, not normalized",
+          "formats": {
+            "left": "json",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "9e977545-e9b9-456a-b8fd-8b87bb3214bf"
+          },
+          "ordinal": 9,
+          "path": "/stdout/value/changeId",
+          "right_exact": {
+            "present": true,
+            "value": "a54ca7db-85c1-4637-b95d-fd21dcdb9ab9"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "unexplained-typed-value-or-shape-difference",
+          "formats": {
+            "left": "json",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": false
+          },
+          "ordinal": 12,
+          "path": "/stdout/value/deploymentObjects/containerRuntimeAdapter",
+          "right_exact": {
+            "present": true,
+            "value": "docker"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "run-varying-UUID-field; retained as FAIL, not normalized",
+          "formats": {
+            "left": "json",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "4630c719-92d5-4da5-bfcc-c77d8c2aaa23"
+          },
+          "ordinal": 12,
+          "path": "/stdout/value/deploymentObjects/invocationTargetInstance",
+          "right_exact": {
+            "present": true,
+            "value": "6fe46170-d21d-4db6-9421-6bde95bafea5"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "unexplained-typed-value-or-shape-difference",
+          "formats": {
+            "left": "json",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": false
+          },
+          "ordinal": 17,
+          "path": "/stdout/value/deploymentObjects/containerRuntimeAdapter",
+          "right_exact": {
+            "present": true,
+            "value": "docker"
+          },
+          "status": "FAIL"
+        },
+        {
+          "classification": "run-varying-UUID-field; retained as FAIL, not normalized",
+          "formats": {
+            "left": "json",
+            "right": "json"
+          },
+          "left_exact": {
+            "present": true,
+            "value": "09148731-9922-4f0c-bd4a-e6440e94e758"
+          },
+          "ordinal": 17,
+          "path": "/stdout/value/deploymentObjects/invocationTargetInstance",
+          "right_exact": {
+            "present": true,
+            "value": "63f4a707-c72a-4807-95bd-7ca1825d7f4f"
+          },
+          "status": "FAIL"
+        }
+      ],
+      "id": "v3-java-rust",
+      "input_evidence": "BLOCKED in historical captures; cannot retroactively recover deleted files",
+      "status": "FAIL"
+    }
+  ],
+  "scope": "Exact historical output differences classified only; no verdict changed or values removed"
+}
