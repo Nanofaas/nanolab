@@ -12,7 +12,7 @@ from sonata_engine import TaskInputs
 
 from nanolab.tasks.one_shot.logging import backend_resource
 from nanolab.tasks.resource_tasks import acquire_now, release_now
-from tests.one_shot.test_logging import settings
+from tests.one_shot.test_logging import make_backend_assets, settings
 
 
 def fake_backend(
@@ -81,6 +81,7 @@ def fake_backend(
             "backendBind": "10.0.0.1",
         }
     ).observability.logs
+    make_backend_assets(tmp_path, monkeypatch)
     resource = backend_resource(
         config, root=tmp_path, run_dir=tmp_path, supervision=supervision
     )

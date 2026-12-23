@@ -86,7 +86,7 @@ def test_failed_backend_copy_retains_sole_copy_volume(tmp_path, monkeypatch):
     from sonata_engine import TaskInputs
 
     from nanolab.tasks.one_shot.logging import backend_resource
-    from tests.one_shot.test_logging import settings
+    from tests.one_shot.test_logging import make_backend_assets, settings
 
     calls = []
 
@@ -110,6 +110,7 @@ def test_failed_backend_copy_retains_sole_copy_volume(tmp_path, monkeypatch):
             "endpoint": "http://10.0.0.1:3100/loki/api/v1/push",
         }
     ).observability.logs
+    make_backend_assets(tmp_path, monkeypatch)
     resource = backend_resource(logs, root=tmp_path, run_dir=tmp_path)
     assert logs.endpoint is not None
     with pytest.raises(RuntimeError, match="archive"):
