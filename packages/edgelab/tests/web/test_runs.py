@@ -139,3 +139,19 @@ def test_a_link_outside_the_root_is_not_a_run(tmp_path):
 
 def test_a_missing_root_has_no_runs(tmp_path):
     assert find_runs(tmp_path / "none") == []
+
+
+def test_a_summary_says_which_repetition_it_shows(tmp_path, oracle_run):
+    for index, mode in enumerate(("baseline", "oracle")):
+        directory = tmp_path / f"campaign/rep-0-{mode}"
+        directory.mkdir(parents=True)
+        (directory / "manifest.json").write_text(json.dumps({"mode": mode}))
+        os.utime(directory / "manifest.json", (index, index))
+    found = summarize(tmp_path / "campaign", NOW)
+    assert (found["mode"], found["repetition"], found["repetitions"]) == (
+        "oracle",
+        "rep-0-oracle",
+        2,
+    )
+    alone = summarize(oracle_run, NOW)
+    assert (alone["repetition"], alone["repetitions"]) == (None, 0)

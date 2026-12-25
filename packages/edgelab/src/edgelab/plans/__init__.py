@@ -42,14 +42,17 @@ def build_workflow(
     probes a host: an operator's runs stay untouched. `root` is the NanoFaaS
     checkout.
     """
-    if (
-        run_dir is not None
-        and scenario.workflow == "one-shot-qualification"
-        and fingerprint_document()["development"]
-    ):
+    # The installation is part of a scientific calibration's identity: made here,
+    # it would be refused after hours by the wheels that can qualify.
+    scientific = scenario.workflow == "one-shot-qualification" or (
+        scenario.one_shot is not None
+        and scenario.one_shot.purpose == "scientific-experiment"
+    )
+    if run_dir is not None and scientific and fingerprint_document()["development"]:
         raise ValueError(
-            "a development installation cannot qualify: NanoLab runs from an "
-            "editable source; install the built wheels and qualify from there"
+            "a development installation cannot qualify, nor run any stage of a "
+            "scientific experiment: NanoLab runs from an editable source; "
+            "install the built wheels and run every stage from there"
         )
     # The builders import the tasks they compose; a plain configuration check
     # should not pay for them.

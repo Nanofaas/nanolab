@@ -107,6 +107,9 @@ const VALIDITY = {
   invalid: ["critical", "✕", "evidence not valid"],
   "not-evaluated": ["", "–", "evidence not evaluated"],
 };
+// Mode, plan and counts of an experiment with several repetitions are one's.
+const repetition = (run) => run.repetition
+  && `${run.repetition}, the latest of ${run.repetitions} repetitions`;
 const badge = ([kind, sign, text]) =>
   el("span", { class: `badge ${kind}` }, el("i", { "aria-hidden": "true" }, sign), text);
 const lifecycle = (run) => badge(LIFECYCLE[run.lifecycle] || LIFECYCLE.unknown);
@@ -116,9 +119,12 @@ const qualified = (run) => badge(run.qualified
 
 // ---------------------------------------------------------------- asking
 
+class Unreadable extends Error {}
+
 async function ask(path) {
   const answer = await fetch(path);
   if (answer.status === 404) throw new Error("not found");
+  if (answer.status === 500) throw new Unreadable(await answer.text());
   if (!answer.ok) throw new TypeError(`answer ${answer.status}`);
   return answer.json();
 }
@@ -142,8 +148,12 @@ function repeat(seconds, work) {
         missing();
         return;
       }
-      if (!(error instanceof TypeError)) throw error;
-      disconnected();
+      if (error instanceof Unreadable) {
+        stale(`This experiment could not be read: ${error.message}`);
+      } else if (error instanceof TypeError) {
+        stale("Page disconnected. " + (lastData
+          ? `Last data at ${clock(lastData)}.` : "No data received yet."));
+      } else throw error;
     } finally {
       busy = false;
     }
@@ -157,9 +167,8 @@ function connected() {
   connection.hidden = true;
   main.classList.remove("stale");
 }
-function disconnected() {
-  connection.textContent = "Page disconnected. " + (lastData
-    ? `Last data at ${clock(lastData)}.` : "No data received yet.");
+function stale(reason) {
+  connection.textContent = reason;
   connection.hidden = false;
   main.classList.add("stale");
 }
@@ -304,7 +313,9 @@ function header(id, run, node) {
     el("h1", {}, node || run.name),
     el("div", { class: "badges" }, run.mode ? el("strong", {}, run.mode.toUpperCase()) : null,
       lifecycle(run), validity(run), qualified(run),
-      signal ? el("span", { class: "soft" }, signal) : null)));
+      signal ? el("span", { class: "soft" }, signal) : null),
+    run.repetition ? el("p", { class: "soft" },
+      `Mode, plan and counts are those of ${repetition(run)}.`) : null));
 }
 
 function notices(run) {
@@ -425,7 +436,7 @@ function traffic(shown) {
 
 function requests(shown) {
   const { settled, provisional } = shown.requests;
-  part("requests", [settled, provisional, shown.behind], () => {
+  part("requests", [settled, provisional, shown.behind, shown.skipped], () => {
     const tiles = (rows) => el("dl", { class: "tiles" }, rows.map(([name, value]) =>
       el("div", {}, el("dt", {}, name), el("dd", {}, number(value)))));
     return card("Requests",
@@ -443,6 +454,7 @@ function requests(shown) {
             + `${number(provisional.warmup.answered)} answered.`) : null],
       shown.behind ? el("p", {}, "Still reading the recorded rows: these counts are growing.")
         : null,
+      shown.skipped ? el("p", {}, `Damaged rows left out: ${number(shown.skipped)}.`) : null,
       settled ? el("p", {}, el("a", {
         href: `/api/runs/${view.id}/report`, target: "_blank", rel: "noopener",
       }, "Open the full report"), " (it can be large)") : null);
@@ -613,6 +625,9 @@ function showCompare(ids) {
             ["Evidence", ...runs.map((run) => validity(run.summary))],
             ["Qualification", ...runs.map((run) => qualified(run.summary))],
             ["Mode", ...runs.map((run) => run.summary.mode)],
+            ...(runs.some((run) => run.summary.repetition)
+              ? [["Mode and requests of", ...runs.map((run) => repetition(run.summary))]]
+              : []),
             ...[["Requests planned", "planned"], ["Requests sent", "emitted"],
               ["Requests completed", "completed"], ["Requests with errors", "errors"],
               ["Requests cut off", "censored"]].map(([label, name]) =>

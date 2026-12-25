@@ -10,7 +10,7 @@ dependencies = [
     "ansible-core>=2.20,<2.21",
     "httpx>=0.27",
     "jsonschema>=4.23",
-    "nanolab>=0.6.0,<0.7",
+    "nanolab==0.6.0",
     "pandas>=2.2",
     "plotly>=5.24",
     "pydantic>=2.9.2",

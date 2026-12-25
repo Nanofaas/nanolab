@@ -835,8 +835,14 @@ class CampaignSupervision:
         self.primary = (
             self.primary or self.fault or self.interruption or self.presentation_error
         )
+        archived = self.archive is None or self.state.get("archiveVerified")
         self.state.update(
-            state="failed" if self.primary else "completed",
+            # Who watches the status stops at `completed`: nothing may fail later.
+            state="failed"
+            if self.primary
+            else "completed"
+            if archived
+            else "archiving",
             activity="terminal",
             cause=str(self.primary) if self.primary else None,
             exitCode=getattr(self.primary, "exit_code", 1) if self.primary else 0,

@@ -96,6 +96,25 @@ def test_a_qualification_from_development_stops_before_any_machine(
         build(True, tmp_path / "run")
 
 
+@pytest.mark.parametrize("stage", ["calibration", "qualification", "pilot"])
+def test_a_development_installation_refuses_what_only_wheels_can_use(
+    stage, tmp_path, monkeypatch
+):
+    """Its scientific calibration would be useless to the wheels, hours later."""
+    monkeypatch.setattr(
+        "edgelab.plans.fingerprint_document", lambda: {"development": True}
+    )
+    scenario = load_scenario(Path(f"one-shot-multifunction-{stage}.yaml"))
+    environment = load_environment(Path("multipass-one-shot.yaml.example"))
+    with pytest.raises(ValueError, match="install the built wheels"):
+        build_workflow(scenario, environment, root=tmp_path, run_dir=tmp_path / "run")
+    assert not (tmp_path / "run").exists()
+
+
+def test_a_refused_artifact_may_come_from_another_installation():
+    assert "editable" in artifacts.OTHER_IMPLEMENTATION
+
+
 def test_this_checkout_is_development_and_says_what_it_ran():
     document = artifacts.fingerprint_document()
     assert document["development"] is True

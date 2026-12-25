@@ -67,9 +67,12 @@ One-shot guests install runtime packages only; compilation runs on the operator.
 
 An experiment is identified by EdgeLab's files and the versions of NanoLab and
 Sonata it runs on. An editable installation, such as this workspace, is a
-development one: it can calibrate and observe, but `one-shot-qualification`
-refuses to start. Build the wheels (`uv build --all-packages`) and install them
-to qualify.
+development one: it can observe and run workflow validations, but
+`one-shot-qualification` and every stage of a `scientific-experiment`, its
+calibration included, refuse to start. Build the wheels (`uv build
+--all-packages`) and install the three together in a new environment, then run
+all the stages from there. Install NanoLab from its wheel, never by name: the
+`nanolab` on PyPI is an unrelated project.
 
 ## Evidence
 

@@ -146,6 +146,8 @@ def summarize(path: Path, now: datetime) -> dict[str, Any]:
     status = read_document(path / "status.json", problems)
     manifest_path = latest_manifest(path)
     manifest = read_document(manifest_path, problems) if manifest_path else {}
+    repetition = manifest_path.parent if manifest_path else path
+    repeated = repetition != path
     parameters = manifest.get("parameters") or {}
     observation = status.get("observation") or {}
     signal = _time(status.get("atUtc"))
@@ -168,6 +170,9 @@ def summarize(path: Path, now: datetime) -> dict[str, Any]:
         "name": path.name,
         "workflow": _workflow(path),
         "mode": manifest.get("mode") or observation.get("mode"),
+        # Mode, plan and counts are those of one repetition, the latest.
+        "repetition": repetition.name if repeated else None,
+        "repetitions": len(list(path.glob("rep-*-*/manifest.json"))) if repeated else 0,
         "lifecycle": lifecycle,
         "phase": observation.get("phase") or status.get("phase"),
         "epoch": observation.get("epoch"),

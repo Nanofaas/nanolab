@@ -227,16 +227,18 @@ keep their recipe setting; auction deadlines and acceptance thresholds are uncha
 
 ## Run the three workflows
 
-From a NanoLab checkout use the public launcher; an installed wheel exposes the
-same commands through `nanolab`:
+Use `edgelab run`, from a workspace checkout (`uv run --locked edgelab ...`) or
+from the installed wheels. A qualification, and every stage whose purpose is
+`scientific-experiment`, starts only from the wheels: calibration included,
+because its profile is bound to the installation that made it.
 
 ```sh
 export NANOFAAS_ROOT=/path/to/nanofaas
-./nanolab.sh run ./calibration.yaml --environment ./multipass-one-shot.yaml --run-dir ./runs/calibration
+edgelab run ./calibration.yaml --environment ./multipass-one-shot.yaml --run-dir ./runs/calibration
 # Pin runs/calibration/profile.json in qualification.yaml.
-./nanolab.sh run ./qualification.yaml --environment ./multipass-one-shot.yaml --run-dir ./runs/qualification
+edgelab run ./qualification.yaml --environment ./multipass-one-shot.yaml --run-dir ./runs/qualification
 # Pin that profile and runs/qualification/timing.json in experiment.yaml.
-./nanolab.sh run ./experiment.yaml --environment ./multipass-one-shot.yaml --run-dir ./runs/experiment
+edgelab run ./experiment.yaml --environment ./multipass-one-shot.yaml --run-dir ./runs/experiment
 ```
 
 Use fresh run directories. Preserve the original scenarios, commands, source
@@ -1074,12 +1076,13 @@ Updating the source checkout alone does not update a prebuilt image. A new sourc
 revision or protocol requires fresh calibration and qualification; retain old
 runs as evidence of their original configuration.
 
-Run the stages with the existing command:
+Run every stage from the same installed wheels; a workspace checkout is an
+editable installation, which qualification refuses:
 
 ```sh
-uv run --locked edgelab run calibration.yaml --environment environment.yaml
-uv run --locked edgelab run qualification.yaml --environment environment.yaml
-uv run --locked edgelab run experiment.yaml --environment environment.yaml
+edgelab run calibration.yaml --environment environment.yaml
+edgelab run qualification.yaml --environment environment.yaml
+edgelab run experiment.yaml --environment environment.yaml
 ```
 
 Between stages, set qualification's `oneShot.profile` to the calibration's

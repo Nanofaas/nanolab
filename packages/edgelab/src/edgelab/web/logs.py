@@ -15,6 +15,10 @@ EXPORT_BYTES = 64 * 1024 * 1024
 TAIL_BYTES = 2 * 1024 * 1024
 
 
+class UnknownNodeError(ValueError):
+    """The run has no node of that name."""
+
+
 def log_lines(
     run: Path, endpoints: dict[str, Any], *, live: bool, node: str, limit: int = 200
 ) -> dict[str, Any]:
@@ -22,7 +26,7 @@ def log_lines(
     manifest = latest_manifest(run)
     nodes = json.loads(manifest.read_bytes()).get("nodes", []) if manifest else []
     if manifest is None or node not in nodes:
-        raise ValueError(f"unknown node: {node}")
+        raise UnknownNodeError(f"unknown node: {node}")
     directory = manifest.parent
     limit = max(1, min(limit, MOST_LINES))
     try:
@@ -54,7 +58,12 @@ def _from_streams(streams: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def _from_files(directory: Path, node: str) -> list[dict[str, Any]]:
     exported = directory / "logging" / node / "loki-query.json"
     if exported.is_file() and exported.stat().st_size <= EXPORT_BYTES:
-        return _from_streams(json.loads(exported.read_bytes())["data"]["result"])
+        try:
+            return _from_streams(json.loads(exported.read_bytes())["data"]["result"])
+        except (KeyError, TypeError, ValueError) as error:
+            raise UnavailableError(
+                f"{exported.name} could not be read: {error!r}"
+            ) from error
     try:
         with (directory / f"{node}-control-plane.log").open("rb") as stream:
             size = stream.seek(0, os.SEEK_END)

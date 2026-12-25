@@ -144,6 +144,15 @@ def _from_files(run: Path) -> dict[str, Any]:
     return {"source": "file", "reason": None, "nodes": nodes}
 
 
+def _row(line: bytes) -> dict[str, Any] | None:
+    """Return one sample; a damaged or half-written one is a gap."""
+    try:
+        row = json.loads(line)
+        return row if isinstance(row, dict) else None
+    except ValueError:
+        return None
+
+
 @lru_cache(maxsize=16)
 def _read_node(path: Path, _modified: int, _size: int) -> dict[str, Any]:
     """Thin one node's rows, keeping every gap between those shown."""
@@ -164,7 +173,7 @@ def _read_node(path: Path, _modified: int, _size: int) -> dict[str, Any]:
         stride = math.ceil(len(times) / FILE_ROWS)
         for start in range(0, len(times), stride or 1):
             stream.seek(offsets[start])
-            rows.append((times[start], json.loads(stream.readline())))
+            rows.append((times[start], _row(stream.readline())))
             for index in range(start, min(start + stride, len(steps))):
                 if steps[index] > 1.5 * period:
                     rows.append((times[index] + period, None))

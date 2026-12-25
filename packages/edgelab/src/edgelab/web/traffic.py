@@ -65,6 +65,7 @@ class Requests:
         self._warmup: Counter[str] = Counter()
         self._targets: Counter[str] = Counter()
         self._names: dict[str, str] = {}
+        self.skipped = 0
 
     def add(self, rows: list[dict[str, Any]]) -> None:
         """Count new rows, each an event wrapped in a log line of k6."""
@@ -76,11 +77,16 @@ class Requests:
                 continue
             if event not in {"emitted", "result"}:
                 continue
-            if event == "emitted":
-                self._names[_address(row["url"])] = row["origin"]
-            counts = self._warmup if row["epoch"] < 0 else self._counts
+            try:
+                warmup = row["epoch"] < 0
+                if event == "emitted":
+                    self._names[_address(row["url"])] = row["origin"]
+            except (KeyError, TypeError, ValueError):
+                self.skipped += 1
+                continue
+            counts = self._warmup if warmup else self._counts
             counts["sent" if event == "emitted" else "answered"] += 1
-            if event == "emitted" or row["epoch"] < 0:
+            if event == "emitted" or warmup:
                 continue
             succeeded = (
                 row.get("statusCode") == 200 and row.get("responseStatus") == "success"

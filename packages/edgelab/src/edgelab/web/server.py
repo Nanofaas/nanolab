@@ -17,7 +17,7 @@ from typing import Any, cast
 from urllib.parse import parse_qs
 
 from edgelab.one_shot.recording import latest_manifest
-from edgelab.web.logs import log_lines
+from edgelab.web.logs import UnknownNodeError, log_lines
 from edgelab.web.resources import node_series
 from edgelab.web.runs import find_runs, read_document, summarize
 from edgelab.web.tail import JsonlTail
@@ -54,10 +54,20 @@ class OpenRun:
         self.events: deque[dict[str, Any]] = deque(maxlen=EVENTS)
         self._epochs = JsonlTail(path / "epochs.jsonl")
         self._requests = JsonlTail(path / "generator.jsonl")
+        self._skipped = 0
+
+    @property
+    def skipped(self) -> int:
+        """Count the damaged rows, which the plan and the counts leave out."""
+        return self._skipped + self._epochs.rejected + self.requests.skipped
 
     def follow(self, flow_quantum: float, *, settled: bool) -> bool:
         """Read what is new, a bounded piece; tell whether more is waiting."""
-        self.epochs += [planned(row, flow_quantum) for row in self._epochs.read()]
+        for row in self._epochs.read():
+            try:
+                self.epochs.append(planned(row, flow_quantum))
+            except (AttributeError, KeyError, TypeError):
+                self._skipped += 1
         if settled:  # the report replaces hundreds of megabytes of rows
             return self._epochs.behind
         self.requests.add(self._requests.read())
@@ -172,6 +182,7 @@ class Experiments:
             "requests": {"settled": settled, "provisional": provisional},
             "events": events,
             "behind": behind,
+            "skipped": run.skipped,
         }
 
     def epochs(self, path: Path) -> list[dict[str, Any]]:
@@ -207,7 +218,7 @@ class Experiments:
         live, endpoints = self._live(path)
         try:
             return log_lines(path, endpoints, live=live, node=node or "")
-        except ValueError as error:
+        except UnknownNodeError as error:
             raise NotListedError from error
 
     def report(self, path: Path) -> Path:
@@ -247,6 +258,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, "text/plain", b"not found\n")
         except ConnectionError:
             self.close_connection = True
+        except Exception as error:  # a file of another version, or damaged
+            self._send(500, "text/plain", f"{error!r}\n".encode())
 
     def _route(self, path: str, query: dict[str, str]) -> None:
         name = "index.html" if path == "/" else path.removeprefix("/static/")

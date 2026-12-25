@@ -96,6 +96,7 @@ def package_fingerprint() -> str:
 
 # Appended where an artifact of another implementation is refused.
 OTHER_IMPLEMENTATION = (
-    "; artifacts made before one-shot moved from NanoLab to EdgeLab can be "
-    "read and compared, not used by a new run: make them again"
+    "; artifacts made by another installation (editable instead of wheels, other "
+    "versions) or before one-shot moved from NanoLab to EdgeLab can be read and "
+    "compared, not used by a new run: make them again with this installation"
 )

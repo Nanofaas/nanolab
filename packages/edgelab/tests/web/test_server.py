@@ -241,3 +241,56 @@ def test_killing_the_page_does_not_touch_a_supervised_run(tmp_path):
     assert run.wait(timeout=20) == 0
     status = json.loads((root / "live/status.json").read_text())
     assert status["state"] == "completed"
+
+
+def append(path, text):
+    with path.open("a") as stream:
+        stream.write(text)
+
+
+def test_damaged_rows_are_skipped_and_counted(server, oracle_run):
+    (oracle_run / "report.json").unlink()
+    path = address(server, oracle_run)
+    before = get(server, path).json()
+    assert before["skipped"] == 0
+    event = json.dumps({"event": "result", "statusCode": 200})
+    append(oracle_run / "generator.jsonl", json.dumps({"msg": event}) + "\n")
+    plan = {"functions": {"f": {"outbound": [{"sellerId": "edge-2"}]}}}
+    row = {"epoch": 9, "nodes": {"edge-1": {"result": {"plan": plan}}}}
+    append(oracle_run / "epochs.jsonl", json.dumps(row) + "\n" + "{broken\n")
+    after = get(server, path)
+    assert after.status == 200
+    assert after.json()["skipped"] == 3
+    assert after.json()["requests"] == before["requests"]
+    assert after.json()["plan"] == before["plan"]
+
+
+def test_a_half_written_last_sample_is_a_gap(server, oracle_run):
+    path = address(server, oracle_run, "/resources")
+    before = get(server, path).json()["nodes"]["edge-1"]["cpu"]
+    append(
+        oracle_run / "vm-resources/edge-1.jsonl",
+        '{"timestampUtc": "2026-10-27T23:00:00+00:00", "cpuUtiliz',
+    )
+    after = get(server, path)
+    assert after.status == 200
+    points = after.json()["nodes"]["edge-1"]["cpu"]
+    assert points[: len(before)] == before
+    assert points[-1][1] is None
+
+
+def test_logs_that_cannot_be_read_do_not_hide_the_run(server, oracle_run):
+    exported = oracle_run / "logging/edge-1/loki-query.json"
+    exported.parent.mkdir(parents=True)
+    exported.write_text('{"data": {"resu')
+    answer = get(server, address(server, oracle_run, "/logs?node=edge-1"))
+    assert answer.status == 200
+    assert answer.json()["source"] == "unavailable"
+    assert "could not be read" in answer.json()["reason"]
+
+
+def test_an_unexpected_file_gets_an_answer_with_the_reason(server, oracle_run):
+    (oracle_run / "manifest.json").write_text('{"nodes": 7}')
+    answer = get(server, address(server, oracle_run))
+    assert answer.status == 500
+    assert b"TypeError" in answer.body

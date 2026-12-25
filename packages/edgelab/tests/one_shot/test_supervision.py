@@ -1623,3 +1623,36 @@ def test_recent_checks_end_a_stall(tmp_path):
     now[0] = 115.0
     supervisor._poll_workbench()  # the stall restarted at 115: still tolerated
     assert _liveness(tmp_path)[-1]["outcome"] == "stalled"
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_a_run_is_not_completed_before_its_archive_is_verified(
+    tmp_path, monkeypatch, fails
+):
+    """A page that watches the status stops asking when it reads `completed`."""
+    (tmp_path / "raw").mkdir()
+    supervisor = json_supervision(
+        tmp_path / "raw", archive=tmp_path / "archive", cadence=0.01
+    )
+    states = []
+    record = supervisor.record
+
+    def follow(*args, **kwargs):
+        record(*args, **kwargs)
+        states.append(json.loads((tmp_path / "raw/status.json").read_text())["state"])
+
+    monkeypatch.setattr(supervisor, "record", follow)
+    if fails:
+
+        def full(*_args, **_kwargs):
+            raise OSError("no space left on device")
+
+        monkeypatch.setattr("shutil.copytree", full)
+        with pytest.raises(OSError, match="no space"):
+            supervisor.run(lambda: None)
+        assert "completed" not in states
+        assert states[-1] == "failed"
+    else:
+        supervisor.run(lambda: None)
+        assert states.index("completed") > states.index("archiving")
+        assert "archiving" not in states[states.index("completed") :]

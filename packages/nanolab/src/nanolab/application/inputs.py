@@ -31,13 +31,18 @@ def load_scenario(path: Path) -> ScenarioConfig:
     `path` is a preset name or an operator path. A recipe profile and a soak
     policy are relative to the scenario's directory.
     """
-    path = resolve_input_path(path, "scenarios")
+    moved = (
+        f"one-shot workflows moved to nanofaas-edgelab: use 'edgelab run {path.name}'"
+    )
+    try:
+        path = resolve_input_path(path, "scenarios")
+    except ValueError as error:
+        if path.name.startswith("one-shot-"):  # a preset that left with them
+            raise ValueError(moved) from error
+        raise
     data = read_mapping(path)
     if str(data.get("workflow")).startswith("one-shot-"):
-        raise ValueError(
-            "one-shot workflows moved to nanofaas-edgelab: use "
-            f"'edgelab run {path.name}'"
-        )
+        raise ValueError(moved)
     if "recipeProfile" in data:
         data["recipeProfile"] = (
             path.resolve().parent / str(data["recipeProfile"])
