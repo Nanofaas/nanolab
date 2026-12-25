@@ -8,6 +8,7 @@ from importlib import import_module
 COMMANDS = {
     "plan": ("edgelab.commands.run", "plan", "print the steps of a scenario"),
     "run": ("edgelab.commands.run", "run", "run a scenario and write its evidence"),
+    "web": ("edgelab.web.server", "main", "follow and compare runs in a browser"),
     "observe": ("edgelab.commands.observe", "launch", "prepare or run an observation"),
     "sequence": ("edgelab.commands.sequence", "main", "run the three observations"),
     "tune": ("edgelab.commands.tune", "main", "find a load for five edges"),

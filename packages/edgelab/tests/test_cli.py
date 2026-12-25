@@ -54,8 +54,8 @@ def test_each_command_keeps_the_options_of_its_script(monkeypatch, command):
     assert describe(seen.value.args[0]) == RECORDED[command]
 
 
-def test_every_command_is_one_of_the_scripts_or_replaces_nanolab():
-    assert set(app.COMMANDS) == {*RECORDED, "plan", "run"}
+def test_the_other_commands_are_the_known_ones():
+    assert set(app.COMMANDS) == {*RECORDED, "plan", "run", "web"}
 
 
 @pytest.mark.parametrize(

@@ -41,6 +41,7 @@ edgelab = [
     "assets/ansible/playbooks/*.yml",
     "assets/one-shot/*.py",
     "assets/one-shot/*.json",
+    "web/static/*",
     "assets/one-shot/contracts/*.json",
     "assets/one-shot/contracts/examples/*.json",
     "assets/presets/*/*",

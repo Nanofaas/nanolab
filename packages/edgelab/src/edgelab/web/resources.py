@@ -7,6 +7,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from datetime import datetime
 from functools import lru_cache
+from itertools import pairwise
 from pathlib import Path
 from statistics import median
 from threading import Lock
@@ -158,9 +159,7 @@ def _read_node(path: Path, _modified: int, _size: int) -> dict[str, Any]:
                 times.append(at.timestamp())
                 offsets.append(offset)
             offset += len(line)
-        steps = [
-            after - before for before, after in zip(times, times[1:], strict=False)
-        ]
+        steps = [after - before for before, after in pairwise(times)]
         period = median(steps) if steps else STEP
         stride = math.ceil(len(times) / FILE_ROWS)
         for start in range(0, len(times), stride or 1):
