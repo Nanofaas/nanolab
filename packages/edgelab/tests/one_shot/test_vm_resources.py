@@ -214,7 +214,7 @@ def test_overhead_qualification_compares_the_export_policy(tmp_path):
     # next check, the package fingerprint, is the one that refuses it.
     with pytest.raises(
         ValueError,
-        match="scope changed; artifacts made before",
+        match="scope changed; artifacts made by another installation",
     ):
         require_resource_overhead(_gate(tmp_path, exported))
     changed = {**telemetry_policy(), "periodSeconds": 1}

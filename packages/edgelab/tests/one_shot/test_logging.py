@@ -738,6 +738,9 @@ def test_the_queue_category_comes_from_the_checkout_being_run(
 
     seen = []
     monkeypatch.setattr(
+        "edgelab.plans.fingerprint_document", lambda: {"development": False}
+    )
+    monkeypatch.setattr(
         "edgelab.plans.calibration.build_one_shot_calibration_plan",
         lambda scenario, *_a, **_k: seen.append(scenario) or "plan",
     )
@@ -759,6 +762,9 @@ def test_an_explicit_queue_category_overrides_the_checkout(tmp_path, monkeypatch
     from edgelab.plans import build_workflow
 
     seen = []
+    monkeypatch.setattr(
+        "edgelab.plans.fingerprint_document", lambda: {"development": False}
+    )
     monkeypatch.setattr(
         "edgelab.plans.calibration.build_one_shot_calibration_plan",
         lambda scenario, *_a, **_k: seen.append(scenario) or "plan",
