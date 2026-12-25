@@ -242,7 +242,7 @@ locally with
 `uv run --locked --all-packages --all-groups bash scripts/test-pure.sh nanolab`.
 
 The source checks, plans, CLI smoke test and recipe validation use
-`Nanofaas/nanofaas` at `aeaba046bb7cd2e2d9b25f6899fbd1fc8c53bdd7`.
+`Nanofaas/nanofaas` at `3f21875a7301af8d07892cbb33d28372a10022e6`.
 The setup action reads the Java and functions revisions from its BOM and
 checks the initialized SDK against the same BOM. The inventory test compares
 42 implementations and nine benchmark corpora to frozen migration digests.
