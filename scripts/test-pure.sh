@@ -14,8 +14,9 @@ grep '::' "$tmp/collected" |
   awk -v out="$tmp" -v package="packages/$package/" \
     '{ print package $0 > (out "/part-" NR % 4) }'
 
+# Bash 5.3 makes background jobs ignore Ctrl-C, which the interruption tests send.
 part() {
-  COVERAGE_FILE="$tmp/.coverage.$1" pytest -c "$config" "@$tmp/part-$1" \
+  COVERAGE_FILE="$tmp/.coverage.$1" env --default-signal=INT pytest -c "$config" "@$tmp/part-$1" \
     -o "cache_dir=$tmp/cache-$1" --cov-config="$config" --cov-fail-under=0
 }
 
