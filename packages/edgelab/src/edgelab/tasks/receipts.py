@@ -22,8 +22,20 @@ def receipt_endpoint(run) -> str | None:
     )
 
 
-def correlate_receipts(events, rows, *, run_id, nodes, endpoints) -> list[dict]:
-    """Join terminal identities and reject contradictory receipts."""
+def is_retried(event) -> bool:
+    """Recognize a later dispatch, which is real but not single-attempt evidence."""
+    attempt = event.get("attributes", {}).get("dispatchAttempt")
+    return isinstance(attempt, str) and attempt.isdecimal() and int(attempt) > 1
+
+
+def correlate_receipts(
+    events, rows, *, run_id, nodes, endpoints, retried=False
+) -> list[dict]:
+    """Join terminal identities and reject contradictory receipts.
+
+    `retried` admits the later dispatches the caller set aside with is_retried;
+    every other check stays the same.
+    """
     originals = {}
     for row in rows:
         if row.get("event") != "result" or row.get("phase") != "campaign":
@@ -63,6 +75,7 @@ def correlate_receipts(events, rows, *, run_id, nodes, endpoints) -> list[dict]:
         if destination not in nodes or destination != expected:
             raise ValueError("receipt destination differs from client outcome")
         seconds = receipt.get("occupancySeconds")
+        attempt = receipt.get("dispatchAttempt")
         if (
             type(event.get("schemaVersion")) is not int
             or event["schemaVersion"] != 1
@@ -71,7 +84,7 @@ def correlate_receipts(events, rows, *, run_id, nodes, endpoints) -> list[dict]:
             or receipt.get("state") != "RELEASED"
             or not isinstance(receipt.get("incarnation"), str)
             or not receipt["incarnation"]
-            or receipt.get("dispatchAttempt") != "1"
+            or not (is_retried(event) if retried else attempt == "1")
             or type(receipt.get("handlerStarted")) is not bool
             or type(seconds) not in (int, float)
             or not math.isfinite(seconds)
@@ -110,7 +123,11 @@ def correlate_receipts(events, rows, *, run_id, nodes, endpoints) -> list[dict]:
 
 
 def collect_log_receipts(run, inputs, rows, *, deadline: float) -> None:
-    """Wait for ingestion within a deadline and preserve incomplete evidence."""
+    """Wait for ingestion within a deadline and preserve incomplete evidence.
+
+    As in the live reads, the proof of a retried dispatch is kept apart in
+    retried-proofs.jsonl and settles its original.
+    """
     endpoint = receipt_endpoint(run)
     if endpoint is None:
         raise ValueError("receipt log endpoint unavailable")
@@ -152,14 +169,18 @@ def collect_log_receipts(run, inputs, rows, *, deadline: float) -> None:
                 if raw.exists()
                 else []
             )
-            proofs = correlate_receipts(
-                events,
-                results,
-                run_id=run.run_dir.name,
-                nodes=set(endpoints),
-                endpoints=endpoints,
+            proofs, retried = (
+                correlate_receipts(
+                    [event for event in events if is_retried(event) is later],
+                    results,
+                    run_id=run.run_dir.name,
+                    nodes=set(endpoints),
+                    endpoints=endpoints,
+                    retried=later,
+                )
+                for later in (False, True)
             )
-            for proof in proofs:
+            for proof in proofs + retried:
                 key = (
                     proof["executionId"],
                     proof["incarnation"],
@@ -167,7 +188,9 @@ def collect_log_receipts(run, inputs, rows, *, deadline: float) -> None:
                     proof["destination"],
                 )
                 if key not in written:
-                    append_observation(run.run_dir / "physical.jsonl", proof)
+                    later = proof["dispatchAttempt"] != "1"
+                    name = "retried-proofs.jsonl" if later else "physical.jsonl"
+                    append_observation(run.run_dir / name, proof)
                     written.add(key)
                 pending.discard(proof["originalId"])
             if not pending or time.monotonic() >= deadline:
@@ -175,6 +198,7 @@ def collect_log_receipts(run, inputs, rows, *, deadline: float) -> None:
                     run.run_dir / "receipt-collection.jsonl",
                     {
                         "receipts": len(proofs),
+                        "retried": len(retried),
                         "missingReleaseOriginals": sorted(pending),
                         "complete": not pending,
                     },

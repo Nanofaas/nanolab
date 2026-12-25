@@ -192,3 +192,67 @@ def test_collection_waits_for_release_after_http_timeout(tmp_path, monkeypatch):
         json.loads((tmp_path / "physical.jsonl").read_text())["responseStatus"]
         == "timeout"
     )
+
+
+def test_a_retried_dispatch_is_kept_apart_and_settles_its_original(
+    tmp_path, monkeypatch
+):
+    """NanoFaaS may dispatch twice; one such receipt must not void the others."""
+    import json
+    import time
+    from types import SimpleNamespace
+
+    from edgelab.tasks import receipts
+
+    rows = [
+        {**ROW, "scheduledAt": time.time() - 2, "statusCode": 200},
+        {
+            **ROW,
+            "originalId": "retried",
+            "terminalExecutionId": "second",
+            "scheduledAt": time.time() - 2,
+            "statusCode": 200,
+        },
+    ]
+    events = [
+        {**EVENT, "runId": tmp_path.name},
+        {
+            **EVENT,
+            "runId": tmp_path.name,
+            "executionId": "second",
+            "attributes": {**EVENT["attributes"], "dispatchAttempt": "2"},
+        },
+    ]
+    run = SimpleNamespace(
+        run_dir=tmp_path,
+        settings=SimpleNamespace(
+            observability=SimpleNamespace(logs=SimpleNamespace(export_limit=100))
+        ),
+        topology=SimpleNamespace(
+            platform=SimpleNamespace(receipt_endpoint="http://loki/loki/api/v1/push"),
+            endpoints={"edge": "http://edge"},
+        ),
+    )
+    monkeypatch.setattr(
+        receipts,
+        "export_log_events",
+        lambda *args: args[-1].write_text(
+            "".join(json.dumps(e) + "\n" for e in events)
+        ),
+    )
+    receipts.collect_log_receipts(
+        run,
+        SimpleNamespace(resource=lambda value: value),
+        rows,
+        deadline=time.monotonic(),
+    )
+
+    def read(name):
+        return [json.loads(line) for line in (tmp_path / name).read_text().splitlines()]
+
+    assert [proof["originalId"] for proof in read("physical.jsonl")] == ["original"]
+    (retried,) = read("retried-proofs.jsonl")
+    assert (retried["originalId"], retried["dispatchAttempt"]) == ("retried", "2")
+    assert read("receipt-collection.jsonl") == [
+        {"receipts": 1, "retried": 1, "missingReleaseOriginals": [], "complete": True}
+    ]
