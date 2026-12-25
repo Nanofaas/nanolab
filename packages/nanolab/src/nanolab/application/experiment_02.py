@@ -4,14 +4,10 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import nullcontext
-from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
-from traceback import format_exception_only
 from typing import Protocol
-from uuid import uuid4
 
 from sonata_tasks.vm.ports import VmCommandProvider
 
@@ -25,11 +21,10 @@ from nanolab.comparison.cells import (
     DIAGNOSTICS,
     LOAD_STARTED,
     Outcome,
-    archive_cell_result,
-    attempt_dir,
+    begin_attempt,
     experiment_completed,
-    next_attempt,
     read_cell_result,
+    record_attempt_error,
     write_cell_result,
 )
 from nanolab.comparison.evidence import require_recorded_publications
@@ -48,10 +43,14 @@ from nanolab.comparison.experiment_02_campaign import (
 )
 from nanolab.comparison.manifest import (
     ComparisonManifest,
+    bind_target,
     capture_comparison_inputs,
+    comparison_tag,
+    git_toplevel,
     new_comparison_manifest,
     read_comparison_manifest,
     require_matching_inputs,
+    require_resumable,
     write_comparison_manifest,
 )
 from nanolab.comparison.matrix import pending
@@ -212,22 +211,13 @@ def run_experiment_02_cell(
     require_safe_resume(cell, root, identity)
     transport_retried = False
     while True:
-        cell_dir = cell.run_dir(root)
-        archive_cell_result(cell_dir)
-        attempt = next_attempt(cell_dir)
-        run_dir = attempt_dir(cell_dir, attempt)
-        run_dir.mkdir(parents=True)
-        started = datetime.now(UTC)
+        attempt, run_dir, started = begin_attempt(cell, root)
         before_attempt()
         cleanup_errors = run_dir / DIAGNOSTICS / CLEANUP_ERRORS
         try:
             outcome = run_attempt(run_dir)
         except Exception as error:
-            diagnostics = run_dir / DIAGNOSTICS
-            diagnostics.mkdir(exist_ok=True)
-            (diagnostics / "error.txt").write_text(
-                "".join(format_exception_only(error))
-            )
+            record_attempt_error(run_dir, error)
             if (
                 isinstance(error, CellRefusedError)
                 or (run_dir / LOAD_STARTED).is_file()
@@ -410,19 +400,8 @@ def compare_experiment_02(  # NOSONAR (S3776): one sequential matrix run
         if manifest is not None:
             for cell in cells:
                 require_safe_resume(cell, root, manifest.identity)
-        tag = (
-            f"recipe-{uuid4().hex}"
-            if manifest is None
-            else str(manifest.identity["tag"])
-        )
-        nanolab_root = Path(
-            subprocess.check_output(
-                ("git", "rev-parse", "--show-toplevel"),
-                cwd=paths.tool_root,
-                text=True,
-                timeout=120,
-            ).strip()
-        )
+        tag = comparison_tag(manifest)
+        nanolab_root = git_toplevel(paths.tool_root)
 
         def capture() -> dict[str, object]:
             return capture_comparison_inputs(
@@ -442,12 +421,7 @@ def compare_experiment_02(  # NOSONAR (S3776): one sequential matrix run
 
         inputs = capture()
         if manifest is not None:
-            require_matching_inputs(manifest, inputs)
-            if manifest.target is None:
-                raise ValueError(
-                    "Comparison manifest has no original target identity; "
-                    "use a new run directory"
-                )
+            require_resumable(manifest, inputs)
         else:
             manifest = new_comparison_manifest(
                 inputs,
@@ -492,17 +466,8 @@ def compare_experiment_02(  # NOSONAR (S3776): one sequential matrix run
                 provider, request, slice_setup_operation().argv
             )
         target = read_target()
-        if new_run:
-            manifest.target = target
-            (root / "prepare").mkdir(parents=True, exist_ok=True)
-            (root / "prepare/target.json").write_text(
-                json.dumps(target, indent=2) + "\n"
-            )
-            write_comparison_manifest(root, manifest)
-        else:
-            if manifest.target is None:
-                raise ValueError("comparison resume requires a recorded target")
-            require_comparison_target(manifest.target, target)
+        bind_target(root, manifest, target, new_run=new_run)
+        if not new_run:
             require_recorded_publications(
                 manifest=manifest, provider=provider, request=request, root=root
             )

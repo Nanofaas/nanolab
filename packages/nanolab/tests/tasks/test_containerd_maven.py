@@ -8,6 +8,7 @@ import pytest
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.tasks.containerd_maven import (
+    checkout_coordinates,
     remote_repository_path,
     stage_snapshot_repository,
 )
@@ -39,7 +40,7 @@ def test_stage_snapshot_repository_filters_and_receipts(tmp_path: Path) -> None:
     source = tmp_path / "source"
     target = tmp_path / "staged"
     _repository(source)
-    receipt = stage_snapshot_repository(source, target)
+    receipt = stage_snapshot_repository(source, target, coordinates=COORDINATES)
     assert not (target / "com").exists()
     assert not (
         target / "io/github/nanofaas/containerd-java/0.25.0/secret.txt"
@@ -56,7 +57,7 @@ def test_stage_snapshot_repository_requires_complete_coordinate(tmp_path: Path) 
     _repository(source)
     (source / "io/github/nanofaas/libcni-java/0.24.0/libcni-java-0.24.0.pom").unlink()
     with pytest.raises(ValueError, match="missing Maven artifact"):
-        stage_snapshot_repository(source, tmp_path / "staged")
+        stage_snapshot_repository(source, tmp_path / "staged", coordinates=COORDINATES)
 
 
 def test_stage_snapshot_repository_refuses_a_stage_over_64_mib(tmp_path: Path) -> None:
@@ -66,7 +67,7 @@ def test_stage_snapshot_repository_refuses_a_stage_over_64_mib(tmp_path: Path) -
     with jar.open("wb") as stream:
         stream.truncate(64 * 1024 * 1024)
     with pytest.raises(ValueError, match="exceeds 64 MiB"):
-        stage_snapshot_repository(source, tmp_path / "staged")
+        stage_snapshot_repository(source, tmp_path / "staged", coordinates=COORDINATES)
 
 
 def test_remote_repository_path_is_owned_per_environment(tmp_path: Path) -> None:
@@ -91,19 +92,15 @@ def test_remote_repository_path_is_owned_per_environment(tmp_path: Path) -> None
     )
 
 
-def test_the_readme_names_the_coordinates_staging_accepts() -> None:
+def test_the_readme_names_the_artifacts_and_where_their_versions_are() -> None:
     from nanolab.tasks import containerd_maven
 
     readme = " ".join(
         (Path(__file__).parents[2] / "README.md").read_text(encoding="utf-8").split()
     )
-    for _, artifact, version in containerd_maven._COORDINATES:
+    for artifact in containerd_maven._ARTIFACTS:
         assert f"`{artifact}`" in readme
-        assert version in readme
-    assert (
-        "`containerd-java` and `containerd-java-cni` 0.25.0 with `libcni-java` 0.24.0"
-        in readme
-    )
+    assert f"`{containerd_maven._MANIFESTS[0]}`" in readme
 
 
 @pytest.mark.parametrize("layout", ["legacy", "current"])
@@ -206,3 +203,27 @@ def test_platform_stages_only_dependencies_from_pinned_java(
             in files
         )
         assert not any("containerd-java/0.25.0" in path for path in files)
+
+
+@pytest.mark.parametrize("folder", ["scripts/containerd", "deploy/containerd-rootless"])
+def test_a_source_build_stages_the_versions_its_checkout_names(tmp_path, folder):
+    manifest = tmp_path / folder / "dependencies.env"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(
+        "CONTAINERD_JAVA_COORD=io.github.nanofaas:containerd-java:0.26.0\n"
+        "CONTAINERD_JAVA_CNI_COORD=io.github.nanofaas:containerd-java-cni:0.26.0\n"
+        "LIBCNI_JAVA_COORD=io.github.nanofaas:libcni-java:0.25.0\n"
+    )
+    assert [version for _, _, version in checkout_coordinates(tmp_path)] == [
+        "0.26.0", "0.26.0", "0.25.0",
+    ]  # fmt: skip
+
+
+def test_a_source_build_without_a_manifest_is_refused(tmp_path):
+    with pytest.raises(ValueError, match="lacks containerd dependencies"):
+        checkout_coordinates(tmp_path)
+
+
+@pytest.mark.nanofaas
+def test_the_pinned_checkout_names_its_containerd_versions(nanofaas_root):
+    assert len(checkout_coordinates(nanofaas_root)) == 3

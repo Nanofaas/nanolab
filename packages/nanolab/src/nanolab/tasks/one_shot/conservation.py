@@ -24,6 +24,19 @@ class RunEvidence(BaseModel):
     cells: list[dict[str, JsonValue]]
     observations: dict[str, JsonValue] = {}
 
+    @property
+    def conforming(self) -> bool:
+        """Whether every planned request was sent and reached a known outcome."""
+        return (
+            self.valid
+            and self.planned > 0
+            and self.emitted == self.planned
+            and self.completed + self.errors == self.planned
+            and not self.censored
+            and not self.generator_deficit
+            and self.observations.get("loadExecuted") is not False
+        )
+
 
 def evaluate_conservation(
     planned: list[dict], emitted: list[dict], attempts: list[dict], results: list[dict]

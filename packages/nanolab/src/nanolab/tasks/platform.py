@@ -15,6 +15,7 @@ from sonata_engine import (
     Resource,
     ReusableTask,
     Steps,
+    Task,
     TaskInputs,
     TaskOutcome,
     Workflow,
@@ -752,6 +753,59 @@ def add_platform(
     return Platform(endpoint=endpoint, resources=resources, functions=functions)
 
 
+def _recipe_target(binding: RecipeBinding) -> tuple[Resource[Any], ...]:
+    return (binding.target,) if binding.target is not None else ()
+
+
+def recipe_image_requires(request: PlatformRequest) -> tuple[Resource[Any], ...]:
+    """Return what any image check reads: the report and the captured target."""
+    if request.recipe is None:
+        raise ValueError("Recipe image verification needs a recipe")
+    return (request.recipe.distribution, *_recipe_target(request.recipe))
+
+
+def recipe_image_check(
+    request: PlatformRequest,
+    function: PlatformFunction | None,
+    *,
+    executor: CommandTaskExecutor,
+    cwd: Path | None,
+) -> Task[None]:
+    """Compare what runs with the recipe report; no function is the control plane."""
+    binding = request.recipe
+    if binding is None:
+        raise ValueError("Recipe image verification needs a recipe")
+    if function is None:
+        kind, component = "control-plane", ("control-plane", "java")
+    else:
+        kind = "service" if function.name in binding.services else "function"
+        component = binding.functions[function.name]
+    if request.backend == "k8s":
+        return RecipeKubernetesImageCheckTask(
+            binding.distribution,
+            namespace=request.namespace,
+            deployment="nanofaas-control-plane"
+            if function is None
+            else f"fn-{function.name}",
+            component=(kind, *component),
+            executor=executor,
+            role=request.role,
+            run_dir=binding.run_dir,
+            target=cast(Resource[MinikubeTarget] | None, binding.target),
+        )
+    if binding.project is None:
+        raise ValueError("Container recipe validation requires a Compose project")
+    return RecipeImageCheckTask(
+        binding.distribution,
+        executor=executor,
+        run_dir=binding.run_dir,
+        project=binding.project,
+        cwd=cwd or Path.cwd(),
+        function=None if function is None else (function.name, *component),
+        kind="service" if kind == "service" else "function",
+    )
+
+
 def add_recipe_identity_checks(
     workflow: Workflow,
     request: PlatformRequest,
@@ -781,33 +835,8 @@ def add_recipe_identity_checks(
         ),
         requires=dependencies,
     )
-    if request.backend == "k8s":
+    if request.backend in ("k8s", "container"):
         workflow.add(
-            RecipeKubernetesImageCheckTask(
-                binding.distribution,
-                namespace=request.namespace,
-                deployment="nanofaas-control-plane",
-                component=("control-plane", "control-plane", "java"),
-                executor=executor,
-                role=request.role,
-                run_dir=binding.run_dir,
-                target=cast(Resource[MinikubeTarget] | None, binding.target),
-            ),
-            requires=(
-                *dependencies,
-                *((binding.target,) if binding.target is not None else ()),
-            ),
-        )
-    elif request.backend == "container":
-        if binding.project is None:
-            raise ValueError("Container recipe validation requires a Compose project")
-        workflow.add(
-            RecipeImageCheckTask(
-                binding.distribution,
-                executor=executor,
-                run_dir=binding.run_dir,
-                project=binding.project,
-                cwd=cwd or Path.cwd(),
-            ),
-            requires=dependencies,
+            recipe_image_check(request, None, executor=executor, cwd=cwd),
+            requires=(*dependencies, *_recipe_target(binding)),
         )

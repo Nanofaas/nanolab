@@ -18,7 +18,6 @@ from sonata_tasks.command import CommandTask
 from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskExecutor
 from sonata_tasks.execution.models import CommandOptions
 from sonata_tasks.helm import HelmReleaseSpec, helm_release_resource
-from sonata_tasks.registry import docker_registry_resource
 from sonata_tasks.vm.ssh import find_ssh_private_key_path, ssh_command
 
 from nanolab.application.functions import resolve_function
@@ -32,9 +31,7 @@ from nanolab.core.deployment import (
     CONTROL_PLANE_NODE_PORT,
     DEFAULT_NAMESPACE,
     LOCAL_REGISTRY,
-    REGISTRY_CONTAINER_NAME,
 )
-from nanolab.core.execution import ExecutionRole
 from nanolab.functions.catalog import configured_functions_root, remote_catalog_command
 from nanolab.plans import _local_control_plane
 from nanolab.release.environment import secure_release_endpoints
@@ -61,6 +58,7 @@ from nanolab.tasks.components.operations import (
     RemoteCommandOperation,
     ScenarioOperation,
 )
+from nanolab.tasks.compose import local_registry
 from nanolab.tasks.containerd_maven import repository_for_build
 from nanolab.tasks.containerd_rootless import (
     control_plane_resource,
@@ -297,8 +295,8 @@ def _control_plane_helm_resource(
         namespace=namespace,
         control_plane_image=control_plane_image,
         expose_node_port=True,
-        # The released image carries every module, so the runtime-config admin API
-        # is one property away; the CLI's `control-plane config` commands are
+        # The released JVM image carries every module, so the runtime-config admin
+        # API is one property away; the CLI's `control-plane config` commands are
         # unreachable without it.
         admin_runtime_config=True,
     )
@@ -332,8 +330,8 @@ def _build_k8s_plan(
     environment: EnvironmentConfig | None,
     orchestrator_factory: Callable[[Path], Any] | None,
 ) -> Workflow:
-    if environment is None:
-        raise ValueError("k8s cli workflow requires an environment")
+    if environment is None or environment.provider == "local":
+        raise ValueError("k8s cli runs on a VM; a local cluster needs a recipe")
     vm_request = _stack_vm_request(environment)
     orchestrator = provider_for_environment(
         environment, repo_root, orchestrator_factory=orchestrator_factory
@@ -364,7 +362,10 @@ def _build_k8s_plan(
     helm = _control_plane_helm_resource(
         namespace=namespace,
         control_plane_image=_published_image(
-            control_image(_LOCAL_REGISTRY), version_tag
+            # The plain tag is the native build, which has no runtime-config admin
+            # API: Spring decides which components exist while it is compiled.
+            control_image(_LOCAL_REGISTRY),
+            f"{version_tag}-jvm",
         ),
         executor=executor,
         vm=vm,
@@ -404,6 +405,31 @@ def _build_k8s_plan(
     )
 
 
+def _cli_functions(
+    config: ScenarioConfig,
+    source_root: Path | None,
+    command: Callable[[tuple[str, ...]], tuple[str, ...]],
+) -> tuple[CliFunction, ...]:
+    """Resolve the scenario's functions; `command` places their builds."""
+    functions = []
+    for key in config.functions:
+        resolved = resolve_function(config, key, source_root=source_root)
+        image_build = resolved.image_build_argv
+        functions.append(
+            CliFunction(
+                name=resolved.name,
+                image=resolved.image,
+                payload=json.dumps(
+                    json.loads(resolved.payload)["input"], separators=(",", ":")
+                ),
+                resources=resolved.resources,
+                build_argv=command(resolved.build_argv),
+                image_build_argv=command(image_build) if image_build else None,
+            )
+        )
+    return tuple(functions)
+
+
 def _build_containerd_plan(
     config: ScenarioConfig,
     bindings: RoleBindings,
@@ -417,24 +443,13 @@ def _build_containerd_plan(
     executor = RoleBoundCommandTaskExecutor(bindings)
     registry = registry_resource(run, executor=executor, role="stack")
     control = control_plane_resource(
-        run, executor=executor, role="stack", requires=(registry,)
+        run,
+        executor=executor,
+        role="stack",
+        requires=(registry,),
+        admin_runtime_config=True,
     )
-    functions = tuple(
-        CliFunction(
-            name=resolved.name,
-            image=resolved.image,
-            payload=json.dumps(
-                json.loads(resolved.payload)["input"], separators=(",", ":")
-            ),
-            resources=resolved.resources,
-            build_argv=remote_catalog_command(resolved.build_argv),
-            image_build_argv=remote_catalog_command(resolved.image_build_argv)
-            if resolved.image_build_argv
-            else None,
-        )
-        for key in config.functions
-        for resolved in (resolve_function(config, key, source_root=repo_root),)
-    )
+    functions = _cli_functions(config, repo_root, remote_catalog_command)
     request = CliWorkflowRequest(
         functions=functions,
         cli_role="stack",
@@ -466,8 +481,6 @@ def build_cli_plan(  # NOSONAR (S3776): selects one complete deployment graph
     config: ScenarioConfig,
     bindings: RoleBindings,
     *,
-    cli_role: ExecutionRole = "host",
-    endpoint: str | None = None,
     namespace: str = DEFAULT_NAMESPACE,
     repo_root: Path | None = None,
     environment: EnvironmentConfig | None = None,
@@ -501,8 +514,6 @@ def build_cli_plan(  # NOSONAR (S3776): selects one complete deployment graph
             or config.functions != ["word-stats-java"]
             or config.recipe_profile is not None
             or config.cli_runtime != "jvm"
-            or endpoint is not None
-            or cli_role != "host"
             or (environment is not None and environment.provider != "local")
         ):
             raise ValueError(
@@ -517,8 +528,6 @@ def build_cli_plan(  # NOSONAR (S3776): selects one complete deployment graph
         from nanolab.plans.cli_recipe import build_recipe_cli_plan
         from nanolab.workspace.paths import operator_workspace_root
 
-        if endpoint is not None or cli_role != "host":
-            raise ValueError("recipe CLI requires its owned endpoint and the host role")
         return build_recipe_cli_plan(
             config,
             bindings,
@@ -536,10 +545,7 @@ def build_cli_plan(  # NOSONAR (S3776): selects one complete deployment graph
             environment=environment,
             namespace=namespace,
         )
-    local = config.backend == "container"
-    if local and cli_role != "host":
-        raise ValueError("container cli workflow must run on the host role")
-    if not local and environment is not None and environment.provider != "local":
+    if config.backend != "container":
         return _build_k8s_plan(
             config,
             bindings,
@@ -548,65 +554,26 @@ def build_cli_plan(  # NOSONAR (S3776): selects one complete deployment graph
             environment=environment,
             orchestrator_factory=orchestrator_factory,
         )
-    if not local and endpoint is None:
-        raise ValueError("k8s cli workflow requires an explicit control-plane URL")
-    target_endpoint = LOCAL_ENDPOINT if local else endpoint
-    # Narrowing only: the None case was rejected just above for non-local runs,
-    # and LOCAL_ENDPOINT is a non-optional module constant.
-    assert target_endpoint is not None  # nosec B101
     functions_root = configured_functions_root() or repo_root
-    functions = tuple(
-        CliFunction(
-            name=resolved.name,
-            image=resolved.image,
-            payload=json.dumps(
-                json.loads(resolved.payload)["input"], separators=(",", ":")
-            ),
-            resources=resolved.resources,
-            build_argv=resolved.build_argv if local else None,
-            image_build_argv=resolved.image_build_argv if local else None,
-        )
-        for key in config.functions
-        for resolved in (resolve_function(config, key, source_root=functions_root),)
-    )
+    functions = _cli_functions(config, functions_root, lambda argv: argv)
     request = CliWorkflowRequest(
         functions=functions,
-        cli_role=cli_role,
-        # Build and CLI share a role here, same as before `build_role` existed:
-        # only the provisioned k8s path (built on the host, run inside the VM)
-        # needs them to differ.
-        build_role=cli_role,
-        endpoint=target_endpoint,
+        endpoint=LOCAL_ENDPOINT,
         namespace=namespace,
-        push_function_images=local,
-        # Only the control plane this plan starts itself is known to expose a
-        # runtime-config namespace; an endpoint someone passed in is not.
-        runtime_config_namespace=RUNTIME_CONFIG_NAMESPACE if local else None,
+        push_function_images=True,
+        runtime_config_namespace=RUNTIME_CONFIG_NAMESPACE,
     )
-    registry = (
-        docker_registry_resource(
-            executor=RoleBoundCommandTaskExecutor(bindings),
-            role="host",
-            container=REGISTRY_CONTAINER_NAME,
-        )
-        if local
-        else None
-    )
-    requires = (
-        (
-            registry,
-            _local_control_plane_resource(
-                root, build_root=build_root, requires=(registry,)
-            ),
-        )
-        if registry is not None
-        else ()
-    )
+    registry = local_registry(RoleBoundCommandTaskExecutor(bindings))[1]
     return build_cli_workflow(
         request,
         bindings,
         cwd=root,
-        control_plane_build_argv=LOCAL_CONTROL_PLANE_BUILD_ARGV if local else None,
-        requires=requires,
-        push_requires=(registry,) if registry is not None else (),
+        control_plane_build_argv=LOCAL_CONTROL_PLANE_BUILD_ARGV,
+        requires=(
+            registry,
+            _local_control_plane_resource(
+                root, build_root=build_root, requires=(registry,)
+            ),
+        ),
+        push_requires=(registry,),
     )

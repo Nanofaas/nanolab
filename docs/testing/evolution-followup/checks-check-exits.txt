@@ -1,2 +1,0 @@
-pure=0
-source_contracts=0

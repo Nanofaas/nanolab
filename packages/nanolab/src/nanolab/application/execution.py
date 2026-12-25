@@ -14,6 +14,7 @@ import subprocess
 import time
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit
@@ -25,9 +26,9 @@ from sonata_tasks.shell import ShellBackend, SubprocessShell
 from sonata_tasks.tasks.executors import (
     HostCommandRunner,
     HostCommandTaskExecutor,
-    VmCommandResult,
     VmCommandTaskExecutor,
 )
+from sonata_tasks.tasks.models import CommandTaskSpec, TaskResult
 from sonata_tasks.vm.multipass import resolve_connection_host
 from sonata_tasks.vm.ports import VmCommandProvider
 
@@ -35,6 +36,7 @@ from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.config.environment import EnvironmentConfig, RoleTarget
 from nanolab.config.scenario import BackendName, ScenarioConfig
 from nanolab.core.deployment import CONTROL_PLANE_NODE_PORT, PROMETHEUS_NODE_PORT
+from nanolab.tasks.provisioning.bootstrap import ProviderRunner
 from nanolab.tasks.provisioning.providers import provider_for
 from nanolab.tasks.vm.models import VmRequest, vm_remote_home
 from nanolab.tasks.vm.orchestrator import VmOrchestrator
@@ -407,46 +409,23 @@ class _RemoteFetcher:
             )
 
 
-class _ProviderRunner:
-    """A VM provider as a VmCommandRunner, carrying the role's defaults.
+class _BoundedVmExecutor(VmCommandTaskExecutor):
+    """A VM executor that keeps a command's time limit, enforced in the machine.
 
-    Calls the provider directly: the adapter that used to sit in between did
-    nothing but rename a keyword, one layer below the one that supplies the
-    defaults.
+    Sonata refuses the option here because an injected runner has no way to stop a
+    remote command; coreutils `timeout` is on every machine NanoLab provisions.
     """
 
-    def __init__(
-        self,
-        provider: object,
-        request: object,
-        *,
-        default_env: dict[str, str],
-        default_dir: str,
-    ) -> None:
-        self._provider = provider
-        self._request = request
-        self._default_env = default_env
-        self._default_dir = default_dir
-
-    def run_vm_command(
-        self,
-        argv: tuple[str, ...],
-        *,
-        env: dict[str, str],
-        remote_dir: str | None,
-        dry_run: bool,
-    ) -> VmCommandResult:
-        merged = {**self._default_env, **env}
-        return cast(
-            VmCommandResult,
-            self._provider.exec_argv(  # type: ignore[attr-defined]
-                self._request,
-                argv,
-                env=merged or None,
-                remote_dir=remote_dir or self._default_dir,
-                dry_run=dry_run,
-            ),
-        )
+    def run(self, task: CommandTaskSpec, *, dry_run: bool = False) -> TaskResult:
+        """Run the task, ending it on its own machine once the limit is spent."""
+        limit = task.options.timeout_seconds
+        if limit is not None:
+            task = replace(
+                task,
+                argv=("timeout", "--kill-after=5s", f"{limit:g}s", *task.argv),
+                options=replace(task.options, timeout_seconds=None),
+            )
+        return super().run(task, dry_run=dry_run)
 
 
 def _provider_for_stack(
@@ -468,6 +447,10 @@ def _provider_for_stack(
         vm_request_for_role(environment, "stack", loadtest=True),
         repo_root or default_tool_paths().nanofaas_root,
     )
+
+
+# In construction order. A stack always exists; the others only when declared.
+_REMOTE_ROLES = ("stack", "loadgen", "cloud", "arm-builder")
 
 
 def _provider_bindings(
@@ -492,8 +475,8 @@ def _provider_bindings(
             if request.lifecycle != environment.provider
             else provider
         )
-        executor = VmCommandTaskExecutor(
-            _ProviderRunner(
+        executor = _BoundedVmExecutor(
+            ProviderRunner(
                 role_provider,
                 request,
                 default_env=default_env,
@@ -513,29 +496,12 @@ def _provider_bindings(
         )
         return executor, request
 
-    stack, stack_request = make("stack")
-    loadgen_result = make("loadgen") if "loadgen" in environment.roles else None
-    loadgen = loadgen_result[0] if loadgen_result else None
-    cloud_result = make("cloud") if "cloud" in environment.roles else None
-    cloud = cloud_result[0] if cloud_result else None
-    arm_builder_result = (
-        make("arm-builder") if "arm-builder" in environment.roles else None
-    )
-    arm_builder = arm_builder_result[0] if arm_builder_result else None
-    fetch_request = loadgen_result[1] if loadgen_result else stack_request
-    executors = {"host": host, "stack": stack}
-    executors.update(
-        {
-            name: executor
-            for name, executor in {
-                "loadgen": loadgen,
-                "cloud": cloud,
-                "arm-builder": arm_builder,
-            }.items()
-            if executor is not None
-        }
-    )
-    return RoleBindings(executors), fetch_request
+    executors, requests = {"host": host}, {}
+    for role in _REMOTE_ROLES:
+        if role == "stack" or role in environment.roles:
+            executors[role], requests[role] = make(role)
+    loadgen = requests.get("loadgen", requests["stack"])  # nosec B113: a dict, not HTTP
+    return RoleBindings(executors), loadgen
 
 
 def _ssh_bindings(
@@ -552,7 +518,7 @@ def _ssh_bindings(
             if role in ("stack", "cloud")
             else None
         )
-        return VmCommandTaskExecutor(
+        return _BoundedVmExecutor(
             _RemoteRunner(command_runner, target, environment.provider, default_env),
             target_key=(
                 f"{environment.provider}:{role}:{target.host}:"
@@ -563,24 +529,13 @@ def _ssh_bindings(
             or f"{target.remote_home.rstrip('/')}/nanofaas",
         )
 
-    stack = remote("stack")
-    loadgen = remote("loadgen") if "loadgen" in environment.roles else None
-    cloud = remote("cloud") if "cloud" in environment.roles else None
-    arm_builder = remote("arm-builder") if "arm-builder" in environment.roles else None
-    fetch_target = environment.target("loadgen" if loadgen is not None else "stack")
-    executors = {"host": host, "stack": stack}
-    executors.update(
-        {
-            name: executor
-            for name, executor in {
-                "loadgen": loadgen,
-                "cloud": cloud,
-                "arm-builder": arm_builder,
-            }.items()
-            if executor is not None
-        }
-    )
-    return RoleBindings(executors), fetch_target
+    executors = {"host": host} | {
+        role: remote(role)
+        for role in _REMOTE_ROLES
+        if role == "stack" or role in environment.roles
+    }
+    fetch_role = "loadgen" if "loadgen" in executors else "stack"
+    return RoleBindings(executors), environment.target(fetch_role)
 
 
 def build_role_bindings(

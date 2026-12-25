@@ -113,7 +113,10 @@ def _files(root: Path, row: dict[str, Any], artifact: str | None) -> None:
         ] != record.get("sha256"):
             raise ValueError(f"Invalid catalog artifact {relative}")
         seen.add(relative)
-    executable = "application" if row["mode"] == "native" else "app.jar"
+    executable = {
+        "native": "application",
+        "rust": "nanofaas-control-plane",
+    }.get(row["mode"], "app.jar")
     if artifact + executable not in seen:
         raise ValueError(f"Missing executable in {artifact}")
 
@@ -164,7 +167,7 @@ def _verify_report(
             if server
             else selected[component.kind, component.name, component.sdk]
         )
-        owner = "java" if server else "functions"
+        owner = component.sdk if server else "functions"
         if "sdkEntry" in item:
             owner = "sdks"
             if row["source"].get("subdir") != "runtimes/watchdog":

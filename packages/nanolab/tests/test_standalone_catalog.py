@@ -232,18 +232,26 @@ def test_source_cli_reads_the_catalog_separately_from_the_java_build(
 ):
     from sonata_tasks.execution.bindings import RoleBindings
 
+    from nanolab.config.environment import EnvironmentConfig
     from nanolab.plans.cli import build_cli_plan
     from tests.plans.test_validate import RecordingExecutor, _argv
 
     server = tmp_path / "server"
-    server.mkdir()
+    chart = server / "deploy/helm/nanofaas/Chart.yaml"
+    chart.parent.mkdir(parents=True)
+    chart.write_text("appVersion: 1.0.0\n")
+    (server / "build.gradle").write_text("version = '1.0.0'\n")
     monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(catalog))
     executor = RecordingExecutor()
     plan = build_cli_plan(
         ScenarioConfig(workflow="cli", backend=backend, functions=["demo-java-lite"]),
         RoleBindings({"host": executor, "stack": executor}),
-        endpoint="http://stack.example" if backend == "k8s" else None,
         repo_root=server,
+        environment=None
+        if backend == "container"
+        else EnvironmentConfig.model_validate(
+            {"provider": "multipass", "roles": {"stack": {"name": "test-stack"}}}
+        ),
     )
     titles = [unit.task.title for unit in plan.compile().tasks]
     assert "Acquire registered-java-lite" in titles

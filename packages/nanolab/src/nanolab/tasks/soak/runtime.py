@@ -34,6 +34,7 @@ from nanolab.tasks.soak.adapters import RoleBinding, RoleBoundProbe, SubprocessT
 from nanolab.tasks.soak.artifacts import (
     describe_artifact,
     describe_tree,
+    encode_record,
     enforce_limit,
     fingerprint,
     measure_tree,
@@ -57,6 +58,9 @@ from nanolab.tasks.soak.helper_build import (
     build_helper_image,
 )
 from nanolab.tasks.soak.models import Target
+from nanolab.tasks.soak.observations import (
+    RETENTION_ENVIRONMENT,
+)
 from nanolab.tasks.soak.observations import (
     _duration_seconds as _duration_seconds,
 )
@@ -1191,8 +1195,17 @@ def _prepare_local_deployment(
             # alone leaves info at 404: per-endpoint access has to override it.
             "MANAGEMENT_ENDPOINT_INFO_ACCESS": "read-only",
         }
-        if policy.runtime == "jvm":
+        if policy.runtime in {"jvm", "native"}:
             env["NANOFAAS_METRICS_PROFILE"] = config.metrics_profile
+        if policy.runtime == "native":
+            # The Rust server refuses to start when asked for an info endpoint.
+            env["MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE"] = "health,prometheus"
+            del env["MANAGEMENT_ENDPOINT_INFO_ACCESS"]
+            env.update(
+                (name, f"{config.retention_s[key]}s")
+                for key, name in RETENTION_ENVIRONMENT.items()
+                if key in config.retention_s
+            )
         if role == "control-plane" and config.scheduler_switch is not None:
             # Only a protocol that declares the hot switch opens the admin route:
             # every other soak keeps the platform's own default, which is off,
@@ -1394,6 +1407,9 @@ def _prepare_local_deployment(
                 actual["unavailable"] = str(error)
             if target.role == "control-plane" and "modules" in effective:
                 actual["modules"] = effective["modules"]
+            for key in ("retention_s", "retention_source"):
+                if key in actual:
+                    observed[key] = actual.pop(key)
             observed["roles"][target.role] = actual
         try:
             observed["generator"] = inspect_generator(prepared, api, ("k6",))
@@ -2002,13 +2018,16 @@ def create_soak_lifecycle(
         # No completed marker is published until every role has valid evidence.
         for target, rows in checkpoints:
             remaining_checkpoint_time()
-            evidence = writer.write_json(
+            # Raw, because a server's whole exposition outgrows one JSON record.
+            evidence = writer.write_file(
                 f"natural-samples-{phase}-{target.role}.json",
-                {
-                    **binding,
-                    "target": asdict(target),
-                    "rows": [asdict(row) for row in rows],
-                },
+                encode_record(
+                    {
+                        **binding,
+                        "target": asdict(target),
+                        "rows": [asdict(row) for row in rows],
+                    }
+                ),
             )
             remaining_checkpoint_time()
             writer.write_json(
@@ -2379,6 +2398,7 @@ class RunSingleVersionSoak(Task):
                 measurement=DeferredMeasurement(),
                 api_endpoint=deployment.api_endpoint,
                 ownership=deployment.ownership,
+                role_endpoints=deployment.metrics_endpoints.values(),
                 cwd=self.repo_root,
                 release_timeout_s=cleanup_timeout_s(
                     prepared.config.cancellation_timeout_s

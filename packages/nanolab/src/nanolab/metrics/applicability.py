@@ -1,29 +1,34 @@
 """Runtime publisher applicability, independent of query and task models."""
 
-_JAVA_RUNTIME_QUERIES = frozenset(
-    {
-        "jvm_heap_used_bytes",
-        "jvm_gc_collection_count",
-        "jvm_gc_collection_time",
-        "jvm_gc_pause_count",
-        "jvm_gc_pause_sum",
-        "jvm_gc_time_fraction",
-        "gc_metrics_source_mxbean",
-        "jfr_vm_operation_count",
-        "jfr_vm_operation_time",
-        "jfr_gc_operation_time",
-        "jvm_gc_young_count",
-        "jvm_gc_full_count",
-        "jvm_gc_young_time",
-        "jvm_gc_full_time",
-        "netty_connections_active",
-        "netty_connections",
-        "netty_eventloop_pending",
-        "netty_eventloop_pending_per_loop",
-        "jvm_threads_live",
-        "jvm_threads_runnable",
-    }
-)
+from collections.abc import Mapping
+
+_NO_JVM = "Rust has no JVM heap, collector or thread states"
+_NO_JFR = "Java Flight Recorder exists only in the JVM"
+_NO_NETTY_LOOP = "Tokio exposes no per-loop backlog without tokio_unstable"
+
+# One reason per name, as published by the Rust control plane itself in
+# docs/testing/observability-progress.md. A query leaves this map as soon as
+# Rust publishes its family: the Netty connection gauges and the GC source
+# gauge did in 46c43072 and are asked of both servers.
+_JAVA_RUNTIME_QUERIES: Mapping[str, str] = {
+    "jvm_heap_used_bytes": _NO_JVM,
+    "jvm_gc_collection_count": _NO_JVM,
+    "jvm_gc_collection_time": _NO_JVM,
+    "jvm_gc_pause_count": _NO_JVM,
+    "jvm_gc_pause_sum": _NO_JVM,
+    "jvm_gc_time_fraction": _NO_JVM,
+    "jvm_gc_young_count": _NO_JVM,
+    "jvm_gc_full_count": _NO_JVM,
+    "jvm_gc_young_time": _NO_JVM,
+    "jvm_gc_full_time": _NO_JVM,
+    "jvm_threads_live": _NO_JVM,
+    "jvm_threads_runnable": _NO_JVM,
+    "jfr_vm_operation_count": _NO_JFR,
+    "jfr_vm_operation_time": _NO_JFR,
+    "jfr_gc_operation_time": _NO_JFR,
+    "netty_eventloop_pending": _NO_NETTY_LOOP,
+    "netty_eventloop_pending_per_loop": _NO_NETTY_LOOP,
+}
 
 
 def runtime_inapplicability(name: str, control_plane_sdk: str | None) -> str | None:
@@ -32,6 +37,6 @@ def runtime_inapplicability(name: str, control_plane_sdk: str | None) -> str | N
     Generic process, replica and HTTP requirements are deliberately unchanged.
     Unknown/legacy identity and Java native builds retain the existing catalogue.
     """
-    if control_plane_sdk == "rust" and name in _JAVA_RUNTIME_QUERIES:
-        return "Rust control plane has no JVM, JFR or Reactor Netty publisher"
-    return None
+    if control_plane_sdk != "rust":
+        return None
+    return _JAVA_RUNTIME_QUERIES.get(name)

@@ -22,6 +22,7 @@ from nanolab.workspace.paths import platform_root
 
 _ASSETS_SYNC_TO_VM = "assets.sync_to_vm"
 _LAUNCHER_SYNC = "containerd.launcher.sync_to_vm"
+_CHART_SYNC = "platform.chart.sync_to_vm"
 
 
 def _remote_home(vm_request: VmRequest) -> str:
@@ -41,6 +42,17 @@ def remote_project_dir(vm_request: VmRequest) -> str:
     directory one level above.
     """
     return f"{_remote_home(vm_request)}/nanofaas"
+
+
+def _remote_chart_dir(vm_request: VmRequest) -> str:
+    return f"{_remote_home(vm_request)}/nanolab-helm"
+
+
+def platform_chart(vm_request: VmRequest, repo_root: Path) -> str:
+    """Where the Helm chart is on the VM: the platform may be its own checkout."""
+    if platform_root(repo_root) == repo_root:
+        return f"{remote_project_dir(vm_request)}/deploy/helm/nanofaas"
+    return f"{_remote_chart_dir(vm_request)}/nanofaas"
 
 
 # Retained for the existing call sites inside this module.
@@ -130,6 +142,26 @@ def plan_vm_provision_base(
                 context.vm_request.user, install_uv=install_uv
             ),
             discover_private_key=discover_private_key,
+        ),
+    )
+
+
+def plan_sdk_tools_install(
+    context: ScenarioExecutionContext, tools: tuple[str, ...], catalog: Path
+) -> tuple[RemoteCommandOperation, ...]:
+    """Install what the catalog's prepare.py calls for these SDKs."""
+    node = catalog / ".node-version"
+    return (
+        ansible_operation(
+            context=context,
+            operation_id="vm.sdk_tools.install",
+            summary="Install SDK preparation tools",
+            playbook=bundled_ansible_root() / "playbooks" / "install-sdk-tools.yml",
+            extra_vars={
+                "sdk_tools": ",".join(tools),
+                "node_version": node.read_text().strip() if node.is_file() else "",
+                "vm_user": context.vm_request.user,
+            },
         ),
     )
 
@@ -226,6 +258,25 @@ def plan_containerd_launcher_sync_to_vm(
     )
 
 
+def plan_chart_sync_to_vm(
+    context: ScenarioExecutionContext,
+) -> tuple[RemoteCommandOperation, ...]:
+    """Stage the Helm charts of a platform checkout that is not the server's."""
+    platform = platform_root(context.repo_root)
+    if platform is None or platform == context.repo_root:
+        return ()
+    return (
+        _rsync_operation(
+            context.vm_request,
+            operation_id=_CHART_SYNC,
+            summary="Sync platform chart into VM",
+            source=platform / "deploy/helm",
+            destination=_remote_chart_dir(context.vm_request),
+            discover_private_key=True,
+        ),
+    )
+
+
 def plan_containerd_maven_sync_to_vm(
     context: ScenarioExecutionContext,
     *,
@@ -312,12 +363,14 @@ def retarget_bootstrap_operation(
         "repo.sync_to_vm",
         _ASSETS_SYNC_TO_VM,
         _LAUNCHER_SYNC,
+        _CHART_SYNC,
         "containerd.maven.sync_to_vm",
     ):
         request = context.vm_request
         assets = operation.operation_id == _ASSETS_SYNC_TO_VM
         preserve_paths = operation.operation_id in {
             _LAUNCHER_SYNC,
+            _CHART_SYNC,
             "containerd.maven.sync_to_vm",
         }
         if assets and context.assets_root is None:

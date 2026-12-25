@@ -34,7 +34,9 @@ def test_scenario_resolves_recipe_relative_to_yaml(
     [
         {"build": "buildpack"},
         {"controlPlaneImage": "custom"},
-        {"asyncLoad": True},
+        {"backend": "k8s", "handlerEnvelope": True},
+        {"backend": "k8s", "persistentRecovery": True},
+        {"backend": "k8s", "retryBackoffBurst": True},
     ],
 )
 def test_recipe_rejects_unsupported_scenario_options(
@@ -49,6 +51,27 @@ def test_recipe_rejects_unsupported_scenario_options(
     data.update(settings)
     with pytest.raises(ValueError, match="recipeProfile"):
         ScenarioConfig.model_validate(data)
+
+
+@pytest.mark.parametrize("backend", ["container", "containerd"])
+@pytest.mark.parametrize(
+    "option", ["asyncLoad", "handlerEnvelope", "persistentRecovery"]
+)
+def test_recipe_accepts_behaviour_probes(
+    tmp_path: Path, backend: str, option: str
+) -> None:
+    profile = tmp_path / "profile.yaml"
+    profile.write_text("schemaVersion: 3\n")
+    config = ScenarioConfig.model_validate(
+        {
+            "workflow": "validate",
+            "backend": backend,
+            "functions": ["word-stats-java"],
+            "recipeProfile": str(profile),
+            option: True,
+        }
+    )
+    assert config.recipe_profile == profile
 
 
 def test_kubernetes_recipe_profile_is_accepted(tmp_path: Path) -> None:

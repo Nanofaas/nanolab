@@ -5,7 +5,9 @@ from __future__ import annotations
 import math
 import sys
 import time
-from contextlib import ExitStack
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -76,240 +78,239 @@ def _capacity_vectors(topology, settings, functions, replicas, rates, window_sec
     return node_settings, counts, effective
 
 
-def _run_capacity_trial(
-    topology,
-    settings,
-    inputs,
-    value,
-    *,
-    replicas: dict,
-    rates: dict,
-    repetition: int,
-    run_dir: Path,
-    clock,
-    telemetry_enabled: bool | None = None,
-    preload_lead_seconds: float | None = None,
-    warmup_seconds: int = 30,
-    measurement_seconds: int = 60,
-) -> list[dict]:
-    """Retain every request, reject missing proof, and compensate owned processes."""
+@dataclass(frozen=True)
+class _Trial:
+    """One capacity trial's validated inputs; `scalar` marks the one-function form."""
+
+    topology: Any
+    settings: Any
+    inputs: Any
+    value: Any
+    rates: dict[str, dict[str, float]]
+    node_settings: dict[str, dict[str, Any]]
+    counts: dict[str, dict[str, int]]
+    effective: dict[str, dict[str, float]]
+    scalar: bool
+    repetition: int
+    run_dir: Path
+    warmup_seconds: int
+    measurement_seconds: int
+
+    @property
+    def functions(self) -> list[str]:
+        return list(self.topology.function_settings)
+
+    @property
+    def window_seconds(self) -> int:
+        return self.warmup_seconds + self.measurement_seconds
+
+    def require_memory(self, node_id: str, name: str, replica: int, when: str):
+        """Return a check that one replica still runs under its declared limits."""
+        from nanolab.tasks.one_shot.preflight import (
+            collect_container_cgroup,
+            validate_strict_cgroup,
+        )
+
+        expected = self.node_settings[node_id][name]
+
+        def check(observed) -> None:
+            sample = collect_container_cgroup(
+                self.topology.resources.nodes[node_id], observed
+            )
+            write_immutable_artifact(
+                self.run_dir / f"{node_id}-{name}-r{replica}-cgroup-{when}.json",
+                canonical_bytes(sample),
+            )
+            validate_strict_cgroup(
+                sample, memory_mib=expected.memory_mib, cpu=expected.cpu
+            )
+
+        return check
+
+
+def _set_replicas(http, gateway: str, name: str, count: int) -> None:
+    http.put(
+        gateway + f"/v1/functions/{name}/replicas",
+        json={"replicas": count},
+        timeout=30,
+    ).raise_for_status()
+
+
+def _drain_previous(http, gateway: str, node, functions: list[str]) -> None:
+    """Drain the previous configuration before growing a new feasible one."""
+    for name in functions:
+        _set_replicas(http, gateway, name, 0)
+        deadline = time.monotonic() + 30
+        while node.command(
+            (
+                "docker",
+                "ps",
+                "-q",
+                "--filter",
+                "label=io.nanofaas.managed=true",
+                "--filter",
+                f"label=io.nanofaas.function={node.request.name}/{name}",
+            )
+        ).stdout.strip():
+            if time.monotonic() >= deadline:
+                raise RuntimeError("capacity previous replicas did not drain")
+            time.sleep(0.1)
+
+
+def _await_replica(http, node, name: str, inputs, replica: int):
+    """Wait for one replica that proves it runs a single physical handler."""
+    from nanolab.tasks.one_shot.preflight import runtime_endpoint
+
+    deadline = time.monotonic() + 30
+    while True:
+        try:
+            runtime, observed = runtime_endpoint(
+                node, name, inputs=inputs, replica=replica
+            )
+            status = http.get(runtime + "/runtime/status", timeout=2)
+            status.raise_for_status()
+            if (
+                status.json().get("maxConcurrentHandlers") != 1
+                or status.json().get("physicalReleaseProof") is not True
+            ):
+                raise ValueError("capacity replica lacks physical c1 proof")
+            return runtime, observed
+        except (httpx.HTTPError, RuntimeError, ValueError):
+            if time.monotonic() >= deadline:
+                raise
+            time.sleep(0.1)
+
+
+def _warm_replica(trial: _Trial, http, node_id: str, name: str, replica: int) -> str:
+    """Bring one replica to a measured-ready state and return its URL."""
     # Imports are local because the public experiment module uses calibration's
     # checksum oracle; this task reuses its existing lifecycle rather than a CLI.
     from nanolab.tasks.one_shot.calibration import measure_invocation
-    from nanolab.tasks.one_shot.experiment import (
-        LOADGEN_START_SECONDS,
-        LiveEvidenceCollector,
-        classify_result,
-        collect_runtime_evidence,
-        export_run_resources,
-        generator_rows,
-        physical_attempts,
-    )
-    from nanolab.tasks.one_shot.preflight import runtime_endpoint
 
-    if any(
-        type(duration) is not int or duration <= 0
-        for duration in (warmup_seconds, measurement_seconds)
-    ):
-        raise ValueError(
-            "capacity warmup and measurement durations must be positive integers"
-        )
-    window_seconds = warmup_seconds + measurement_seconds
-    if preload_lead_seconds is not None and (
-        not math.isfinite(preload_lead_seconds) or preload_lead_seconds < 2
-    ):
-        raise ValueError("capacity pre-load lead must be finite and >=2 seconds")
-    run_dir.mkdir(parents=True, exist_ok=False)
-    from nanolab.tasks.one_shot.preflight import (
-        collect_container_cgroup,
-        validate_strict_cgroup,
+    runtime, observed = _await_replica(
+        http, trial.topology.resources.nodes[node_id], name, trial.inputs, replica
     )
+    if trial.settings.strict_memory:
+        if (
+            observed.get("HostConfig", {}).get("MemorySwap")
+            != trial.node_settings[node_id][name].memory_mib * 1024 * 1024
+        ):
+            raise ValueError("capacity strict swap limit mismatch")
+        trial.require_memory(node_id, name, replica, "before")(observed)
+    timeout = trial.settings.calibration.timeout_seconds
+    warm = measure_invocation(
+        http,
+        runtime,
+        payload=trial.topology.function_settings[name].input,
+        execution_id=f"capacity-warm-{node_id}-{name}-{replica}-{trial.run_dir.name}",
+        expected_output=trial.value["outputs"][name],
+        timeout_seconds=timeout,
+        release_timeout_seconds=timeout,
+    )
+    if warm["state"] != "complete":
+        raise ValueError("capacity replica warmup failed")
+    return runtime
 
-    functions = list(topology.function_settings)
-    legacy = all(type(count) is int for count in replicas.values())
-    if legacy:
-        if len(functions) != 1:
-            raise ValueError("scalar capacity input has ambiguous function scope")
-        replicas = {node: {functions[0]: count} for node, count in replicas.items()}
-        rates = {node: {functions[0]: rate} for node, rate in rates.items()}
-    if not replicas or set(replicas) != set(rates):
-        raise ValueError("capacity node scope mismatch")
-    node_settings, counts, effective = _capacity_vectors(
-        topology, settings, functions, replicas, rates, window_seconds
-    )
-    runtime_urls = {}
+
+def _start_replicas(trial: _Trial) -> dict[str, dict[str, list[str]]]:
+    """Scale every node to its vector and return the warm runtimes by function."""
+    urls: dict[str, dict[str, list[str]]] = {}
     with httpx.Client(trust_env=False) as http:
-        for node_id, vector in counts.items():
-            gateway = inputs.resource(topology.endpoints[node_id])
-            node = topology.resources.nodes[node_id]
-            if not legacy:
-                # Drain the previous configuration before growing a new feasible one.
-                for name in functions:
-                    http.put(
-                        gateway + f"/v1/functions/{name}/replicas",
-                        json={"replicas": 0},
-                        timeout=30,
-                    ).raise_for_status()
-                    deadline = time.monotonic() + 30
-                    while True:
-                        remaining = node.command(
-                            (
-                                "docker",
-                                "ps",
-                                "-q",
-                                "--filter",
-                                "label=io.nanofaas.managed=true",
-                                "--filter",
-                                f"label=io.nanofaas.function={node.request.name}/{name}",
-                            )
-                        ).stdout.strip()
-                        if not remaining:
-                            break
-                        if time.monotonic() >= deadline:
-                            raise RuntimeError(
-                                "capacity previous replicas did not drain"
-                            )
-                        time.sleep(0.1)
-            runtime_urls[node_id] = {}
+        for node_id, vector in trial.counts.items():
+            gateway = trial.inputs.resource(trial.topology.endpoints[node_id])
+            if not trial.scalar:
+                _drain_previous(
+                    http,
+                    gateway,
+                    trial.topology.resources.nodes[node_id],
+                    trial.functions,
+                )
+            urls[node_id] = {}
             for name, count in vector.items():
                 if not count:
                     continue
-                payload = topology.function_settings[name].input
-                expected = value["outputs"][name]
-                http.put(
-                    gateway + f"/v1/functions/{name}/replicas",
-                    json={"replicas": count},
-                    timeout=30,
-                ).raise_for_status()
-                runtime_urls[node_id][name] = []
-                for replica in range(1, count + 1):
-                    deadline = time.monotonic() + 30
-                    while True:
-                        try:
-                            runtime, observed = runtime_endpoint(
-                                node, name, inputs=inputs, replica=replica
-                            )
-                            status = http.get(runtime + "/runtime/status", timeout=2)
-                            status.raise_for_status()
-                            if (
-                                status.json().get("maxConcurrentHandlers") != 1
-                                or status.json().get("physicalReleaseProof") is not True
-                            ):
-                                raise ValueError(
-                                    "capacity replica lacks physical c1 proof"
-                                )
-                            break
-                        except (httpx.HTTPError, RuntimeError, ValueError):
-                            if time.monotonic() >= deadline:
-                                raise
-                            time.sleep(0.1)
-                    runtime_urls[node_id][name].append(runtime)
-                    if settings.strict_memory:
-                        expected_resources = node_settings[node_id][name]
-                        if (
-                            observed.get("HostConfig", {}).get("MemorySwap")
-                            != expected_resources.memory_mib * 1024 * 1024
-                        ):
-                            raise ValueError("capacity strict swap limit mismatch")
-                        sample = collect_container_cgroup(node, observed)
-                        write_immutable_artifact(
-                            run_dir / f"{node_id}-{name}-r{replica}-cgroup-before.json",
-                            canonical_bytes(sample),
-                        )
-                        validate_strict_cgroup(
-                            sample,
-                            memory_mib=expected_resources.memory_mib,
-                            cpu=expected_resources.cpu,
-                        )
-                    warm = measure_invocation(
-                        http,
-                        runtime,
-                        payload=payload,
-                        execution_id=f"capacity-warm-{node_id}-{name}-{replica}-{run_dir.name}",
-                        expected_output=expected,
-                        timeout_seconds=settings.calibration.timeout_seconds,
-                        release_timeout_seconds=settings.calibration.timeout_seconds,
-                    )
-                    if warm["state"] != "complete":
-                        raise ValueError("capacity replica warmup failed")
+                _set_replicas(http, gateway, name, count)
+                urls[node_id][name] = [
+                    _warm_replica(trial, http, node_id, name, replica)
+                    for replica in range(1, count + 1)
+                ]
+    return urls
 
-    use_telemetry = (
-        capacity_telemetry_enabled(settings)
-        if telemetry_enabled is None
-        else telemetry_enabled
-    )
-    lead = max(
-        LOADGEN_START_SECONDS,
-        preload_lead_seconds
-        if preload_lead_seconds is not None
-        else (45 if use_telemetry else 2),
-    )
-    extra_budget = lead if lead > 2 else 0
+
+def _logical_schedule(trial: _Trial, monitor, lead, captured_at, captured_mono):
+    """Tie the trial to the workflow's clock probes, which must enclose it."""
+    probe_directory, run_dir = monitor.probe_directory, trial.run_dir.resolve()
+    if probe_directory is None or probe_directory.resolve() not in run_dir.parents:
+        raise ValueError("capacity clock probes must belong to a workflow ancestor")
+    return {
+        "protocolVersion": 2,
+        "anchorMonotonicSeconds": captured_mono + lead + trial.warmup_seconds,
+        "capturedMonotonicSeconds": captured_mono,
+        "capturedAtUtc": captured_at.isoformat(),
+        "hostBootId": Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+        "probeScope": "parent",
+        "probeParentLevels": run_dir.parents.index(probe_directory.resolve()) + 1,
+    }
+
+
+def _write_schedule(
+    trial: _Trial, urls: dict[str, dict[str, list[str]]], lead: float, clock
+) -> tuple[SimpleNamespace, list[dict], datetime]:
+    """Freeze the arrivals and the manifest the generator reads."""
     captured_at = datetime.now(UTC)
     captured_mono = time.monotonic()
     anchor = captured_at + timedelta(seconds=lead)
-    parameters: dict[str, Any] = {"generator": {"warmupSeconds": warmup_seconds}}
-    monitor = None
-    if settings.protocol_version == 2:
-        monitor = inputs.resource(clock)
-        probe_directory = monitor.probe_directory
-        if (
-            probe_directory is None
-            or probe_directory.resolve() not in run_dir.resolve().parents
-        ):
-            raise ValueError("capacity clock probes must belong to a workflow ancestor")
-        parameters["logicalSchedule"] = {
-            "protocolVersion": 2,
-            "anchorMonotonicSeconds": captured_mono + lead + warmup_seconds,
-            "capturedMonotonicSeconds": captured_mono,
-            "capturedAtUtc": captured_at.isoformat(),
-            "hostBootId": Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
-            "probeScope": "parent",
-            "probeParentLevels": run_dir.resolve().parents.index(
-                probe_directory.resolve()
-            )
-            + 1,
-        }
+    run_id = "capacity:" + trial.run_dir.name
+    parameters: dict[str, Any] = {"generator": {"warmupSeconds": trial.warmup_seconds}}
+    if trial.settings.protocol_version == 2:
+        parameters["logicalSchedule"] = _logical_schedule(
+            trial, trial.inputs.resource(clock), lead, captured_at, captured_mono
+        )
     trace = TraceArtifact(
-        nodes=list(effective),
-        functions=functions,
-        period_seconds=window_seconds,
-        flow_quantum=1 / window_seconds,
-        seed=settings.seed,
-        payloads={name: topology.function_settings[name].input for name in functions},
-        windows=[effective],
+        nodes=list(trial.effective),
+        functions=trial.functions,
+        period_seconds=trial.window_seconds,
+        flow_quantum=1 / trial.window_seconds,
+        seed=trial.settings.seed,
+        payloads={
+            name: trial.topology.function_settings[name].input
+            for name in trial.functions
+        },
+        windows=[trial.effective],
     )
     schedule = request_schedule(
         trace,
         anchor=anchor,
         endpoints={
-            node: inputs.resource(topology.endpoints[node]) for node in effective
+            node: trial.inputs.resource(trial.topology.endpoints[node])
+            for node in trial.effective
         },
-        run_id="capacity:" + run_dir.name,
+        run_id=run_id,
     )
     for row in schedule:
-        node = row["origin"]
-        name = row["function"]
-        replica = int(row["originalId"].rsplit(":", 1)[1]) % counts[node][name]
-        row.update(sdk=True, url=runtime_urls[node][name][replica] + "/invoke")
-    write_immutable_artifact(run_dir / "schedule.json", canonical_bytes(schedule))
+        runtimes = urls[row["origin"]][row["function"]]
+        replica = int(row["originalId"].rsplit(":", 1)[1]) % len(runtimes)
+        row.update(sdk=True, url=runtimes[replica] + "/invoke")
+    write_immutable_artifact(trial.run_dir / "schedule.json", canonical_bytes(schedule))
     write_immutable_artifact(
-        run_dir / "manifest.json",
+        trial.run_dir / "manifest.json",
         canonical_bytes(
             {
                 "purpose": "capacity-or-observer-only",
-                "anchor": (anchor + timedelta(seconds=warmup_seconds)).isoformat(),
-                "period_seconds": measurement_seconds,
-                "run_id": "capacity:" + run_dir.name,
+                "anchor": (
+                    anchor + timedelta(seconds=trial.warmup_seconds)
+                ).isoformat(),
+                "period_seconds": trial.measurement_seconds,
+                "run_id": run_id,
                 "parameters": parameters,
             }
         ),
     )
     run = SimpleNamespace(
-        topology=topology,
-        run_dir=run_dir,
-        runtime_replica_counts=counts,
-        settings=settings,
+        topology=trial.topology,
+        run_dir=trial.run_dir,
+        runtime_replica_counts=trial.counts,
+        settings=trial.settings,
         trace=trace,
         mode="capacity",
         sdk_request_targets={
@@ -317,180 +318,205 @@ def _run_capacity_trial(
             for row in schedule
         },
     )
-    # A loadgen runs once: each trial deploys its own instance.
-    resource = topology.platform.loadgen(
-        run_dir=run_dir, vus=512, duration=window_seconds + extra_budget
-    )
-    primary = None
+    return run, schedule, anchor
 
-    def compensate(callback, *args):
-        original = sys.exception()
-        try:
-            callback(*args)
-        except Exception as error:
-            if original is None:
-                raise
-            original.add_note(f"cleanup also failed: {error}")
-            try:
-                append_observation(
-                    run_dir / "cleanup-errors.jsonl", {"error": str(error)}
-                )
-            except OSError as evidence_error:
-                original.add_note(f"cleanup diagnostic unavailable: {evidence_error}")
 
+def _compensate(run_dir: Path, callback, *args) -> None:
+    """Run one cleanup without hiding the error that caused it."""
+    original = sys.exception()
     try:
-        with ExitStack() as stack:
-            if use_telemetry:
-                # Last out: the trial's window is exported after the load.
-                stack.callback(compensate, export_run_resources, run)
-            process = acquire_now(resource, inputs)
-            stack.callback(compensate, release_now, resource, inputs, process)
-            # Proven from the SDK after the trial: nothing here reads the journal.
-            collector = LiveEvidenceCollector(run, inputs, receipts=False)
-            stack.callback(compensate, collector.close)
-            deadline = time.monotonic() + window_seconds + 60 + extra_budget
-            while process.poll() is None:
-                inputs.resource(clock).require_healthy()
-                collector.require_healthy()
-                if time.monotonic() >= deadline:
-                    raise RuntimeError("capacity generator exceeded bounded drain")
-                time.sleep(0.25)
-            if process.returncode != 0:
-                raise RuntimeError("capacity generator failed")
-            collector.close()
-        collect_runtime_evidence(
-            run, inputs, generator_rows(run_dir / "generator.jsonl")
+        callback(*args)
+    except Exception as error:
+        if original is None:
+            raise
+        original.add_note(f"cleanup also failed: {error}")
+        try:
+            append_observation(run_dir / "cleanup-errors.jsonl", {"error": str(error)})
+        except OSError as evidence_error:
+            original.add_note(f"cleanup diagnostic unavailable: {evidence_error}")
+
+
+def _drive(trial: _Trial, run, clock, *, telemetry: bool, lead: float) -> None:
+    """Run the generator to its end under healthy observers, then collect proofs."""
+    from nanolab.tasks.one_shot.experiment import (
+        LiveEvidenceCollector,
+        collect_runtime_evidence,
+        export_run_resources,
+        generator_rows,
+    )
+
+    run_dir, inputs = trial.run_dir, trial.inputs
+    extra_budget = lead if lead > 2 else 0
+    # A loadgen runs once: each trial deploys its own instance.
+    resource = trial.topology.platform.loadgen(
+        run_dir=run_dir, vus=512, duration=trial.window_seconds + extra_budget
+    )
+    with ExitStack() as stack:
+        if telemetry:
+            # Last out: the trial's window is exported after the load.
+            stack.callback(_compensate, run_dir, export_run_resources, run)
+        process = acquire_now(resource, inputs)
+        stack.callback(_compensate, run_dir, release_now, resource, inputs, process)
+        # Proven from the SDK after the trial: nothing here reads the journal.
+        collector = LiveEvidenceCollector(run, inputs, receipts=False)
+        stack.callback(_compensate, run_dir, collector.close)
+        deadline = time.monotonic() + trial.window_seconds + 60 + extra_budget
+        while process.poll() is None:
+            inputs.resource(clock).require_healthy()
+            collector.require_healthy()
+            if time.monotonic() >= deadline:
+                raise RuntimeError("capacity generator exceeded bounded drain")
+            time.sleep(0.25)
+        if process.returncode != 0:
+            raise RuntimeError("capacity generator failed")
+        collector.close()
+    collect_runtime_evidence(run, inputs, generator_rows(run_dir / "generator.jsonl"))
+
+
+def _classify(outcomes, proofs, *, emitted_ids, expected: str, node: str, name: str):
+    """Split the outcomes into proven completions and known errors."""
+    from nanolab.tasks.one_shot.experiment import classify_result
+
+    completed, errors, durations, valid = set(), set(), [], True
+    for row in outcomes:
+        physical = proofs.get(row["originalId"], [])
+        result = classify_result(row, expected=expected, physical=physical)
+        if any(proof.get("function") != name for proof in physical):
+            valid = False
+            continue
+        valid &= (
+            row["statusCode"] != 200 or result["success"] or result["terminalError"]
         )
-    except BaseException as error:
-        primary = error
-        raise
-    finally:
-        # Record the original error even if collection or compensation failed.
-        if primary is not None:
-            try:
-                (run_dir / "failure.txt").write_text(str(primary) + "\n")
-            except OSError as error:
-                primary.add_note(f"failure diagnostic unavailable: {error}")
-    rows = generator_rows(run_dir / "generator.jsonl")
-    proofs = physical_attempts(run_dir / "physical.jsonl")
-    proof_by_id = {}
-    for proof in proofs:
-        proof_by_id.setdefault(proof["originalId"], []).append(proof)
-    measurements = []
-    for node, vector in counts.items():
-        for function_name, replica_count in vector.items():
-            if not replica_count:
-                continue
-            expected = value["outputs"][function_name]
-            planned = {
+        if (
+            result["success"]
+            and row["originalId"] in emitted_ids
+            and len(physical) == 1
+            and physical[0].get("state") == "RELEASED"
+            and physical[0].get("handlerStarted")
+            and physical[0]["destination"] == node
+        ):
+            completed.add(row["originalId"])
+            durations.append(physical[0]["occupancySeconds"])
+        elif result["terminalError"]:
+            errors.add(row["originalId"])
+    return completed, errors, durations, valid
+
+
+def _measure(
+    trial: _Trial, node: str, name: str, planned: dict[str, dict], rows, proofs
+) -> dict[str, Any]:
+    """Measure one function on one node from its planned requests and proofs."""
+    emitted, outcomes = (
+        [row for row in rows if row["event"] == event and row["originalId"] in planned]
+        for event in ("emitted", "result")
+    )
+    ids = {row["originalId"] for row in emitted}
+    completed, errors, durations, valid_output = _classify(
+        outcomes,
+        proofs,
+        emitted_ids=ids,
+        expected=str(trial.value["outputs"][name]),
+        node=node,
+        name=name,
+    )
+    lateness = [
+        row["emittedAt"] - planned[row["originalId"]]["scheduledAt"] for row in emitted
+    ]
+    duplicate = (
+        len(emitted) != len(ids)
+        or len(outcomes) != len({row["originalId"] for row in outcomes})
+        or sum(len(proofs.get(original, ())) for original in planned) > len(completed)
+    )
+    service = trial.value["statistics"][f"{node}/{name}"]["meanSeconds"]
+    measured = {
+        "node": node,
+        "replicas": trial.counts[node][name],
+        "rate": trial.effective[node][name],
+        "requestedRate": trial.rates[node].get(name, 0),
+        "repetition": trial.repetition,
+        "warmupSeconds": trial.warmup_seconds,
+        "measurementSeconds": trial.measurement_seconds,
+        "planned": len(planned),
+        "emitted": len(emitted),
+        "physicalCompletions": len(completed),
+        "knownErrors": len(errors),
+        "censored": len(ids - completed - errors),
+        "generatorDeficit": len(set(planned) - ids),
+        "validOutput": bool(
+            valid_output
+            and not duplicate
+            and lateness
+            and min(lateness) >= -0.001
+            and max(lateness) <= 0.25
+        ),
+        "relativeServiceDrift": abs(sum(durations) / len(durations) / service - 1)
+        if durations
+        else 1.0,
+        "maxArrivalLatenessSeconds": max(lateness) if lateness else None,
+        "trialDirectory": str(trial.run_dir),
+    }
+    if not trial.scalar:
+        measured.update(
+            function=name, replicaVector=trial.counts[node], mix=trial.effective[node]
+        )
+    return measured
+
+
+def _measurements(trial: _Trial, schedule, anchor: datetime) -> list[dict]:
+    """Measure every active function after the warmup, then recheck its limits."""
+    from nanolab.tasks.one_shot.experiment import generator_rows, physical_attempts
+    from nanolab.tasks.one_shot.preflight import runtime_endpoint
+
+    rows = generator_rows(trial.run_dir / "generator.jsonl")
+    proofs: dict[str, list[dict]] = {}
+    for proof in physical_attempts(trial.run_dir / "physical.jsonl"):
+        proofs.setdefault(proof["originalId"], []).append(proof)
+    measured_from = anchor.timestamp() + trial.warmup_seconds
+    measurements = [
+        _measure(
+            trial,
+            node,
+            name,
+            {
                 row["originalId"]: row
                 for row in schedule
                 if row["origin"] == node
-                and row["function"] == function_name
-                and row["scheduledAt"] >= anchor.timestamp() + warmup_seconds
-            }
-            emitted = [
-                row
-                for row in rows
-                if row["event"] == "emitted" and row["originalId"] in planned
-            ]
-            outcomes = [
-                row
-                for row in rows
-                if row["event"] == "result" and row["originalId"] in planned
-            ]
-            ids = {row["originalId"] for row in emitted}
-            local_proofs = [proof for proof in proofs if proof["originalId"] in planned]
-            completed, errors, durations, valid_output = set(), set(), [], True
-            for row in outcomes:
-                physical = proof_by_id.get(row["originalId"], [])
-                result = classify_result(row, expected=str(expected), physical=physical)
-                if any(proof.get("function") != function_name for proof in physical):
-                    valid_output = False
-                    continue
-                valid_output &= (
-                    row["statusCode"] != 200
-                    or result["success"]
-                    or result["terminalError"]
-                )
-                if (
-                    result["success"]
-                    and row["originalId"] in ids
-                    and len(physical) == 1
-                    and physical[0].get("state") == "RELEASED"
-                    and physical[0].get("handlerStarted")
-                    and physical[0]["destination"] == node
-                ):
-                    completed.add(row["originalId"])
-                    durations.append(physical[0]["occupancySeconds"])
-                elif result["terminalError"]:
-                    errors.add(row["originalId"])
-            lateness = [
-                row["emittedAt"] - planned[row["originalId"]]["scheduledAt"]
-                for row in emitted
-            ]
-            duplicate = (
-                len(emitted) != len(ids)
-                or len(outcomes) != len({row["originalId"] for row in outcomes})
-                or len(local_proofs) > len(completed)
-            )
-            deficit = len(set(planned) - ids)
-            service = value["statistics"][f"{node}/{function_name}"]["meanSeconds"]
-            measured = {
-                "node": node,
-                "replicas": replica_count,
-                "rate": effective[node][function_name],
-                "requestedRate": rates[node].get(function_name, 0),
-                "repetition": repetition,
-                "warmupSeconds": warmup_seconds,
-                "measurementSeconds": measurement_seconds,
-                "planned": len(planned),
-                "emitted": len(emitted),
-                "physicalCompletions": len(completed),
-                "knownErrors": len(errors),
-                "censored": len(ids - completed - errors),
-                "generatorDeficit": deficit,
-                "validOutput": bool(
-                    valid_output
-                    and not duplicate
-                    and lateness
-                    and min(lateness) >= -0.001
-                    and max(lateness) <= 0.25
-                ),
-                "relativeServiceDrift": abs(
-                    sum(durations) / len(durations) / service - 1
-                )
-                if durations
-                else 1.0,
-                "maxArrivalLatenessSeconds": max(lateness) if lateness else None,
-                "trialDirectory": str(run_dir),
-            }
-            if not legacy:
-                measured.update(
-                    function=function_name, replicaVector=vector, mix=effective[node]
-                )
-            measurements.append(measured)
-    if settings.strict_memory:
-        for node_id, vector in counts.items():
+                and row["function"] == name
+                and row["scheduledAt"] >= measured_from
+            },
+            rows,
+            proofs,
+        )
+        for node, vector in trial.counts.items()
+        for name, count in vector.items()
+        if count
+    ]
+    if trial.settings.strict_memory:
+        for node_id, vector in trial.counts.items():
+            node = trial.topology.resources.nodes[node_id]
             for name, count in vector.items():
                 for replica in range(1, count + 1):
-                    node = topology.resources.nodes[node_id]
                     _, observed = runtime_endpoint(
-                        node, name, inputs=inputs, replica=replica
+                        node, name, inputs=trial.inputs, replica=replica
                     )
-                    sample = collect_container_cgroup(node, observed)
-                    write_immutable_artifact(
-                        run_dir / f"{node_id}-{name}-r{replica}-cgroup-after.json",
-                        canonical_bytes(sample),
-                    )
-                    expected_resources = node_settings[node_id][name]
-                    validate_strict_cgroup(
-                        sample,
-                        memory_mib=expected_resources.memory_mib,
-                        cpu=expected_resources.cpu,
-                    )
-    write_immutable_artifact(run_dir / "trial.json", canonical_bytes(measurements))
+                    trial.require_memory(node_id, name, replica, "after")(observed)
+    write_immutable_artifact(
+        trial.run_dir / "trial.json", canonical_bytes(measurements)
+    )
     return measurements
+
+
+@contextmanager
+def _recorded_failure(run_dir: Path) -> Iterator[None]:
+    """Keep the original error even during allocation, warmup or collection."""
+    try:
+        yield
+    except BaseException as error:
+        try:
+            (run_dir / "failure.txt").write_text(str(error) + "\n")
+        except OSError as evidence_error:
+            error.add_note(f"failure diagnostic unavailable: {evidence_error}")
+        raise
 
 
 def run_capacity_trial(
@@ -509,27 +535,66 @@ def run_capacity_trial(
     warmup_seconds: int = 30,
     measurement_seconds: int = 60,
 ) -> list[dict]:
-    """Keep the original error even during allocation, warmup or cgroup collection."""
-    try:
-        return _run_capacity_trial(
+    """Retain every request, reject missing proof, and compensate owned processes."""
+    from nanolab.tasks.one_shot.experiment import LOADGEN_START_SECONDS
+
+    if any(
+        type(duration) is not int or duration <= 0
+        for duration in (warmup_seconds, measurement_seconds)
+    ):
+        raise ValueError(
+            "capacity warmup and measurement durations must be positive integers"
+        )
+    if preload_lead_seconds is not None and (
+        not math.isfinite(preload_lead_seconds) or preload_lead_seconds < 2
+    ):
+        raise ValueError("capacity pre-load lead must be finite and >=2 seconds")
+    run_dir.mkdir(parents=True, exist_ok=False)
+    with _recorded_failure(run_dir):
+        functions = list(topology.function_settings)
+        scalar = all(type(count) is int for count in replicas.values())
+        if scalar:
+            if len(functions) != 1:
+                raise ValueError("scalar capacity input has ambiguous function scope")
+            replicas = {node: {functions[0]: count} for node, count in replicas.items()}
+            rates = {node: {functions[0]: rate} for node, rate in rates.items()}
+        if not replicas or set(replicas) != set(rates):
+            raise ValueError("capacity node scope mismatch")
+        node_settings, counts, effective = _capacity_vectors(
             topology,
             settings,
-            inputs,
-            value,
-            replicas=replicas,
+            functions,
+            replicas,
+            rates,
+            warmup_seconds + measurement_seconds,
+        )
+        trial = _Trial(
+            topology=topology,
+            settings=settings,
+            inputs=inputs,
+            value=value,
             rates=rates,
+            node_settings=node_settings,
+            counts=counts,
+            effective=effective,
+            scalar=scalar,
             repetition=repetition,
             run_dir=run_dir,
-            clock=clock,
-            telemetry_enabled=telemetry_enabled,
-            preload_lead_seconds=preload_lead_seconds,
             warmup_seconds=warmup_seconds,
             measurement_seconds=measurement_seconds,
         )
-    except BaseException as error:
-        if run_dir.is_dir() and not (run_dir / "failure.txt").exists():
-            try:
-                (run_dir / "failure.txt").write_text(str(error) + "\n")
-            except OSError as evidence_error:
-                error.add_note(f"failure diagnostic unavailable: {evidence_error}")
-        raise
+        urls = _start_replicas(trial)
+        telemetry = (
+            capacity_telemetry_enabled(settings)
+            if telemetry_enabled is None
+            else telemetry_enabled
+        )
+        lead = max(
+            LOADGEN_START_SECONDS,
+            preload_lead_seconds
+            if preload_lead_seconds is not None
+            else (45 if telemetry else 2),
+        )
+        run, schedule, anchor = _write_schedule(trial, urls, lead, clock)
+        _drive(trial, run, clock, telemetry=telemetry, lead=lead)
+        return _measurements(trial, schedule, anchor)

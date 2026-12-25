@@ -74,9 +74,9 @@ def test_live_dashboard_seeds_actual_runner_plan_before_execution(
         runtime_ids.extend(task.task_id for task in tasks)
         # Replace execution only: runner construction and selected compilation are real.
         for index, task in enumerate(tasks):
-            if fail_builder and index in (2, 3):
+            if fail_builder and index in (3, 4):
                 continue  # consumer never runs; the failed builder was not acquired
-            terminal = "task.failed" if fail_builder and index == 1 else "task.passed"
+            terminal = "task.failed" if fail_builder and index == 2 else "task.passed"
             for kind in ("task.started", terminal):
                 sink.emit(
                     build_task_event(
@@ -112,9 +112,9 @@ def test_live_dashboard_seeds_actual_runner_plan_before_execution(
     )
 
     assert len(captured) == 1
-    assert len(preview_ids) == len(runtime_ids) == 5
-    assert preview_ids[1] != runtime_ids[1]
-    assert preview_ids[3] != runtime_ids[3]
+    assert len(preview_ids) == len(runtime_ids) == 7
+    assert preview_ids[2] != runtime_ids[2]
+    assert preview_ids[4] != runtime_ids[4]
     assert [(p.task_id, p.status) for p in before_execution[0].phases] == [
         ("provision", "success"),
         *[(task_id, "pending") for task_id in runtime_ids],
@@ -123,9 +123,9 @@ def test_live_dashboard_seeds_actual_runner_plan_before_execution(
     phases = captured[0].snapshot().phases
     assert [phase.task_id for phase in phases] == ["provision", *runtime_ids]
     assert [phase.status for phase in phases] == (
-        ["success", "success", "failed", "skipped", "skipped", "success"]
+        ["success"] * 3 + ["failed", "skipped", "skipped", "success", "success"]
         if fail_builder
-        else ["success"] * 6
+        else ["success"] * 8
     )
     assert all(phase.finished_at is not None for phase in phases)
     assert not (set(preview_ids) - set(runtime_ids)) & {p.task_id for p in phases}
@@ -828,6 +828,7 @@ def test_sonata_live_run_does_not_assume_preview_ids_match_execution(
         environment_path=environment_path,
         workflow=workflow,
         scenario_kind="cli",
+        backend="container",
     )
     controller = RecordingController()
 
@@ -997,14 +998,9 @@ def test_kubernetes_provisioned_rejects_local_environment(
         input_stream=RecordingInput(tty=False),
     )._workflow_menu("cli-contract-k8s.yaml")
 
-    assert [call[0] for call in helper_calls] == [
-        "scenario",
-        "environment",
-        "workflow",
-        "workflow",
-    ]
-    assert frame_calls == []
-    assert controller.calls
+    assert [call[0] for call in helper_calls] == ["scenario", "environment"]
+    assert "k8s cli runs on multipass" in str(frame_calls)
+    assert controller.calls == []
 
 
 def test_kubernetes_provisioned_run_skips_provision_menu_forces_provision_and_avoids_legacy_provisioning(  # noqa: E501 - the test name cannot be wrapped

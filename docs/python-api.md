@@ -81,19 +81,21 @@ Retain `run-metadata.json`, journals and workflow artifacts for outcomes rather
 than deriving success from printed titles. TUI titles hide ordinal prefixes;
 compiled IDs and raw titles retain their event/filter/journal identity.
 
-## Access limits
+## Access
 
-Source recipes delegate to official pinned platform builds. The existing
-prebuilt distribution path is supported by the **local container CLI scenario**
-and by release profile verification; it is not a generic option for every
-workflow. A trusted `--profile-root` export can replace the product checkout.
+| Access | How to select it | What NanoLab owns |
+| --- | --- | --- |
+| Source | `NANOFAAS_ROOT` on the pinned checkout | The build, the server and the functions |
+| Distribution | `--distribution`, with a `--profile-root` export instead of a checkout | The server it starts from verified files, and the functions |
+
+A distribution applies to the **local container CLI scenario** and to release
+profile verification. It is not a generic option for every workflow.
+
+A CLI scenario starts the server it judges and refuses `--control-plane-url`:
+nothing identifies the version, language or modules of a server started
+elsewhere, so a verdict on it would prove little. On Kubernetes it runs on a VM,
+or on a local cluster with a recipe such as `cli-contract-k8s-native-parity.yaml`.
+
 See the [distribution instructions](../README.md#use-an-existing-platform-distribution).
-Do not treat an unsupported combination as a new E2E row.
-
-An existing HTTP endpoint, an `external` SSH host provider and a function's
-`EXTERNAL` execution mode are separate inputs. The existing non-recipe local
-Kubernetes CLI endpoint branch still needs its client/catalogue inputs; the
-current evolution evidence does not establish source-free external execution.
-The [evolution ledger](testing/evolution-20261223/progress.md) records remaining
-access and parity obligations. Do not interpret this API example as completion
-of those obligations.
+An `external` SSH host provider and a function's `EXTERNAL` execution mode are
+separate inputs.

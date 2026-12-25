@@ -23,7 +23,9 @@ from sonata_tasks.compose import (
 )
 from sonata_tasks.execution.models import CommandOptions
 from sonata_tasks.execution.ports import CommandTaskExecutor
+from sonata_tasks.registry import docker_registry_resource
 
+from nanolab.core.deployment import REGISTRY_CONTAINER_NAME
 from nanolab.core.locks import lock_path, try_lock, unlock
 from nanolab.tasks.resource_tasks import resource_of
 
@@ -73,8 +75,9 @@ def compose_endpoints_lock(
             unlock(descriptor)
             raise ComposeEndpointsBusyError(
                 f"the Compose endpoints on {target} were left by a run that was "
-                f"kept or interrupted ({previous}): remove its Compose project and "
-                f"local registry, then delete {path}"
+                f"kept or interrupted ({previous}): remove its function containers "
+                "(label io.nanofaas.managed=true), Compose project and local "
+                f"registry, then delete {path}"
             )
         _ = os.write(descriptor, f"pid {os.getpid()}\n".encode())
         held.append(descriptor)
@@ -91,6 +94,23 @@ def compose_endpoints_lock(
         release,
         always_release=True,
         idempotent=True,
+    )
+
+
+def local_registry(
+    executor: CommandTaskExecutor, *, requires: tuple[Resource[Any], ...] = ()
+) -> tuple[Resource[None], Resource[Any]]:
+    """Return the endpoints lock and the host's registry, which requires it.
+
+    The registry has a fixed name and a second run adopts it as it finds it, so
+    without the lock the first run removes it while the second still pushes.
+    """
+    endpoints = compose_endpoints_lock(executor=executor, role="host")
+    return endpoints, docker_registry_resource(
+        executor=executor,
+        role="host",
+        container=REGISTRY_CONTAINER_NAME,
+        requires=(endpoints, *requires),
     )
 
 
@@ -131,4 +151,5 @@ __all__ = [
     "compose_endpoints_lock",
     "docker_compose_resource",
     "isolated_compose_resource",
+    "local_registry",
 ]

@@ -17,6 +17,7 @@ import tempfile
 from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
+from traceback import format_exception_only
 from typing import Any, Literal
 
 from nanolab.comparison.matrix import MatrixCell
@@ -85,6 +86,24 @@ def archive_cell_result(cell_dir: Path) -> None:
     if path.is_file():
         receipt = json.loads(path.read_text(encoding="utf-8"))
         path.replace(attempt_dir(cell_dir, int(receipt["attempt"])) / CELL_RESULT)
+
+
+def begin_attempt(cell: MatrixCell, root: Path) -> tuple[int, Path, datetime]:
+    """Open a fresh attempt directory, with any earlier receipt set aside."""
+    cell_dir = cell.run_dir(root)
+    archive_cell_result(cell_dir)
+    attempt = next_attempt(cell_dir)
+    run_dir = attempt_dir(cell_dir, attempt)
+    run_dir.mkdir(parents=True)
+    return attempt, run_dir, datetime.now(UTC)
+
+
+def record_attempt_error(run_dir: Path, error: Exception) -> Path:
+    """Keep what stopped an attempt beside its evidence; return that directory."""
+    diagnostics = run_dir / DIAGNOSTICS
+    diagnostics.mkdir(exist_ok=True)
+    (diagnostics / "error.txt").write_text("".join(format_exception_only(error)))
+    return diagnostics
 
 
 def mark_load_started(run_dir: Path) -> None:

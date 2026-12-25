@@ -561,7 +561,7 @@ def test_container_validation_owns_an_isolated_compose_project(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(
-        "nanolab.plans.validate.docker_registry_resource",
+        "nanolab.tasks.compose.docker_registry_resource",
         lambda **kwargs: docker_registry_resource(**kwargs, ready=lambda: True),
     )
     host = RecordingExecutor()
@@ -590,7 +590,7 @@ def test_async_load_enables_async_modules_on_the_compose_control_plane(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     monkeypatch.setattr(
-        "nanolab.plans.validate.docker_registry_resource",
+        "nanolab.tasks.compose.docker_registry_resource",
         lambda **kwargs: docker_registry_resource(**kwargs, ready=lambda: True),
     )
     # A checkout with no payloads/ directory keeps the run offline-friendly:
@@ -814,6 +814,28 @@ def test_kubernetes_run_installs_the_chart_and_registers_the_service_address() -
     assert f"controlPlane.image.repository={push[-1].rsplit(':', 1)[0]}" in install
     # And the registration used the address read from the Service, not a guess.
     assert stack.argv_for("--data")[-1] == "http://10.43.0.7:8080/v1/functions"
+
+
+@pytest.mark.nanofaas
+def test_a_vm_installs_the_chart_of_a_separate_platform_checkout(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The bootstrap copies that chart beside the sources, which have none."""
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(tmp_path))
+    stack = RecordingExecutor()
+    plan = build_validate_plan(
+        ScenarioConfig(
+            workflow="validate", backend="k8s", functions=["word-stats-java"]
+        ),
+        RoleBindings({"host": RecordingExecutor(), "stack": stack}),
+        environment=EnvironmentConfig.model_validate(
+            {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
+        ),
+    )
+
+    plan.run()
+
+    assert "/home/ubuntu/nanolab-helm/nanofaas" in stack.argv_for("helm upgrade")
 
 
 @pytest.mark.nanofaas

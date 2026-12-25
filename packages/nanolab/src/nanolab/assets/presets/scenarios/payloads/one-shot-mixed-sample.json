@@ -1,0 +1,10 @@
+{
+  "arithmetic_iterations": 3,
+  "sort_items": 5,
+  "sort_passes": 2,
+  "working_set_bytes": 4,
+  "memory_passes": 2,
+  "matrix_dimension": 2,
+  "matrix_repetitions": 2,
+  "seed": 0
+}

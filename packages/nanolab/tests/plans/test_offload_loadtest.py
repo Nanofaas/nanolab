@@ -88,6 +88,7 @@ def test_platform_returns_helm_arguments_in_the_platform_request() -> None:
         role="stack",
         build="docker",
         repo_root=NANOFAAS_ROOT,
+        environment=_external_environment(),
         backend="k8s",
         offload_target="http://cloud:8080",
     )
@@ -109,8 +110,7 @@ def _no_real_network(monkeypatch: pytest.MonkeyPatch) -> None:
         offload_loadtest_plan, "_fetch_text", lambda _url, **_kwargs: ""
     )
     monkeypatch.setattr(
-        offload_loadtest_plan,
-        "docker_registry_resource",
+        "nanolab.tasks.compose.docker_registry_resource",
         lambda **kwargs: docker_registry_resource(**kwargs, ready=lambda: True),
     )
 
@@ -193,6 +193,29 @@ def test_deployment_then_registration_then_k6_then_evaluation_ordering(
     )
     load = next(task for task in ids if task.endswith("run-the-offload-load-test"))
     assert ids.index(cloud) < ids.index(edge) < ids.index(function) < ids.index(load)
+
+
+def test_both_machines_install_the_chart_that_provisioning_synced(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The Java checkout holds no chart since the platform became its own one."""
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(tmp_path))
+    executor = RecordingExecutor()
+    workflow = build_offload_loadtest_plan(
+        SCENARIO,
+        _external_environment(),
+        _bindings(executor),
+        run_dir=tmp_path,
+        repo_root=NANOFAAS_ROOT,
+        fetcher=_UnusedFetcher(),
+    )
+
+    installs = [
+        spec.argv for spec in _run(workflow, executor) if "upgrade" in spec.argv
+    ]
+
+    assert len(installs) == 2
+    assert all("/home/ubuntu/nanolab-helm/nanofaas" in argv for argv in installs)
 
 
 def test_local_provider_runs_k6_on_stack_without_fetch(tmp_path: Path) -> None:

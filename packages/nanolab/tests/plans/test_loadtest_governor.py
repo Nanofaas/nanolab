@@ -13,24 +13,26 @@ from pathlib import Path
 import pytest
 from sonata_tasks.execution.bindings import RoleBindings
 
-from nanolab.config.environment import EnvironmentConfig
-from nanolab.config.scenario import ScenarioConfig
-from nanolab.plans.loadtest import (
+from nanolab.application.loadtest_policy import (
     BURST_TOTAL_BUDGET,
     CONCURRENCY_CEILING,
     CONCURRENCY_QUEUE_SIZE,
     OPEN_LOOP_PEAK_RPS,
-    _additional_modules,
-    _default_stages,
-    build_loadtest_plan,
     burst_peak_vus,
-    compose_control_plane_modules,
-    concurrency_budget,
     concurrency_control_setup,
     controller_settings,
     is_co_tenancy,
     k6_environment,
     load_script_name,
+)
+from nanolab.config.environment import EnvironmentConfig
+from nanolab.config.scenario import ScenarioConfig
+from nanolab.plans.loadtest import (
+    _additional_modules,
+    _default_stages,
+    build_loadtest_plan,
+    compose_control_plane_modules,
+    concurrency_budget,
     shared_cpuset,
     waits_for_parking,
 )
@@ -189,6 +191,7 @@ def test_the_container_image_is_built_with_only_the_needed_modules() -> None:
     assert set(modules.split(",")) == {
         "container-deployment-provider",
         "concurrency-control",
+        "forecasting",
         "async-queue",
     }
 
@@ -532,3 +535,27 @@ def test_the_saturation_profile_offers_more_than_the_queue_can_hold() -> None:
 
     # The queue holds 100; anything past limit + queue has nowhere to go but away.
     assert max(targets) > 100
+
+
+@pytest.mark.nanofaas
+@pytest.mark.parametrize("autoscaling", [False, True])
+@pytest.mark.parametrize("hpa", [False, True])
+@pytest.mark.parametrize("concurrency_control", [False, True])
+def test_the_server_accepts_the_modules_it_is_built_with(
+    nanofaas_root: Path, autoscaling: bool, hpa: bool, concurrency_control: bool
+) -> None:
+    """Gradle refuses a selection that leaves out what a module requires."""
+    selected = set(_additional_modules(autoscaling, hpa, concurrency_control))
+
+    for name in selected:
+        declared = dict(
+            line.split("=", 1)
+            for line in (nanofaas_root / f"platform/modules/{name}/module.properties")
+            .read_text()
+            .splitlines()
+            if "=" in line
+        )
+        strong = {m for m in declared.get("requires.strong", "").split(",") if m}
+        one_of = {m for m in declared.get("requires.oneOf", "").split(",") if m}
+        assert strong <= selected, f"{name} requires {strong - selected}"
+        assert not one_of or one_of & selected, f"{name} requires one of {one_of}"

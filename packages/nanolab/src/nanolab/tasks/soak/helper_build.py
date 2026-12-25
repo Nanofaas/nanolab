@@ -146,6 +146,36 @@ def _resolve(metadata: Path, reference: str) -> str:
     return resolved
 
 
+def _run_docker(
+    request: HelperImageRequest,
+    argv: list[str],
+    cancelled: Event | None,
+    *,
+    log: str,
+    failure: str,
+) -> None:
+    """Run one owned Docker command, bounded and logged, and require a clean end."""
+    result = run_owned_command(
+        argv,
+        cwd=BUILD_CONTEXT,
+        env={"PATH": "/usr/bin:/bin:/usr/local/bin", "DOCKER_BUILDKIT": "1"},
+        log_path=(request.run_dir / log).absolute(),
+        timeout_s=request.timeout_s,
+        cancelled=cancelled or Event(),
+        output_limit_bytes=_LOG_BYTES,
+    )
+    if (
+        result.returncode != 0
+        or not result.reaped
+        or result.errors
+        or result.cancelled
+        or result.timed_out
+        or result.forced_stop
+        or result.quota_exceeded
+    ):
+        raise HelperImageError(f"{failure}; see {log} (exit {result.returncode})")
+
+
 def _adopt_into_the_local_daemon(
     request: HelperImageRequest, resolved: str, cancelled: Event | None
 ) -> None:
@@ -162,28 +192,13 @@ def _adopt_into_the_local_daemon(
     this run's own registry, not from the network.
     """
     argv = [request.docker, "pull", resolved]
-    result = run_owned_command(
+    _run_docker(
+        request,
         argv,
-        cwd=BUILD_CONTEXT,
-        env={"PATH": "/usr/bin:/bin:/usr/local/bin", "DOCKER_BUILDKIT": "1"},
-        log_path=(request.run_dir / "helper-image-pull.log").absolute(),
-        timeout_s=request.timeout_s,
-        cancelled=cancelled or Event(),
-        output_limit_bytes=_LOG_BYTES,
+        cancelled,
+        log="helper-image-pull.log",
+        failure="helper image was not adopted into the local daemon",
     )
-    if (
-        result.returncode != 0
-        or not result.reaped
-        or result.errors
-        or result.cancelled
-        or result.timed_out
-        or result.forced_stop
-        or result.quota_exceeded
-    ):
-        raise HelperImageError(
-            "helper image was not adopted into the local daemon; see "
-            f"helper-image-pull.log (exit {result.returncode})"
-        )
 
 
 def build_helper_image(
@@ -219,28 +234,13 @@ def build_helper_image(
     for name, value in arguments.items():
         argv += ["--build-arg", f"{name}={value}"]
     argv.append(".")
-    result = run_owned_command(
+    _run_docker(
+        request,
         argv,
-        cwd=BUILD_CONTEXT,
-        env={"PATH": "/usr/bin:/bin:/usr/local/bin", "DOCKER_BUILDKIT": "1"},
-        log_path=(request.run_dir / "helper-image-build.log").absolute(),
-        timeout_s=request.timeout_s,
-        cancelled=cancelled or Event(),
-        output_limit_bytes=_LOG_BYTES,
+        cancelled,
+        log="helper-image-build.log",
+        failure="helper image build did not complete cleanly",
     )
-    if (
-        result.returncode != 0
-        or not result.reaped
-        or result.errors
-        or result.cancelled
-        or result.timed_out
-        or result.forced_stop
-        or result.quota_exceeded
-    ):
-        raise HelperImageError(
-            "helper image build did not complete cleanly; see "
-            f"helper-image-build.log (exit {result.returncode})"
-        )
     resolved = _resolve(metadata, request.reference)
     _adopt_into_the_local_daemon(request, resolved, cancelled)
     return resolved

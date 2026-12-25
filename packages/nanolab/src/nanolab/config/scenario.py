@@ -611,10 +611,11 @@ class ScenarioConfig(BaseModel):
             or self.control_plane_variant is not None
             or self.function_images
             or self.control_plane_runtime != "jvm"
-            or self.async_load
-            or self.handler_envelope
-            or self.persistent_recovery
             or self.retry_backoff_burst
+            or (
+                self.backend == "k8s"
+                and (self.handler_envelope or self.persistent_recovery)
+            )
         ):
             raise ValueError(
                 "recipeProfile is incompatible with these scenario options"

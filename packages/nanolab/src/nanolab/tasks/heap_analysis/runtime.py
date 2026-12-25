@@ -863,6 +863,7 @@ class RunControlPlaneHeapAnalysis(Task[HeapAnalysisResult]):
                 measurement=measurement,
                 api_endpoint=deployment.api_endpoint,
                 ownership=deployment.ownership,
+                role_endpoints=deployment.metrics_endpoints.values(),
                 cwd=self.repo_root,
                 workflow_id="heap-analysis",
                 release_timeout_s=cleanup_timeout_s(protocol.cancellation_timeout_s),

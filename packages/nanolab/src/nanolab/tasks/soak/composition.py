@@ -1,6 +1,9 @@
 """Compose frozen soak resources independently of source preparation and plans."""
 
 import re
+import time
+from collections.abc import Iterable
+from http.client import HTTPException
 from pathlib import Path
 from typing import Any, Protocol, cast
 
@@ -10,6 +13,7 @@ from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskEx
 from nanolab.tasks.compose import DockerComposeProject, isolated_compose_resource
 from nanolab.tasks.platform import PlatformRequest, add_platform
 from nanolab.tasks.resource_tasks import resource_of
+from nanolab.tasks.soak.collector import collect_http
 from nanolab.tasks.soak.owned_functions import journaled_function_resource
 from nanolab.tasks.soak.retention import CleanupState, journaled_compose_resource
 from nanolab.tasks.soak.teardown import LocalCleanupCommands
@@ -21,6 +25,20 @@ class _MeasurementControl(Protocol):
     def stop_observer(self) -> None: ...
 
 
+def wait_for_roles(endpoints: Iterable[str | None], *, timeout_s: float = 60) -> None:
+    """Return once every role answers; Compose waits for the control plane only."""
+    deadline = time.monotonic() + timeout_s
+    for endpoint in filter(None, endpoints):
+        while True:
+            try:
+                collect_http(endpoint, 3)
+                break
+            except (OSError, HTTPException) as error:
+                if time.monotonic() >= deadline:
+                    raise RuntimeError(f"{endpoint} did not answer: {error}") from error
+                time.sleep(0.2)
+
+
 def compose_frozen_soak_workflow(
     request: PlatformRequest,
     bindings: RoleBindings,
@@ -29,6 +47,7 @@ def compose_frozen_soak_workflow(
     measurement: Task[Any],
     api_endpoint: str,
     ownership: Resource[Any],
+    role_endpoints: Iterable[str | None],
     cwd: Path,
     workflow_id: str = "soak",
     release_timeout_s: float = 60.0,
@@ -114,11 +133,17 @@ def compose_frozen_soak_workflow(
             request.functions, platform.functions, strict=True
         )
     )
+    ready = resource_of(
+        "Wait until every role answers",
+        lambda inputs: wait_for_roles(role_endpoints),
+        lambda inputs, value: None,
+        requires=(*platform.resources, *functions),
+    )
     observer = resource_of(
         "Own continuous soak observer",
         lambda inputs: cast(_MeasurementControl, measurement).observer,
         lambda inputs, value: cast(_MeasurementControl, measurement).stop_observer(),
-        requires=(*platform.resources, *functions),
+        requires=(*platform.resources, *functions, ready),
         always_release=True,
     )
     workflow.add(

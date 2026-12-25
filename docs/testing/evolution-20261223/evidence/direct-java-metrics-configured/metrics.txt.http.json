@@ -1,8 +1,0 @@
-{
-  "status": 200,
-  "headers": {
-    "Content-Type": "text/plain;version=0.0.4;charset=utf-8",
-    "Content-Length": "24151",
-    "connection": "close"
-  }
-}

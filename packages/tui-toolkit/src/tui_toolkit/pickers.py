@@ -10,6 +10,7 @@ Non-TTY environments fall back to plain questionary prompts.
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -163,6 +164,72 @@ def _build_header_block(
     return HSplit(children)
 
 
+def _screen_labels(
+    message: str, title: str | None, breadcrumb: str | None
+) -> tuple[str, str]:
+    """Return the title and breadcrumb a picker shows, defaulted from its message."""
+    screen_title = title or _screen_title(message)
+    return screen_title, breadcrumb or _screen_breadcrumb(
+        screen_title, get_ui().brand.default_breadcrumb
+    )
+
+
+def _bind_movement(bindings: KeyBindings, move: Callable[[int], None]) -> None:
+    """Bind the arrow, vi and emacs keys every picker moves its selection with."""
+
+    @bindings.add(Keys.Down, eager=True)
+    @bindings.add("j", eager=True)
+    @bindings.add(Keys.ControlN, eager=True)
+    def _go_down(event):
+        move(1)
+
+    @bindings.add(Keys.Up, eager=True)
+    @bindings.add("k", eager=True)
+    @bindings.add(Keys.ControlP, eager=True)
+    def _go_up(event):
+        move(-1)
+
+
+def _picker_application(
+    *,
+    header: HSplit,
+    selector: Window | Frame,
+    describe: Callable[[], Any],
+    footer: str,
+    focused: Window | CheckboxList,
+    bindings: KeyBindings,
+    input,
+    output,
+) -> Application:
+    """Lay out one picker: header, selector beside its description, footer."""
+    description = Frame(
+        Window(
+            content=FormattedTextControl(describe),
+            wrap_lines=True,
+            dont_extend_height=False,
+        ),
+        title="Description",
+        width=Dimension(weight=_PANEL_WEIGHT, min=_DESCRIPTION_MIN_WIDTH),
+    )
+    body = VSplit(
+        [selector, description],
+        padding=2,
+        width=Dimension(preferred=get_content_width()),
+    )
+    footer_line = Window(
+        height=1, content=FormattedTextControl(lambda: [("class:footer", footer)])
+    )
+    return Application(
+        layout=Layout(HSplit([header, body, footer_line]), focused_element=focused),
+        key_bindings=bindings,
+        full_screen=True,
+        style=to_questionary_style(get_ui().theme),
+        mouse_support=False,
+        input=input,
+        output=output,
+    )
+
+
 def _build_select_application(
     message: str,
     choices: list[Any],
@@ -174,14 +241,9 @@ def _build_select_application(
     input=None,
     output=None,
 ) -> Application:
-    brand = get_ui().brand
-    style = to_questionary_style(get_ui().theme)
     normalized = _normalize_choices(choices)
-    screen_title = title or _screen_title(message)
-    screen_breadcrumb = breadcrumb or _screen_breadcrumb(
-        screen_title, brand.default_breadcrumb
-    )
-    screen_footer = footer_hint or brand.default_footer_hint
+    screen_title, screen_breadcrumb = _screen_labels(message, title, breadcrumb)
+    screen_footer = footer_hint or get_ui().brand.default_footer_hint
 
     control = InquirerControl(
         normalized,
@@ -193,15 +255,11 @@ def _build_select_application(
         use_arrow_keys=True,
     )
 
-    def _down() -> None:
-        control.select_next()
+    def _move(delta: int) -> None:
+        step = control.select_next if delta > 0 else control.select_previous
+        step()
         while not control.is_selection_valid():
-            control.select_next()
-
-    def _up() -> None:
-        control.select_previous()
-        while not control.is_selection_valid():
-            control.select_previous()
+            step()
 
     bindings = KeyBindings()
 
@@ -214,17 +272,7 @@ def _build_select_application(
     def _escape(event):
         event.app.exit(result=_ESCAPE_RESULT)
 
-    @bindings.add(Keys.Down, eager=True)
-    @bindings.add("j", eager=True)
-    @bindings.add(Keys.ControlN, eager=True)
-    def _go_down(event):
-        _down()
-
-    @bindings.add(Keys.Up, eager=True)
-    @bindings.add("k", eager=True)
-    @bindings.add(Keys.ControlP, eager=True)
-    def _go_up(event):
-        _up()
+    _bind_movement(bindings, _move)
 
     @bindings.add(Keys.ControlM, eager=True)
     def _accept(event):
@@ -244,41 +292,13 @@ def _build_select_application(
         dont_extend_height=True,
         width=Dimension(weight=_PANEL_WEIGHT, min=_SELECTOR_MIN_WIDTH),
     )
-    description = Frame(
-        Window(
-            content=FormattedTextControl(lambda: _description_fragments(control)),
-            wrap_lines=True,
-            dont_extend_height=False,
-        ),
-        title="Description",
-        width=Dimension(weight=_PANEL_WEIGHT, min=_DESCRIPTION_MIN_WIDTH),
-    )
-    body = VSplit(
-        [selector, description],
-        padding=2,
-        width=Dimension(preferred=get_content_width()),
-    )
-
-    return Application(
-        layout=Layout(
-            HSplit(
-                [
-                    header_block,
-                    body,
-                    Window(
-                        height=1,
-                        content=FormattedTextControl(
-                            lambda: [("class:footer", screen_footer)]
-                        ),
-                    ),
-                ]
-            ),
-            focused_element=selector,
-        ),
-        key_bindings=bindings,
-        full_screen=True,
-        style=style,
-        mouse_support=False,
+    return _picker_application(
+        header=header_block,
+        selector=selector,
+        describe=lambda: _description_fragments(control),
+        footer=screen_footer,
+        focused=selector,
+        bindings=bindings,
         input=input,
         output=output,
     )
@@ -295,16 +315,11 @@ def _build_multiselect_application(
     input=None,
     output=None,
 ) -> Application:
-    brand = get_ui().brand
-    style = to_questionary_style(get_ui().theme)
     normalized = _normalize_choices(choices)
     if not normalized:
         raise ValueError(_EMPTY_CHOICES_ERROR)
 
-    screen_title = title or _screen_title(message)
-    screen_breadcrumb = breadcrumb or _screen_breadcrumb(
-        screen_title, brand.default_breadcrumb
-    )
+    screen_title, screen_breadcrumb = _screen_labels(message, title, breadcrumb)
     screen_footer = (
         footer_hint or "Space toggle | Enter confirm | Esc cancel | Ctrl+C exit"
     )
@@ -334,17 +349,7 @@ def _build_multiselect_application(
     def _cancel(event):
         event.app.exit(result=None)
 
-    @bindings.add(Keys.Down, eager=True)
-    @bindings.add("j", eager=True)
-    @bindings.add(Keys.ControlN, eager=True)
-    def _down(event):
-        _move(1)
-
-    @bindings.add(Keys.Up, eager=True)
-    @bindings.add("k", eager=True)
-    @bindings.add(Keys.ControlP, eager=True)
-    def _up(event):
-        _move(-1)
+    _bind_movement(bindings, _move)
 
     @bindings.add(" ", eager=True)
     def _toggle_key(event):
@@ -367,43 +372,13 @@ def _build_multiselect_application(
         title="Select",
         width=Dimension(weight=_PANEL_WEIGHT, min=_SELECTOR_MIN_WIDTH),
     )
-    description = Frame(
-        Window(
-            content=FormattedTextControl(
-                lambda: _checkbox_description_fragments(checkbox_list, normalized)
-            ),
-            wrap_lines=True,
-            dont_extend_height=False,
-        ),
-        title="Description",
-        width=Dimension(weight=_PANEL_WEIGHT, min=_DESCRIPTION_MIN_WIDTH),
-    )
-    body = VSplit(
-        [selector, description],
-        padding=2,
-        width=Dimension(preferred=get_content_width()),
-    )
-
-    return Application(
-        layout=Layout(
-            HSplit(
-                [
-                    header_block,
-                    body,
-                    Window(
-                        height=1,
-                        content=FormattedTextControl(
-                            lambda: [("class:footer", screen_footer)]
-                        ),
-                    ),
-                ]
-            ),
-            focused_element=checkbox_list,
-        ),
-        key_bindings=bindings,
-        full_screen=True,
-        style=style,
-        mouse_support=False,
+    return _picker_application(
+        header=header_block,
+        selector=selector,
+        describe=lambda: _checkbox_description_fragments(checkbox_list, normalized),
+        footer=screen_footer,
+        focused=checkbox_list,
+        bindings=bindings,
         input=input,
         output=output,
     )

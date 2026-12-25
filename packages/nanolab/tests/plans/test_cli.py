@@ -134,6 +134,24 @@ def test_containerd_cli_compiles_rootless_runtime_and_public_contract() -> None:
     )
 
 
+@pytest.mark.nanofaas
+def test_containerd_cli_starts_its_server_with_the_admin_api() -> None:
+    """The workflow patches the runtime configuration, which is off by default."""
+    executor = RecordingExecutor()
+    plan = build_cli_plan(
+        ScenarioConfig(
+            workflow="cli", backend="containerd", functions=["word-stats-java"]
+        ),
+        RoleBindings({"host": executor, "stack": executor}),
+        repo_root=default_tool_paths().nanofaas_root,
+        environment=_multipass_environment(),
+    )
+    plan.run()
+
+    start = next(task.argv for task in executor.seen if "control-start" in task.argv)
+    assert "NANOFAAS_ADMIN_RUNTIMECONFIG_ENABLED=true" in start
+
+
 def test_resolved_context_returns_scenario_execution_context() -> None:
     context = cli._placeholder_context(
         Path("/repo"), VmRequest(lifecycle="multipass", name="stack")
@@ -197,100 +215,42 @@ def _scenario(**overrides: object) -> ScenarioConfig:
 
 
 @pytest.mark.nanofaas
-def test_cli_plan_uses_the_selected_role_binding() -> None:
-    host = RecordingExecutor()
-    stack = RecordingExecutor()
-
-    build_cli_plan(
-        _scenario(),
-        RoleBindings({"host": host, "stack": stack}),
-        cli_role="stack",
-        endpoint="http://stack.example:30080",
-    ).run()
-
-    assert host.seen == []
-    assert [spec.summary for spec in stack.seen] == [
-        "Build nanofaas-cli",
-        "Look up word-stats-java",
-        "Apply word-stats-java",
-        "List functions",
-        *CLI_CONTRACT_STEPS,
-        *cli_function_steps("word-stats-java"),
-        "Delete word-stats-java",
-    ]
-
-
-@pytest.mark.nanofaas
 def test_cli_plan_compiles_every_selected_function() -> None:
-    plan = build_cli_plan(
-        _scenario(
-            functions=["word-stats-java", "json-transform-python"],
-            resources={"word-stats-java": {"limits": {"memoryMiB": 512}}},
-        ),
+    plan = _provisioned_plan(
         RoleBindings({"host": RecordingExecutor(), "stack": RecordingExecutor()}),
-        endpoint="http://stack.example:8080",
+        functions=["word-stats-java", "json-transform-python"],
     )
 
-    assert [task.task_id for task in plan.compile().tasks] == cli_task_ids(
-        "Build nanofaas-cli",
-        "Acquire word-stats-java",
-        "Acquire json-transform-python",
-        "List functions",
-        *CLI_CONTRACT_STEPS,
-        *cli_function_steps("word-stats-java"),
-        "Release word-stats-java",
-        *cli_function_steps("json-transform-python"),
-        "Release json-transform-python",
-    )
+    titles = [task.task.title for task in plan.compile().tasks]
+    for name in ("word-stats-java", "json-transform-python"):
+        for step in (f"Acquire {name}", *cli_function_steps(name), f"Release {name}"):
+            assert titles.count(step) == 1
 
 
 @pytest.mark.nanofaas
 def test_cli_plan_passes_the_endpoint_and_resolved_resources_through() -> None:
-    executor = RecordingExecutor()
+    stack = RecordingExecutor()
 
-    build_cli_plan(
-        _scenario(resources={"word-stats-java": {"limits": {"memoryMiB": 512}}}),
-        RoleBindings({"host": executor, "stack": RecordingExecutor()}),
-        endpoint="http://stack.example:8080",
+    _provisioned_plan(
+        RoleBindings({"host": RecordingExecutor(), "stack": stack}),
+        resources={"word-stats-java": {"limits": {"memoryMiB": 512}}},
     ).run()
 
     apply_script = next(
-        spec.argv[-1] for spec in executor.seen if spec.summary.startswith("Apply")
+        spec.argv[-1] for spec in stack.seen if spec.summary.startswith("Apply")
     )
-    assert "http://stack.example:8080" in apply_script
+    assert PROVISIONED_ENDPOINT in apply_script
     assert '"memoryMiB":512' in apply_script
 
 
 @pytest.mark.nanofaas
 def test_cli_plan_sends_only_the_payload_input_to_invoke() -> None:
-    executor = RecordingExecutor()
+    stack = RecordingExecutor()
 
-    build_cli_plan(
-        _scenario(),
-        RoleBindings({"host": executor, "stack": RecordingExecutor()}),
-        endpoint="http://stack.example:30080",
-    ).run()
+    _provisioned_plan(RoleBindings({"host": RecordingExecutor(), "stack": stack})).run()
 
-    invoke = next(spec for spec in executor.seen if spec.summary.startswith("Invoke"))
+    invoke = next(spec for spec in stack.seen if spec.summary.startswith("Invoke"))
     assert '"input"' not in " ".join(invoke.argv)
-
-
-@pytest.mark.nanofaas
-def test_cli_plan_supports_slicing_by_slug() -> None:
-    executor = RecordingExecutor()
-
-    build_cli_plan(
-        _scenario(),
-        RoleBindings({"host": executor, "stack": RecordingExecutor()}),
-        endpoint="http://stack.example:30080",
-    ).run(select=Selection(only="list-functions"))
-
-    assert [spec.summary for spec in executor.seen] == [
-        "Look up word-stats-java",
-        "Apply word-stats-java",
-        "List functions",
-        "Delete word-stats-java",
-    ]
 
 
 def test_cli_plan_rejects_a_non_cli_scenario() -> None:
@@ -319,6 +279,7 @@ def test_container_backend_wraps_the_workflow_in_a_local_control_plane() -> None
         "Build local control plane",
         "Build application artifact word-stats-java",
         "Build image word-stats-java",
+        "Acquire Compose endpoints on test-recording-host",
         "Acquire local registry",
         "Push image 127-0-0-1-5000-nanofaas-java-word-stats-e2e",
         "Acquire local control plane",
@@ -332,6 +293,7 @@ def test_container_backend_wraps_the_workflow_in_a_local_control_plane() -> None
         "Release word-stats-java",
         "Release local control plane",
         "Release local registry",
+        "Release Compose endpoints on test-recording-host",
     )
 
 
@@ -374,40 +336,14 @@ def test_container_backend_targets_the_local_control_plane_port() -> None:
     assert "http://127.0.0.1:18080" in " ".join(_argv(invoke.task))
 
 
-@pytest.mark.nanofaas
-def test_k8s_backend_keeps_the_explicit_endpoint_and_starts_nothing() -> None:
-    plan = build_cli_plan(
-        _scenario(backend="k8s"),
-        RoleBindings({"host": RecordingExecutor(), "stack": RecordingExecutor()}),
-        endpoint="http://stack.example:30080",
-    )
-    task_ids = [task.task_id for task in plan.compile().tasks]
-    invoke = next(
-        task
-        for task in plan.compile().tasks
-        if task.task_id.endswith(".invoke-word-stats-java")
-    )
-
-    assert not any("local-control-plane" in task_id for task_id in task_ids)
-    assert not any("build-local-control-plane" in task_id for task_id in task_ids)
-    assert not any("build-image" in task_id for task_id in task_ids)
-    assert "http://stack.example:30080" in " ".join(_argv(invoke.task))
-
-
-def test_k8s_backend_requires_an_explicit_endpoint() -> None:
-    with pytest.raises(ValueError, match="explicit control-plane URL"):
+@pytest.mark.parametrize("environment", [None, EnvironmentConfig(provider="local")])
+def test_a_k8s_run_without_a_recipe_needs_a_machine_of_its_own(environment) -> None:
+    """On a cluster already there it would have no server of its own to judge."""
+    with pytest.raises(ValueError, match="a local cluster needs a recipe"):
         build_cli_plan(
             _scenario(backend="k8s"),
             RoleBindings({"host": RecordingExecutor(), "stack": RecordingExecutor()}),
-        )
-
-
-def test_container_backend_runs_only_on_the_host_role() -> None:
-    with pytest.raises(ValueError, match="host role"):
-        build_cli_plan(
-            _scenario(backend="container"),
-            RoleBindings({"host": RecordingExecutor(), "stack": RecordingExecutor()}),
-            cli_role="stack",
+            environment=environment,
         )
 
 
@@ -489,7 +425,9 @@ def test_provisioned_k8s_uses_the_published_release_images() -> None:
     helm = next(spec for spec in stack.seen if spec.summary.startswith("Install Helm"))
     apply = next(spec for spec in stack.seen if spec.summary.startswith("Apply"))
     assert f"controlPlane.image.repository={repository}" in helm.argv
-    assert f"controlPlane.image.tag={tag}" in helm.argv
+    # The default image is native: Spring left the admin API out when it was built,
+    # and no setting brings back what this workflow exercises.
+    assert f"controlPlane.image.tag={tag}-jvm" in helm.argv
     assert function_image in apply.argv[-1]
     assert "localhost:5000/nanofaas" not in " ".join((*helm.argv, *apply.argv))
 
@@ -777,7 +715,6 @@ def test_recipe_cli_compiles_frozen_artifacts_and_owned_platform(tmp_path, runti
         "backend",
         "missing-recipe",
         "remote",
-        "endpoint",
         "function",
         "recipe-mode",
         "recipe-modules",
@@ -806,7 +743,6 @@ def test_cli_runtime_and_recipe_guards_fail_before_commands(tmp_path, fault):
             repo_root=tmp_path,
             run_dir=tmp_path / "run",
             environment=_multipass_environment() if fault == "remote" else None,
-            endpoint="http://foreign:8080" if fault == "endpoint" else None,
         )
     assert executor.seen == []
     assert not (tmp_path / "run").exists()

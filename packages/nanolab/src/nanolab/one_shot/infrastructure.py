@@ -33,6 +33,7 @@ from nanolab.one_shot.sites import (
     SiteForwarders,
     SiteHost,
     control_path,
+    running_vm_cpus,
 )
 from nanolab.tasks.provisioning.providers import provider_for
 from nanolab.tasks.provisioning.resources import provisioned_vm
@@ -345,12 +346,7 @@ def external_vm_cpus() -> int:
         check=True,
         timeout=60,
     )
-    info = json.loads(result.stdout)
-    if info.get("errors"):
-        raise RuntimeError("external VM inventory is incomplete")
-    return sum(
-        int(vm["cpu_count"]) for vm in info["info"].values() if vm["state"] == "Running"
-    )
+    return running_vm_cpus(result.stdout)
 
 
 def machine_architecture(machine: str | None = None) -> str:

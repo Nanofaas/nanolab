@@ -114,6 +114,11 @@ def test_single_source_and_observer_injection(
         for role in config.roles
     )
     observer: Any = object()
+    # The functions live in their own repository, whatever the soak is for.
+    catalog = tmp_path / "functions"
+    catalog.mkdir()
+    (catalog / "catalog.yaml").write_text("")
+    monkeypatch.setenv("NANOFAAS_FUNCTIONS_ROOT", str(catalog))
 
     def capture(*args, **kwargs):
         seen.append("snapshot")
@@ -125,6 +130,7 @@ def test_single_source_and_observer_injection(
         def __init__(self, actual, **kwargs):
             assert actual == recipes
             assert kwargs["collect"] is observer
+            assert kwargs["catalog"] == catalog
             self.snapshot = kwargs["snapshot"]
 
         def run(self, inputs):
@@ -293,3 +299,17 @@ def test_recipe_preparation_rejects_conflicting_options(tmp_path, changes):
     values.update(changes)
     with pytest.raises(ValueError, match=r"recipe|Recipe"):
         check_preparation_support(config, options(**values))
+
+
+def test_recipe_without_functions_in_the_checkout_is_refused_first(tmp_path):
+    from tests.soak.test_recipe import smoke_data
+
+    with pytest.raises(ValueError, match="functions inside the NanoFaaS checkout"):
+        prepare_soak(
+            SoakConfig.model_validate(smoke_data()["soak"]),
+            run_dir=tmp_path / "run",
+            repo_root=tmp_path,
+            tool_root=tmp_path,
+            options=options(recipe_profile=tmp_path / "recipe.yaml"),
+        )
+    assert not (tmp_path / "run").exists()

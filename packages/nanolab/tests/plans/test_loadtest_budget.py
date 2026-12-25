@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from nanolab.application.loadtest_policy import end_to_end_p95_budget_ms
 from nanolab.config import ScenarioConfig
-from nanolab.plans.loadtest import end_to_end_p95_budget_ms
 
 
 def _config(**overrides) -> ScenarioConfig:

@@ -484,6 +484,16 @@ def _async_queue_queries(function_name: str) -> Queries:
         PrometheusQuery(
             "function_dispatchable_backlog", f"function_dispatchable_backlog{function}"
         ),
+        # Engine-wide ticket totals, unlabelled: both servers publish the same four.
+        *(
+            PrometheusQuery(name, name + CONTROL_PLANE_SELECTOR)
+            for name in (
+                "scheduler_pending",
+                "scheduler_claimed",
+                "scheduler_submitting",
+                "scheduler_delayed",
+            )
+        ),
     )
 
 

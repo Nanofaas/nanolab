@@ -108,3 +108,29 @@ def test_cleanup_finds_startup_orphans_and_continues_after_one_failure(
         runner.cleanup("owned-run", ["registered"], None, None, tmp_path)
     assert set(removed) == {"startup-orphan", "registered", "managed"}
     assert (tmp_path / "cleanup-failures.json").exists()
+
+
+def test_the_server_is_configured_without_options_of_one_implementation():
+    """JVM options left a Rust server without its network and namespace."""
+    import nanolab.calibration.runner as runner
+
+    arguments = runner.server_environment("run-1", [0, 1], ["/bin/nanofaas"])
+    settings = dict(value.split("=", 1) for value in arguments[1::2])
+
+    assert set(arguments[::2]) == {"-e"}
+    # The Rust server refuses to start when it receives JVM options.
+    assert "JAVA_TOOL_OPTIONS" not in settings
+    assert settings["NANOFAAS_CONTAINERLOCAL_NETWORKNAME"] == "run-1"
+    assert settings["NANOFAAS_CONTAINERLOCAL_NAMESPACE"] == "run-1"
+    assert settings["NANOFAAS_CONTAINERLOCAL_CPUSET"] == "0,1"
+    assert settings["NANOFAAS_ADMISSION_PROFILE"] == "sync-queue"
+    assert settings["SYNCQUEUE_ADMISSIONENABLED"] == "false"
+    assert not any("-D" in value for value in settings.values())
+
+
+def test_only_a_jvm_server_receives_the_heap_limits():
+    import nanolab.calibration.runner as runner
+
+    arguments = runner.server_environment("run-1", [0], ["/opt/jre/bin/java", "@args"])
+
+    assert "JAVA_TOOL_OPTIONS=-Xms128m -Xmx512m" in arguments

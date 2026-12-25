@@ -11,15 +11,20 @@ import yaml
 from pydantic import ValidationError
 
 from nanolab.config.scenario import ScenarioConfig
+from nanolab.config.soak import locally_observable
 from nanolab.workspace.paths import discover_tool_root
 
 SCENARIOS = discover_tool_root() / "scenarios"
-P24_ADVANCED = ("memory-soak-sync-container.yaml",)
+P24_ADVANCED = (
+    "memory-soak-sync-container.yaml",
+    "memory-soak-sync-rust-container.yaml",
+)
 P24_SOAK = ("memory-soak-sync-candidate-diagnostic-container.yaml",)
 P24 = (*P24_ADVANCED, *P24_SOAK)
 SHORT = (
     "memory-soak-smoke-container.yaml",
     "memory-soak-prerequisites-container.yaml",
+    "memory-soak-smoke-rust-container.yaml",
 )
 ROLES = {"control-plane", "word-stats-java", "word-stats-javascript"}
 
@@ -123,6 +128,7 @@ def test_all_presets_load_through_resolver_and_strict_model(name):
     ("name", "expected_profile"),
     [
         (P24_ADVANCED[0], "advanced"),
+        (P24_ADVANCED[1], "advanced"),
         (P24_SOAK[0], "soak"),
     ],
 )
@@ -219,6 +225,26 @@ def test_p24_schedule_keeps_full_load_and_cleanup_margin(name):
     assert soak.prerequisites.mode == "run"
     assert soak.prerequisites.required_coverage
     assert not soak.prerequisites.receipts
+
+
+@pytest.mark.parametrize("name", P24)
+def test_p24_declares_only_what_the_runtime_can_execute(name):
+    from nanolab.tasks.soak.diagnostic_helper import GC_SOURCES
+    from nanolab.tasks.soak.runtime import _DERIVED_PREREQUISITE_COVERAGE
+
+    config = ScenarioConfig.model_validate(resolve(read_preset(name), SCENARIOS / name))
+    soak = config.soak
+    assert soak is not None and config.recipe_profile is None
+    assert set(soak.prerequisites.required_coverage) <= _DERIVED_PREREQUISITE_COVERAGE
+    for policy in soak.roles.values():
+        # All the preflight observes; diagnostics have their own final gate.
+        assert set(policy.required_capabilities) == {"procfs", "docker-engine"}
+    for role, source in soak.diagnostics.gc_completion_evidence.items():
+        assert source == GC_SOURCES[soak.roles[role].runtime]
+        if soak.roles[role].runtime == "node":
+            assert soak.roles[role].runtime_options == [
+                "--require=/opt/nanolab/node-diagnostic-control.cjs"
+            ]
 
 
 def test_native_p24_preset_is_not_shipped():
@@ -324,3 +350,19 @@ def test_duplicate_operator_criterion_ids_fail_strict_validation(tmp_path):
     )
     with pytest.raises(ValidationError, match="validation error for ScenarioConfig"):
         ScenarioConfig.model_validate(resolve(data, path))
+
+
+@pytest.mark.parametrize("name", [P24_ADVANCED[1], SHORT[2]])
+def test_rust_presets_observe_the_server_without_claiming_a_managed_heap(name):
+    soak = ScenarioConfig.model_validate(
+        resolve(read_preset(name), SCENARIOS / name)
+    ).soak
+    assert soak is not None
+    assert locally_observable(soak)
+    assert soak.images["control-plane"].variant == "rust"
+    assert "control-plane" not in soak.diagnostics.operations
+    assert "control-plane" not in soak.diagnostics.gc_completion_evidence
+    assert not any(
+        metric.startswith("jvm_")
+        for metric in soak.roles["control-plane"].required_metrics
+    )

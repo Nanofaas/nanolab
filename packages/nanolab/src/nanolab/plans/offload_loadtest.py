@@ -21,7 +21,6 @@ from sonata_tasks.command import CommandTask
 from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskExecutor
 from sonata_tasks.execution.models import CommandOptions
 from sonata_tasks.execution.ports import CommandTaskExecutor
-from sonata_tasks.registry import docker_registry_resource
 from sonata_tasks.tasks.models import CommandTaskSpec
 from sonata_tasks.vm.multipass import resolve_connection_host
 
@@ -29,14 +28,15 @@ from nanolab.application.functions import resolve_function, sonata_function
 from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.config.environment import EnvironmentConfig, require_offload_environment
 from nanolab.config.scenario import ScenarioConfig
-from nanolab.core.deployment import CONTROL_PLANE_NODE_PORT, REGISTRY_CONTAINER_NAME
+from nanolab.core.deployment import CONTROL_PLANE_NODE_PORT
 from nanolab.plans.loadtest import prepare_run_directory_argv
 from nanolab.plans.validate import recipe_run_tag
+from nanolab.tasks.components.bootstrap import platform_chart
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
 from nanolab.tasks.compose import (
     DockerComposeProject,
-    compose_endpoints_lock,
     docker_compose_resource,
+    local_registry,
 )
 from nanolab.tasks.diagnostics import collect_control_plane_log
 from nanolab.tasks.k6 import K6Task
@@ -262,6 +262,7 @@ def _platform(
     role: Literal["stack", "cloud"],
     build: str,
     repo_root: Path,
+    environment: EnvironmentConfig,
     backend: Literal["container", "k8s"],
     offload_target: str | None = None,
 ) -> PlatformRequest:
@@ -288,7 +289,10 @@ def _platform(
     if offload_target is not None:
         values = _offload_target(values, offload_target)
     helm_args: tuple[str, ...] = helm_set_args(values)
-    return cast(PlatformRequest, replace(request, helm_values=helm_args))
+    chart = platform_chart(vm_request_for_role(environment, role), repo_root)
+    return cast(
+        PlatformRequest, replace(request, helm_values=helm_args, helm_chart=chart)
+    )
 
 
 def _http_endpoint(host: str, port: int) -> str:
@@ -319,15 +323,7 @@ def _local_requirements(
     requirements: tuple[Any, ...] = ()
     if not local:
         return requirements
-    endpoints = compose_endpoints_lock(
-        executor=RoleBoundCommandTaskExecutor(bindings), role="host"
-    )
-    registry = docker_registry_resource(
-        executor=RoleBoundCommandTaskExecutor(bindings),
-        role="host",
-        container=REGISTRY_CONTAINER_NAME,
-        requires=(endpoints,),
-    )
+    endpoints, registry = local_registry(RoleBoundCommandTaskExecutor(bindings))
     compose = docker_compose_resource(
         DockerComposeProject(
             name="nanofaas-offload-loadtest",
@@ -483,6 +479,7 @@ def build_offload_loadtest_plan(
             role="cloud",
             build=config.build,
             repo_root=root,
+            environment=environment,
             backend=backend,
         ),
         edge=_platform(
@@ -491,6 +488,7 @@ def build_offload_loadtest_plan(
             role="stack",
             build=config.build,
             repo_root=root,
+            environment=environment,
             backend=backend,
             offload_target=None if local else cloud_url,
         ),

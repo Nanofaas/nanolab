@@ -85,6 +85,42 @@ def test_provision_roles_ensures_runs_operations_and_destroys(tmp_path) -> None:
     assert provider.destroyed == ["stack"]
 
 
+def test_provision_roles_runs_a_vm_operation_inside_its_own_vm(tmp_path) -> None:
+    """The functions catalog is checked out in the VM, after the host commands."""
+
+    class Provider(FakeOrchestrator):
+        def exec_argv(self, request, argv, *, env, remote_dir, dry_run):
+            inside.append((request.name, tuple(argv), len(self.shell.commands)))
+            return _Result(return_code=0)
+
+    inside: list[tuple[str | None, tuple[str, ...], int]] = []
+    provider = Provider()
+    operations = (
+        RemoteCommandOperation(operation_id="k3s", summary="", argv=("helm",)),
+        RemoteCommandOperation(
+            operation_id="catalog.checkout",
+            summary="",
+            argv=("git", "fetch"),
+            execution_target="vm",
+        ),
+    )
+    with provision_roles(
+        provider,
+        (
+            ProvisionedRole(
+                role="stack",
+                request=VmRequest(lifecycle="multipass", name="stack"),
+                operations=operations,
+            ),
+        ),
+        repo_root=tmp_path,
+        assets_root=tmp_path / "assets",
+    ):
+        pass
+    assert provider.shell.commands == [("helm",)]
+    assert inside == [("stack", ("git", "fetch"), 1)]
+
+
 def test_provision_roles_keep_skips_teardown(tmp_path) -> None:
     provider = FakeOrchestrator()
     request = VmRequest(lifecycle="multipass", name="stack")

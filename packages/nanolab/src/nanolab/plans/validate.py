@@ -11,14 +11,14 @@ import json
 import os
 import subprocess
 from collections.abc import Callable
-from dataclasses import replace
-from functools import partial
-from pathlib import Path
+from dataclasses import dataclass, replace
+from functools import cached_property, partial
+from pathlib import Path, PurePath, PurePosixPath
+from typing import Literal
 
 import yaml
 from sonata_engine import Resource, Workflow
 from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskExecutor
-from sonata_tasks.registry import docker_registry_resource
 
 from nanolab.application.functions import (
     resolve_function,
@@ -32,18 +32,19 @@ from nanolab.application.vm_provider import (
 )
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
-from nanolab.core.deployment import LOCAL_REGISTRY, REGISTRY_CONTAINER_NAME
+from nanolab.core.deployment import LOCAL_REGISTRY
 from nanolab.functions.catalog import (
     configured_functions_root,
     resolve_function_definition,
 )
 from nanolab.release.model import git_state
 from nanolab.release.profile import _read as _read_profile
+from nanolab.tasks.components.bootstrap import platform_chart
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
 from nanolab.tasks.compose import (
     DockerComposeProject,
-    compose_endpoints_lock,
     docker_compose_resource,
+    local_registry,
 )
 from nanolab.tasks.containerd_maven import (
     platform_coordinates,
@@ -102,6 +103,9 @@ from nanolab.workspace.recipe import require_recipe_v3
 
 _QUEUE_NAME = "k8s-sync-queue"
 _QUEUE_SERVICE = ("warm-echo", "java")
+_KUBERNETES_MODULES = frozenset(
+    {"k8s-deployment-provider", "build-metadata", "sync-queue"}
+)
 
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _QR_CODES = (
@@ -156,7 +160,12 @@ def require_recipe_environment(
     """Reject recipe and environment combinations before provisioning."""
     if config.recipe_profile is None:
         return
-    require_recipe_v3(_read_profile(config.recipe_profile))
+    profile = _read_profile(config.recipe_profile)
+    require_recipe_v3(profile)
+    if config.async_load and "async-queue" not in (
+        (profile.get("controlPlane") or {}).get("modules") or ()
+    ):
+        raise ValueError("asyncLoad requires the async-queue module in the recipe")
     if config.workflow == "soak":
         from nanolab.tasks.soak.recipe import validate_soak_recipe
 
@@ -202,7 +211,6 @@ def require_recipe_environment(
     if config.workflow == "validate" and config.backend == "containerd":
         require_containerd_profile(config.recipe_profile)
     if config.workflow == "validate" and config.backend == "k8s":
-        profile = _read_profile(config.recipe_profile)
         services = profile.get("services")
         if (
             not isinstance(services, list)
@@ -493,40 +501,90 @@ def require_validation_inputs(
     return root, pins
 
 
-def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-located
+@dataclass(frozen=True)
+class _Selection:
+    """What every backend graph is built from, resolved before any resource."""
+
+    config: ScenarioConfig
+    environment: EnvironmentConfig
+    bindings: RoleBindings
+    root: Path
+    functions_root: Path | None
+    platform_sources: dict[str, object] | None
+    functions: dict[str, SonataFunction]
+    watchdog_root: Path | None
+    # The recipe's warm Java services by name, and those run beside the platform.
+    services: dict[str, SonataFunction]
+    standalone_services: tuple[str, ...]
+    requested_run_dir: Path | None
+
+    @property
+    def executor(self) -> RoleBoundCommandTaskExecutor:
+        return RoleBoundCommandTaskExecutor(self.bindings)
+
+    @property
+    def run_dir(self) -> Path:
+        return (
+            self.requested_run_dir or operator_workspace_root() / "runs/recipe-preview"
+        )
+
+    @cached_property
+    def components(self) -> dict[str, tuple[str, str]]:
+        """The recipe component, family and SDK, behind each selected function."""
+        definitions = {
+            key: resolve_function_definition(key, self.functions_root)
+            for key in self.config.functions
+        }
+        return {
+            self.functions[key].name: (definition.family, definition.runtime)
+            for key, definition in definitions.items()
+        }
+
+    @property
+    def selected(self) -> tuple[tuple[str, str], ...]:
+        return tuple(self.components.values())
+
+
+@dataclass(frozen=True)
+class _RecipeCluster:
+    """A recipe's images where a cluster can pull them, and how to reach both."""
+
+    bindings: RoleBindings
+    role: Literal["host", "stack"]
+    distribution: Resource
+    published: Resource
+    chart: PurePath
+    target: Resource | None = None
+    kubeconfig: Path | None = None
+    remote_root: PurePosixPath | None = None
+
+
+@dataclass(frozen=True)
+class _Graph:
+    """One backend's request with the resources its workflow holds."""
+
+    request: ValidateWorkflowRequest
+    bindings: RoleBindings
+    requires: tuple[Resource, ...] = ()
+    control_plane_process: Callable[[], Resource] | None = None
+
+
+def _select(
     config: ScenarioConfig,
     bindings: RoleBindings,
-    *,
-    repo_root: Path | None = None,
-    tool_root: Path | None = None,
-    environment: EnvironmentConfig | None = None,
-    run_dir: Path | None = None,
-) -> Workflow:
-    """Compile the validate scenario into a Sonata workflow.
-
-    The legacy builder had to take the rendered specs apart to work: it filtered
-    out `container.start.control-plane` by task id, built the rest, then inserted
-    a resource back at the index the removed spec had occupied, and finally
-    attached a separate cleanup list the runner had to remember to execute. The
-    control plane is now a resource the workflow is given, and the teardown is
-    the release half of the resources it holds.
-    """
-    if config.workflow != "validate" or config.backend is None:
-        raise ValueError("validate plan requires a validate scenario with a backend")
-    if config.control_plane_runtime == "native":
-        raise ValueError(
-            "validate native requires the recipe scenario "
-            "deployment-lifecycle-k8s-native.yaml"
-        )
+    repo_root: Path | None,
+    tool_root: Path | None,
+    environment: EnvironmentConfig,
+    run_dir: Path | None,
+) -> _Selection:
+    """Resolve the functions, services and pins, refusing what cannot run."""
     root = repo_root or Path.cwd()
-    selected_environment = environment or EnvironmentConfig(provider="local")
     functions_root, platform_sources = require_validation_inputs(
-        config, selected_environment, repo_root
+        config, environment, repo_root
     )
     if platform_sources is not None:
         root = platform_root(root) or root
-    kubernetes = config.backend == "k8s"
-    if not kubernetes and "control-plane" in config.resources:
+    if config.backend != "k8s" and "control-plane" in config.resources:
         # Only the Helm chart takes them; accepting them here would report a
         # validation of limits the platform never ran under.
         raise ValueError(
@@ -541,533 +599,566 @@ def build_validate_plan(  # NOSONAR (S3776): backend resource graph is co-locate
         for key in config.functions
     }
     if config.function_images:
-        if config.backend != "container" or selected_environment.provider != "local":
+        if config.backend != "container" or environment.provider != "local":
             raise ValueError("functionImages requires local container validation")
         _apply_function_images(functions, config.function_images)
     watchdog_root = None
-    if (
-        platform_sources is not None
-        and config.backend == "container"
-        and config.recipe_profile
-    ):
-        for service in _read_profile(config.recipe_profile).get("services", []):
-            if service.get("name") == "watchdog":
-                watchdog_root = _watchdog_sdk(platform_sources)
-    services, standalone_services = (
-        resolve_recipe_services(
+    services: dict[str, SonataFunction] = {}
+    standalone_services: tuple[str, ...] = ()
+    if config.backend == "container" and config.recipe_profile is not None:
+        if platform_sources is not None and any(
+            service.get("name") == "watchdog"
+            for service in _read_profile(config.recipe_profile).get("services", [])
+        ):
+            watchdog_root = _watchdog_sdk(platform_sources)
+        services, standalone_services = resolve_recipe_services(
             config.recipe_profile,
             source_root=functions_root or root,
             tool_root=tool_root,
             sdk_root=watchdog_root,
         )
-        if config.recipe_profile is not None and config.backend == "container"
-        else ({}, ())
-    )
     if {service.name for service in services.values()} & {
         function.name for function in functions.values()
     }:
         raise ValueError(
             "Recipe service registration conflicts with a selected function"
         )
-    recipe_binding: RecipeBinding | None = None
-    recipe_requires: tuple[Resource, ...] = ()
-    recipe_namespace = None
-    recipe_chart = "deploy/helm/nanofaas"
-    recipe_role = None
-    recipe_tag = None
-    recipe_remote_root = None
-    containerd_recipe_run = None
-    containerd_recipe_registry = None
-    runtime_bindings = bindings
-    if kubernetes and config.recipe_profile is not None:
-        selected_run_dir = run_dir or operator_workspace_root() / "runs/recipe-preview"
-        recipe_tag = recipe_run_tag(selected_run_dir)
-        recipe_namespace = f"nanofaas-recipe-{recipe_tag.removeprefix('recipe-')}"
-        executor = RoleBoundCommandTaskExecutor(bindings)
-        target = (
-            minikube_target_resource(
-                executor=executor,
-                kubeconfig=selected_run_dir / "selected-kubeconfig.json",
-            )
-            if selected_environment.provider == "local"
-            else None
-        )
-        if target is not None:
-            config_path = selected_run_dir / "selected-kubeconfig.json"
-            runtime_bindings = RoleBindings(
-                {
-                    role: PinnedKubeconfigExecutor(
-                        bindings.executor_for(role), config_path
-                    )
-                    for role in ("host", "stack")
-                }
-            )
-            executor = RoleBoundCommandTaskExecutor(runtime_bindings)
-        staged = recipe_run_resource(
-            source=root,
-            recipe=config.recipe_profile,
-            run_dir=selected_run_dir / "recipe",
-            tag=recipe_tag,
-            requires=(target,) if target is not None else (),
-        )
-        selected_functions = tuple(
-            (
-                resolve_function_definition(key, functions_root).family,
-                resolve_function_definition(key, functions_root).runtime,
-            )
-            for key in config.functions
-        )
-        modules = frozenset({"k8s-deployment-provider", "build-metadata", "sync-queue"})
-        if target is not None:
-            distribution = assembled_recipe_distribution_resource(
-                run=staged,
-                executor=executor,
-                functions=selected_functions,
-                required_modules=modules,
-                services=(_QUEUE_SERVICE,),
-                platform_sources=platform_sources,
-            )
-            images = minikube_images_resource(
-                target=target,
-                distribution=distribution,
-                executor=executor,
-                run_dir=selected_run_dir,
-            )
-            namespace_resource = recipe_namespace_resource(
-                namespace=recipe_namespace,
-                executor=executor,
-                role="host",
-                target=target,
-                requires=(images,),
-            )
-            recipe_chart = str(
-                (selected_run_dir / "recipe/source/deploy/helm/nanofaas").resolve()
-            )
-            recipe_role = "host"
-        else:
-            vm_request = vm_request_for_role(selected_environment, "stack")
-            recipe_remote_root = remote_recipe_root(vm_request, recipe_tag)
-            provider = provider_for_environment(selected_environment, root)
-            remote = remote_recipe_run_resource(
-                run=staged,
-                provider=provider,
-                request=vm_request,
-                run_dir=selected_run_dir / "recipe",
-                tag=recipe_tag,
-                evidence=(
-                    (
-                        "k8s-queue-burst.json",
-                        selected_run_dir / "k8s-queue-burst.json",
-                    ),
-                ),
-            )
-            distribution = remote_recipe_distribution_resource(
-                run=remote,
-                provider=provider,
-                request=vm_request,
-                functions=selected_functions,
-                required_modules=modules,
-                services=(_QUEUE_SERVICE,),
-                platform_sources=platform_sources,
-            )
-            namespace_resource = recipe_namespace_resource(
-                namespace=recipe_namespace,
-                executor=executor,
-                role="stack",
-                target=None,
-                requires=(distribution,),
-            )
-            recipe_chart = str(
-                remote_recipe_root(vm_request, recipe_tag)
-                / "source/deploy/helm/nanofaas"
-            )
-            recipe_role = "stack"
-        recipe_requires = (namespace_resource,)
-        if any(f.name == _QUEUE_NAME for f in functions.values()):
-            raise ValueError(f"Reserved queue probe name: {_QUEUE_NAME}")
-        recipe_binding = RecipeBinding(
-            distribution=distribution,
-            functions={
-                **{
-                    f.name: selected
-                    for f, selected in zip(
-                        functions.values(), selected_functions, strict=True
-                    )
-                },
-                _QUEUE_NAME: _QUEUE_SERVICE,
-            },
-            services=frozenset({_QUEUE_NAME}),
-            run_dir=selected_run_dir,
-            target=target,
-            remote_root=recipe_remote_root,
-            kubeconfig=(
-                selected_run_dir / "selected-kubeconfig.json"
-                if target is not None
-                else None
+    return _Selection(
+        config=config,
+        environment=environment,
+        bindings=bindings,
+        root=root,
+        functions_root=functions_root,
+        platform_sources=platform_sources,
+        functions=functions,
+        watchdog_root=watchdog_root,
+        services=services,
+        standalone_services=standalone_services,
+        requested_run_dir=run_dir,
+    )
+
+
+def _service_envelope_checks(
+    services: dict[str, SonataFunction],
+) -> tuple[EnvelopeCheck, ...]:
+    """Require the warm service, when the recipe has one, to echo its input."""
+    service = services.get("warm-echo")
+    if service is None:
+        return ()
+    return (
+        EnvelopeCheck(
+            service.name,
+            service.payload,
+            HttpFunctionExpectation(
+                status=200,
+                api_status="success",
+                output=json.loads(service.payload)["input"],
             ),
+        ),
+    )
+
+
+def build_validate_plan(
+    config: ScenarioConfig,
+    bindings: RoleBindings,
+    *,
+    repo_root: Path | None = None,
+    tool_root: Path | None = None,
+    environment: EnvironmentConfig | None = None,
+    run_dir: Path | None = None,
+) -> Workflow:
+    """Compile the validate scenario into a Sonata workflow.
+
+    The control plane is a resource the workflow is given, and the teardown is
+    the release half of the resources it holds. Each backend adds its own graph
+    to one shared request.
+    """
+    if config.workflow != "validate" or config.backend is None:
+        raise ValueError("validate plan requires a validate scenario with a backend")
+    if config.control_plane_runtime == "native":
+        raise ValueError(
+            "validate native requires the recipe scenario "
+            "deployment-lifecycle-k8s-native.yaml"
         )
-    if config.backend == "containerd" and config.recipe_profile is not None:
-        selected_run_dir = run_dir or operator_workspace_root() / "runs/recipe-preview"
-        recipe_tag = recipe_run_tag(selected_run_dir)
-        vm_request = vm_request_for_role(selected_environment, "stack")
-        recipe_remote_root = remote_recipe_root(vm_request, recipe_tag)
-        containerd_recipe_run = replace(
-            run_for_environment(root, environment),
-            platform=None,
-            repo_root=Path(
-                recipe_remote_root
-                / ("distribution" if platform_sources is not None else "source")
-            ),
-        )
-        containerd_recipe_registry = registry_resource(
-            containerd_recipe_run,
-            executor=RoleBoundCommandTaskExecutor(bindings),
-            role="stack",
-        )
-        staged = recipe_run_resource(
-            source=root,
-            recipe=config.recipe_profile,
-            run_dir=selected_run_dir / "recipe",
-            tag=recipe_tag,
-        )
-        provider = provider_for_environment(selected_environment, root)
-        remote = remote_recipe_run_resource(
-            run=staged,
-            provider=provider,
-            request=vm_request,
-            run_dir=selected_run_dir / "recipe",
-            tag=recipe_tag,
-            requires=(containerd_recipe_registry,),
-        )
-        selected_functions = tuple(
-            (
-                resolve_function_definition(key, functions_root).family,
-                resolve_function_definition(key, functions_root).runtime,
-            )
-            for key in config.functions
-        )
-        distribution = remote_recipe_distribution_resource(
-            run=remote,
-            provider=provider,
-            request=vm_request,
-            functions=selected_functions,
-            required_modules=frozenset(
-                {"containerd-deployment-provider", "build-metadata"}
-            ),
-            containerd_maven_repository=repository_for_build(selected_environment)
-            if requires_containerd_maven(config)
-            else None,
-            platform_sources=platform_sources,
-        )
-        recipe_binding = RecipeBinding(
-            distribution=distribution,
-            functions={
-                functions[key].name: (
-                    resolve_function_definition(key, functions_root).family,
-                    resolve_function_definition(key, functions_root).runtime,
-                )
-                for key in config.functions
-            },
-            run_dir=selected_run_dir,
-            remote_root=recipe_remote_root,
-        )
-        recipe_requires = (containerd_recipe_registry, distribution)
+    selection = _select(
+        config,
+        bindings,
+        repo_root,
+        tool_root,
+        environment or EnvironmentConfig(provider="local"),
+        run_dir,
+    )
+    functions, services = selection.functions, selection.services
     request = ValidateWorkflowRequest(
         backend=config.backend,
         build=config.build,
         functions=(*functions.values(), *services.values()),
         envelope_checks=(
             *(_handler_envelope_checks(functions) if config.handler_envelope else ()),
-            *(
-                EnvelopeCheck(
-                    service.name,
-                    service.payload,
-                    HttpFunctionExpectation(
-                        status=200,
-                        api_status="success",
-                        output=json.loads(service.payload)["input"],
-                    ),
-                )
-                for name, service in services.items()
-                if name == "warm-echo"
-            ),
+            *_service_envelope_checks(services),
         ),
-        async_checks=_async_checks(functions, config, functions_root)
+        async_checks=_async_checks(functions, config, selection.functions_root)
         if config.async_load
         else (),
-        additional_modules=("sync-queue",)
-        if kubernetes
-        else (
-            ("async-queue",)
-            if config.backend == "containerd" and config.async_load
-            else ()
-        ),
-        source_fingerprint=source_fingerprint(root),
-        build_control_plane=kubernetes or config.backend == "containerd",
-        containerd_maven_repository=(
-            repository_for_build(environment)
-            if config.backend == "containerd" and recipe_binding is None
-            else None
-        ),
-        push_function_images=not kubernetes,
-        recipe=recipe_binding,
-        namespace=recipe_namespace or "nanofaas",
-        helm_chart=recipe_chart,
-        execution_role=recipe_role,
+        source_fingerprint=source_fingerprint(selection.root),
         persistent_recovery=config.persistent_recovery,
     )
-    if kubernetes:
-        if environment is not None and environment.provider != "local":
-            target = environment.target("stack")
-            queue_burst_script = (
-                Path(target.remote_home) / "nanolab-assets/k6/k8s-queue-burst.js"
-            )
-        else:
-            queue_burst_script = bundled_assets_root() / "k6/k8s-queue-burst.js"
-        warm = (functions_root or root) / "services/java/warm-echo"
-        request = replace(
-            request,
-            queue_probe=SonataFunction(
-                name=_QUEUE_NAME,
-                image=f"{LOCAL_REGISTRY}/nanofaas/java-warm-echo:{recipe_tag or 'e2e'}",
-                payload='{"input":{"message":"warmup"}}',
-                build_argv=()
-                if recipe_binding
-                else (str(warm / "gradlew"), "-p", str(warm), "bootJar", "--quiet"),
-                image_build_argv=None
-                if recipe_binding
-                else (
-                    "docker",
-                    "build",
-                    "-t",
-                    f"{LOCAL_REGISTRY}/nanofaas/java-warm-echo:{recipe_tag or 'e2e'}",
-                    str(warm),
-                ),
-                concurrency=1,
-            ),
-            queue_burst_script=None
-            if config.retry_backoff_burst
-            else queue_burst_script,
-            retry_backoff_assets=queue_burst_script.parent.parent / "diagnostics"
-            if config.retry_backoff_burst
-            else None,
-            native_assets=queue_burst_script.parent.parent / "diagnostics",
-        )
-        # Both settings are what this workflow exists to exercise: the JUnit queue
-        # contracts need admission on, and the metric assertions need the advanced
-        # profile. Derived from the request so the chart and the pushed image can
-        # never name different things.
-        values = control_plane_helm_values(
-            namespace=request.namespace,
-            control_plane_image=None
-            if recipe_binding is not None
-            else request.control_plane_image_reference(),
-            image_pull_policy="IfNotPresent"
-            if recipe_binding is not None
-            else "Always",
-            metrics_profile="advanced",
-            sync_queue_admission_enabled=not config.retry_backoff_burst,
-            sync_queue_max_depth=512 if config.retry_backoff_burst else None,
-            control_plane_resources=config.resources["control-plane"].model_dump(
-                by_alias=True, exclude_none=True
-            )
-            if "control-plane" in config.resources
-            else None,
-        )
-        if config.retry_backoff_burst:
-            # Keep depth bounded but do not reject a cold function on its infinite
-            # estimated wait before it has throughput samples.
-            overrides = {
-                "SYNC_QUEUE_MAX_QUEUE_WAIT": "30s",
-                "SYNC_QUEUE_MAX_ESTIMATED_WAIT": "10m",
-            }
-            for key, value in list(values.items()):
-                if key.endswith(".name") and value in overrides:
-                    values[key.removesuffix(".name") + ".value"] = overrides[value]
-            slot = sum(
-                key.startswith("controlPlane.extraEnv[") and key.endswith(".name")
-                for key in values
-            )
-            values[f"controlPlane.extraEnv[{slot}].name"] = (
-                "LOGGING_LEVEL_IT_UNIMIB_DATAI_NANOFAAS_EXECUTION"
-            )
-            values[f"controlPlane.extraEnv[{slot}].value"] = "DEBUG"
-        request = replace(request, helm_values=helm_set_args(values))
-    requires = recipe_requires
-    control_plane_process: Callable[[], Resource] | None = None
-    if config.backend == "containerd":
-        run = containerd_recipe_run or run_for_environment(root, environment)
-        registry = containerd_recipe_registry or registry_resource(
-            run,
-            executor=RoleBoundCommandTaskExecutor(bindings),
-            role="stack",
-        )
-        requires = recipe_requires or (registry,)
+    build_graph = {
+        "k8s": _kubernetes_graph,
+        "containerd": _containerd_graph,
+        "container": _container_graph,
+    }[config.backend]
+    graph = build_graph(selection, request)
+    return build_validate_workflow(
+        graph.request,
+        graph.bindings,
+        cwd=selection.root,
+        local_endpoint="http://127.0.0.1:8080",
+        requires=graph.requires,
+        control_plane_process=graph.control_plane_process,
+    )
 
-        control_plane_process = partial(
-            control_plane_resource,
-            run,
-            distribution=recipe_binding.distribution
-            if platform_sources is not None and recipe_binding is not None
-            else None,
-            executor=RoleBoundCommandTaskExecutor(bindings),
-            role="stack",
+
+# ---------------------------------------------------------------- Kubernetes
+
+
+def _minikube_recipe(selection: _Selection, recipe: Path, tag: str) -> _RecipeCluster:
+    """Assemble on this host and load the images into the selected Minikube."""
+    run_dir = selection.run_dir
+    kubeconfig = run_dir / "selected-kubeconfig.json"
+    target = minikube_target_resource(
+        executor=selection.executor, kubeconfig=kubeconfig
+    )
+    bindings = RoleBindings(
+        {
+            role: PinnedKubeconfigExecutor(
+                selection.bindings.executor_for(role), kubeconfig
+            )
+            for role in ("host", "stack")
+        }
+    )
+    executor = RoleBoundCommandTaskExecutor(bindings)
+    distribution = assembled_recipe_distribution_resource(
+        run=recipe_run_resource(
+            source=selection.root,
+            recipe=recipe,
+            run_dir=run_dir / "recipe",
+            tag=tag,
+            requires=(target,),
+        ),
+        executor=executor,
+        functions=selection.selected,
+        required_modules=_KUBERNETES_MODULES,
+        services=(_QUEUE_SERVICE,),
+        platform_sources=selection.platform_sources,
+    )
+    images = minikube_images_resource(
+        target=target, distribution=distribution, executor=executor, run_dir=run_dir
+    )
+    return _RecipeCluster(
+        bindings=bindings,
+        role="host",
+        distribution=distribution,
+        published=images,
+        chart=(run_dir / "recipe/source/deploy/helm/nanofaas").resolve(),
+        target=target,
+        kubeconfig=kubeconfig,
+    )
+
+
+def _remote_recipe(
+    selection: _Selection,
+    recipe: Path,
+    tag: str,
+    *,
+    required_modules: frozenset[str],
+    services: tuple[tuple[str, str], ...] = (),
+    evidence: tuple[tuple[str, Path], ...] = (),
+    requires: tuple[Resource, ...] = (),
+) -> tuple[Resource, PurePosixPath]:
+    """Assemble on the stack VM; return the distribution and its remote root."""
+    request = vm_request_for_role(selection.environment, "stack")
+    run_dir = selection.run_dir / "recipe"
+    provider = provider_for_environment(selection.environment, selection.root)
+    remote = remote_recipe_run_resource(
+        run=recipe_run_resource(
+            source=selection.root, recipe=recipe, run_dir=run_dir, tag=tag
+        ),
+        provider=provider,
+        request=request,
+        run_dir=run_dir,
+        tag=tag,
+        evidence=evidence,
+        requires=requires,
+    )
+    distribution = remote_recipe_distribution_resource(
+        run=remote,
+        provider=provider,
+        request=request,
+        functions=selection.selected,
+        required_modules=required_modules,
+        services=services,
+        containerd_maven_repository=repository_for_build(selection.environment)
+        if requires_containerd_maven(selection.config)
+        else None,
+        platform_sources=selection.platform_sources,
+    )
+    return distribution, remote_recipe_root(request, tag)
+
+
+def _vm_recipe(selection: _Selection, recipe: Path, tag: str) -> _RecipeCluster:
+    """Assemble on the stack VM, into the registry its cluster pulls from."""
+    distribution, remote_root = _remote_recipe(
+        selection,
+        recipe,
+        tag,
+        required_modules=_KUBERNETES_MODULES,
+        services=(_QUEUE_SERVICE,),
+        evidence=(
+            ("k8s-queue-burst.json", selection.run_dir / "k8s-queue-burst.json"),
+        ),
+    )
+    return _RecipeCluster(
+        bindings=selection.bindings,
+        role="stack",
+        distribution=distribution,
+        published=distribution,
+        chart=remote_root / "source/deploy/helm/nanofaas",
+        remote_root=remote_root,
+    )
+
+
+def _with_recipe_cluster(
+    selection: _Selection,
+    request: ValidateWorkflowRequest,
+    cluster: _RecipeCluster,
+    tag: str,
+) -> _Graph:
+    """Install the recipe's images from its own chart in a run-owned namespace."""
+    namespace = f"nanofaas-recipe-{tag.removeprefix('recipe-')}"
+    namespace_resource = recipe_namespace_resource(
+        namespace=namespace,
+        executor=RoleBoundCommandTaskExecutor(cluster.bindings),
+        role=cluster.role,
+        target=cluster.target,
+        requires=(cluster.published,),
+    )
+    if _QUEUE_NAME in selection.components:
+        raise ValueError(f"Reserved queue probe name: {_QUEUE_NAME}")
+    return _Graph(
+        replace(
+            request,
+            recipe=RecipeBinding(
+                distribution=cluster.distribution,
+                functions={**selection.components, _QUEUE_NAME: _QUEUE_SERVICE},
+                services=frozenset({_QUEUE_NAME}),
+                run_dir=selection.run_dir,
+                target=cluster.target,
+                remote_root=cluster.remote_root,
+                kubeconfig=cluster.kubeconfig,
+            ),
+            namespace=namespace,
+            helm_chart=str(cluster.chart),
+            execution_role=cluster.role,
+        ),
+        cluster.bindings,
+        requires=(namespace_resource,),
+    )
+
+
+def _queue_probe(
+    selection: _Selection, image_tag: str, *, prebuilt: bool
+) -> SonataFunction:
+    """Describe the concurrency-one service whose queue the workflow bursts."""
+    warm = (selection.functions_root or selection.root) / "services/java/warm-echo"
+    image = f"{LOCAL_REGISTRY}/nanofaas/java-warm-echo:{image_tag}"
+    return SonataFunction(
+        name=_QUEUE_NAME,
+        image=image,
+        payload='{"input":{"message":"warmup"}}',
+        build_argv=()
+        if prebuilt
+        else (str(warm / "gradlew"), "-p", str(warm), "bootJar", "--quiet"),
+        image_build_argv=None
+        if prebuilt
+        else ("docker", "build", "-t", image, str(warm)),
+        concurrency=1,
+    )
+
+
+def _helm_values(
+    config: ScenarioConfig, request: ValidateWorkflowRequest
+) -> dict[str, str]:
+    """Return the chart values this workflow exists to exercise.
+
+    The JUnit queue contracts need admission on, and the metric assertions need
+    the advanced profile. Derived from the request so the chart and the pushed
+    image can never name different things.
+    """
+    prebuilt = request.recipe is not None
+    resources = config.resources.get("control-plane")
+    values = control_plane_helm_values(
+        namespace=request.namespace,
+        control_plane_image=None
+        if prebuilt
+        else request.control_plane_image_reference(),
+        image_pull_policy="IfNotPresent" if prebuilt else "Always",
+        metrics_profile="advanced",
+        sync_queue_admission_enabled=not config.retry_backoff_burst,
+        sync_queue_max_depth=512 if config.retry_backoff_burst else None,
+        control_plane_resources=resources.model_dump(by_alias=True, exclude_none=True)
+        if resources is not None
+        else None,
+    )
+    if not config.retry_backoff_burst:
+        return values
+    # Keep depth bounded but do not reject a cold function on its infinite
+    # estimated wait before it has throughput samples.
+    overrides = {
+        "SYNC_QUEUE_MAX_QUEUE_WAIT": "30s",
+        "SYNC_QUEUE_MAX_ESTIMATED_WAIT": "10m",
+    }
+    for key, value in list(values.items()):
+        if key.endswith(".name") and value in overrides:
+            values[key.removesuffix(".name") + ".value"] = overrides[value]
+    slot = sum(
+        key.startswith("controlPlane.extraEnv[") and key.endswith(".name")
+        for key in values
+    )
+    values[f"controlPlane.extraEnv[{slot}].name"] = (
+        "LOGGING_LEVEL_IT_UNIMIB_DATAI_NANOFAAS_EXECUTION"
+    )
+    values[f"controlPlane.extraEnv[{slot}].value"] = "DEBUG"
+    return values
+
+
+def _kubernetes_graph(
+    selection: _Selection, request: ValidateWorkflowRequest
+) -> _Graph:
+    """Install the chart, with the queue probe beside the selected functions."""
+    config, environment = selection.config, selection.environment
+    graph = _Graph(
+        replace(request, additional_modules=("sync-queue",)), selection.bindings
+    )
+    image_tag = "e2e"
+    if config.recipe_profile is not None:
+        image_tag = recipe_run_tag(selection.run_dir)
+        assemble = _minikube_recipe if environment.provider == "local" else _vm_recipe
+        graph = _with_recipe_cluster(
+            selection,
+            graph.request,
+            assemble(selection, config.recipe_profile, image_tag),
+            image_tag,
+        )
+    elif environment.provider not in {"local", "external"}:
+        chart = platform_chart(
+            vm_request_for_role(environment, "stack"), selection.root
+        )
+        graph = replace(graph, request=replace(graph.request, helm_chart=chart))
+    assets = (
+        bundled_assets_root()
+        if environment.provider == "local"
+        else Path(environment.target("stack").remote_home) / "nanolab-assets"
+    )
+    request = replace(
+        graph.request,
+        queue_probe=_queue_probe(
+            selection, image_tag, prebuilt=graph.request.recipe is not None
+        ),
+        queue_burst_script=None
+        if config.retry_backoff_burst
+        else assets / "k6/k8s-queue-burst.js",
+        retry_backoff_assets=assets / "diagnostics"
+        if config.retry_backoff_burst
+        else None,
+        native_assets=assets / "diagnostics",
+    )
+    return replace(
+        graph,
+        request=replace(
+            request, helm_values=helm_set_args(_helm_values(config, request))
+        ),
+    )
+
+
+# ---------------------------------------------------------------- containerd
+
+
+def _containerd_graph(
+    selection: _Selection, request: ValidateWorkflowRequest
+) -> _Graph:
+    """Start the control plane as a process beside the VM's rootless containerd."""
+    config, environment = selection.config, selection.environment
+    executor = selection.executor
+    recipe, tag = config.recipe_profile, recipe_run_tag(selection.run_dir)
+    run = run_for_environment(selection.root, environment)
+    if recipe is not None:
+        remote_root = remote_recipe_root(vm_request_for_role(environment, "stack"), tag)
+        built = "distribution" if selection.platform_sources is not None else "source"
+        run = replace(run, platform=None, repo_root=Path(remote_root / built))
+    registry = registry_resource(run, executor=executor, role="stack")
+    requires: tuple[Resource, ...] = (registry,)
+    distribution = None
+    if recipe is not None:
+        distribution, remote_root = _remote_recipe(
+            selection,
+            recipe,
+            tag,
+            required_modules=frozenset(
+                {"containerd-deployment-provider", "build-metadata"}
+            ),
             requires=requires,
         )
-
-        request = replace(request, rootless_run=run)
-    elif not kubernetes:
-        # Everything below touches the host daemon's shared state: the fixed
-        # registry, the managed containers and the fixed-port project.
-        endpoints = compose_endpoints_lock(
-            executor=RoleBoundCommandTaskExecutor(bindings), role="host"
-        )
-        registry = docker_registry_resource(
-            executor=RoleBoundCommandTaskExecutor(bindings),
-            role="host",
-            container=REGISTRY_CONTAINER_NAME,
-            requires=(endpoints,),
-        )
-        project = DockerComposeProject(
-            name="nanofaas-recovery"
-            if config.persistent_recovery
-            else "nanofaas-validate",
-            file=Path("deploy/compose/compose.yaml"),
-            ready_url="http://127.0.0.1:8081/actuator/health/readiness",
-            env=(
-                {"NANOFAAS_CONTROL_PLANE_MODULES": _ASYNC_CONTROL_PLANE_MODULES}
-                if config.async_load
-                else {}
+        requires = (registry, distribution)
+        request = replace(
+            request,
+            recipe=RecipeBinding(
+                distribution=distribution,
+                functions=selection.components,
+                run_dir=selection.run_dir,
+                remote_root=remote_root,
             ),
         )
-        distribution = None
-        recipe_run_dir: Path | None = None
-        if config.recipe_profile is not None:
-            recipe_run_dir = (
-                run_dir or operator_workspace_root() / "runs/recipe-preview"
-            )
-            tag = (
-                "recipe-"
-                + hashlib.sha256(str(recipe_run_dir.resolve()).encode()).hexdigest()[
-                    :12
-                ]
-            )
-            if is_multiarch_recipe(config.recipe_profile):
-                builder = recipe_builder_resource(
-                    executor=RoleBoundCommandTaskExecutor(bindings),
-                    run_dir=recipe_run_dir,
-                    tag=tag,
-                    requires=(registry,),
-                )
-                distribution = multiarch_recipe_distribution_resource(
-                    source=root,
-                    recipe=config.recipe_profile,
-                    run_dir=recipe_run_dir,
-                    tag=tag,
-                    executor=RoleBoundCommandTaskExecutor(bindings),
-                    functions=(("word-stats", "java"),),
-                    builder=builder,
-                )
-            else:
-                distribution = recipe_distribution_resource(
-                    source=root,
-                    recipe=config.recipe_profile,
-                    run_dir=recipe_run_dir / "recipe",
-                    tag=tag,
-                    executor=RoleBoundCommandTaskExecutor(bindings),
-                    functions=tuple(
-                        (
-                            resolve_function_definition(key, functions_root).family,
-                            resolve_function_definition(key, functions_root).runtime,
-                        )
-                        for key in config.functions
-                    ),
-                    platform_sources=platform_sources,
-                    services=(
-                        *((name, "java") for name in services),
-                        *((name, "dockerfile") for name in standalone_services),
-                    ),
-                    requires=(registry,),
-                )
-        cleanup = (
-            managed_container_cleanup_resource(
-                tuple(function.name for function in functions.values()),
-                executor=RoleBoundCommandTaskExecutor(bindings),
-                role="host",
-                cwd=root,
-                requires=(endpoints,),
-            )
-            if config.persistent_recovery
-            else None
+    return _Graph(
+        replace(
+            request,
+            additional_modules=("async-queue",) if config.async_load else (),
+            containerd_maven_repository=repository_for_build(environment)
+            if recipe is None
+            else None,
+            push_function_images=True,
+            rootless_run=run,
+        ),
+        selection.bindings,
+        requires=requires,
+        control_plane_process=partial(
+            control_plane_resource,
+            run,
+            distribution=distribution
+            if selection.platform_sources is not None
+            else None,
+            executor=executor,
+            role="stack",
+            requires=requires,
+        ),
+    )
+
+
+# ---------------------------------------------------------------- containers
+
+
+def _container_recipe(
+    selection: _Selection, recipe: Path, registry: Resource
+) -> Resource:
+    """Assemble and push the recipe's images to the run's own registry."""
+    run_dir, executor = selection.run_dir, selection.executor
+    tag = recipe_run_tag(run_dir)
+    if is_multiarch_recipe(recipe):
+        return multiarch_recipe_distribution_resource(
+            source=selection.root,
+            recipe=recipe,
+            run_dir=run_dir,
+            tag=tag,
+            executor=executor,
+            functions=(("word-stats", "java"),),
+            builder=recipe_builder_resource(
+                executor=executor, run_dir=run_dir, tag=tag, requires=(registry,)
+            ),
         )
-        if distribution is not None:
-            if recipe_run_dir is None:
-                raise ValueError("recipe validation requires a run directory")
-            request = replace(
-                request,
-                recipe=RecipeBinding(
-                    distribution=distribution,
-                    functions={
-                        **{
-                            service.name: (name, "java")
-                            for name, service in services.items()
-                        },
-                        **{
-                            functions[key].name: (
-                                resolve_function_definition(key, functions_root).family,
-                                resolve_function_definition(
-                                    key, functions_root
-                                ).runtime,
-                            )
-                            for key in config.functions
-                        },
+    return recipe_distribution_resource(
+        source=selection.root,
+        recipe=recipe,
+        run_dir=run_dir / "recipe",
+        tag=tag,
+        executor=executor,
+        functions=selection.selected,
+        platform_sources=selection.platform_sources,
+        services=(
+            *((name, "java") for name in selection.services),
+            *((name, "dockerfile") for name in selection.standalone_services),
+        ),
+        requires=(registry,),
+    )
+
+
+def _container_graph(selection: _Selection, request: ValidateWorkflowRequest) -> _Graph:
+    """Run the platform as a Compose project against a run-owned registry.
+
+    Everything here touches the host daemon's shared state: the fixed registry,
+    the managed containers and the fixed-port project.
+    """
+    config, root = selection.config, selection.root
+    executor = selection.executor
+    endpoints, registry = local_registry(executor)
+    project = DockerComposeProject(
+        name="nanofaas-recovery" if config.persistent_recovery else "nanofaas-validate",
+        file=Path("deploy/compose/compose.yaml"),
+        ready_url="http://127.0.0.1:8081/actuator/health/readiness",
+        env=(
+            {"NANOFAAS_CONTROL_PLANE_MODULES": _ASYNC_CONTROL_PLANE_MODULES}
+            if config.async_load
+            else {}
+        ),
+    )
+    cleanup = watchdog = distribution = None
+    if config.persistent_recovery:
+        cleanup = managed_container_cleanup_resource(
+            tuple(function.name for function in selection.functions.values()),
+            executor=executor,
+            role="host",
+            cwd=root,
+            requires=(endpoints,),
+        )
+        request = replace(request, recovery_project=project)
+    if config.recipe_profile is not None:
+        run_dir = selection.run_dir
+        distribution = _container_recipe(selection, config.recipe_profile, registry)
+        request = replace(
+            request,
+            recipe=RecipeBinding(
+                distribution=distribution,
+                functions={
+                    **{
+                        service.name: (name, "java")
+                        for name, service in selection.services.items()
                     },
-                    services=frozenset(service.name for service in services.values()),
-                    project=project,
-                    run_dir=recipe_run_dir,
-                ),
-            )
-            compose = recipe_compose_resource(
-                project,
-                distribution=distribution,
-                executor=RoleBoundCommandTaskExecutor(bindings),
-                cwd=root,
-                requires=(registry,),
-                endpoints=endpoints,
-            )
-        else:
-            compose = docker_compose_resource(
-                project,
-                executor=RoleBoundCommandTaskExecutor(bindings),
-                cwd=root,
-                requires=(registry,) if cleanup is None else (registry, cleanup),
-                endpoints=endpoints,
-            )
-        watchdog = (
-            recipe_watchdog_resource(
-                distribution=distribution,
-                executor=RoleBoundCommandTaskExecutor(bindings),
-                source=watchdog_root or recipe_run_dir / "recipe/source",
-                run_dir=recipe_run_dir,
-                container=f"nanolab-watchdog-{recipe_run_tag(recipe_run_dir)}",
-            )
-            if standalone_services
-            and distribution is not None
-            and recipe_run_dir is not None
-            else None
+                    **selection.components,
+                },
+                services=frozenset(s.name for s in selection.services.values()),
+                project=project,
+                run_dir=run_dir,
+            ),
         )
-        requires = tuple(
+        compose = recipe_compose_resource(
+            project,
+            distribution=distribution,
+            executor=executor,
+            cwd=root,
+            requires=(registry,),
+            endpoints=endpoints,
+        )
+        if selection.standalone_services:
+            watchdog = recipe_watchdog_resource(
+                distribution=distribution,
+                executor=executor,
+                source=selection.watchdog_root or run_dir / "recipe/source",
+                run_dir=run_dir,
+                container=f"nanolab-watchdog-{recipe_run_tag(run_dir)}",
+            )
+    else:
+        compose = docker_compose_resource(
+            project,
+            executor=executor,
+            cwd=root,
+            requires=(registry,) if cleanup is None else (registry, cleanup),
+            endpoints=endpoints,
+        )
+    return _Graph(
+        replace(request, build_control_plane=False, push_function_images=True),
+        selection.bindings,
+        requires=tuple(
             resource
             for resource in (registry, distribution, watchdog, cleanup, compose)
             if resource is not None
-        )
-        if config.persistent_recovery:
-            request = replace(request, recovery_project=project)
-    return build_validate_workflow(
-        request,
-        runtime_bindings,
-        cwd=root,
-        local_endpoint="http://127.0.0.1:8080",
-        requires=requires,
-        control_plane_process=control_plane_process,
+        ),
     )

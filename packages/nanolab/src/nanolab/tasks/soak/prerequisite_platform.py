@@ -41,6 +41,7 @@ from uuid import uuid4
 import httpx
 from sonata_engine import JournalConfig, Task, TaskInputs, TaskOutcome
 
+from nanolab.config.soak import locally_observable
 from nanolab.tasks.soak.artifacts import ArtifactWriter, describe_artifact, fingerprint
 from nanolab.tasks.soak.collector import docker_get
 from nanolab.tasks.soak.composition import compose_frozen_soak_workflow
@@ -242,12 +243,9 @@ class PrerequisitePlatformFactory:
             )
         if "control-plane" not in self.images or len(self.images) < 2:
             raise UnsupportedPreflightError("a control-plane and SDK are required")
-        if any(
-            role.runtime not in {"jvm", "node"}
-            for role in prepared.config.roles.values()
-        ):
+        if not locally_observable(prepared.config):
             raise UnsupportedPreflightError(
-                "local process configuration requires JVM or Node"
+                "local process configuration requires JVM, Node or the Rust server"
             )
         self.root = Path(ownership_root).absolute()
         self.bindings = bindings
@@ -435,6 +433,7 @@ class PrerequisitePlatformFactory:
                 measurement=HoldPlatform(),
                 api_endpoint=deployment.api_endpoint,
                 ownership=deployment.ownership,
+                role_endpoints=deployment.metrics_endpoints.values(),
                 cwd=directory,
                 workflow_id="prerequisite-" + lifetime_id,
             )
@@ -481,9 +480,11 @@ class PrerequisitePlatformFactory:
 
                 async def observe_config():
                     await observe_identities()
-                    roles = {}
+                    roles, retention = {}, None
                     for target in targets:
                         actual = await asyncio.to_thread(observe_local_process, target)
+                        if target.role == "control-plane":
+                            retention = actual.get("retention_s")
                         roles[target.role] = {
                             key: actual.get(key)
                             for key in _roles(isolated.config)[target.role]
@@ -534,17 +535,16 @@ class PrerequisitePlatformFactory:
                         raise UnsupportedPreflightError(
                             "control-plane/info: management endpoint unavailable"
                         )
-                    document = await _json(
-                        client, endpoint.removesuffix("prometheus") + "info"
-                    )
-                    writer.append(
-                        "configuration-observations",
-                        {"source": "actuator/info", "document": document},
-                    )
-                    effective = {
-                        "roles": roles,
-                        "retention_s": retention_from_info(document),
-                    }
+                    if retention is None:
+                        document = await _json(
+                            client, endpoint.removesuffix("prometheus") + "info"
+                        )
+                        writer.append(
+                            "configuration-observations",
+                            {"source": "actuator/info", "document": document},
+                        )
+                        retention = retention_from_info(document)
+                    effective = {"roles": roles, "retention_s": retention}
                     result = {}
                     for coverage, recipe in frozen["relevant_config"].items():
                         name = recipe["function"]

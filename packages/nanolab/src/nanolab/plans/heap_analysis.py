@@ -13,11 +13,10 @@ from uuid import uuid4
 from sonata_engine import Workflow
 from sonata_tasks.buildx import buildx_builder_resource
 from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskExecutor
-from sonata_tasks.registry import docker_registry_resource
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
-from nanolab.core.deployment import REGISTRY_CONTAINER_NAME
+from nanolab.tasks.compose import local_registry
 from nanolab.tasks.heap_analysis.runtime import (
     HeapAnalysisOptions,
     RunControlPlaneHeapAnalysis,
@@ -48,11 +47,7 @@ def build_heap_analysis_plan(
 
     workflow = Workflow(workflow_id="heap-analysis")
     name = "nanolab-heap-analysis-" + uuid4().hex
-    registry = docker_registry_resource(
-        executor=RoleBoundCommandTaskExecutor(bindings),
-        role="host",
-        container=REGISTRY_CONTAINER_NAME,
-    )
+    _, registry = local_registry(RoleBoundCommandTaskExecutor(bindings))
     builder = buildx_builder_resource(
         name=name,
         executor=RoleBoundCommandTaskExecutor(bindings),

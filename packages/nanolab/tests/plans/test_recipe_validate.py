@@ -584,3 +584,32 @@ def test_new_runtimes_cannot_use_historical_java_startup(tmp_path, monkeypatch, 
     )
     with pytest.raises(ValueError, match="NANOFAAS_FUNCTIONS_ROOT"):
         require_validation_inputs(config, env, tmp_path)
+
+
+def _async_recipe(tmp_path, *modules):
+    """Build an async scenario on a Rust recipe with these modules."""
+    source = discover_tool_root() / "recipes/validate-containerd-rust.yaml"
+    data = yaml.safe_load(source.read_bytes())
+    data["controlPlane"]["modules"] = list(modules)
+    recipe = tmp_path / "async.yaml"
+    recipe.write_text(yaml.safe_dump(data))
+    config = ScenarioConfig(
+        workflow="validate",
+        backend="container",
+        functions=["word-stats-java"],
+        recipeProfile=recipe,
+        asyncLoad=True,
+    )
+    return config, EnvironmentConfig(provider="local")
+
+
+def test_async_recipe_requires_the_queue_module(tmp_path):
+    config, environment = _async_recipe(tmp_path, "container-deployment-provider")
+    with pytest.raises(ValueError, match="async-queue"):
+        require_recipe_environment(config, environment)
+
+
+def test_async_recipe_accepts_the_queue_module(tmp_path):
+    require_recipe_environment(
+        *_async_recipe(tmp_path, "container-deployment-provider", "async-queue")
+    )

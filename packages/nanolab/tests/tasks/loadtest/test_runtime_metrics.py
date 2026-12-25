@@ -27,8 +27,6 @@ JVM_NETTY_REQUIRED = {
     "jvm_heap_used_bytes",
     "jvm_threads_live",
     "jvm_threads_runnable",
-    "netty_connections_active",
-    "netty_connections",
     "netty_eventloop_pending",
     "netty_eventloop_pending_per_loop",
 }
@@ -45,6 +43,9 @@ GENERIC_MISSING = {
     "replica_snapshot_refresh_sum",
     "http_server_ok_count",
     "http_server_ok_sum",
+    # Published by Rust since control-plane-rust 46c43072: no longer Java-only.
+    "netty_connections_active",
+    "netty_connections",
 }
 
 
@@ -120,10 +121,12 @@ def test_verified_rust_excludes_only_inapplicable_publishers(tmp_path: Path):
     assert not JVM_NETTY_REQUIRED.intersection(asked)
     assert snapshot["not_applicable_queries"].keys() >= JVM_NETTY_REQUIRED
     assert snapshot["control_plane_sdk"] == "rust"
-    for name in ("jfr_vm_operation_time", "gc_metrics_source_mxbean"):
-        assert name not in asked
-        assert snapshot["not_applicable_queries"][name]["reason"]
-        assert "points" not in snapshot["not_applicable_queries"][name]
+    name = "jfr_vm_operation_time"
+    assert name not in asked
+    assert snapshot["not_applicable_queries"][name]["reason"]
+    assert "points" not in snapshot["not_applicable_queries"][name]
+    # Rust publishes the source gauge ("unavailable"), so the question is asked.
+    assert "gc_metrics_source_mxbean" in asked
     for name in GENERIC_MISSING:
         assert snapshot["queries"][name]["required"] is True
         assert snapshot["queries"][name]["points"]
@@ -147,11 +150,11 @@ def test_legacy_and_java_native_keep_existing_requirements(tmp_path: Path, sdk, 
         EvaluateGateTask().run(_inputs(outcome))
 
 
-def test_observed_rust_pilot_still_fails_for_twelve_generic_gaps(tmp_path: Path):
+def test_rust_still_fails_for_every_generic_gap(tmp_path: Path):
     outcome, snapshot, _ = capture(
         tmp_path, "rust", "rust", JVM_NETTY_REQUIRED | GENERIC_MISSING
     )
-    assert "(12)" in outcome.snapshot_gaps
+    assert f"({len(GENERIC_MISSING)})" in outcome.snapshot_gaps
     for name in GENERIC_MISSING:
         assert f"'{name}' returned no data" in outcome.snapshot_gaps
         assert snapshot["queries"][name]["required"] is True
@@ -182,3 +185,17 @@ def test_unreviewed_names_and_unknown_identity_keep_requirements():
     assert (
         runtime_inapplicability("jvm_heap_used_bytes@word-stats-java", "rust") is None
     )
+
+
+def test_scheduler_gauges_are_required_with_the_engine_only():
+    gauges = {
+        f"scheduler_{state}"
+        for state in ("pending", "claimed", "submitting", "delayed")
+    }
+    asked = {
+        q.name: q for q in queries_for("word-stats-java", modules=("async-queue",))
+    }
+    assert asked.keys() >= gauges
+    assert all(asked[name].required for name in gauges)
+    without = {q.name for q in queries_for("word-stats-java", modules=("sync-queue",))}
+    assert not gauges & without

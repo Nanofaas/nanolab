@@ -225,6 +225,9 @@ PY
       [[ $NANOFAAS_METRICS_PROFILE =~ ^[a-z]+$ ]] || { echo "invalid metrics profile" >&2; exit 2; }
       printf 'NANOFAAS_METRICS_PROFILE=%s\n' "$NANOFAAS_METRICS_PROFILE" >> "$env_file"
     fi
+    if [[ ${NANOFAAS_ADMIN_RUNTIMECONFIG_ENABLED:-} == true ]]; then
+      printf 'NANOFAAS_ADMIN_RUNTIMECONFIG_ENABLED=true\n' >> "$env_file"
+    fi
     if [[ $action == control-start-distribution ]]; then
       cat > "$unit_path" <<UNIT
 [Unit]
@@ -285,6 +288,14 @@ PY
     nerdctl --namespace "$namespace" ps -q \
       --filter "label=io.nanofaas.function=$name" \
       --filter 'label=io.nanofaas.backend=containerd'
+    # The Rust server labels only ownership; its replicas carry the function name.
+    for id in $(nerdctl --namespace "$namespace" ps -q --no-trunc \
+      --filter 'label=io.nanofaas.container-owner'); do
+      # A container may end between the two commands.
+      info=$(ctr --address "$CONTAINERD_ADDRESS" --namespace "$namespace" \
+        containers info "$id" 2>/dev/null) || continue
+      if [[ $info == *"\"FUNCTION_NAME=$name\""* ]]; then echo "$id"; fi
+    done
     ;;
   image-inspect)
     image_ref=${1:?image reference required}
@@ -312,7 +323,15 @@ for identifier in identifiers:
     if payload.get("ID", payload.get("id")) != identifier:
         raise SystemExit(f"containerd inspect ID disagrees with inventory: {identifier}")
     labels = payload.get("Labels", payload.get("labels", {}))
-    if all((
+    process = (payload.get("Spec") or {}).get("process") or {}
+    environment = process.get("env") or []
+    # The Rust server records no replica index, so only a sole replica is certain.
+    unlabelled = (
+        replica == "1"
+        and "io.nanofaas.container-owner" in labels
+        and f"FUNCTION_NAME={function}" in environment
+    )
+    if unlabelled or all((
         labels.get("io.nanofaas.backend") == "containerd",
         labels.get("io.nanofaas.managed") == "true",
         labels.get("io.nanofaas.function") == function,

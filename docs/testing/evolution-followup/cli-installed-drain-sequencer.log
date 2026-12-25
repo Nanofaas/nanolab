@@ -1,5 +1,0 @@
-START candidate-java
-END candidate-java 0 0 PASS owned 4
-START candidate-rust
-END candidate-rust 0 0 PASS owned 4
-COMPLETE

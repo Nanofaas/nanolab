@@ -1049,14 +1049,7 @@ class PublishCalibrationTask(
                 if key.endswith("/" + name)
                 for row in batch
             ]
-            stats = summarize_service(
-                rows,
-                minimum_samples=self.settings.calibration.min_samples,
-                relative_ci=self.settings.calibration.relative_ci,
-                confidence=self.settings.calibration.confidence,
-                quantiles=self.settings.calibration.quantiles,
-                seed=self.settings.seed,
-            )
+            stats = self._service_statistics(rows)
             if not stats["qualified"] or any(
                 abs(node_stats["meanSeconds"] / stats["meanSeconds"] - 1)
                 > self.settings.calibration.capacity_error
@@ -1065,45 +1058,7 @@ class PublishCalibrationTask(
             ):
                 raise ValueError("NOT_QUALIFIED: node service profiles differ")
             functions.append(
-                {
-                    "function": name,
-                    "imageDigest": built.function(name, "rust").image.id,
-                    "runtime": "HTTP",
-                    "backend": "container-local",
-                    "inputHash": "sha256:"
-                    + content_hash(canonical_bytes(function.input)),
-                    "cpuQuota": function.cpu,
-                    "memoryMiB": function.memory_mib,
-                    "replicas": 1,
-                    "coLocation": sorted(
-                        n for n in self.topology.function_settings if n != name
-                    ),
-                    "serviceSeconds": stats["meanSeconds"],
-                    "statistics": {
-                        k: stats[k]
-                        for k in (
-                            "sampleCount",
-                            "meanSeconds",
-                            "stddevSeconds",
-                            "p95Seconds",
-                        )
-                    },
-                    "validity": {
-                        "minReplicas": 1,
-                        "maxReplicas": function.max_replicas,
-                        "maxRelativeCapacityError": (
-                            self.settings.calibration.capacity_error
-                        ),
-                    },
-                    "measurement": {
-                        "warmupInvocations": (
-                            self.settings.calibration.warmup_invocations
-                        ),
-                        "includesColdStarts": False,
-                        "occupancy": "physical-handler",
-                        "rawSamplesHash": "sha256:" + raw_hash,
-                    },
-                }
+                self._function_profile(name, function, stats, built, raw_hash)
             )
         profile = CalibrationProfile.model_validate(
             {
@@ -1136,6 +1091,57 @@ class PublishCalibrationTask(
         )
         return TaskOutcome(value=profile)
 
+    def _service_statistics(self, rows) -> dict[str, Any]:
+        calibration = self.settings.calibration
+        return summarize_service(
+            rows,
+            minimum_samples=calibration.min_samples,
+            relative_ci=calibration.relative_ci,
+            confidence=calibration.confidence,
+            quantiles=calibration.quantiles,
+            seed=self.settings.seed,
+        )
+
+    def _function_profile(
+        self, name: str, function, stats, built, raw_hash: str
+    ) -> dict[str, Any]:
+        """Describe one function's measured service on the build that served it."""
+        calibration = self.settings.calibration
+        return {
+            "function": name,
+            "imageDigest": built.function(name, "rust").image.id,
+            "runtime": "HTTP",
+            "backend": "container-local",
+            "inputHash": "sha256:" + content_hash(canonical_bytes(function.input)),
+            "cpuQuota": function.cpu,
+            "memoryMiB": function.memory_mib,
+            "replicas": 1,
+            "coLocation": sorted(
+                other for other in self.topology.function_settings if other != name
+            ),
+            "serviceSeconds": stats["meanSeconds"],
+            "statistics": {
+                field: stats[field]
+                for field in (
+                    "sampleCount",
+                    "meanSeconds",
+                    "stddevSeconds",
+                    "p95Seconds",
+                )
+            },
+            "validity": {
+                "minReplicas": 1,
+                "maxReplicas": function.max_replicas,
+                "maxRelativeCapacityError": calibration.capacity_error,
+            },
+            "measurement": {
+                "warmupInvocations": calibration.warmup_invocations,
+                "includesColdStarts": False,
+                "occupancy": "physical-handler",
+                "rawSamplesHash": "sha256:" + raw_hash,
+            },
+        }
+
     def _publish_nodes(self, value, built, nodes) -> CalibrationProfiles:
         """Publish native v1 profiles without merging different physical demands."""
         profiles, references = {}, {}
@@ -1147,63 +1153,20 @@ class PublishCalibrationTask(
             for key, function in resolve_node_functions(self.settings, node.id).items():
                 name = self.topology.function_aliases[key]
                 rows = value["samples"][f"{node.id}/{name}"]
-                stats = summarize_service(
-                    rows,
-                    minimum_samples=self.settings.calibration.min_samples,
-                    relative_ci=self.settings.calibration.relative_ci,
-                    confidence=self.settings.calibration.confidence,
-                    quantiles=self.settings.calibration.quantiles,
-                    seed=self.settings.seed,
-                )
+                stats = self._service_statistics(rows)
                 if not stats["qualified"]:
                     raise ValueError("NOT_QUALIFIED: local service stability")
                 statistics[f"{node.id}/{name}"] = stats
                 local_samples.extend(rows)
                 raw = b"".join(canonical_bytes(row) + b"\n" for row in rows)
                 functions.append(
-                    {
-                        "function": name,
-                        "imageDigest": nodes.get(node.id, built)
-                        .function(name, "rust")
-                        .image.id,
-                        "runtime": "HTTP",
-                        "backend": "container-local",
-                        "inputHash": "sha256:"
-                        + content_hash(canonical_bytes(function.input)),
-                        "cpuQuota": function.cpu,
-                        "memoryMiB": function.memory_mib,
-                        "replicas": 1,
-                        "coLocation": sorted(
-                            other
-                            for other in self.topology.function_settings
-                            if other != name
-                        ),
-                        "serviceSeconds": stats["meanSeconds"],
-                        "statistics": {
-                            field: stats[field]
-                            for field in (
-                                "sampleCount",
-                                "meanSeconds",
-                                "stddevSeconds",
-                                "p95Seconds",
-                            )
-                        },
-                        "validity": {
-                            "minReplicas": 1,
-                            "maxReplicas": function.max_replicas,
-                            "maxRelativeCapacityError": (
-                                self.settings.calibration.capacity_error
-                            ),
-                        },
-                        "measurement": {
-                            "warmupInvocations": (
-                                self.settings.calibration.warmup_invocations
-                            ),
-                            "includesColdStarts": False,
-                            "occupancy": "physical-handler",
-                            "rawSamplesHash": "sha256:" + content_hash(raw),
-                        },
-                    }
+                    self._function_profile(
+                        name,
+                        function,
+                        stats,
+                        nodes.get(node.id, built),
+                        content_hash(raw),
+                    )
                 )
             raw_samples = b"".join(
                 canonical_bytes(row) + b"\n" for row in local_samples

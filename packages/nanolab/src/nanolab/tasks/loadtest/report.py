@@ -15,6 +15,7 @@ that depend on a CDN stop being records and become bookmarks.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
@@ -111,6 +112,36 @@ def _layout(
         )
 
 
+def _coloured(frame: pd.DataFrame, by: str) -> Iterator[tuple[str, pd.DataFrame, str]]:
+    """Give each group of the frame its name, its rows and its own colour."""
+    for index, (name, group) in enumerate(frame.groupby(by, sort=True)):
+        yield str(name), group, _PALETTE[index % len(_PALETTE)]
+
+
+def _line(
+    figure: go.Figure,
+    group: pd.DataFrame,
+    column: str,
+    name: str,
+    colour: str,
+    width: float,
+    **options: object,
+) -> None:
+    """Draw one column of a group over elapsed time."""
+    line = {"color": colour, "width": width}
+    if "dash" in options:
+        line["dash"] = options.pop("dash")
+    figure.add_trace(
+        go.Scatter(
+            x=group["elapsed_seconds"],
+            y=group[column],
+            name=name,
+            line=line,
+            **options,
+        )
+    )
+
+
 def _limit_and_queue(
     frame: pd.DataFrame, phases: tuple[ReportPhase, ...], queue_size: int
 ) -> go.Figure:
@@ -120,26 +151,26 @@ def _limit_and_queue(
     work that decision parked in the buffer.
     """
     figure = go.Figure()
-    for index, (name, group) in enumerate(frame.groupby("function", sort=True)):
-        colour = _PALETTE[index % len(_PALETTE)]
-        figure.add_trace(
-            go.Scatter(
-                x=group["elapsed_seconds"],
-                y=group["queue_depth"],
-                name=f"{name} — queue depth",
-                line={"color": colour, "width": 1.5},
-                fill="tozeroy",
-                opacity=0.35,
-            )
+    for name, group, colour in _coloured(frame, "function"):
+        _line(
+            figure,
+            group,
+            "queue_depth",
+            f"{name} — queue depth",
+            colour,
+            1.5,
+            fill="tozeroy",
+            opacity=0.35,
         )
-        figure.add_trace(
-            go.Scatter(
-                x=group["elapsed_seconds"],
-                y=group["effective_concurrency"],
-                name=f"{name} — limit",
-                line={"color": colour, "width": 2.5, "dash": "dot"},
-                yaxis="y2",
-            )
+        _line(
+            figure,
+            group,
+            "effective_concurrency",
+            f"{name} — limit",
+            colour,
+            2.5,
+            dash="dot",
+            yaxis="y2",
         )
     figure.add_hline(
         y=queue_size,
@@ -166,23 +197,23 @@ def _wait_against_service(
     the dashed line is usually the larger half.
     """
     figure = go.Figure()
-    for index, (name, group) in enumerate(frame.groupby("function", sort=True)):
-        colour = _PALETTE[index % len(_PALETTE)]
-        figure.add_trace(
-            go.Scatter(
-                x=group["elapsed_seconds"],
-                y=group["mean_latency_ms"],
-                name=f"{name} — service time",
-                line={"color": colour, "width": 2},
-            )
+    for name, group, colour in _coloured(frame, "function"):
+        _line(
+            figure,
+            group,
+            "mean_latency_ms",
+            f"{name} — service time",
+            colour,
+            2,
         )
-        figure.add_trace(
-            go.Scatter(
-                x=group["elapsed_seconds"],
-                y=group["mean_queue_wait_ms"],
-                name=f"{name} — queue wait",
-                line={"color": colour, "width": 2, "dash": "dash"},
-            )
+        _line(
+            figure,
+            group,
+            "mean_queue_wait_ms",
+            f"{name} — queue wait",
+            colour,
+            2,
+            dash="dash",
         )
     _shade_phases(figure, phases)
     _layout(figure, "Service time against queue wait", "milliseconds")
@@ -193,15 +224,14 @@ def _throughput_and_rejections(
     frame: pd.DataFrame, phases: tuple[ReportPhase, ...]
 ) -> go.Figure:
     figure = go.Figure()
-    for index, (name, group) in enumerate(frame.groupby("function", sort=True)):
-        colour = _PALETTE[index % len(_PALETTE)]
-        figure.add_trace(
-            go.Scatter(
-                x=group["elapsed_seconds"],
-                y=group["throughput_rps"],
-                name=f"{name} — served",
-                line={"color": colour, "width": 2},
-            )
+    for name, group, colour in _coloured(frame, "function"):
+        _line(
+            figure,
+            group,
+            "throughput_rps",
+            f"{name} — served",
+            colour,
+            2,
         )
         figure.add_trace(
             go.Bar(
@@ -269,24 +299,24 @@ def _footprint(frame: pd.DataFrame, phases: tuple[ReportPhase, ...]) -> go.Figur
     one differ here by a factor of four while doing the same work.
     """
     figure = go.Figure()
-    for index, (name, group) in enumerate(frame.groupby("container", sort=True)):
-        colour = _PALETTE[index % len(_PALETTE)]
-        figure.add_trace(
-            go.Scatter(
-                x=group["elapsed_seconds"],
-                y=group["memory_mib"],
-                name=f"{name} — memory",
-                line={"color": colour, "width": 2},
-            )
+    for name, group, colour in _coloured(frame, "container"):
+        _line(
+            figure,
+            group,
+            "memory_mib",
+            f"{name} — memory",
+            colour,
+            2,
         )
-        figure.add_trace(
-            go.Scatter(
-                x=group["elapsed_seconds"],
-                y=group["cpu_percent"],
-                name=f"{name} — CPU",
-                line={"color": colour, "width": 1.5, "dash": "dot"},
-                yaxis="y2",
-            )
+        _line(
+            figure,
+            group,
+            "cpu_percent",
+            f"{name} — CPU",
+            colour,
+            1.5,
+            dash="dot",
+            yaxis="y2",
         )
     _shade_phases(figure, phases)
     _layout(

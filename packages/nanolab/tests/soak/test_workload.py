@@ -417,6 +417,14 @@ let seen={}; class Counter {
 const check=(r,checks)=>Object.values(checks).every(f=>f(r));
 """
     tail = """
+const said=[];console.error=line=>said.push(JSON.parse(line));
+reply={status:503,error_code:1503,body:'{"error":{"code":"BUSY"}}',
+    timings:{duration:7}};
+for(let i=0;i<9;i++) invoke();
+if(said.length===0||said.length>3||said[0].status!==503||said[0].fn!=='words'||
+   said[0].ms!==7||!said[0].body.includes('BUSY'))
+    throw Error('a failure must say why, a bounded number of times: '+
+        JSON.stringify(said));
 for (const [status,body,ok] of [
     [200,{status:'success',output:{total:1}},true],
     [200,{status:'success',output:{total:9}},false],

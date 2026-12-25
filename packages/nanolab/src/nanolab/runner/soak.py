@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
+from nanolab.application.run_options import RunOptions
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
 
@@ -34,25 +35,23 @@ def validate_soak_selection(
 def check_soak_options(
     scenario: ScenarioConfig,
     environment: EnvironmentConfig,
-    *,
-    resume: bool,
-    only: str | None,
-    start: str | None,
-    until: str | None,
-    keep: bool,
-    teardown: bool,
-    external_urls: bool,
+    options: RunOptions,
 ) -> None:
     """Refuse the options a soak, which owns its lifetime and endpoints, cannot take."""
-    validate_soak_selection(resume=resume, only=only, start=start, until=until)
+    validate_soak_selection(
+        resume=options.resume,
+        only=options.only,
+        start=options.start,
+        until=options.until,
+    )
     if scenario.backend == "container" and environment.provider != "local":
         raise ValueError("soak currently requires a local container environment")
-    if scenario.backend == "containerd" and (keep or teardown):
+    if scenario.backend == "containerd" and (options.keep or options.teardown):
         raise ValueError(
             "containerd soak requires automatic owned cleanup; "
             "--keep and --teardown are unsupported"
         )
-    if external_urls:
+    if options.external_urls:
         raise ValueError(
             "soak owns its endpoints; external URL overrides are unsupported"
         )

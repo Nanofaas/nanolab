@@ -108,15 +108,23 @@ def _runtime_snapshot(task: CommandTask, inputs: TaskInputs) -> dict[str, Any]:
     return json_stdout(result)
 
 
-def _required_cases(function: str) -> set[str]:
+def _restore_baseline(
+    values, revision, prefix, executor, cwd: Path, inputs: TaskInputs
+) -> None:
+    """Patch the runtime namespace back to `values` and require the readback."""
+    common = {"cli_argv": prefix, "executor": executor, "role": "host", "cwd": cwd}
+    runtime_config_patch_task(
+        _NAMESPACE, values, expected_revision=revision, **common
+    ).run(inputs)
+    runtime_config_readback_task(_NAMESPACE, values, **common).run(inputs)
+
+
+def _json_cases(function: str) -> set[str]:
+    """Return the required cases whose standard output must be one JSON document."""
     return {
-        f"Apply {function}",
-        "List functions",
         "Control-plane info",
-        "Control-plane contract",
         "Runtime config snapshot",
         "Validate runtime config",
-        "Reject invalid runtime config",
         "Patch runtime config",
         "Runtime config readback",
         f"Get {function}",
@@ -126,9 +134,18 @@ def _required_cases(function: str) -> set[str]:
         f"Scale {function}",
         f"Replicas of {function}",
         f"Invoke {function}",
-        f"Refuse unreplaced change to {function}",
         f"Replace {function}",
         f"Get replaced {function}",
+    }
+
+
+def _required_cases(function: str) -> set[str]:
+    return _json_cases(function) | {
+        f"Apply {function}",
+        "List functions",
+        "Control-plane contract",
+        "Reject invalid runtime config",
+        f"Refuse unreplaced change to {function}",
         f"Delete {function}",
         f"Wait for {function} resources to disappear",
         f"Wait for deployment/fn-{function}",
@@ -151,22 +168,7 @@ def _observations(
     if missing:
         raise RuntimeError(f"CLI pass omitted required cases: {sorted(missing)}")
     observations: dict[str, object] = {"help": {"valid": True}, "version": version}
-    json_titles = {
-        "Control-plane info",
-        "Runtime config snapshot",
-        "Validate runtime config",
-        "Patch runtime config",
-        "Runtime config readback",
-        f"Get {function}",
-        f"CLI config file for {function}",
-        f"Update {function}",
-        f"Get updated {function}",
-        f"Scale {function}",
-        f"Replicas of {function}",
-        f"Invoke {function}",
-        f"Replace {function}",
-        f"Get replaced {function}",
-    }
+    json_titles = _json_cases(function)
     for title in sorted(required):
         entries = results[title]
         if len(entries) != 1:
@@ -591,23 +593,14 @@ class CliParityTask(Task[None]):
                         version=artifact.version,
                     )
                     current = _runtime_snapshot(snapshot_task, inputs)
-                    runtime_config_patch_task(
-                        _NAMESPACE,
+                    _restore_baseline(
                         {_FIELD: original},
-                        expected_revision=current["revision"],
-                        cli_argv=prefix,
-                        executor=executor,
-                        role="host",
-                        cwd=staged.source_dir,
-                    ).run(inputs)
-                    runtime_config_readback_task(
-                        _NAMESPACE,
-                        {_FIELD: original},
-                        cli_argv=prefix,
-                        executor=executor,
-                        role="host",
-                        cwd=staged.source_dir,
-                    ).run(inputs)
+                        current["revision"],
+                        prefix,
+                        executor,
+                        staged.source_dir,
+                        inputs,
+                    )
                     restored_identity, restored_pod = self._snapshot(inputs, executor)
                     self._log_task(
                         inputs, executor, restored_pod, directory, "after-restore"
@@ -631,23 +624,14 @@ class CliParityTask(Task[None]):
                         try:
                             current = _runtime_snapshot(snapshot_task, inputs)
                             if current["namespaces"][_NAMESPACE][_FIELD] != original:
-                                runtime_config_patch_task(
-                                    _NAMESPACE,
+                                _restore_baseline(
                                     {_FIELD: original},
-                                    expected_revision=current["revision"],
-                                    cli_argv=prefix,
-                                    executor=executor,
-                                    role="host",
-                                    cwd=staged.source_dir,
-                                ).run(inputs)
-                                runtime_config_readback_task(
-                                    _NAMESPACE,
-                                    {_FIELD: original},
-                                    cli_argv=prefix,
-                                    executor=executor,
-                                    role="host",
-                                    cwd=staged.source_dir,
-                                ).run(inputs)
+                                    current["revision"],
+                                    prefix,
+                                    executor,
+                                    staged.source_dir,
+                                    inputs,
+                                )
                         except Exception as cleanup:
                             error.add_note(
                                 f"CLI runtime baseline restoration failed: {cleanup}"

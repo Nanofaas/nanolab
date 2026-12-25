@@ -372,7 +372,8 @@ in a separate scenario directory.
 
 ## P24 container preparation
 
-`memory-soak-sync-container.yaml` selects `soak-container-p24-jvm.yaml`.
+No shipped scenario selects `soak-container-p24-jvm.yaml` since 25 December 2026:
+with the split repositories `memory-soak-sync-container.yaml` builds without it.
 Use the scenario loader to resolve both its profile and shipped policy.
 One `publishRecipe` builds and publishes the three application images from one
 immutable source snapshot. The profile preserves legacy control-plane Serial

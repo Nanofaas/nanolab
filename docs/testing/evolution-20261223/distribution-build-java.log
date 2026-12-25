@@ -1,5 +1,0 @@
-Usage: nanolab release run [OPTIONS]
-Try 'nanolab release run --help' for help.
-╭─ Error ──────────────────────────────────────────────────────────────────────╮
-│ Invalid value: Expected a v3 release profile                                 │
-╰──────────────────────────────────────────────────────────────────────────────╯

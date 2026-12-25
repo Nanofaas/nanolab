@@ -1,0 +1,70 @@
+---
+# The functions catalog stages each SDK with that language's own package tool,
+# on the machine that builds the image.
+- name: Install the tools that prepare function SDKs
+  hosts: all
+  gather_facts: true
+  become: true
+  vars:
+    sdk_tools: ""
+    node_version: ""
+    rust_version: "1.100.1"
+    vm_user: ubuntu
+    node_arch: "{{ {'x86_64': 'x64', 'aarch64': 'arm64'}[ansible_facts.architecture] }}"
+  tasks:
+    - name: Install Go
+      ansible.builtin.apt:
+        name: golang-go
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      when: "'go' in sdk_tools.split(',')"
+
+    - name: Install the compiler of the containerd API
+      ansible.builtin.apt:
+        name: protobuf-compiler
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      when: "'protoc' in sdk_tools.split(',')"
+
+    # rustup has no linker, and every build script of the server needs one.
+    - name: Install Rust's toolchain manager
+      ansible.builtin.apt:
+        name: [rustup, gcc, libc6-dev]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      when: "'rust' in sdk_tools.split(',')"
+
+    - name: Select the Rust toolchain
+      ansible.builtin.command: "rustup default {{ rust_version }}"
+      become_user: "{{ vm_user }}"
+      changed_when: true
+      when: "'rust' in sdk_tools.split(',')"
+
+    - name: Install the Node release that the SDK archive was locked with
+      when: "'javascript' in sdk_tools.split(',')"
+      block:
+        - name: Read the published Node checksums
+          ansible.builtin.uri:
+            url: "https://nodejs.org/dist/v{{ node_version }}/SHASUMS256.txt"
+            return_content: true
+          register: node_sums
+
+        - name: Download Node
+          ansible.builtin.get_url:
+            url: "https://nodejs.org/dist/v{{ node_version }}/{{ node_archive }}"
+            dest: "/tmp/{{ node_archive }}"
+            mode: "0644"
+            checksum: "sha256:{{ node_sums.content | regex_search('([0-9a-f]{64})  ' + (node_archive | regex_escape), '\\1') | first }}"
+          vars:
+            node_archive: "node-v{{ node_version }}-linux-{{ node_arch }}.tar.gz"
+
+        - name: Unpack Node
+          ansible.builtin.unarchive:
+            src: "/tmp/node-v{{ node_version }}-linux-{{ node_arch }}.tar.gz"
+            dest: /usr/local
+            remote_src: true
+            extra_opts: [--strip-components=1]
+            creates: /usr/local/bin/npm

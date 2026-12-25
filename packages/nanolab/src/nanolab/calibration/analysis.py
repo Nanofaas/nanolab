@@ -151,17 +151,21 @@ def guest_utilization(before: str, after: str, cpus: list[int]) -> float:
     return max(fractions)
 
 
-def analyze(run_dir: Path) -> dict:
-    """Write fitted parameters, held-out errors and a readable quality report."""
-    rows = [
-        json.loads(line)
-        for line in (run_dir / "summaries.jsonl").read_text().splitlines()
-    ]
-    hardware = json.loads((run_dir / "hardware.json").read_text())
-    config = json.loads((run_dir / "config.json").read_text())
-    gate = stability(
-        hardware["before"], hardware.get("after", {}), config["cpu_stability_tolerance"]
-    )
+_METRICS = (
+    "service_mean_ms",
+    "service_p25_ms",
+    "service_p50_ms",
+    "service_p95_ms",
+    "response_mean_ms",
+    "response_p95_ms",
+    "queue_mean_ms",
+    "congestion_ms",
+    "slo_violation_fraction",
+)
+
+
+def _guest_pressure(run_dir: Path, rows: list[dict], config: dict) -> list[dict]:
+    """Measure the platform and I/O cores; invalidate the runs that saturated them."""
     infrastructure = []
     for row in rows:
         sample_path = run_dir / row["run"] / "samples.json"
@@ -180,33 +184,29 @@ def analyze(run_dir: Path) -> dict:
         )
         if max(platform_busy, io_busy) >= 0.8:
             row["invalid_reasons"].append("platform or I/O guest CPU pressure")
-    training = [r for r in rows if r["split"] == "train" and not r["invalid_reasons"]]
-    validation = [r for r in rows if r["split"] == "test" and not r["invalid_reasons"]]
-    metrics = [
-        "service_mean_ms",
-        "service_p25_ms",
-        "service_p50_ms",
-        "service_p95_ms",
-        "response_mean_ms",
-        "response_p95_ms",
-        "queue_mean_ms",
-        "congestion_ms",
-        "slo_violation_fraction",
-    ]
+    return infrastructure
+
+
+def _cell(row: dict) -> tuple:
+    return row["workload"], row["concurrency"], row["quota"]
+
+
+def _score(training: list[dict], validation: list[dict]) -> tuple[dict, list[dict]]:
+    """Predict each held-out run from the training points of its own cell."""
     profiles = {}
     scored = []
     for row in training:
-        key = f"{row['workload']}/c{row['concurrency']}/s{row['quota']}"
+        key = "{}/c{}/s{}".format(*_cell(row))
         profiles.setdefault(key, []).append(
-            {"rate": row["offered_rps"], **{m: row[m] for m in metrics}}
+            {"rate": row["offered_rps"], **{m: row[m] for m in _METRICS}}
         )
     for row in validation:
-        key = f"{row['workload']}/c{row['concurrency']}/s{row['quota']}"
+        key = "{}/c{}/s{}".format(*_cell(row))
         points = profiles.get(key, [])
         try:
             prediction = {
                 m: interpolate([(p["rate"], p[m]) for p in points], row["offered_rps"])
-                for m in metrics
+                for m in _METRICS
             }
         except ValueError as error:
             scored.append({"run": row["run"], "excluded": str(error)})
@@ -216,46 +216,46 @@ def analyze(run_dir: Path) -> dict:
                 "run": row["run"],
                 "key": key,
                 "predicted": prediction,
-                "observed": {m: row[m] for m in metrics},
+                "observed": {m: row[m] for m in _METRICS},
             }
         )
-    error_table = {
-        m: errors(
-            [(r["predicted"][m], r["observed"][m]) for r in scored if "predicted" in r]
-        )
-        for m in metrics
+    return profiles, scored
+
+
+def _fit_resources(train: list[dict], test: list[dict]) -> dict:
+    """Fit one workload's CPU demand and memory, with their held-out errors."""
+    if not train:
+        return {"unidentified": "no valid training runs"}
+    cpu = st.median(r["cpu_s_per_request"] for r in train)
+    result = {
+        "cpu_s_per_request": cpu,
+        "cpu_error_s": errors([(cpu, r["cpu_s_per_request"]) for r in test]),
     }
-    resources = {}
-    for workload in config["workloads"]:
-        train = [r for r in training if r["workload"] == workload]
-        test = [r for r in validation if r["workload"] == workload]
-        if not train:
-            resources[workload] = {"unidentified": "no valid training runs"}
-            continue
-        cpu = st.median(r["cpu_s_per_request"] for r in train)
-        result = {
-            "cpu_s_per_request": cpu,
-            "cpu_error_s": errors([(cpu, r["cpu_s_per_request"]) for r in test]),
-        }
-        try:
-            m0, m1 = affine_fit(
-                [(r["max_active"], r["memory_peak_mib"]) for r in train]
-                + [(0, r["idle_memory_mib"]) for r in train]
-            )
-            result.update(
-                memory_base_mib=m0,
-                memory_per_active_mib=m1,
-                memory_error_mib=errors(
-                    [(m0 + m1 * r["max_active"], r["memory_peak_mib"]) for r in test]
-                ),
-            )
-        except ValueError as error:
-            result["memory_unidentified"] = str(error)
-        resources[workload] = result
+    try:
+        m0, m1 = affine_fit(
+            [(r["max_active"], r["memory_peak_mib"]) for r in train]
+            + [(0, r["idle_memory_mib"]) for r in train]
+        )
+        result.update(
+            memory_base_mib=m0,
+            memory_per_active_mib=m1,
+            memory_error_mib=errors(
+                [(m0 + m1 * r["max_active"], r["memory_peak_mib"]) for r in test]
+            ),
+        )
+    except ValueError as error:
+        result["memory_unidentified"] = str(error)
+    return result
 
-    def cell_key(row):
-        return (row["workload"], row["concurrency"], row["quota"])
 
+def _coverage(
+    config: dict,
+    rows: list[dict],
+    training: list[dict],
+    validation: list[dict],
+    scored: list[dict],
+) -> tuple[dict, bool]:
+    """Compare the valid runs with the planned grid."""
     expected_cells = {
         (w, c, q)
         for w in config["workloads"]
@@ -263,7 +263,7 @@ def analyze(run_dir: Path) -> dict:
         for q in config.get("quotas", sorted({r["quota"] for r in rows}))
     }
     scored_ids = {r["run"] for r in scored if "predicted" in r}
-    scored_cells = {cell_key(r) for r in validation if r["run"] in scored_ids}
+    scored_cells = {_cell(r) for r in validation if r["run"] in scored_ids}
     missing_cells = sorted(expected_cells - scored_cells)
     expected_train = (
         len(expected_cells)
@@ -287,52 +287,18 @@ def analyze(run_dir: Path) -> dict:
         and len(training) == expected_train
         and len(scored_ids) == expected_test
     )
-    lifecycle_path = run_dir / "lifecycle.jsonl"
-    lifecycle_rows = (
-        [json.loads(line) for line in lifecycle_path.read_text().splitlines()]
-        if lifecycle_path.exists()
-        else []
-    )
-    lifecycle = lifecycle_summary(lifecycle_rows)
-    expected_lifecycle = len(config["workloads"]) * config.get(
-        "lifecycle_repetitions", 0
-    )
-    coverage["expected_lifecycle_observations"] = expected_lifecycle
-    coverage["completed_lifecycle_observations"] = sum(
-        not row["right_censored"] for row in lifecycle
-    )
-    complete = (
-        complete and coverage["completed_lifecycle_observations"] == expected_lifecycle
-    )
-    result = {
-        "status": ("exploratory-complete" if complete else "exploratory-partial")
-        if gate["valid"] and scored_ids
-        else "not-qualified",
-        "profile_use": "diagnostic_only",
-        "service_definition": config.get("service_definition", "handler elapsed time"),
-        "coverage": coverage,
-        "cpu_stability": gate,
-        "infrastructure": infrastructure,
-        "training_runs": len(training),
-        "validation_runs": len(validation),
-        "excluded_runs": [
-            {"run": r["run"], "reasons": r["invalid_reasons"]}
-            for r in rows
-            if r["invalid_reasons"]
-        ],
-        "profiles": profiles,
-        "lifecycle": lifecycle,
-        "resources": resources,
-        "errors": error_table,
-        "validation": scored,
-        "physical_core_affinity_guaranteed": False,
-    }
-    (run_dir / "fit.json").write_text(json.dumps(result, indent=2) + "\n")
+    return coverage, complete
+
+
+def _write_report(run_dir: Path, result: dict) -> None:
+    """Write the readable quality report."""
+    coverage = result["coverage"]
     lines = [
         "# NanoFaaS exploratory calibration",
         "",
-        f"Status: **{result['status']}**. Training: {len(training)} runs; "
-        f"validation scored: {len(scored_ids)}/{expected_test} planned runs.",
+        f"Status: **{result['status']}**. Training: {result['training_runs']} runs; "
+        f"validation scored: {coverage['scored_validation_runs']}/"
+        f"{coverage['expected_validation_runs']} planned runs.",
         "",
         "Guest CPU affinity does not prove hypervisor-level physical affinity. "
         "All results are conditional on this VM, SDK, input and arrival "
@@ -343,7 +309,7 @@ def analyze(run_dir: Path) -> dict:
         "| Metric | Held-out runs | MAE | RMSE | Bias |",
         "|---|---:|---:|---:|---:|",
     ]
-    for metric, error in error_table.items():
+    for metric, error in result["errors"].items():
         lines.append(
             f"| {metric} | {error['n']} | {error.get('mae', math.nan):.5g} | "
             f"{error.get('rmse', math.nan):.5g} | "
@@ -375,7 +341,7 @@ def analyze(run_dir: Path) -> dict:
         "| Workload | Cold response ms | Warm response ms | Idle dismissal bounds s |",
         "|---|---:|---:|---|",
     ]
-    for row in lifecycle:
+    for row in result["lifecycle"]:
         lo, hi = row["idle_dismissal_bounds_s"]
         upper = f"{hi:.3f}" if hi is not None else "not observed"
         lines.append(
@@ -393,4 +359,77 @@ def analyze(run_dir: Path) -> dict:
         "have no held-out error estimate in this pilot.",
     ]
     (run_dir / "report.md").write_text("\n".join(lines) + "\n")
+
+
+def analyze(run_dir: Path) -> dict:
+    """Write fitted parameters, held-out errors and a readable quality report."""
+    rows = [
+        json.loads(line)
+        for line in (run_dir / "summaries.jsonl").read_text().splitlines()
+    ]
+    hardware = json.loads((run_dir / "hardware.json").read_text())
+    config = json.loads((run_dir / "config.json").read_text())
+    gate = stability(
+        hardware["before"], hardware.get("after", {}), config["cpu_stability_tolerance"]
+    )
+    infrastructure = _guest_pressure(run_dir, rows, config)
+    training = [r for r in rows if r["split"] == "train" and not r["invalid_reasons"]]
+    validation = [r for r in rows if r["split"] == "test" and not r["invalid_reasons"]]
+    profiles, scored = _score(training, validation)
+    error_table = {
+        m: errors(
+            [(r["predicted"][m], r["observed"][m]) for r in scored if "predicted" in r]
+        )
+        for m in _METRICS
+    }
+    resources = {
+        workload: _fit_resources(
+            [r for r in training if r["workload"] == workload],
+            [r for r in validation if r["workload"] == workload],
+        )
+        for workload in config["workloads"]
+    }
+    coverage, complete = _coverage(config, rows, training, validation, scored)
+    lifecycle_path = run_dir / "lifecycle.jsonl"
+    lifecycle_rows = (
+        [json.loads(line) for line in lifecycle_path.read_text().splitlines()]
+        if lifecycle_path.exists()
+        else []
+    )
+    lifecycle = lifecycle_summary(lifecycle_rows)
+    expected_lifecycle = len(config["workloads"]) * config.get(
+        "lifecycle_repetitions", 0
+    )
+    coverage["expected_lifecycle_observations"] = expected_lifecycle
+    coverage["completed_lifecycle_observations"] = sum(
+        not row["right_censored"] for row in lifecycle
+    )
+    complete = (
+        complete and coverage["completed_lifecycle_observations"] == expected_lifecycle
+    )
+    result = {
+        "status": ("exploratory-complete" if complete else "exploratory-partial")
+        if gate["valid"] and coverage["scored_validation_runs"]
+        else "not-qualified",
+        "profile_use": "diagnostic_only",
+        "service_definition": config.get("service_definition", "handler elapsed time"),
+        "coverage": coverage,
+        "cpu_stability": gate,
+        "infrastructure": infrastructure,
+        "training_runs": len(training),
+        "validation_runs": len(validation),
+        "excluded_runs": [
+            {"run": r["run"], "reasons": r["invalid_reasons"]}
+            for r in rows
+            if r["invalid_reasons"]
+        ],
+        "profiles": profiles,
+        "lifecycle": lifecycle,
+        "resources": resources,
+        "errors": error_table,
+        "validation": scored,
+        "physical_core_affinity_guaranteed": False,
+    }
+    (run_dir / "fit.json").write_text(json.dumps(result, indent=2) + "\n")
+    _write_report(run_dir, result)
     return result

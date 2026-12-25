@@ -1,9 +1,0 @@
-Using Python 3.12.14 environment at: /tmp/nanolab-evolution-installed
-Resolved 2 packages in 2ms
-Prepared 2 packages in 16ms
-Uninstalled 2 packages in 7ms
-Installed 2 packages in 8ms
- - nanolab==0.6.0 (from file:///tmp/nanolab-evolution-final-wheels/nanolab-0.6.0-py3-none-any.whl)
- + nanolab==0.6.0 (from file:///tmp/nanolab-evolution-verified-wheels/nanolab-0.6.0-py3-none-any.whl)
- - tui-toolkit==0.6.0 (from file:///tmp/nanolab-evolution-final-wheels/tui_toolkit-0.6.0-py3-none-any.whl)
- + tui-toolkit==0.6.0 (from file:///tmp/nanolab-evolution-verified-wheels/tui_toolkit-0.6.0-py3-none-any.whl)

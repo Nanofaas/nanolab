@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import time
 from collections.abc import Callable
@@ -13,7 +14,7 @@ from uuid import uuid4
 
 from sonata_engine import Task, TaskInputs, TaskOutcome, Workflow
 
-from nanolab.config.soak import SoakConfig
+from nanolab.config.soak import SoakConfig, locally_observable
 from nanolab.core.deployment import LOCAL_NANOFAAS_REPOSITORY
 from nanolab.functions.catalog import configured_functions_root
 from nanolab.tasks.resource_tasks import resource_of
@@ -132,7 +133,7 @@ def check_preparation_support(config: SoakConfig, options: PreparationOptions) -
 
 def check_local_process_support(config: SoakConfig) -> None:
     """Check the default host-UID collector before allocating a source/build tree."""
-    if any(role.runtime not in {"jvm", "node"} for role in config.roles.values()):
+    if not locally_observable(config):
         raise ValueError(
             "native executable identity requires an explicit observer before build"
         )
@@ -166,6 +167,21 @@ def check_local_process_support(config: SoakConfig) -> None:
         with Path("/proc/self/smaps_rollup").open("rb") as stream:
             if not stream.read(4096):
                 raise ValueError("PSS source unavailable before build")
+
+
+def soak_source_root(config: SoakConfig, repo_root: Path) -> Path:
+    """Return the checkout the control plane is built from.
+
+    ``repo_root`` holds the Java sources; a Rust control plane has its own.
+    """
+    if config.images["control-plane"].variant != "rust":
+        return repo_root
+    root = Path(os.getenv("NANOFAAS_RUST_ROOT", "")).expanduser().resolve()
+    if not (root / "Cargo.lock").is_file() or not (root / "xtask").is_dir():
+        raise ValueError(
+            "NANOFAAS_RUST_ROOT must point to the Rust control-plane checkout"
+        )
+    return root
 
 
 def _payloads(config: SoakConfig, options: PreparationOptions) -> dict:
@@ -228,7 +244,18 @@ def prepare_soak(
     options = options or PreparationOptions()
     if options.recipe_profile is not None and build_observer is not None:
         raise ValueError("Recipe publication owns its build observer")
+    if (
+        options.recipe_profile is not None
+        and not (repo_root / "functions/javascript/word-stats").is_dir()
+    ):
+        # The recipe plugin fetches split components into its own workspaces,
+        # out of reach of the compiler observation.
+        raise ValueError(
+            "A soak recipe needs the functions inside the NanoFaaS checkout; "
+            "use a preset without recipeProfile"
+        )
     config = SoakConfig.model_validate(config.model_dump(mode="json"))
+    repo_root = soak_source_root(config, repo_root)
     cancelled = cancelled if cancelled is not None else Event()
     check_preparation_support(config, options)
     payloads = _payloads(config, options)
@@ -309,9 +336,7 @@ def prepare_soak(
                 task = BuildImagesTask(
                     recipes,
                     snapshot=snapshot,
-                    catalog=configured_functions_root()
-                    if config.purpose == "diagnostic"
-                    else None,
+                    catalog=configured_functions_root(),
                     executor=executor,
                     output_dir=evidence / "builds",
                     collect=observer,

@@ -184,6 +184,43 @@ process.stderr.write('\n' + __MARKER__ + Buffer.from(JSON.stringify(record)).toS
 """
 
 
+# Cargo calls this in place of every compiler. xtask hides Cargo's output, so
+# the frame goes to a file which the build step prints once Cargo succeeds.
+_RUSTC_WRAPPER = r"""#!/usr/bin/env python3
+import base64, hashlib, json, os, shutil, subprocess, sys
+command = sys.argv[1:]
+if "nanofaas_control_plane" in command:
+    argv = [command[0], "--version"]
+    run = subprocess.run(argv, capture_output=True, text=True, timeout=30, check=True)
+    with open(shutil.which(command[0]), "rb") as executable:
+        digest = hashlib.file_digest(executable, "sha256").hexdigest()
+    record = {
+        "toolchain": "rustc", "argv": argv, "execution_cwd": os.getcwd(),
+        "exit_code": run.returncode, "output": run.stdout, "stage": __STAGE__,
+        "compiler_command": " ".join(command), "executable_sha256": digest,
+    }
+    with open(os.environ["NANOLAB_FRAMES"], "a") as frames:
+        body = base64.b64encode(json.dumps(record).encode()).decode()
+        frames.write(__MARKER__ + body + "\n")
+os.execvp(command[0], command)
+"""
+
+# Per kind of build: the command to instrument, its hook, and the toolchain the
+# hook must report.
+_STAGE_HOOKS = {
+    "native": ("./gradlew", _GRADLE_INIT, "gradle", "native-image"),
+    "rust": ("cargo run", _RUSTC_WRAPPER, "py", "rustc"),
+    "default": ("npm", _NODE_PRELOAD, "cjs", "node"),
+}
+
+
+def _stage_hook(variant: str) -> tuple[str, str, str, str]:
+    kind = "native" if variant.startswith("native-") else variant
+    if kind not in _STAGE_HOOKS:
+        raise ValueError("unsupported build-stage instrumentation")
+    return _STAGE_HOOKS[kind]
+
+
 def _json_bytes(value: object) -> bytes:
     return json.dumps(value, sort_keys=True, allow_nan=False).encode("utf-8")
 
@@ -278,7 +315,9 @@ class BuildObservationCapture:
         context = (self.workspace / raw_context).resolve(strict=True)
         if not context.is_dir() or not context.is_relative_to(self.workspace):
             raise ValueError("build context escapes the bound workspace")
-        if target.get("contexts") or target.get("dockerfile-inline"):
+        # The Rust recipe is NanoLab's own Dockerfile, not a file of the source.
+        inline = target.get("dockerfile-inline")
+        if target.get("contexts") or (inline and self.original.variant != "rust"):
             raise ValueError(
                 "custom contexts/inline recipes require explicit instrumentation"
             )
@@ -308,17 +347,17 @@ class BuildObservationCapture:
                     or not script.is_file()
                 ):
                     raise ValueError("Unexpected catalog preparation command")
-            dockerfile = (context / target.get("dockerfile", "Dockerfile")).resolve(
-                strict=True
-            )
-            if not dockerfile.is_relative_to(self.workspace):
-                raise ValueError("Dockerfile escapes the bound workspace")
-            text = self._read(dockerfile).decode("utf-8")
-            native = self.original.variant.startswith("native-")
-            if not native and self.original.variant != "default":
-                raise ValueError("unsupported build-stage instrumentation")
+            tool, hook, extension, _ = _stage_hook(self.original.variant)
+            text = inline
+            if text is None:
+                dockerfile = (context / target.get("dockerfile", "Dockerfile")).resolve(
+                    strict=True
+                )
+                if not dockerfile.is_relative_to(self.workspace):
+                    raise ValueError("Dockerfile escapes the bound workspace")
+                text = self._read(dockerfile).decode("utf-8")
             lines, current, stages, injected = [], None, set(), 0
-            # Instrument only the catalogue's shell-form npm/Gradle build steps.
+            # Instrument only the shell-form npm/Gradle/Cargo build steps.
             # Each stage gets a distinct hook carrying its stage identity.
             for line in text.splitlines():
                 match = re.match(r"(?i)^FROM\s+\S+\s+AS\s+([\w.-]+)\s*$", line)
@@ -328,27 +367,34 @@ class BuildObservationCapture:
                     raise ValueError(
                         "custom shell/onbuild requires explicit instrumentation"
                     )
-                command = re.match(r"^RUN\s+(\./gradlew|npm)\s+", line)
-                relevant = command and command.group(1) == (
-                    "./gradlew" if native else "npm"
-                )
-                if relevant:
+                if re.match(rf"^RUN\s+{re.escape(tool)}\s+", line):
                     if current is None:
                         raise ValueError("instrumented build stage must have a name")
-                    extension = "gradle" if native else "cjs"
                     name = f"observe-{current}.{extension}"
                     destination = "/nanolab-observation-" + self.token + "/" + name
                     if current not in stages:
-                        hook = _GRADLE_INIT if native else _NODE_PRELOAD
                         self._generate(
                             generated / name,
                             hook.replace("__MARKER__", json.dumps(self.marker)).replace(
                                 "__STAGE__", json.dumps(current)
                             ),
                         )
-                        lines.append(f"COPY {generated.name}/{name} {destination}")
+                        mode = "--chmod=755 " if tool == "cargo run" else ""
+                        lines.append(
+                            f"COPY {mode}{generated.name}/{name} {destination}"
+                        )
                         stages.add(current)
-                    if native:
+                    if tool == "cargo run":
+                        line = (
+                            line.replace(
+                                "RUN ",
+                                f"RUN NANOLAB_FRAMES={destination}.frames "
+                                f"RUSTC_WRAPPER={destination} ",
+                                1,
+                            )
+                            + f" && cat {destination}.frames"
+                        )
+                    elif tool == "./gradlew":
                         options = " ".join(_GRADLE_OPTIONS)
                         line = line.replace(
                             "./gradlew",
@@ -513,6 +559,7 @@ class BuildObservationCapture:
                 "gradle": {"gradle", "gradlew"},
                 "node": {"node"},
                 "native-image": {"native-image"},
+                "rustc": {"rustc"},
             }
             if (
                 name not in allowed
@@ -530,7 +577,7 @@ class BuildObservationCapture:
                 raise ValueError("invalid actual toolchain command frame")
             if name == "java" and not record.get("compiler"):
                 raise ValueError("Java observation lacks actual JavaCompile compiler")
-            if name == "native-image" and not record.get("compiler_command"):
+            if name in {"native-image", "rustc"} and not record.get("compiler_command"):
                 raise ValueError("native observation lacks actual compiler invocation")
             if (
                 name == "gradle"
@@ -675,13 +722,7 @@ class BuildObservationCapture:
                     provenance_predicate(json.loads(body), self.recipe.platform, digest)
                 )
             self.capture_toolchains("build", materials=materials)
-            self.require_toolchains(
-                {
-                    "native-image"
-                    if self.recipe.variant.startswith("native-")
-                    else "node"
-                }
-            )
+            self.require_toolchains({_stage_hook(self.recipe.variant)[3]})
         else:
             self.require_toolchains({"java", "gradle"})
         self._finish("complete")

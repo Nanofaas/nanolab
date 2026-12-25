@@ -8,6 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, cast
 
+import yaml
 from sonata_tasks.vm.azure import AzureVmProvider
 from sonata_tasks.vm.proxmox import ProxmoxVmProvider
 
@@ -25,6 +26,7 @@ from nanolab.functions.catalog import configured_functions_root
 from nanolab.release.environment import secure_release_endpoints
 from nanolab.tasks.components.bootstrap import (
     plan_assets_sync_to_vm,
+    plan_chart_sync_to_vm,
     plan_containerd_launcher_sync_to_vm,
     plan_containerd_maven_sync_to_vm,
     plan_containerd_rootless_install,
@@ -33,6 +35,7 @@ from nanolab.tasks.components.bootstrap import (
     plan_loadtest_install_k6,
     plan_registry_ensure_container,
     plan_repo_sync_to_vm,
+    plan_sdk_tools_install,
     plan_vm_provision_base,
     retarget_bootstrap_operation,
 )
@@ -42,6 +45,7 @@ from nanolab.tasks.components.operations import (
     ScenarioOperation,
 )
 from nanolab.tasks.containerd_maven import (
+    checkout_coordinates,
     platform_coordinates,
     remote_repository_path,
     require_platform_plugin,
@@ -114,6 +118,20 @@ test "$(git rev-parse HEAD)" = "$1"
     )
 
 
+def sdk_tools(scenario: ScenarioConfig) -> tuple[str, ...]:
+    """Name the languages whose own tool must be on the machine that builds."""
+    if configured_functions_root() is None:
+        return ()
+    needed = {key.rsplit("-", 1)[-1] for key in scenario.functions}
+    if scenario.recipe_profile is not None:
+        recipe = yaml.safe_load(scenario.recipe_profile.read_text())
+        mode = recipe["controlPlane"]["build"]["mode"]
+        needed.add(mode)
+        if mode == "rust" and scenario.backend == "containerd":
+            needed.add("protoc")
+    return tuple(sorted(needed & {"go", "javascript", "protoc", "rust"}))
+
+
 def _stack_operations(
     scenario: ScenarioConfig,
     context: ScenarioExecutionContext,
@@ -156,6 +174,8 @@ def _stack_operations(
             planners.append(plan_assets_sync_to_vm)
     if include_repo_sync:
         planners.append(plan_repo_sync_to_vm)
+        if plan_k3s_install in planners:
+            planners.append(plan_chart_sync_to_vm)
     operations = tuple(
         operation for planner in planners for operation in planner(context)
     )
@@ -165,6 +185,9 @@ def _stack_operations(
         )
     if include_repo_sync:
         operations += _catalog_operations(scenario)
+        tools, catalog = sdk_tools(scenario), configured_functions_root()
+        if tools and catalog is not None:
+            operations += plan_sdk_tools_install(context, tools, catalog)
     return remote_operations(operations)
 
 
@@ -389,7 +412,6 @@ def provision_environment(
                     "host Maven repository"
                 )
             maven_source = Path(staging) / "maven"
-            coordinates = None
             if (
                 scenario.workflow == "validate"
                 and scenario.recipe_profile is not None
@@ -401,6 +423,8 @@ def provision_environment(
                 platform = platform_root(repo_root) or repo_root
                 require_platform_plugin(platform)
                 coordinates = platform_coordinates(platform)
+            else:
+                coordinates = checkout_coordinates(repo_root)
             stage_snapshot_repository(
                 environment.containerd_maven_repository,
                 maven_source,

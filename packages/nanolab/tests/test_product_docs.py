@@ -1,3 +1,6 @@
+import ast
+import importlib
+import inspect
 import re
 from pathlib import Path
 
@@ -134,3 +137,31 @@ def test_readme_quotes_the_nanofaas_commit_ci_actually_pins() -> None:
     assert "NANOFAAS_CHECKOUT_TOKEN" not in ci_gate
     assert f"`Nanofaas/nanofaas` at `{sha}`" in " ".join(ci_gate.split())
     assert set(re.findall(r"\b[0-9a-f]{40}\b", ci_gate)) == {sha}
+
+
+def _documented_calls() -> list[tuple[str, ast.Call, dict[str, object]]]:
+    text = (WORKSPACE_ROOT / "docs/python-api.md").read_text()
+    calls, names = [], {}
+    for block in re.findall(r"```python\n(.*?)```", text, re.DOTALL):
+        tree = ast.parse(block)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                module = importlib.import_module(node.module or "")
+                names |= {a.name: getattr(module, a.name) for a in node.names}
+        calls += [
+            (node.func.id, node, names)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id in names
+        ]
+    return calls
+
+
+def test_documented_python_calls_match_the_installed_signatures():
+    calls = _documented_calls()
+    assert {"check_run", "run_and_record"} <= {name for name, *_ in calls}
+    for name, call, names in calls:
+        inspect.signature(names[name]).bind(  # type: ignore[arg-type]
+            *call.args, **{k.arg: k.value for k in call.keywords if k.arg}
+        )

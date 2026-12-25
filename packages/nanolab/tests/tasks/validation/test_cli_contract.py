@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
+from typing import Any, cast
 
 import pytest
 from sonata_engine import Selection
@@ -1003,3 +1004,40 @@ def test_strict_contract_assembly_runs_replicas_before_invoke_without_build(tmp_
     assert "Get word-stats-java" in titles
     assert "CLI config file for word-stats-java" in titles
     assert "Runtime config readback" in titles
+
+
+def test_a_function_on_a_vm_keeps_the_limit_of_its_readiness_wait(tmp_path):
+    """The provisioned CLI workflow waits on a VM, whose runner takes no timeout."""
+    from nanolab.application.execution import build_role_bindings
+    from nanolab.config.environment import EnvironmentConfig
+
+    class Provider:
+        def exec_argv(self, _request, argv, **_options):
+            seen.append(tuple(argv))
+            return cli_response(tuple(argv))
+
+    seen: list[tuple[str, ...]] = []
+    bindings, _ = build_role_bindings(
+        EnvironmentConfig.model_validate(
+            {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
+        ),
+        vm_provider=cast(Any, Provider()),
+        repo_root=tmp_path,
+    )
+    build_cli_workflow(
+        CliWorkflowRequest(
+            functions=(
+                CliFunction(name="word-stats-java", image="echo:1", payload="{}"),
+            ),
+            cli_role="stack",
+        ),
+        RoleBindings(
+            {"host": ScriptedExecutor(), "stack": bindings.executor_for("stack")}
+        ),
+        readiness_timeout_seconds=120,
+    ).run()
+    waits = [argv for argv in seen if "--timeout=120s" in argv]
+    assert waits and all(
+        argv[:3] == ("timeout", "--kill-after=5s", "120s") for argv in waits
+    )
+    assert any(argv[0] != "timeout" for argv in seen)

@@ -437,6 +437,41 @@ def test_inspect_owned_rejects_missing_or_ambiguous_matches(
     assert "expected exactly one" in result.stderr
 
 
+def _rust_container(directory: Path, identifier: str, function: str) -> None:
+    """Write what Rust records: an owner label, and the name in the process."""
+    (directory / f"{identifier}.json").write_text(
+        json.dumps(
+            {
+                "ID": identifier,
+                "Labels": {"io.nanofaas.container-owner": "0123456789abcdef"},
+                "Spec": {"process": {"env": [f"FUNCTION_NAME={function}"]}},
+            }
+        )
+    )
+
+
+def test_a_replica_of_the_rust_server_is_found_by_its_function_name(
+    session_home: tuple[Path, dict[str, str]],
+) -> None:
+    home, env = session_home
+    directory = Path(env["TEST_CTR_DIR"])
+    directory.mkdir()
+    containers = {"nanofaas-aa": "word-stats", "nanofaas-bb": "word-stats-java"}
+    (directory / "ids").write_text("".join(f"{name}\n" for name in containers))
+    for identifier, function in containers.items():
+        _rust_container(directory, identifier, function)
+
+    result = _run("inspect-owned", home, env, "word-stats", "1")
+    assert json.loads(result.stdout)["ID"] == "nanofaas-aa"
+
+    binary = Path(env["PATH"].split(":", 1)[0]) / "nerdctl"
+    binary.write_text(
+        '#!/bin/sh\ncase "$*" in *container-owner*) cat "$TEST_CTR_DIR/ids" ;; esac\n'
+    )
+    result = _run("managed-ids", home, env, "word-stats")
+    assert result.stdout.split() == ["nanofaas-aa"]
+
+
 def test_session_leaves_the_snapshotter_to_containerd(
     session_home: tuple[Path, dict[str, str]],
 ) -> None:
@@ -469,9 +504,20 @@ def test_control_log_reads_the_run_units_journal(
     )
 
 
-@pytest.mark.parametrize("profile", ["advanced", None])
-def test_control_start_passes_a_requested_metrics_profile_only(
-    session_home: tuple[Path, dict[str, str]], tmp_path: Path, profile: str | None
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("NANOFAAS_METRICS_PROFILE", "advanced"),
+        ("NANOFAAS_METRICS_PROFILE", None),
+        ("NANOFAAS_ADMIN_RUNTIMECONFIG_ENABLED", "true"),
+        ("NANOFAAS_ADMIN_RUNTIMECONFIG_ENABLED", None),
+    ],
+)
+def test_control_start_passes_a_requested_setting_only(
+    session_home: tuple[Path, dict[str, str]],
+    tmp_path: Path,
+    name: str,
+    value: str | None,
 ) -> None:
     # A load test needs the advanced profile, as Helm sets it on k8s; a soak keeps
     # the one its recipe chose, which an environment variable would override.
@@ -487,8 +533,8 @@ def test_control_start_passes_a_requested_metrics_profile_only(
     template.write_text(
         "[Service]\nEnvironmentFile=@NANOLAB_ENV_FILE@\nExecStart=@NANOFAAS_ROOT@/start-control-plane.sh\n"
     )
-    if profile is not None:
-        env = {**env, "NANOFAAS_METRICS_PROFILE": profile}
+    if value is not None:
+        env = {**env, name: value}
 
     result = subprocess.run(
         ["bash", str(script), "control-start", "run123", str(repo), "0", ""],
@@ -504,7 +550,7 @@ def test_control_start_passes_a_requested_metrics_profile_only(
         line.split("=", 1)
         for line in (state / "control-plane.env").read_text().splitlines()
     )
-    assert values.get("NANOFAAS_METRICS_PROFILE") == profile
+    assert values.get(name) == value
 
 
 def test_prometheus_labels_the_control_plane_as_the_catalogue_selects_it(

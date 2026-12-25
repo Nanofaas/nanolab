@@ -12,6 +12,7 @@ from dataclasses import asdict, fields
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
+from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -24,6 +25,7 @@ from nanolab.comparison.profiles import (
     contract_for,
     declared_options,
 )
+from nanolab.comparison.target import require_comparison_target
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.core.deployment import LOCAL_NANOFAAS_REPOSITORY
@@ -481,3 +483,46 @@ def write_comparison_manifest(root: Path, manifest: ComparisonManifest) -> None:
         temporary.replace(root / "comparison-manifest.json")
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def comparison_tag(manifest: ComparisonManifest | None) -> str:
+    """Return the recorded image tag, or a fresh one for a new comparison."""
+    if manifest is None:
+        return f"recipe-{uuid4().hex}"
+    return str(manifest.identity["tag"])
+
+
+def git_toplevel(root: Path) -> Path:
+    """Return the checkout `root` belongs to, whose revision the inputs record."""
+    return Path(_git(root, "rev-parse", "--show-toplevel").decode().strip())
+
+
+def require_resumable(
+    manifest: ComparisonManifest, inputs: Mapping[str, object]
+) -> None:
+    """Refuse to resume with other inputs, or without the target it started on."""
+    require_matching_inputs(manifest, inputs)
+    if manifest.target is None:
+        raise ValueError(
+            "Comparison manifest has no original target identity; "
+            "use a new run directory"
+        )
+
+
+def bind_target(
+    root: Path,
+    manifest: ComparisonManifest,
+    target: dict[str, object],
+    *,
+    new_run: bool,
+) -> None:
+    """Record a new run's machines, or require a resumed run to be on the same."""
+    if new_run:
+        manifest.target = target
+        (root / "prepare").mkdir(parents=True, exist_ok=True)
+        (root / "prepare/target.json").write_text(json.dumps(target, indent=2) + "\n")
+        write_comparison_manifest(root, manifest)
+        return
+    if manifest.target is None:
+        raise ValueError("comparison resume requires a recorded target")
+    require_comparison_target(manifest.target, target)

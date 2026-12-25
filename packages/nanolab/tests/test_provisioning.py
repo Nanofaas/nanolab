@@ -90,6 +90,14 @@ def _commands(orchestrator: RecordingOrchestrator) -> list[tuple[str, ...]]:
 
 
 def _snapshot_repository(root: Path) -> Path:
+    """Fill a Maven repository, and name its versions in the checkout beside it."""
+    manifest = root.parent / "scripts/containerd/dependencies.env"
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text(
+        "CONTAINERD_JAVA_COORD=io.github.nanofaas:containerd-java:0.25.0\n"
+        "CONTAINERD_JAVA_CNI_COORD=io.github.nanofaas:containerd-java-cni:0.25.0\n"
+        "LIBCNI_JAVA_COORD=io.github.nanofaas:libcni-java:0.24.0\n"
+    )
     for group, artifact, version in (
         ("io/github/nanofaas", "containerd-java", "0.25.0"),
         ("io/github/nanofaas", "containerd-java-cni", "0.25.0"),
@@ -129,6 +137,42 @@ def test_multipass_k8s_provisioning_composes_lifecycle_and_bootstrap_tasks(
     ]
     assert _commands(orchestrator)[-1][0] == "rsync"
     assert orchestrator.events[-1] == ("teardown", "stack")
+
+
+@pytest.mark.parametrize(
+    ("functions", "recipe_mode", "expected"),
+    [
+        (["word-stats-java", "word-stats-exec", "word-stats-python"], None, None),
+        (["word-stats-go", "word-stats-javascript"], None, "go,javascript"),
+        (["word-stats-rust"], None, "rust"),
+        (["word-stats-java"], "rust", "rust"),
+        (["word-stats-java"], "jvm", None),
+    ],
+)
+@pytest.mark.parametrize("backend", ["k8s", "containerd"])
+def test_the_machine_gets_only_the_tools_its_sdks_are_prepared_with(
+    tmp_path: Path, monkeypatch, functions, recipe_mode, expected, backend
+) -> None:
+    """The catalog's prepare.py runs on the VM and failed without go, npm or cargo."""
+    from nanolab.application.provisioning import sdk_tools
+
+    catalog = tmp_path / "functions"
+    catalog.mkdir()
+    monkeypatch.setattr(
+        "nanolab.application.provisioning.configured_functions_root", lambda: catalog
+    )
+    recipe = None
+    if recipe_mode is not None:
+        recipe = tmp_path / "recipe.yaml"
+        recipe.write_text(f"controlPlane: {{build: {{mode: {recipe_mode}}}}}\n")
+    scenario = ScenarioConfig(
+        workflow="validate", backend=backend, functions=functions, recipeProfile=recipe
+    )
+    if recipe_mode == "rust" and backend == "containerd":
+        # The Rust server generates its containerd client while it compiles.
+        expected = "protoc,rust"
+
+    assert ",".join(sdk_tools(scenario)) == (expected or "")
 
 
 def test_containerd_provisioning_installs_rootless_runtime_without_k3s(
@@ -1008,3 +1052,18 @@ def test_containerd_rust_recipe_skips_java_provider_repository(tmp_path: Path) -
         "nanolab-containerd-maven-" in " ".join(command)
         for command in _commands(orchestrator)
     )
+
+
+def test_the_rust_toolchain_brings_the_linker_of_a_server_build():
+    """Rustup alone has no `cc`; the Go package used to install one by chance."""
+    from nanolab.tasks.components.bootstrap import bundled_ansible_root
+
+    book = bundled_ansible_root() / "playbooks/install-sdk-tools.yml"
+    tasks = yaml.safe_load(book.read_text())[0]["tasks"]
+    packages = {
+        name
+        for task in tasks
+        if "'rust' in" in str(task.get("when"))
+        for name in task.get("ansible.builtin.apt", {}).get("name", [])
+    }
+    assert packages == {"rustup", "gcc", "libc6-dev"}

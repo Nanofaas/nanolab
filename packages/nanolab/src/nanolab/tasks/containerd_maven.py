@@ -17,10 +17,12 @@ from nanolab.release.profile import _read as _read_profile
 from nanolab.tasks.recipes.workflow import require_object
 
 type Coordinates = tuple[tuple[str, str, str], ...]
-_COORDINATES: Coordinates = (
-    ("io/github/nanofaas", "containerd-java", "0.25.0"),
-    ("io/github/nanofaas", "containerd-java-cni", "0.25.0"),
-    ("io/github/nanofaas", "libcni-java", "0.24.0"),
+_GROUP = "io/github/nanofaas"
+_ARTIFACTS = ("containerd-java", "containerd-java-cni", "libcni-java")
+# Java moved its manifest; a BOM may still pin a revision with the older path.
+_MANIFESTS = (
+    "scripts/containerd/dependencies.env",
+    "deploy/containerd-rootless/dependencies.env",
 )
 _MAX_STAGED_BYTES = 64 * 1024 * 1024
 
@@ -70,12 +72,12 @@ def platform_coordinates(platform: Path) -> Coordinates:
             "Set NANOFAAS_JAVA_ROOT to a repository with the Java BOM commit"
         )
     git = ["git", "--no-replace-objects", "-C", str(Path(checkout).expanduser())]
-    path = "scripts/containerd/dependencies.env"
+    path, older = _MANIFESTS
     try:
         if not subprocess.check_output(
             [*git, "ls-tree", "--name-only", rev, "--", path], timeout=30
         ):
-            path = "deploy/containerd-rootless/dependencies.env"
+            path = older
         manifest = subprocess.check_output(
             [*git, "show", f"{rev}:{path}"], text=True, timeout=30
         )
@@ -83,8 +85,21 @@ def platform_coordinates(platform: Path) -> Coordinates:
         raise ValueError(
             f"NANOFAAS_JAVA_ROOT lacks containerd dependencies at {rev}"
         ) from exc
+    return _coordinates(manifest, rev)
+
+
+def checkout_coordinates(checkout: Path) -> Coordinates:
+    """Read the versions of the Java checkout that this run builds."""
+    for path in _MANIFESTS:
+        if (checkout / path).is_file():
+            return _coordinates((checkout / path).read_text(), str(checkout))
+    raise ValueError(f"{checkout} lacks containerd dependencies")
+
+
+def _coordinates(manifest: str, origin: str) -> Coordinates:
+    """Accept exactly one release version for each of the three artifacts."""
     selected = []
-    for group, artifact, _ in _COORDINATES:
+    for artifact in _ARTIFACTS:
         key = artifact.upper().replace("-", "_") + "_COORD"
         values = [
             line.split("=", 1)[1]
@@ -95,8 +110,8 @@ def platform_coordinates(platform: Path) -> Coordinates:
         if len(values) != 1 or not re.fullmatch(
             re.escape(prefix) + r"\d+\.\d+\.\d+", values[0]
         ):
-            raise ValueError(f"Invalid Java dependency {key} at {rev}")
-        selected.append((group, artifact, values[0].removeprefix(prefix)))
+            raise ValueError(f"Invalid Java dependency {key} at {origin}")
+        selected.append((_GROUP, artifact, values[0].removeprefix(prefix)))
     if selected[0][2] != selected[1][2]:
         raise ValueError("containerd-java and CNI versions differ")
     return tuple(selected)
@@ -120,7 +135,7 @@ def repository_for_build(environment: EnvironmentConfig | None) -> Path:
 
 
 def stage_snapshot_repository(
-    source: Path, destination: Path, *, coordinates: Coordinates | None = None
+    source: Path, destination: Path, *, coordinates: Coordinates
 ) -> dict[str, Any]:
     """Copy pinned coordinates and record exactly what will cross the VM boundary."""
     source = source.resolve()
@@ -130,9 +145,7 @@ def stage_snapshot_repository(
         raise FileExistsError(destination)
     files: dict[str, str] = {}
     total = 0
-    for group, artifact, version in (
-        _COORDINATES if coordinates is None else coordinates
-    ):
+    for group, artifact, version in coordinates:
         parent = Path(group) / artifact
         version_dir = parent / version
         required = tuple(

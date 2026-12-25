@@ -27,6 +27,7 @@ REMOTE = ALL[1:]
         ("loadtest", "container", False, ("local",)),
         ("soak", "container", False, ("local",)),
         ("cli", "container", False, ("local",)),
+        ("cli", "k8s", False, REMOTE),
         ("validate", "container", False, ALL),
         ("loadtest", "containerd", False, ("local", "multipass")),
         ("soak", "containerd", False, ("local", "multipass")),
@@ -135,7 +136,6 @@ _INPUT_REASONS = (
     "does not match the committed nanoFaaS project version",
     "module-cost requires workflow-created Azure Spot machines",
     "contract requires a Linux amd64/arm64 host",
-    "--control-plane-url is required",
     "placement must name every node",
     "No such file or directory",
     # A failed command, raw or as a usage error, means the builder accepted the

@@ -6,7 +6,6 @@ Known regressions deliberately fail rather than being hidden behind xfail.
 
 from __future__ import annotations
 
-import gzip
 import json
 import re
 from io import StringIO
@@ -25,10 +24,8 @@ from nanolab.tui.event_aggregator import WorkflowEventAggregator
 from nanolab.tui.presentation import step_title
 from nanolab.tui.workflow import TuiWorkflowSink, WorkflowDashboard, WorkflowStepState
 
-_BASELINE = (
-    Path(__file__).resolve().parents[3]
-    / "docs/testing/evolution-20261223/baseline-plans.jsonl.gz"
-)
+# Every distinct step the public plans compiled to on 23 December 2026.
+_BASELINE = Path(__file__).parent / "fixtures/plan-tasks.json"
 # Reviewed English imperative verbs, not inferred from the formatter's output.
 _VERBS = frozenset(
     [
@@ -126,12 +123,7 @@ def _definitions(workflow):
 
 @pytest.fixture(scope="module")
 def baseline_tasks():
-    # Missing/malformed evidence fails explicitly; never silently skip the audit.
-    records = [
-        json.loads(line)
-        for line in gzip.decompress(_BASELINE.read_bytes()).decode().splitlines()
-    ]
-    tasks = [task for record in records for task in record.get("tasks", [])]
+    tasks = json.loads(_BASELINE.read_text(encoding="utf-8"))
     assert tasks and any(task["kind"] == "release" for task in tasks)
     assert any(task["type"].endswith(".Steps") for task in tasks)
     return tasks

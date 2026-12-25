@@ -280,9 +280,27 @@ def p24_config():
     return SoakConfig.model_validate(json.loads(P24_BASELINE.read_text())["soak"])
 
 
-def test_p24_recipe_preset_preserves_experiment():
+def test_p24_preset_changes_only_what_kept_it_from_running():
     baseline = json.loads(P24_BASELINE.read_text())
     baseline.pop("recipe_profile")
+    soak = baseline["soak"]
+    # No shipped function fails, times out or answers late.
+    for coverage in ("error", "timeout", "cancellation", "async", "late-callback"):
+        soak["prerequisites"]["required_coverage"].remove(coverage)
+        del soak["prerequisites"]["relevant_config_keys"][coverage]
+    # Names the diagnostic helper emits, and the preload it needs in Node.
+    soak["diagnostics"]["gc_completion_evidence"] = {
+        "control-plane": "jdk.GarbageCollection",
+        "word-stats-java": "jdk.GarbageCollection",
+        "word-stats-javascript": "node:perf_hooks:major-gc",
+    }
+    # The preflight never observes these two; the diagnostic gate requires them.
+    for role in soak["roles"].values():
+        for capability in ("gc", "heap_dump"):
+            role["required_capabilities"].remove(capability)
+    soak["roles"]["word-stats-javascript"]["runtime_options"] = [
+        "--require=/opt/nanolab/node-diagnostic-control.cjs"
+    ]
     config = load_scenario(P24_SCENARIO)
     actual = config.model_dump(mode="json")
     actual.pop("recipe_profile")
@@ -298,10 +316,7 @@ def test_p24_recipe_preset_preserves_experiment():
     assert actual.pop("module_cost") is None
     assert actual.pop("offload_experiment") is None
     assert actual == baseline
-    assert (
-        config.recipe_profile
-        == P24_SCENARIO.parent.parent / "recipes/soak-container-p24-jvm.yaml"
-    )
+    assert config.recipe_profile is None
     assert config.soak is not None
     assert config.soak.purpose == "p24" and config.soak.metrics_profile == "advanced"
     assert config.soak.phases.model_dump() == {
@@ -408,9 +423,8 @@ def p24_profile_data():
 
 
 def test_p24_checked_in_recipe_preserves_effective_launcher_settings():
-    config = load_scenario(P24_SCENARIO)
-    assert config.recipe_profile is not None
-    data = yaml.safe_load(config.recipe_profile.read_text())
+    profile = P24_SCENARIO.parent.parent / "recipes/soak-container-p24-jvm.yaml"
+    data = yaml.safe_load(profile.read_text())
     assert data["controlPlane"]["jvm"] == {
         "args": ["-XX:+UseSerialGC", "-XX:TieredStopAtLevel=1"]
     }

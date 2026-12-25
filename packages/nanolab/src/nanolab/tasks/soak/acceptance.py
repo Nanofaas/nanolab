@@ -60,7 +60,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from nanolab.config.soak import Criterion, SoakConfig
+from nanolab.config.soak import Criterion, ImageBuildSpec, SoakConfig
 from nanolab.tasks.soak.artifacts import (
     describe_artifact,
     fingerprint,
@@ -473,6 +473,16 @@ def _bound(document: dict[str, Any], manifest: dict[str, Any]) -> None:
         and document.get("policy_sha256") == manifest["policy_sha256"],
         "receipt schema/run/frozen-policy binding mismatch",
     )
+
+
+def _compiles_modules(spec: ImageBuildSpec, recipe: dict, definition: dict) -> bool:
+    """Whether the control-plane recipe builds exactly the requested modules."""
+    args = definition.get("args", {})
+    if spec.variant == "rust":
+        return args.get("MODULES") == ",".join(spec.modules)
+    arguments = [*(recipe.get("prerequisite_argv") or []), args.get("GRADLE_ARGS", "")]
+    modules = ",".join(spec.modules) or "none"
+    return "-PcontrolPlaneModules=" + modules in " ".join(arguments)
 
 
 class _OfflineSink:
@@ -897,14 +907,8 @@ class _AcceptanceEvaluation:
                     "effective recipe platform/options differ",
                 )
                 if role == "control-plane":
-                    arguments = (
-                        " ".join(recipe.get("prerequisite_argv") or [])
-                        + " "
-                        + definition.get("args", {}).get("GRADLE_ARGS", "")
-                    )
                     _require(
-                        "-PcontrolPlaneModules=" + (",".join(spec.modules) or "none")
-                        in arguments,
+                        _compiles_modules(spec, recipe, definition),
                         "effective recipe modules differ",
                     )
             toolchains, bases, logs = (

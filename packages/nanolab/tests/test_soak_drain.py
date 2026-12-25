@@ -107,7 +107,7 @@ def test_unparseable_lines_are_skipped(line: str) -> None:
 
 def test_drain_checkpoints_never_sample_past_the_window() -> None:
     """A shorter drain stops earlier instead of reporting a window it never observed."""
-    from nanolab.plans.loadtest import drain_checkpoints
+    from nanolab.application.loadtest_policy import drain_checkpoints
 
     assert drain_checkpoints(40) == (0, 30, 300, 1800, 2400)
     assert drain_checkpoints(5) == (0, 30, 300)
@@ -116,7 +116,7 @@ def test_drain_checkpoints_never_sample_past_the_window() -> None:
 
 def test_only_the_container_backend_claims_an_unproxied_management_url() -> None:
     """A Kubernetes run needs a port-forward this observer does not own."""
-    from nanolab.plans.loadtest import management_url_for
+    from nanolab.application.loadtest_policy import management_url_for
 
     assert (
         management_url_for("container", "http://127.0.0.1:8080")

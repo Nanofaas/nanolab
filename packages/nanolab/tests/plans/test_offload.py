@@ -49,15 +49,15 @@ def _ids() -> list[str]:
 def test_plan_starts_both_control_planes_before_anything_registers() -> None:
     ids = _ids()
 
-    assert ids.index("005.acquire-cloud-control-plane") < ids.index(
-        "006.acquire-edge-control-plane"
+    assert ids.index("007.acquire-cloud-control-plane") < ids.index(
+        "008.acquire-edge-control-plane"
     )
     first_register = next(
         index
         for index, name in enumerate(ids)
         if "-on-the-" in name and "acquire" in name
     )
-    assert ids.index("006.acquire-edge-control-plane") < first_register
+    assert ids.index("008.acquire-edge-control-plane") < first_register
 
 
 def test_plan_ends_with_the_negative_check_then_releases_everything() -> None:
@@ -69,15 +69,16 @@ def test_plan_ends_with_the_negative_check_then_releases_everything() -> None:
     """
     ids = _ids()
 
-    assert ids[-5:] == [
-        "012.release-word-stats-java-on-the-edge",
-        "013.release-word-stats-java-on-the-cloud",
-        "014.release-edge-control-plane",
-        "015.release-cloud-control-plane",
-        "016.release-local-registry",
+    assert ids[-6:] == [
+        "014.release-word-stats-java-on-the-edge",
+        "015.release-word-stats-java-on-the-cloud",
+        "016.release-edge-control-plane",
+        "017.release-cloud-control-plane",
+        "018.release-local-registry",
+        "019.release-compose-endpoints-on-test-recording-host",
     ]
-    assert ids.index("011.verify-word-stats-java-has-no-local-fallback") < ids.index(
-        "012.release-word-stats-java-on-the-edge"
+    assert ids.index("013.verify-word-stats-java-has-no-local-fallback") < ids.index(
+        "014.release-word-stats-java-on-the-edge"
     )
 
 
@@ -118,3 +119,27 @@ def test_both_control_planes_run_the_jar_built_in_the_stage(
     jar = str(expected)
     assert len(spawned) == 2
     assert all(call["cwd"] == stage and jar in call["argv"] for call in spawned)
+
+
+def test_a_function_image_is_built_before_it_is_pushed() -> None:
+    """Compiling a function leaves no image; pushing it then has nothing to send."""
+    names = [task_id.partition(".")[2] for task_id in _ids()]
+    push = next(i for i, name in enumerate(names) if name.startswith("push-image"))
+
+    assert names[push - 2 : push] == [
+        "build-application-artifact-word-stats-java-on-the-cloud",
+        "build-image-word-stats-java-on-the-cloud",
+    ]
+
+
+def test_the_edge_runs_its_own_replica_beside_the_cloud_one() -> None:
+    """A fallback must be able to answer, or refusing one would prove nothing."""
+    from nanolab.plans.offload import _cloud_argv, _edge_argv
+
+    cloud, edge = _cloud_argv(Path("app.jar")), _edge_argv(Path("app.jar"))
+    managed = {arg for arg in cloud if "container-local" in arg}
+
+    assert managed and managed <= set(edge)
+    # Both servers share one Docker daemon, where names must not collide.
+    assert "--nanofaas.container-local.namespace=edge" in edge
+    assert not any("namespace" in arg for arg in cloud)

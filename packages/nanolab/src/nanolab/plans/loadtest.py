@@ -19,7 +19,6 @@ from sonata_tasks.execution.bindings import (
     RoleBoundCommandTaskExecutor,
 )
 from sonata_tasks.execution.models import CommandOptions
-from sonata_tasks.registry import docker_registry_resource
 from sonata_tasks.tasks.models import CommandTaskSpec
 
 from nanolab.application.functions import (
@@ -28,75 +27,24 @@ from nanolab.application.functions import (
     sonata_function,
 )
 from nanolab.application.loadtest_policy import (
-    BURST_TOTAL_BUDGET as BURST_TOTAL_BUDGET,
-)
-from nanolab.application.loadtest_policy import (
-    CONCURRENCY_CEILING as CONCURRENCY_CEILING,
-)
-from nanolab.application.loadtest_policy import (
-    CONCURRENCY_COOLDOWN_MS as CONCURRENCY_COOLDOWN_MS,
-)
-from nanolab.application.loadtest_policy import (
-    CONCURRENCY_FUNCTION_CPUS as CONCURRENCY_FUNCTION_CPUS,
-)
-from nanolab.application.loadtest_policy import (
-    CONCURRENCY_FUNCTION_RESOURCES as CONCURRENCY_FUNCTION_RESOURCES,
-)
-from nanolab.application.loadtest_policy import (
-    CONCURRENCY_QUEUE_SIZE as CONCURRENCY_QUEUE_SIZE,
-)
-from nanolab.application.loadtest_policy import (
-    END_TO_END_P95_BUDGET_MS as END_TO_END_P95_BUDGET_MS,
-)
-from nanolab.application.loadtest_policy import (
-    OPEN_LOOP_PEAK_RPS as OPEN_LOOP_PEAK_RPS,
-)
-from nanolab.application.loadtest_policy import (
-    PAYLOAD_P95_BUDGET_MS as PAYLOAD_P95_BUDGET_MS,
-)
-from nanolab.application.loadtest_policy import (
-    TARGET_LATENCY_MS as TARGET_LATENCY_MS,
-)
-from nanolab.application.loadtest_policy import (
-    burst_peak_vus as burst_peak_vus,
-)
-from nanolab.application.loadtest_policy import (
-    concurrency_control_setup as concurrency_control_setup,
-)
-from nanolab.application.loadtest_policy import (
-    concurrency_function_resources as concurrency_function_resources,
-)
-from nanolab.application.loadtest_policy import (
-    controller_settings as controller_settings,
-)
-from nanolab.application.loadtest_policy import (
-    drain_checkpoints as drain_checkpoints,
-)
-from nanolab.application.loadtest_policy import (
-    end_to_end_p95_budget_ms as end_to_end_p95_budget_ms,
-)
-from nanolab.application.loadtest_policy import (
-    is_co_tenancy as is_co_tenancy,
-)
-from nanolab.application.loadtest_policy import (
-    k6_environment as k6_environment,
-)
-from nanolab.application.loadtest_policy import (
-    load_script_name as load_script_name,
-)
-from nanolab.application.loadtest_policy import (
-    management_url_for as management_url_for,
-)
-from nanolab.application.loadtest_policy import (
-    neighbour_name as neighbour_name,
-)
-from nanolab.application.loadtest_policy import (
-    payload_corpus_path as payload_corpus_path,
+    BURST_TOTAL_BUDGET,
+    CONCURRENCY_CEILING,
+    CONCURRENCY_FUNCTION_CPUS,
+    CONCURRENCY_QUEUE_SIZE,
+    burst_peak_vus,
+    concurrency_control_setup,
+    concurrency_function_resources,
+    drain_checkpoints,
+    is_co_tenancy,
+    k6_environment,
+    load_script_name,
+    management_url_for,
+    neighbour_name,
+    payload_corpus_path,
 )
 from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import CONTROL_PLANE_RESOURCES, ScenarioConfig
-from nanolab.core.deployment import REGISTRY_CONTAINER_NAME
 from nanolab.core.execution import ExecutionRole
 from nanolab.functions.catalog import configured_functions_root
 from nanolab.metrics.catalogue import queries_for
@@ -105,12 +53,12 @@ from nanolab.plans.validate import (
     recipe_run_tag,
     require_recipe_environment,
 )
-from nanolab.tasks.components.bootstrap import remote_project_dir
+from nanolab.tasks.components.bootstrap import platform_chart
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
 from nanolab.tasks.compose import (
     DockerComposeProject,
-    compose_endpoints_lock,
     docker_compose_resource,
+    local_registry,
 )
 from nanolab.tasks.containerd_maven import repository_for_build
 from nanolab.tasks.containerd_rootless import (
@@ -171,9 +119,14 @@ from nanolab.tasks.loadtest.tasks import (
     WriteLoadtestSummary,
 )
 from nanolab.tasks.metrics import PrometheusScrapeCheckTask, management_base_url
-from nanolab.tasks.platform import Backend, Build, Platform, PlatformRequest
+from nanolab.tasks.platform import (
+    Backend,
+    Build,
+    Platform,
+    PlatformRequest,
+    recipe_image_check,
+)
 from nanolab.tasks.recipes.validation import (
-    RecipeImageCheckTask,
     recipe_compose_resource,
 )
 from nanolab.tasks.recipes.workflow import RecipeBinding, recipe_distribution_resource
@@ -409,8 +362,9 @@ def _additional_modules(
         # either - its admission control would reject under the very load the
         # governor is being watched through, which muddies the reading. The
         # async queue is what actually enforces the limit
-        # (FunctionQueueState.tryAcquireSlot), so it is required.
-        modules.extend(("concurrency-control", "async-queue"))
+        # (FunctionQueueState.tryAcquireSlot), so it is required. Forecasting is
+        # a strong requirement of the module: Gradle refuses to build without it.
+        modules.extend(("concurrency-control", "forecasting", "async-queue"))
     return tuple(modules)
 
 
@@ -632,13 +586,7 @@ def _build_platform_requires(
 ) -> tuple[Any, ...]:
     platform_requires = ()
     if backend == "container":
-        endpoints = compose_endpoints_lock(executor=executor, role="host")
-        registry = docker_registry_resource(
-            executor=executor,
-            role="host",
-            container=REGISTRY_CONTAINER_NAME,
-            requires=(endpoints,),
-        )
+        endpoints, registry = local_registry(executor)
         env = {
             "NANOFAAS_CONTROL_PLANE_MODULES": compose_control_plane_modules(
                 additional_modules
@@ -703,13 +651,7 @@ def _recipe_container_platform(
     pins = _require_pinned_catalog(root, catalog) if catalog else None
     if config.recipe_profile is None:
         raise ValueError("recipe loadtest requires a recipe profile")
-    endpoints = compose_endpoints_lock(executor=executor, role="host")
-    registry = docker_registry_resource(
-        executor=executor,
-        role="host",
-        container=REGISTRY_CONTAINER_NAME,
-        requires=(endpoints,),
-    )
+    endpoints, registry = local_registry(executor)
     selected = {
         function.name: (
             resolve_function_definition(key, catalog or root).family,
@@ -1370,6 +1312,83 @@ def _build_preflight(
     return preflight
 
 
+# The profiles whose accounting reads every request k6 recorded.
+_EVENT_PROFILES = ("mixed", "function-runtime", "openloop")
+
+
+def _check_completion_telemetry(
+    preflight: Task[Any],
+    control_plane_url: str,
+    *,
+    executor: CommandTaskExecutor,
+    role: ExecutionRole,
+) -> Task[Any]:
+    """Require the histograms a completion-latency run will query."""
+    return Steps(
+        title="Check completion telemetry before load",
+        steps=(
+            preflight,
+            PrometheusScrapeCheckTask(
+                title="Check completion histograms are exposed",
+                url=management_base_url(control_plane_url) + "/actuator/prometheus",
+                executor=executor,
+                role=role,
+                expect=(
+                    "function_completion_latency_ms_seconds_bucket",
+                    "function_completion_latency_ms_seconds_count",
+                ),
+            ),
+        ),
+    )
+
+
+def _rootless_control_plane(
+    config: ScenarioConfig,
+    run: RootlessRun | None,
+    *,
+    executor: CommandTaskExecutor,
+    requires: tuple[Resource[Any], ...],
+) -> Callable[[], Resource[Any]] | None:
+    """Launch the server beside rootless containerd; other backends deploy it."""
+    if run is None:
+        return None
+    return lambda: control_plane_resource(
+        run,
+        executor=executor,
+        role="stack",
+        requires=requires,
+        cpuset_cores=CONCURRENCY_FUNCTION_CPUS if shared_cpuset(config) else 0,
+        budget=concurrency_budget(config),
+        # As Helm sets it on k8s: the thresholds require its series.
+        metrics_profile="advanced",
+    )
+
+
+def _fetched_k6_files(
+    fetcher: RemoteFileFetcher | None,
+    run_dir: Path,
+    events_path: Path | None,
+    summary_path: Path,
+    *,
+    remote: bool,
+) -> tuple[FetchVmResults, ...]:
+    """Bring back what k6 wrote on another machine."""
+    return tuple(
+        FetchVmResults(
+            task_id="",
+            title=title,
+            fetcher=cast(RemoteFileFetcher, fetcher),
+            remote_source=str(path),
+            local_dest=run_dir,
+        )
+        for title, path in (
+            ("Fetch k6 events", events_path),
+            ("Fetch k6 results", summary_path),
+        )
+        if remote and path is not None
+    )
+
+
 def build_loadtest_plan(
     config: ScenarioConfig,  # NOSONAR (S107): keyword-only inputs mix config and env
     environment: EnvironmentConfig,
@@ -1459,21 +1478,18 @@ def build_loadtest_plan(
     target = functions[0]
     dedicated = "loadgen" in environment.roles
     remote = environment.provider != "local"
-    # Where the repository lives on the VM, when the caller did not say. The Helm
-    # chart is otherwise passed as the relative "deploy/helm/nanofaas", resolved
-    # against the executor's default working directory — and that default is the
-    # checkout only on multipass, the home directory on Azure and Proxmox. There
-    # it failed with "Error: repo deploy not found", helm having read the first
-    # path segment as a chart repository name.
-    if remote and remote_repo_root is None and environment.provider != "external":
-        remote_repo_root = Path(
-            remote_project_dir(vm_request_for_role(environment, "stack"))
-        )
-    k6_events = k6_events or config.load_profile in (
-        "mixed",
-        "function-runtime",
-        "openloop",
+    # Where the chart lives on the VM, when the caller did not say. It is
+    # otherwise passed as the relative "deploy/helm/nanofaas", resolved against
+    # the executor's default working directory — and that default is the checkout
+    # only on multipass, the home directory on Azure and Proxmox. There it failed
+    # with "Error: repo deploy not found", helm having read the first path
+    # segment as a chart repository name.
+    chart = (
+        platform_chart(vm_request_for_role(environment, "stack"), root)
+        if remote and remote_repo_root is None and environment.provider != "external"
+        else None
     )
+    k6_events = k6_events or config.load_profile in _EVENT_PROFILES
     script_path, summary_path = _resolve_script_and_summary(
         config,
         environment,
@@ -1503,6 +1519,8 @@ def build_loadtest_plan(
         control_plane_resources=_control_plane_resources(config),
         concurrency_total_budget=concurrency_budget(config),
     )
+    if chart is not None:
+        request = replace(request, helm_chart=chart)
     if helm_values_overrides:
         request = replace(
             request,
@@ -1620,29 +1638,17 @@ def build_loadtest_plan(
         rootless_run=rootless_run,
     )
     if request.recipe is not None:
-        binding = request.recipe
-        if binding.project is None:
-            raise ValueError("Container recipe load test requires a Compose project")
         after = [
             RecordRecipeImageTask(
-                command=RecipeImageCheckTask(
-                    binding.distribution,
-                    executor=executor,
-                    run_dir=binding.run_dir,
-                    project=binding.project,
-                    cwd=root,
-                    function=(function.name, *binding.functions[function.name]),
-                ),
+                command=recipe_image_check(
+                    request, function, executor=executor, cwd=root
+                )
             )
             for function in request.functions
         ] + after
-    if config.load_profile in ("mixed", "function-runtime", "openloop"):
-        after.insert(
-            next(
-                i for i, task in enumerate(after) if isinstance(task, EvaluateGateTask)
-            ),
-            WriteMixedHttpAccountingTask(run_dir),
-        )
+    if config.load_profile in _EVENT_PROFILES:
+        gate = next(i for i, t in enumerate(after) if isinstance(t, EvaluateGateTask))
+        after.insert(gate, WriteMixedHttpAccountingTask(run_dir))
     prepare_argv = prepare_run_directory_argv(
         summary_path, remote=remote, events_path=events_path
     )
@@ -1656,21 +1662,8 @@ def build_loadtest_plan(
     )
 
     if config.completion_latency:
-        preflight = Steps(
-            title="Check completion telemetry before load",
-            steps=(
-                preflight,
-                PrometheusScrapeCheckTask(
-                    title="Check completion histograms are exposed",
-                    url=management_base_url(control_plane_url) + "/actuator/prometheus",
-                    executor=executor,
-                    role=load_role,
-                    expect=(
-                        "function_completion_latency_ms_seconds_bucket",
-                        "function_completion_latency_ms_seconds_count",
-                    ),
-                ),
-            ),
+        preflight = _check_completion_telemetry(
+            preflight, control_plane_url, executor=executor, role=load_role
         )
 
     return build_loadtest_workflow(
@@ -1678,23 +1671,8 @@ def build_loadtest_plan(
         bindings,
         cwd=root,
         requires=platform_requires,
-        control_plane_process=(
-            (
-                lambda: control_plane_resource(
-                    rootless_run,
-                    executor=executor,
-                    role="stack",
-                    requires=platform_requires,
-                    cpuset_cores=(
-                        CONCURRENCY_FUNCTION_CPUS if shared_cpuset(config) else 0
-                    ),
-                    budget=concurrency_budget(config),
-                    # As Helm sets it on k8s: the thresholds require its series.
-                    metrics_profile="advanced",
-                )
-            )
-            if rootless_run is not None
-            else None
+        control_plane_process=_rootless_control_plane(
+            config, rootless_run, executor=executor, requires=platform_requires
         ),
         local_endpoint=control_plane_url,
         before_load=before_load,
@@ -1709,19 +1687,8 @@ def build_loadtest_plan(
             ),
             run_k6=RunK6Task(
                 run_k6=run_k6,
-                evidence=tuple(
-                    FetchVmResults(
-                        task_id="",
-                        title=title,
-                        fetcher=cast(RemoteFileFetcher, fetcher),
-                        remote_source=str(path),
-                        local_dest=run_dir,
-                    )
-                    for title, path in (
-                        ("Fetch k6 events", events_path),
-                        ("Fetch k6 results", summary_path),
-                    )
-                    if remote and path is not None
+                evidence=_fetched_k6_files(
+                    fetcher, run_dir, events_path, summary_path, remote=remote
                 ),
                 # One sampler slot, and the two never coexist: a concurrency run
                 # pins the replica count, an autoscaling run does not govern

@@ -77,6 +77,7 @@ def build_experiment(
             role=role,
             build=config.build,
             repo_root=repo_root,
+            environment=environment,
             backend="k8s",
         )
         values = control_plane_helm_values(
@@ -102,14 +103,7 @@ def build_experiment(
             values[f"controlPlane.extraEnv[{index}].name"] = name
             values[f"controlPlane.extraEnv[{index}].value"] = value
             index += 1
-        platforms[role] = replace(
-            request,
-            helm_values=helm_set_args(values),
-            helm_chart=str(
-                Path(remote_project_dir(vm_request_for_role(environment, role)))
-                / "deploy/helm/nanofaas"
-            ),
-        )
+        platforms[role] = replace(request, helm_values=helm_set_args(values))
     executor = RoleBoundCommandTaskExecutor(bindings)
     task = RunOffloadExperiment(
         config=config,

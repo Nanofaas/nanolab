@@ -141,6 +141,7 @@ def control_plane_resource(
     cpu: float | None = None,
     memory_bytes: int | None = None,
     metrics_profile: str | None = None,
+    admin_runtime_config: bool = False,
     distribution: Resource[RecipeDistribution] | None = None,
 ) -> Resource[RootlessRun]:
     """Start and later stop the control-plane unit and owned publications."""
@@ -177,6 +178,8 @@ def control_plane_resource(
         env.append(f"NANOFAAS_PLATFORM_ROOT={run.platform}")
     if metrics_profile:
         env.append(f"NANOFAAS_METRICS_PROFILE={metrics_profile}")
+    if admin_runtime_config:
+        env.append("NANOFAAS_ADMIN_RUNTIMECONFIG_ENABLED=true")
     return _resource(
         run,
         name="rootless containerd test runtime",

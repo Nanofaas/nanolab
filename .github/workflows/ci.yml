@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 env:
-  NANOFAAS_PLATFORM_REV: 4289bdbc71ba1de249883905021b5d097801fcda
+  NANOFAAS_PLATFORM_REV: aeaba046bb7cd2e2d9b25f6899fbd1fc8c53bdd7
 
 permissions:
   contents: read
@@ -222,7 +222,6 @@ jobs:
           NANOFAAS_PLATFORM_ROOT: ${{ github.workspace }}/.nanofaas-platform
           NANOFAAS_SDKS_ROOT: ${{ github.workspace }}/.nanofaas-functions/.nanofaas/sdk
         run: |
-          uv run --locked --package nanolab nanolab plan cli-contract-k8s.yaml --control-plane-url http://control-plane.example:30080
           # Without the ordinal: the gate is that the plan releases the control
           # plane, not that it does so tenth. Pinning the number made this stale
           # the moment the plan grew a registry, and the failure stayed hidden

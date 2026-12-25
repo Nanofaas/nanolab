@@ -13,7 +13,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import Annotated, TypedDict, cast
 
 import typer
 from rich.console import Console
@@ -34,8 +34,10 @@ from nanolab.application.execution import (
 )
 from nanolab.application.inputs import load_environment, load_scenario
 from nanolab.application.run_options import (
-    require_cli_endpoint,
+    RunOptions,
+    refuse_foreign_server,
     validate_contract_options,
+    validate_heap_options,
     validate_scenario_environment,
 )
 from nanolab.application.vm_provider import (
@@ -68,6 +70,7 @@ from nanolab.runner import (
     check_run,
     run_and_record,
     run_directory,
+    validate_paired_options,
 )
 from nanolab.runner.soak import check_soak_options, terminal_status
 from nanolab.tasks.provisioning.providers import provider_for
@@ -75,6 +78,58 @@ from nanolab.workspace.paths import ToolPaths, default_tool_paths, discover_tool
 
 _JOURNAL_FILENAME = "sonata.jsonl"
 _ENVIRONMENT_PROVIDERS = ("local", "multipass", "external", "azure", "proxmox")
+
+
+# `run` and `plan` take the same inputs: one declaration, so neither can drift.
+ScenarioArgument = Annotated[Path, typer.Argument(callback=scenario_input)]
+EnvironmentOption = Annotated[
+    Path | None, typer.Option("--environment", callback=environment_input)
+]
+OnlyOption = Annotated[
+    str | None,
+    typer.Option(
+        "--only",
+        help=(
+            "Run a single task by title slug "
+            "(e.g. list-functions) and do not run their prerequisites for you."
+        ),
+    ),
+]
+StartOption = Annotated[
+    str | None,
+    typer.Option(
+        "--from", help="Start from this task, inclusive. Same addressing as --only."
+    ),
+]
+UntilOption = Annotated[
+    str | None,
+    typer.Option(
+        "--until", help="Stop after this task, inclusive. Same addressing as --only."
+    ),
+]
+ControlPlaneUrlOption = Annotated[str | None, typer.Option("--control-plane-url")]
+PrometheusUrlOption = Annotated[str | None, typer.Option("--prometheus-url")]
+RunDirOption = Annotated[
+    Path | None, typer.Option("--run-dir", help="Where results are written.")
+]
+ProfileRootOption = Annotated[
+    Path | None,
+    typer.Option(
+        "--profile-root",
+        exists=True,
+        file_okay=False,
+        resolve_path=True,
+        help="Trusted platform metadata directory for --distribution",
+    ),
+]
+DistributionOption = Annotated[
+    Path | None,
+    typer.Option("--distribution", exists=True, dir_okay=False, resolve_path=True),
+]
+CliDistributionOption = Annotated[
+    Path | None,
+    typer.Option("--cli-distribution", exists=True, dir_okay=False, resolve_path=True),
+]
 
 
 class _WorkflowArguments(TypedDict, total=False):
@@ -266,63 +321,38 @@ def install_product_commands(
     install_soak_commands(app)
 
     @app.command("run")
-    # Typer's documented parameter API takes the spec as the default; ruff flags
-    # only the Path parameters, and nothing mutable is shared between calls.
     def run_command(
-        scenario: Path = typer.Argument(..., callback=scenario_input),  # noqa: B008
-        environment: Path | None = typer.Option(  # noqa: B008
-            None, "--environment", callback=environment_input
-        ),
-        keep: bool = typer.Option(False, "--keep"),
-        teardown: bool = typer.Option(
-            False,
-            "--teardown",
-            help="Release what a --keep run held on to, then exit. Runs no workflow.",
-        ),
-        resume: bool = typer.Option(
-            False,
-            "--resume",
-            help="Resume a supported scenario from --run-dir and repeat measurements.",
-        ),
-        only: str | None = typer.Option(
-            None,
-            "--only",
-            help=(
-                "Run a single task by title slug "
-                "(e.g. list-functions) and do not run their prerequisites for you."
+        scenario: ScenarioArgument,
+        environment: EnvironmentOption = None,
+        keep: Annotated[bool, typer.Option("--keep")] = False,
+        teardown: Annotated[
+            bool,
+            typer.Option(
+                "--teardown",
+                help=(
+                    "Release what a --keep run held on to, then exit. Runs no workflow."
+                ),
             ),
-        ),
-        start: str | None = typer.Option(
-            None,
-            "--from",
-            help="Start from this task, inclusive. Same addressing as --only.",
-        ),
-        until: str | None = typer.Option(
-            None,
-            "--until",
-            help="Stop after this task, inclusive. Same addressing as --only.",
-        ),
-        control_plane_url: str | None = typer.Option(None, "--control-plane-url"),
-        prometheus_url: str | None = typer.Option(None, "--prometheus-url"),
-        run_dir: Path | None = typer.Option(  # noqa: B008
-            None,
-            "--run-dir",
-            help="Where results are written.",
-        ),
-        profile_root: Path | None = typer.Option(  # noqa: B008
-            None,
-            "--profile-root",
-            exists=True,
-            file_okay=False,
-            resolve_path=True,
-            help="Trusted platform metadata directory for --distribution",
-        ),
-        distribution: Path | None = typer.Option(  # noqa: B008
-            None, "--distribution", exists=True, dir_okay=False, resolve_path=True
-        ),
-        cli_distribution: Path | None = typer.Option(  # noqa: B008
-            None, "--cli-distribution", exists=True, dir_okay=False, resolve_path=True
-        ),
+        ] = False,
+        resume: Annotated[
+            bool,
+            typer.Option(
+                "--resume",
+                help=(
+                    "Resume a supported scenario from --run-dir "
+                    "and repeat measurements."
+                ),
+            ),
+        ] = False,
+        only: OnlyOption = None,
+        start: StartOption = None,
+        until: UntilOption = None,
+        control_plane_url: ControlPlaneUrlOption = None,
+        prometheus_url: PrometheusUrlOption = None,
+        run_dir: RunDirOption = None,
+        profile_root: ProfileRootOption = None,
+        distribution: DistributionOption = None,
+        cli_distribution: CliDistributionOption = None,
     ) -> None:
         scenario_config = load_scenario(scenario)
         environment_config = load_environment(environment)
@@ -423,51 +453,18 @@ def install_product_commands(
                     raise typer.Exit(soak_exit_code(status))
 
     @app.command("plan")
-    # See run_command: typer's parameter API, no shared mutable default.
     def plan_command(
-        scenario: Path = typer.Argument(..., callback=scenario_input),  # noqa: B008
-        environment: Path | None = typer.Option(  # noqa: B008
-            None, "--environment", callback=environment_input
-        ),
-        only: str | None = typer.Option(
-            None,
-            "--only",
-            help=(
-                "Run a single task by title slug "
-                "(e.g. list-functions) and do not run their prerequisites for you."
-            ),
-        ),
-        start: str | None = typer.Option(
-            None,
-            "--from",
-            help="Start from this task, inclusive. Same addressing as --only.",
-        ),
-        until: str | None = typer.Option(
-            None,
-            "--until",
-            help="Stop after this task, inclusive. Same addressing as --only.",
-        ),
-        control_plane_url: str | None = typer.Option(None, "--control-plane-url"),
-        prometheus_url: str | None = typer.Option(None, "--prometheus-url"),
-        run_dir: Path | None = typer.Option(  # noqa: B008
-            None,
-            "--run-dir",
-            help="Where results are written.",
-        ),
-        profile_root: Path | None = typer.Option(  # noqa: B008
-            None,
-            "--profile-root",
-            exists=True,
-            file_okay=False,
-            resolve_path=True,
-            help="Trusted platform metadata directory for --distribution",
-        ),
-        distribution: Path | None = typer.Option(  # noqa: B008
-            None, "--distribution", exists=True, dir_okay=False, resolve_path=True
-        ),
-        cli_distribution: Path | None = typer.Option(  # noqa: B008
-            None, "--cli-distribution", exists=True, dir_okay=False, resolve_path=True
-        ),
+        scenario: ScenarioArgument,
+        environment: EnvironmentOption = None,
+        only: OnlyOption = None,
+        start: StartOption = None,
+        until: UntilOption = None,
+        control_plane_url: ControlPlaneUrlOption = None,
+        prometheus_url: PrometheusUrlOption = None,
+        run_dir: RunDirOption = None,
+        profile_root: ProfileRootOption = None,
+        distribution: DistributionOption = None,
+        cli_distribution: CliDistributionOption = None,
     ) -> None:
         scenario_config = load_scenario(scenario)
         if scenario_config.workflow == "release":
@@ -481,68 +478,24 @@ def install_product_commands(
             cli_distribution,
             profile_root,
         )
+        options = RunOptions(
+            only=only,
+            start=start,
+            until=until,
+            control_plane_url=control_plane_url,
+            prometheus_url=prometheus_url,
+        )
         with _bad_parameter():
-            validate_contract_options(
-                scenario_config,
-                environment_config,
-                only=only,
-                start=start,
-                until=until,
-                control_plane_url=control_plane_url,
-                prometheus_url=prometheus_url,
-            )
-        with _bad_parameter():
+            validate_contract_options(scenario_config, environment_config, options)
             validate_scenario_environment(scenario_config, environment_config)
-        if scenario_config.workflow in ("idle-reactivation", "module-cost"):
-            from nanolab.config.module_cost import require_module_environment
-            from nanolab.plans.idle_reactivation import require_idle_environment
-
-            with _bad_parameter():
-                if scenario_config.workflow == "module-cost":
-                    require_module_environment(environment_config)
-                    if control_plane_url is not None or prometheus_url is not None:
-                        raise ValueError("module-cost owns its endpoints")
-                else:
-                    require_idle_environment(environment_config)
-                if only or start or until:
-                    raise ValueError(
-                        f"{scenario_config.workflow} requires a complete uninterrupted "
-                        "paired plan"
-                    )
-        if scenario_config.workflow == "soak":
-            with _bad_parameter():
-                check_soak_options(
-                    scenario_config,
-                    environment_config,
-                    resume=False,
-                    only=only,
-                    start=start,
-                    until=until,
-                    keep=False,
-                    teardown=False,
-                    external_urls=control_plane_url is not None
-                    or prometheus_url is not None,
-                )
-        if scenario_config.workflow == "heap-analysis":
-            try:
-                if only or start or until:
-                    raise ValueError(
-                        "heap analysis requires its complete uninterrupted "
-                        "lifecycle; partial selection is unsupported"
-                    )
-                if environment_config.provider != "local":
-                    raise ValueError(
-                        "heap analysis currently requires a local container environment"
-                    )
-                if control_plane_url is not None or prometheus_url is not None:
-                    raise ValueError(
-                        "heap analysis owns its endpoints; external URL "
-                        "overrides are unsupported"
-                    )
-            except ValueError as error:
-                raise typer.BadParameter(str(error)) from None
+            if scenario_config.workflow in ("idle-reactivation", "module-cost"):
+                validate_paired_options(scenario_config, environment_config, options)
+            if scenario_config.workflow == "soak":
+                check_soak_options(scenario_config, environment_config, options)
+            if scenario_config.workflow == "heap-analysis":
+                validate_heap_options(environment_config, options)
         with _bad_parameter():
-            require_cli_endpoint(scenario_config, environment_config, control_plane_url)
+            refuse_foreign_server(scenario_config, control_plane_url)
         if scenario_config.workflow in ("loadtest", "idle-reactivation", "module-cost"):
             control_plane_url, prometheus_url = resolve_loadtest_urls(
                 environment_config,
@@ -607,10 +560,7 @@ def install_product_commands(
         Console(width=240).print(table)
 
     @app.command("inspect")
-    # See run_command: typer's parameter API, no shared mutable default.
-    def inspect_command(
-        scenario: Path = typer.Argument(..., callback=scenario_input),  # noqa: B008
-    ) -> None:
+    def inspect_command(scenario: ScenarioArgument) -> None:
         typer.echo(
             json.dumps(
                 load_scenario(scenario).model_dump(by_alias=True, mode="json"), indent=2

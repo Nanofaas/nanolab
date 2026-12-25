@@ -1,6 +1,0 @@
-workflow: loadtest
-backend: container
-recipeProfile: autoscaling-cycle-container-rust-recipe.yaml
-autoscaling: true
-functions:
-- word-stats-java
