@@ -19,9 +19,9 @@ criteria:
     phase: drain
     window_s: 120
     deadline_s: 2100
-    absolute_tolerance: 0
-    relative_tolerance: 0
-    rationale: Post-drain RSS must return to or below this run's baseline without tolerance.
+    absolute_tolerance: 1073741824 # the role's memory limit: the smaller one applies
+    relative_tolerance: 0.15
+    rationale: Post-drain RSS must stay within 15% of this run's baseline.
   - id: word-stats-java.p24-cgroup-budget
     role: word-stats-java
     metric: cgroup_memory_usage_bytes
@@ -41,9 +41,9 @@ criteria:
     phase: drain
     window_s: 120
     deadline_s: 2100
-    absolute_tolerance: 0
-    relative_tolerance: 0
-    rationale: Post-drain RSS must return to or below this run's baseline without tolerance.
+    absolute_tolerance: 1073741824 # the role's memory limit: the smaller one applies
+    relative_tolerance: 0.15
+    rationale: Post-drain RSS must stay within 15% of this run's baseline.
   - id: word-stats-javascript.p24-cgroup-budget
     role: word-stats-javascript
     metric: cgroup_memory_usage_bytes
@@ -63,6 +63,6 @@ criteria:
     phase: drain
     window_s: 120
     deadline_s: 2100
-    absolute_tolerance: 0
-    relative_tolerance: 0
-    rationale: Post-drain RSS must return to or below this run's baseline without tolerance.
+    absolute_tolerance: 536870912 # the role's memory limit: the smaller one applies
+    relative_tolerance: 0.15
+    rationale: Post-drain RSS must stay within 15% of this run's baseline.

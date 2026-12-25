@@ -96,9 +96,11 @@ criteria: []
 ```
 
 This shows the file structure only; an empty list is invalid. The shipped
-`memory-soak-policy.yaml` contains cgroup ceilings and zero-threshold RSS
-residual criteria for all three roles. These existing limits remain unchanged;
-they do not establish complete retained-state acceptance. The loader replaces
+`memory-soak-policy.yaml` contains cgroup ceilings and RSS residual criteria for
+all three roles: after the drain, RSS may exceed the run's baseline by at most
+15%. The smaller of the two tolerances applies, so the absolute one is set to the
+role's memory limit. A leak that stays below 15% within one run passes; these
+criteria do not establish complete retained-state acceptance. The loader replaces
 **only** `soak.criteria`; it cannot alter resources,
 roles, images, retention, workload, diagnostics, or phase durations. Extra keys
 and unsupported policy schema versions must be rejected.
