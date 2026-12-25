@@ -23,7 +23,7 @@ per bootstrap, carico, raccolta e cleanup.
 - In Nanolab `provisioning: opentofu` attiva il percorso; `direct` resta il default.
   CPU, RAM, disco, nomi, output e chiave SSH sono verificati prima del bootstrap.
 
-Vedere [la guida operatore](../../../packages/edgelab/docs/one-shot-workflows.md) e l'ambiente distribuito
+Vedere [la guida operatore](https://github.com/Nanofaas/nanofaas-edgelab/blob/main/docs/one-shot-workflows.md) e l'ambiente distribuito
 `multipass-opentofu.yaml.example`. I sorgenti sono su `codex/review-remediation`:
 Sonata `/private/tmp/nl-review-sonata`, Nanolab nel worktree Codex `c5a7`, Workbench
 `/private/tmp/nl-review-workbench`. Nessun push, merge o pubblicazione.

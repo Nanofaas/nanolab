@@ -53,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [nanolab, edgelab, tui-toolkit]
+        package: [nanolab, tui-toolkit]
     env:
       NANOFAAS_ROOT: ${{ github.workspace }}/.nanofaas-source
     steps:
@@ -65,15 +65,6 @@ jobs:
         uses: ./.github/actions/setup-workspace
         with:
           checkout-nanofaas: ${{ matrix.package != 'tui-toolkit' }}
-
-      # The k6 behaviour tests run the workbench collection's one-shot.js; they
-      # resolve it under the workspace (the checkout root) and skip without it.
-      - name: Install the pinned workbench collection
-        if: ${{ !cancelled() && steps.sync.outcome == 'success' && matrix.package == 'edgelab' }}
-        run: >-
-          uv run --locked --all-packages --all-groups ansible-galaxy collection install
-          -r packages/edgelab/src/edgelab/assets/ansible/requirements.yml
-          -p .ansible/collections
 
       - name: Test Rust measurement drivers with loopback fixtures
         if: matrix.package == 'nanolab'
@@ -158,7 +149,7 @@ jobs:
       - name: Run pre-commit
         env:
           # Equivalent commands run once per package in checks.
-          SKIP: basedpyright-nanolab,basedpyright-edgelab,basedpyright-tui-toolkit,import-linter-nanolab,import-linter-edgelab,import-linter-tui-toolkit
+          SKIP: basedpyright-nanolab,basedpyright-tui-toolkit,import-linter-nanolab,import-linter-tui-toolkit
         run: uv run --locked --all-packages --all-groups pre-commit run --all-files --show-diff-on-failure --color=always
 
   package:
@@ -189,13 +180,12 @@ jobs:
           # Glob, not names: the filenames carry the package version, and
           # repeating it here means a version bump breaks CI for no reason.
           uv pip install dist/*.whl --python .wheel-smoke/bin/python
-          .wheel-smoke/bin/python -c "import nanolab, edgelab, sonata_tasks, tui_toolkit"
+          .wheel-smoke/bin/python -c "import nanolab, sonata_tasks, tui_toolkit"
           # The bundled assets have to resolve from the installed copy. The wheel is
           # their only source, and a checkout-relative path resolves fine in a source
           # tree and fails only after an install -- which is how this broke twice.
           .wheel-smoke/bin/python -c "from nanolab.workspace.paths import bundled_assets_root; a = bundled_assets_root(); assert a.is_dir(), a; assert (a / 'k6/soak-workload.js').is_file(), a"
           .wheel-smoke/bin/nanolab --help
-          .wheel-smoke/bin/edgelab --help
           .wheel-smoke/bin/python scripts/smoke-installed-wheel.py
 
   plans:

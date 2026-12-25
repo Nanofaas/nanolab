@@ -35,7 +35,6 @@ def test_only_verified_main_merges_skip_the_existing_checks():
     )
     assert jobs["checks"]["strategy"]["matrix"]["package"] == [
         "nanolab",
-        "edgelab",
         "tui-toolkit",
     ]
 
@@ -62,7 +61,7 @@ echo x > "$COVERAGE_FILE"
         tool.write_text("#!/usr/bin/env bash\n" + script)
         tool.chmod(0o700)
     result = subprocess.run(
-        ["bash", ROOT / "scripts/test-pure.sh", "edgelab"],
+        ["bash", ROOT / "scripts/test-pure.sh", "nanolab"],
         cwd=tmp_path,
         env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}", "FAIL": fail},
         check=False,
@@ -72,7 +71,7 @@ echo x > "$COVERAGE_FILE"
         []
         if fail == "collection"
         else [
-            f"packages/edgelab/tests/a.py::test_{name}\n"
+            f"packages/nanolab/tests/a.py::test_{name}\n"
             for name in ("1", "2", "3", "4", "5", "with spaces")
         ]
     )
