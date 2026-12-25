@@ -893,10 +893,9 @@ def run_observation_workflow(
             for cell in missing_ack
         )
         assert report["operationalOutcome"]["state"] == "completed"
-        assert (
-            json.loads((raw / "observation.json").read_text())["legacyComparisonValid"]
-            is False
-        )
+        observed = json.loads((raw / "observation.json").read_text())
+        assert observed["legacyComparisonValid"] is False
+        assert observed["retriedOriginals"] == report["retriedOriginals"] == 0
     for path in raw.rglob("*"):
         if path.is_file():
             assert path.read_bytes() == (archive / path.relative_to(raw)).read_bytes()

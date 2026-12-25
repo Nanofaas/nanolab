@@ -831,6 +831,7 @@ class ObservationReport(Task):
                 "qualified": False,
                 "legacyComparisonValid": evidence.valid,
                 "legacyDiagnostics": evidence.violations,
+                "retriedOriginals": evidence.observations["retriedOriginals"],
                 "responses": responses,
                 "interpretation": (
                     "historical extrapolations remain unqualified; "

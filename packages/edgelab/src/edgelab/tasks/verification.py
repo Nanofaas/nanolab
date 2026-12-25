@@ -8,12 +8,17 @@ from typing import Any, cast
 from edgelab.one_shot.profiles import CalibrationProfiles, profile_for_node
 
 
-def validate_proof(proof: dict, execution_id: str) -> bool:
+def allowed_dispatch(proof: dict, max_retries: int) -> bool:
+    """Accept the first dispatch and, where NanoFaaS may retry, the later ones."""
+    return str(proof.get("dispatchAttempt")) in map(str, range(1, max_retries + 2))
+
+
+def validate_proof(proof: dict, execution_id: str, *, max_retries: int = 0) -> bool:
     """Require exact SDK identity and runtime incarnation, never a latency proxy."""
     return (
         proof.get("executionId") == execution_id
         and bool(proof.get("incarnation"))
-        and str(proof.get("dispatchAttempt", "")) == "1"
+        and allowed_dispatch(proof, max_retries)
     )
 
 
@@ -27,6 +32,7 @@ def verify_observations(
     endpoints=None,
     require_execution_node=True,
     cloud=None,
+    max_retries=0,
 ):
     """Detect service drift separately per destination/function and routing mismatch."""
     violations = []
@@ -44,7 +50,9 @@ def verify_observations(
             and proof.get("state") == "RELEASED"
             and proof.get("handlerStarted")
             and validate_proof(
-                proof, row.get("terminalExecutionId") or row.get("executionId")
+                proof,
+                row.get("terminalExecutionId") or row.get("executionId"),
+                max_retries=max_retries,
             )
         )
         if (
@@ -64,8 +72,12 @@ def verify_observations(
                     "forwarding target differs from terminal destination: "
                     "possible extra hop"
                 )
-        if str(proof.get("dispatchAttempt")) != "1":
-            violations.append("dispatch attempt differs from single-attempt contract")
+        if not allowed_dispatch(proof, max_retries):
+            violations.append(
+                "dispatch attempt beyond the allowed retries"
+                if max_retries
+                else "dispatch attempt differs from single-attempt contract"
+            )
         value = proof.get("occupancySeconds")
         if proof.get("handlerStarted") and proof.get("state") == "RELEASED":
             if not isinstance(value, (float, int)) or value <= 0:

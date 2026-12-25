@@ -764,6 +764,27 @@ def retried_originals(path: Path) -> set[str]:
     return {row["originalId"] for row in _observation_rows(path)}
 
 
+def campaign_attempts(run) -> list[dict]:
+    """Read the physical proofs a run is judged on.
+
+    Where NanoFaaS may retry, a later dispatch replaces the failed one before it,
+    so an answered request counts once; one dispatch that ran twice stays double.
+    """
+    attempts = physical_attempts(run.run_dir / "physical.jsonl")
+    if not getattr(run, "max_retries", 0):
+        return attempts
+    attempts += physical_attempts(run.run_dir / "retried-proofs.jsonl")
+    last: dict[str, int] = {}
+    for proof in attempts:
+        name, number = proof["originalId"], int(proof["dispatchAttempt"])
+        last[name] = max(number, last.get(name, 0))
+    return [
+        proof
+        for proof in attempts
+        if int(proof["dispatchAttempt"]) == last[proof["originalId"]]
+    ]
+
+
 class LiveEvidenceCollector:
     """Capture proofs during load so an epoch transition cannot erase all history."""
 
@@ -1069,7 +1090,7 @@ def _lookup_runtime_proofs(
     holds no proof, so a row costs its node's replicas rather than every one.
     A revisited row reads its hinted node alone: the first visit already
     searched the others. A proof of a retried dispatch is kept apart in
-    retried-proofs.jsonl, since the single-attempt contract cannot count it.
+    retried-proofs.jsonl: only a run that allows retries counts it.
     """
     proofs = []
     if cancelled():
@@ -1805,8 +1826,8 @@ def collect_original_evidence(run, inputs: TaskInputs) -> RunEvidence:
         name: str(workload_checksum(function.input, function=name))
         for name, function in run.topology.function_settings.items()
     }
-    physical = run.run_dir / "physical.jsonl"
-    attempts = physical_attempts(physical)
+    max_retries = getattr(run, "max_retries", 0)
+    attempts = campaign_attempts(run)
     proofs = defaultdict(list)
     for proof in attempts:
         proofs[proof["originalId"]].append(proof)
@@ -1850,6 +1871,7 @@ def collect_original_evidence(run, inputs: TaskInputs) -> RunEvidence:
             key: inputs.resource(endpoint)
             for key, endpoint in run.topology.endpoints.items()
         },
+        max_retries=max_retries,
     )
     inventory_path = run.run_dir / "runtime-inventory.jsonl"
     inventory = (
@@ -1907,6 +1929,15 @@ def collect_original_evidence(run, inputs: TaskInputs) -> RunEvidence:
             "epochs": _observation_rows(run.run_dir / "epochs.jsonl"),
             "metricSamples": _observation_rows(run.run_dir / "metrics.jsonl"),
             "vmResources": resource_coverage,
+            **(
+                {
+                    "retriedOriginals": sum(
+                        str(proof["dispatchAttempt"]) != "1" for proof in attempts
+                    )
+                }
+                if max_retries
+                else {}
+            ),
         }
     )
     write_immutable_artifact(

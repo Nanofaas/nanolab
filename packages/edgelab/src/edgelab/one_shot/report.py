@@ -132,6 +132,8 @@ def summarize(
         observations.get("realizedUtility") if conforming else None
     )
     result["utilityConvention"] = observations.get("utilityConvention")
+    if "retriedOriginals" in observations:
+        result["retriedOriginals"] = observations["retriedOriginals"]
     result["telemetry"] = {
         key: observations.get(key)
         for key in ("metricSamples", "epochs", "physicalServiceByNodeFunction")
@@ -544,6 +546,10 @@ def render_report(
                 "full responses remain in generator.jsonl."
             )
             + "</p>"
+        )
+    if "retriedOriginals" in summary:
+        resource_charts.append(
+            f"<p>{summary['retriedOriginals']} requests ran on a NanoFaaS retry.</p>"
         )
     if manifest.parameters.get("vmTelemetry") or any(
         (output.parent / "vm-resources").glob("*.jsonl")

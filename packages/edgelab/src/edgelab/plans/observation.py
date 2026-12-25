@@ -42,6 +42,9 @@ from edgelab.tasks.trace import (
 from edgelab.workbench.loadgen import loadgen_resource
 from edgelab.workbench.platform import OPERATOR
 
+# NanoFaaS may dispatch a failed request again; the answer is what counts.
+MAX_RETRIES = 3
+
 
 class HoldTask(Task[None]):
     """Keep every acquired resource up while the supervisor checks them."""
@@ -103,7 +106,7 @@ def build_one_shot_observation_plan(
         repo_root=Path(frozen["source"]),
         forecast_provider=mode.upper(),
         terminal_queueing=True,
-        max_retries=3,
+        max_retries=MAX_RETRIES,
         observer_bootstrap=True,
         supervision=supervision,
         forecast_max_age_seconds=forecast["maxAgeSeconds"],
@@ -147,6 +150,7 @@ def build_one_shot_observation_plan(
         frozen=frozen,
         frozen_dir=freeze_dir,
         supervision=supervision,
+        max_retries=MAX_RETRIES,
         qualification=SimpleNamespace(
             protocol=settings.timing.protocol.model_dump(by_alias=True),
             epsilon=protocol["maxOperationalFraction"],
