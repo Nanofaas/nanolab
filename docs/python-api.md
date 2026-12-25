@@ -81,6 +81,21 @@ Retain `run-metadata.json`, journals and workflow artifacts for outcomes rather
 than deriving success from printed titles. TUI titles hide ordinal prefixes;
 compiled IDs and raw titles retain their event/filter/journal identity.
 
+## Building on NanoLab
+
+A package that uses NanoLab as an engine imports only `nanolab.api`, and
+`nanolab.api.presentation` for the console and terminal views. The first does
+not load the terminal interface.
+
+```python
+from nanolab.api import PlatformRequest, add_platform, resource_of
+```
+
+`packages/nanolab/tests/fixtures/api-signatures.json` records every name and
+signature. Removing or changing one is incompatible and needs a new minor
+version; adding one does not. Any other `nanolab` module can change without
+notice.
+
 ## Access
 
 | Access | How to select it | What NanoLab owns |

@@ -85,3 +85,23 @@ name = tasks must not import the workbench
 type = forbidden
 source_modules = nanolab.tasks
 forbidden_modules = nanolab.workbench
+
+[importlinter:contract:api_is_a_door_for_others]
+name = nanolab must not import its own public interface
+type = forbidden
+source_modules =
+    nanolab.app
+    nanolab.application
+    nanolab.calibration
+    nanolab.cli
+    nanolab.comparison
+    nanolab.config
+    nanolab.core
+    nanolab.functions
+    nanolab.plans
+    nanolab.release
+    nanolab.runner
+    nanolab.tasks
+    nanolab.tui
+    nanolab.workspace
+forbidden_modules = nanolab.api
