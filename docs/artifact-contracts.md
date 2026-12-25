@@ -24,8 +24,8 @@ implementation retains all its image flavors and all its corpus cases. The
 qualification marker identifies the exact subset; a subset does not qualify the
 full catalog.
 
-The CI-pinned catalog produces 31 full-preset cells, 137 HTTP invocations and 18
-fresh bash one-shot containers. All HTTP invocations (SDK 0.25.0 and warm Bash)
+The CI-pinned catalog produces 31 full-preset cells, 145 HTTP invocations and 19
+fresh bash one-shot containers. All HTTP invocations (SDK 0.25.1 and warm Bash)
 require zero callbacks.
 Bash one-shot invocations require exit 0 and exactly one callback. The expected totals are derived from
 frozen source, rather than these illustrative numbers. Outputs and status codes

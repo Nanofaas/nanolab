@@ -183,14 +183,14 @@ def test_current_catalog_matrix(nanofaas_checkout):
         tag="attempt",
     )
     assert len(matrix.images.cells) == 31
-    counts = {"word-stats": 3, "json-transform": 3, "roman-numeral": 5, "qr-code": 7}
+    counts = {"word-stats": 3, "json-transform": 4, "roman-numeral": 5, "qr-code": 7}
     assert {family: len(cases) for family, cases in matrix.cases.items()} == counts
     assert (
         sum(
             counts[cell.target.name.split("-", 1)[1].removeprefix("lite-")]
             for cell in matrix.images.cells
         )
-        == 137
+        == 145
     )
 
 
