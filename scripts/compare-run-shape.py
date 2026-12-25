@@ -32,7 +32,7 @@ every coverage.json node of REFERENCE_RUN is present in NEW_RUN, every node file
 is non-empty, its median `memoryUsedBytes` is within 10x of the reference's, and
 `metrics.jsonl` has rows. Finally every report of NEW_RUN (a `manifest.json`
 with a `report.json` beside it) is regenerated in a temporary copy; that step
-alone imports nanolab, so run the script with `uv run python`.
+alone imports edgelab, so run the script with `uv run python`.
 """
 
 from __future__ import annotations
@@ -241,9 +241,9 @@ def compare(reference: Path, new: Path) -> list[str]:
 
 def regenerate(run: Path) -> list[str]:
     """Regenerate every report of `run` in a temporary copy; return failures."""
-    from nanolab.one_shot.models import CampaignManifest
-    from nanolab.one_shot.report import render_report
-    from nanolab.tasks.one_shot.conservation import RunEvidence
+    from edgelab.one_shot.models import CampaignManifest
+    from edgelab.one_shot.report import render_report
+    from edgelab.tasks.conservation import RunEvidence
 
     failures = []
     for manifest in sorted(run.rglob("manifest.json")):

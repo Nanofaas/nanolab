@@ -109,8 +109,6 @@ def supported_providers(
     provider still needs (roles, a Maven repository, a feature gate); a shape
     this table accepts is never refused by them for its provider alone.
     """
-    if workflow.startswith("one-shot-"):
-        return ("multipass",)
     if workflow in ("release", "module-cost"):
         return ("azure",)
     if workflow == "idle-reactivation":

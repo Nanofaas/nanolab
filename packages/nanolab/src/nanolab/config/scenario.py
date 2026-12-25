@@ -21,15 +21,11 @@ from nanolab.config.heap_analysis import HeapAnalysisConfig
 from nanolab.config.idle_reactivation import IdleReactivationConfig
 from nanolab.config.module_cost import ModuleCostConfig
 from nanolab.config.offload_experiment import OffloadExperimentConfig
-from nanolab.config.one_shot import OneShotConfig
 from nanolab.config.soak import RolePolicy, SoakConfig
 
 WorkflowName = Literal[
     "module-cost",
     "idle-reactivation",
-    "one-shot-calibration",
-    "one-shot-qualification",
-    "one-shot-experiment",
     "contract",
     "validate",
     "cli",
@@ -167,18 +163,6 @@ PayloadProfile = Literal["small", "medium", "large"]
 _MIB = 1024 * 1024
 # The options each self-contained workflow reads. Any other option a scenario
 # sets is refused rather than silently ignored.
-_ONE_SHOT_OPTIONS = frozenset(
-    {
-        "workflow",
-        "backend",
-        "functions",
-        "one_shot",
-        "recipe_profile",
-        "control_plane_runtime",
-        "control_plane_image",
-        "function_images",
-    }
-)
 _CONTRACT_OPTIONS = frozenset({"workflow", "backend", "functions", "contract", "build"})
 _SOAK_OPTIONS = frozenset(
     {"workflow", "backend", "functions", "resources", "soak", "recipe_profile"}
@@ -203,7 +187,6 @@ class ScenarioConfig(BaseModel):
     idle_reactivation: IdleReactivationConfig | None = Field(
         default=None, alias="idleReactivation"
     )
-    one_shot: OneShotConfig | None = Field(default=None, alias="oneShot")
     contract: ContractConfig | None = None
     backend: BackendName | None = None
     build: BuildStrategy = "docker"
@@ -333,8 +316,8 @@ class ScenarioConfig(BaseModel):
     def validate_workflow(self) -> ScenarioConfig:
         """Reject a scenario whose options do not fit its workflow.
 
-        The one-shot, contract, soak and heap-analysis workflows are
-        self-contained: each reads its own block and a fixed set of options.
+        The contract, soak and heap-analysis workflows are self-contained:
+        each reads its own block and a fixed set of options.
         The others are checked against the load-test options they support:
         the backend, the autoscaler, the concurrency governor and the load
         profile. Returns the instance unchanged once every rule holds.
@@ -374,11 +357,6 @@ class ScenarioConfig(BaseModel):
             return self
         if self.idle_reactivation is not None:
             raise ValueError("idleReactivation requires workflow idle-reactivation")
-        if self.workflow.startswith("one-shot-"):
-            self._validate_one_shot()
-            return self
-        if self.one_shot is not None:
-            raise ValueError("oneShot settings require a one-shot workflow")
         if self.workflow == "contract":
             self._validate_contract()
             return self
@@ -499,7 +477,7 @@ class ScenarioConfig(BaseModel):
 
     @classmethod
     def _option_list(cls, names: set[str]) -> str:
-        """Name options the way a scenario file spells them: `oneShot`."""
+        """Name options the way a scenario file spells them: `loadScale`."""
         return ", ".join(sorted(cls.model_fields[name].alias or name for name in names))
 
     def _undeclared_resources(self) -> set[str]:
@@ -548,31 +526,6 @@ class ScenarioConfig(BaseModel):
                 )
             ):
                 raise ValueError(requests_message)
-
-    def _validate_one_shot(self) -> None:
-        if self.one_shot is None or self.backend != "container":
-            raise ValueError("one-shot requires container backend and oneShot settings")
-        if self.control_plane_image is not None or self.function_images:
-            raise ValueError(
-                "one-shot does not support controlPlaneImage or functionImages "
-                "overrides; select images through recipeProfile and the runtime "
-                "distribution"
-            )
-        unexpected = self._unconsumed(_ONE_SHOT_OPTIONS)
-        if unexpected:
-            raise ValueError(
-                "one-shot does not consume these scenario options: "
-                + self._option_list(unexpected)
-            )
-        if set(self.functions) != set(self.one_shot.functions):
-            raise ValueError("oneShot functions must match the scenario")
-        if self.workflow != "one-shot-calibration" and self.one_shot.profile is None:
-            raise ValueError("one-shot qualification/experiment requires a profile")
-        if (
-            self.workflow == "one-shot-experiment"
-            and self.one_shot.qualification is None
-        ):
-            raise ValueError("one-shot experiment requires timing qualification")
 
     def _validate_contract(self) -> None:
         if self.backend != "container" or self.contract is None:

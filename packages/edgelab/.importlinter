@@ -1,0 +1,56 @@
+[importlinter]
+root_packages =
+    edgelab
+    nanolab
+include_external_packages = True
+
+[importlinter:contract:only_the_public_interface]
+name = edgelab must reach nanolab only through nanolab.api
+type = forbidden
+source_modules = edgelab
+forbidden_modules =
+    nanolab.app
+    nanolab.application
+    nanolab.calibration
+    nanolab.cli
+    nanolab.comparison
+    nanolab.config
+    nanolab.core
+    nanolab.devtools
+    nanolab.functions
+    nanolab.metrics
+    nanolab.plans
+    nanolab.release
+    nanolab.runner
+    nanolab.tasks
+    nanolab.tui
+    nanolab.workspace
+# What nanolab.api itself imports is its own business.
+allow_indirect_imports = True
+
+[importlinter:contract:tasks_below_workbench]
+name = tasks must not import the workbench
+type = forbidden
+source_modules = edgelab.tasks
+forbidden_modules = edgelab.workbench
+
+[importlinter:contract:tasks_below_plans]
+name = tasks must not import plan builders
+type = forbidden
+source_modules =
+    edgelab.config
+    edgelab.one_shot
+    edgelab.tasks
+    edgelab.workbench
+forbidden_modules = edgelab.plans
+
+[importlinter:contract:the_page_only_reads]
+name = the web page must not import what runs experiments
+type = forbidden
+source_modules = edgelab.web
+forbidden_modules =
+    edgelab.commands
+    edgelab.plans
+    edgelab.tasks
+    edgelab.workbench
+    nanolab

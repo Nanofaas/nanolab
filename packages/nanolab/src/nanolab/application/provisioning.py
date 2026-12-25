@@ -492,12 +492,11 @@ def provisioning_context(
 ) -> AbstractContextManager[object]:
     """Return the provisioning a run of this scenario needs, or none.
 
-    Releases, one-shot and k8s cli workflows provision their own machines, and
+    Releases and k8s cli workflows provision their own machines, and
     a local environment has none to provision.
     """
     if (
         scenario_config.workflow != "release"
-        and not scenario_config.workflow.startswith("one-shot-")
         and environment_config.provider != "local"
         and not (scenario_config.workflow == "cli" and scenario_config.backend == "k8s")
     ):

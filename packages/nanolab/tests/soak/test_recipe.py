@@ -314,7 +314,6 @@ def test_p24_preset_changes_only_what_kept_it_from_running():
     actual = config.model_dump(mode="json")
     actual.pop("recipe_profile")
     assert actual.pop("contract") is None
-    assert actual.pop("one_shot") is None
     assert actual.pop("experiment_01") is None
     assert actual.pop("experiment_02") is None
     assert actual.pop("completion_latency") is False

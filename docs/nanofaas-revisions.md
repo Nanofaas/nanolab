@@ -19,7 +19,7 @@ Each run writes the revision it built, independently of this page:
 
 One-shot queue logging reads `QueueObservation` from the runtime. Its location
 changed twice, and NanoLab now reads it from the checkout it runs (see
-[one-shot-logging.md](one-shot-logging.md)):
+[one-shot-logging.md](../packages/edgelab/docs/one-shot-logging.md)):
 
 | NanoFaaS revisions | `QueueObservation` |
 | --- | --- |
@@ -52,7 +52,8 @@ history. NanoLab's checkout contracts ran against it while it was current.
 
 The one-shot workflows also run the `nanofaas.workbench` collection, which did
 not exist before 2026-11-09. nanolab's pin in
-`tasks/infra/ansible_assets/requirements.yml`, from git history:
+`tasks/infra/ansible_assets/requirements.yml` (since the split, EdgeLab's
+`assets/ansible/requirements.yml`), from git history:
 
 | Pinned on | Workbench |
 | --- | --- |

@@ -1,0 +1,1 @@
+{"atUtc": "2026-10-27T10:39:08.867039+00:00", "stage": "workflow-failed", "error": "CalledProcessError(1, ('multipass', 'info', '--all', '--format', 'json'))"}

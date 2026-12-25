@@ -28,11 +28,21 @@ def read_mapping(path: Path) -> dict[str, object]:
 def load_scenario(path: Path) -> ScenarioConfig:
     """Load a scenario, resolving the files it names beside it.
 
-    `path` is a preset name or an operator path. A recipe profile, a soak
-    policy and the one-shot artifacts are relative to the scenario's directory.
+    `path` is a preset name or an operator path. A recipe profile and a soak
+    policy are relative to the scenario's directory.
     """
-    path = resolve_input_path(path, "scenarios")
+    moved = (
+        f"one-shot workflows moved to nanofaas-edgelab: use 'edgelab run {path.name}'"
+    )
+    try:
+        path = resolve_input_path(path, "scenarios")
+    except ValueError as error:
+        if path.name.startswith("one-shot-"):  # a preset that left with them
+            raise ValueError(moved) from error
+        raise
     data = read_mapping(path)
+    if str(data.get("workflow")).startswith("one-shot-"):
+        raise ValueError(moved)
     if "recipeProfile" in data:
         data["recipeProfile"] = (
             path.resolve().parent / str(data["recipeProfile"])
@@ -43,20 +53,7 @@ def load_scenario(path: Path) -> ScenarioConfig:
         if receipt is not None:
             object.__setattr__(config, "_soak_policy_receipt", receipt)
         return config
-    config = ScenarioConfig.model_validate(data)
-    if config.one_shot is not None:
-        settings = config.one_shot
-        for artifact in (
-            settings.profile,
-            settings.qualification,
-            settings.runtime_distribution,
-            *(settings.runtime_distributions or {}).values(),
-            settings.observability.vm_resource_overhead,
-            settings.experiment and settings.experiment.campaign_protocol,
-        ):
-            if artifact is not None:
-                artifact.path = (path.resolve().parent / artifact.path).resolve()
-    return config
+    return ScenarioConfig.model_validate(data)
 
 
 def load_environment(path: Path | None) -> EnvironmentConfig:

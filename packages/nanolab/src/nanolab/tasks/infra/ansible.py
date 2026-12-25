@@ -14,17 +14,10 @@ from sonata_tasks.execution.models import CommandOptions
 from sonata_tasks.shell import SubprocessShell
 from sonata_tasks.tasks.executors import HostCommandRunner, HostCommandTaskExecutor
 
-from nanolab.workspace.paths import operator_workspace_root
-
 
 def bundled_ansible_root() -> Path:
     """Path to the Ansible playbooks bundled inside the library."""
     return Path(__file__).parent / "ansible_assets"
-
-
-def workbench_collections_path() -> Path:
-    """Where the pinned nanofaas.workbench collection is installed."""
-    return operator_workspace_root() / ".ansible" / "collections"
 
 
 # Concurrent ssh processes can mark inherited stdin non-blocking; Ansible refuses it.

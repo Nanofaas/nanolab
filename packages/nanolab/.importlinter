@@ -41,7 +41,6 @@ type = forbidden
 source_modules =
     nanolab.application
     nanolab.tasks
-    nanolab.workbench
     nanolab.release
     nanolab.comparison
     nanolab.plans
@@ -56,7 +55,6 @@ name = runtime must not import plan builders
 type = forbidden
 source_modules =
     nanolab.tasks
-    nanolab.workbench
     nanolab.release
     nanolab.comparison
     nanolab.application
@@ -71,7 +69,6 @@ source_modules =
     nanolab.plans
     nanolab.release
     nanolab.tasks
-    nanolab.workbench
 forbidden_modules = nanolab.runner
 
 [importlinter:contract:sonata_tasks_is_independent]
@@ -80,8 +77,28 @@ type = forbidden
 source_modules = sonata_tasks
 forbidden_modules = nanolab
 
-[importlinter:contract:tasks_below_workbench]
-name = tasks must not import the workbench
+[importlinter:contract:api_is_a_door_for_others]
+name = nanolab must not import its own public interface
 type = forbidden
-source_modules = nanolab.tasks
-forbidden_modules = nanolab.workbench
+source_modules =
+    nanolab.app
+    nanolab.application
+    nanolab.calibration
+    nanolab.cli
+    nanolab.comparison
+    nanolab.config
+    nanolab.core
+    nanolab.functions
+    nanolab.plans
+    nanolab.release
+    nanolab.runner
+    nanolab.tasks
+    nanolab.tui
+    nanolab.workspace
+forbidden_modules = nanolab.api
+
+[importlinter:contract:nothing_built_on_nanolab]
+name = nanolab must not import edgelab
+type = forbidden
+source_modules = nanolab
+forbidden_modules = edgelab

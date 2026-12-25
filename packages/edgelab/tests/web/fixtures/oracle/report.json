@@ -1,0 +1,28 @@
+{
+  "provider": "multipass",
+  "purpose": "workflow-validation",
+  "mode": "oracle",
+  "conforming": false,
+  "missingEvidence": false,
+  "planned": 92898,
+  "emitted": 92898,
+  "received": 84013,
+  "attempts": 84013,
+  "completed": 84013,
+  "errors": 1886,
+  "censored": 6999,
+  "generator_deficit": 0,
+  "violations": [
+    "missing physical receipt/completion or unresolved outcome",
+    "whole-VM resource telemetry coverage incomplete"
+  ],
+  "routing": {
+    "local": 37323,
+    "peer": 9292,
+    "cloud": 28586
+  },
+  "latencySeconds": {
+    "p50": 0.6515527965000001,
+    "p95": 1.7627118426
+  }
+}

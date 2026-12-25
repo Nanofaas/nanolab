@@ -28,24 +28,6 @@ k3s and Helm, distributes images, and runs end-to-end or load-test workflows.
 - SSH and Ansible for an external VM; provider credentials for Azure or Proxmox
   when using managed VMs.
 
-One-shot runs (calibration, qualification, experiment, observation) deploy the
-`nanofaas.workbench` collection on the operator host and every node, and need
-there:
-
-- ansible-core 2.20.x and requests, installed with nanolab in the same Python
-  environment. `uv sync --locked --all-packages --all-groups` reproduces the
-  workspace versions; no separate global Ansible installation is required.
-- Docker reachable by the operator user;
-- git and network access for the first `ansible-galaxy` install of the
-  collection into the workspace;
-- free operator ports 9090 (Prometheus), 8099 (supervisor), 9100
-  (node-exporter), 8089 (cAdvisor) and the Loki port (the scenario's logging
-  endpoint port, or the environment's `logging.port` on multi-site runs).
-
-A preflight checks tools, collection installation and ports before creating the
-run's VMs. Ports are checked again before the first Workbench member deploys.
-One-shot guests install runtime packages only; compilation runs on the operator.
-
 For containerd workflows, set `containerdMavenRepository` to the isolated Maven
 repository produced by NanoFaaS's `scripts/bootstrap-containerd-dependencies.sh`.
 Staging accepts `containerd-java`, `containerd-java-cni` and `libcni-java` at the
@@ -426,12 +408,6 @@ scale-to-zero, using the same cached images and fixed runtime budgets. Five
 `idle-reactivation-*.yaml` scenarios cover the B5 runtimes. See
 [the protocol and CLI commands](../../docs/b6-idle-reactivation.md) for managed
 Spot provisioning, output under `/data`, evidence gates and offline reanalysis.
-
-Workbench collected evidence uses stable inventory aliases:
-`workbench/localhost/<instance>/...` for operator snapshots and
-`workbench/<node-key>/<instance>/...` for VM collector metrics and archives.
-Node keys remain distinct even when sites reuse private IP addresses. Readers
-of new runs require this format; historical archives are not rewritten.
 
 ## Prebuilt local CLI contract
 

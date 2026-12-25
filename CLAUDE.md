@@ -5,10 +5,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Overview
 
 The standalone home for the operational tooling extracted from nanoFaaS. It is
-a uv workspace with two local members:
+a uv workspace with three local members:
 
 - `packages/nanolab` — the nanoFaaS operations CLI and supporting tooling
   (console script: `nanolab`).
+- `packages/edgelab` — the one-shot offloading experiments (distribution
+  `nanofaas-edgelab`, console script: `edgelab`). It imports NanoLab only through
+  `nanolab.api`; NanoLab never imports it. Import contracts check both.
 - `packages/tui-toolkit` — shared terminal UI components, published separately
   and also consumed by other projects.
 Sonata (`sonata-engine` and `sonata-tasks`) is a pinned published dependency,
@@ -55,8 +58,8 @@ pre-commit never sees it.
 
 ## Commands
 
-Each package is checked on its own; there is no repository-wide lint command
-that covers both, because their configurations differ.
+Each package is checked on its own; there is no repository-wide command that
+covers them all, because their configurations differ.
 
 ```bash
 # nanolab
@@ -64,6 +67,8 @@ NANOFAAS_ROOT=... uv run --frozen --all-packages --all-groups pytest -c packages
 uv run --frozen ruff check packages
 uv run --frozen --all-packages --all-groups basedpyright --project packages/nanolab
 uv run --frozen --all-packages --all-groups lint-imports --config packages/nanolab/.importlinter --no-cache
+
+# edgelab: the same four, with packages/edgelab in place of packages/nanolab
 
 # tui-toolkit
 uv run --frozen --all-packages --all-groups pytest -c packages/tui-toolkit/pyproject.toml packages/tui-toolkit/tests
@@ -75,7 +80,7 @@ uv run pre-commit run --all-files
 
 The CI pin is the `ref:` in `.github/actions/setup-workspace/action.yml`.
 Keep both source references in the README and the verified runtime reference in
-`packages/nanolab/tests/one_shot/test_forecast_replay.py` aligned when changing it,
+`packages/edgelab/tests/one_shot/test_forecast_replay.py` aligned when changing it,
 and run the checkout contracts against the new revision.
 
 Contracts may fail against a revision other than the CI pin. Verify the pinned
@@ -115,7 +120,7 @@ Notes that are easy to get wrong:
 
 ## Pin discipline
 
-`nanolab` pins two packages from the Sonata repository, both to the **same
+`nanolab` and `edgelab` pin two packages from the Sonata repository, both to the **same
 released version** on PyPI:
 
 ```toml
@@ -136,8 +141,9 @@ meaning. So a bump moves **both** numbers and the engine pin inside
    lock. The release workflow publishes `sonata-engine` first and `sonata-tasks`
    after it, on a `needs:`, so a failed engine upload cannot leave a tasks on
    PyPI that pins an engine that does not exist.
-2. Only then update the three pins here (the workspace `pyproject.toml` and the
-   two in `packages/nanolab/pyproject.toml`) and re-lock.
+2. Only then update the five pins here (the workspace `pyproject.toml` and two
+   each in `packages/nanolab/pyproject.toml` and `packages/edgelab/pyproject.toml`)
+   and re-lock.
 
 Updating the pins here before the version exists on PyPI fails in `uv lock`, not
 in CI.
@@ -145,9 +151,9 @@ in CI.
 The `nanofaas.workbench` Ansible collection (the one-shot workflows' Prometheus,
 Loki, log collector, k6 and supervisor) is the other external pin, in two places
 that move together: the commit in
-`packages/nanolab/src/nanolab/tasks/infra/ansible_assets/requirements.yml` (a
+`packages/edgelab/src/edgelab/assets/ansible/requirements.yml` (a
 commit, not the tag, which can be moved) and `SUPERVISOR_IMAGE` in
-`packages/nanolab/src/nanolab/workbench/install.py` (the digest from that
+`packages/edgelab/src/edgelab/workbench/install.py` (the digest from that
 release's notes). A one-shot run records both in `workbench/collection.json`. `grep -c 'git+' uv.lock` returning `0` is the invariant to keep: these
 used to be pinned to git revisions on two different branches, and a lock with a
 git URL in it means something has reverted to that.

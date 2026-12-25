@@ -89,17 +89,7 @@ def main() -> None:
                 presets / "scenarios" / f"experiment-01-runtime-gc-pilot-cpu{cpu}.yaml"
             ).is_file()
 
-        for name in (
-            "one-shot/contracts/service-profile.schema.json",
-            "presets/environments/multipass-one-shot.yaml.example",
-            "experiment02/funless-compose.yaml",
-        ):
-            assert assets.joinpath(name).is_file(), name
-        for mode in ("calibration", "qualification", "experiment"):
-            preset = Path(
-                str(assets.joinpath(f"presets/scenarios/one-shot-{mode}.yaml"))
-            )
-            assert load_scenario(preset).workflow == f"one-shot-{mode}"
+        assert assets.joinpath("experiment02/funless-compose.yaml").is_file()
         assert (BUILD_CONTEXT / DOCKERFILE).is_file()
         assert MAT_LOCK.is_file() and BASES_LOCK.is_file()
         for probe in ("retry_hint_probe.py", "retry_backoff_burst.py"):
@@ -152,13 +142,6 @@ def main() -> None:
         assert any(choice.value == "setup:azure" for choice in selected)
         for name in NanofaasTUI.SCENARIO_FILES.values():
             assert (scenario.parent / name).is_file(), name
-        for stage in ("calibration", "qualification", "pilot"):
-            config = load_scenario(
-                scenario.parent / f"one-shot-heterogeneous-{stage}.yaml"
-            )
-            assert config.one_shot is not None
-            assert len(config.one_shot.nodes) == 6
-            assert config.one_shot.purpose == "scientific-experiment"
         paths = default_tool_paths()
         assert paths.scenarios_dir == scenario.parent
         assert paths.runs_dir == Path.cwd() / "runs", paths

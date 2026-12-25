@@ -6,9 +6,6 @@ with the bindings, run directories and remote roots that workflow needs.
 
 from __future__ import annotations
 
-import shutil
-import tempfile
-import weakref
 from collections.abc import Callable
 from dataclasses import dataclass
 from functools import partial
@@ -23,7 +20,6 @@ from nanolab.application.run_options import refuse_foreign_server
 from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.comparison.profiles import PreparedComparison
 from nanolab.config import EnvironmentConfig, ScenarioConfig
-from nanolab.config.one_shot import queue_category
 from nanolab.plans.cli import build_cli_plan
 from nanolab.plans.loadtest import build_loadtest_plan
 from nanolab.plans.offload import build_offload_plan
@@ -53,9 +49,8 @@ def scenario_observers(scenario_path: Path) -> tuple[WorkflowObserver, ...]:
     return (observer,) if observer is not None else ()
 
 
-# The workflows that build on this host. One-shot builds nothing here (its
-# distributions are prebuilt); idle-reactivation and module-cost build on
-# their remote machines; contract runs shipped artifacts.
+# The workflows that build on this host. Idle-reactivation and module-cost
+# build on their remote machines; contract runs shipped artifacts.
 _STAGED_WORKFLOWS = frozenset(
     {
         "validate",
@@ -264,59 +259,6 @@ _BUILDERS: dict[str, Callable[[_Request], Workflow]] = {
 }
 
 
-def _with_queue_logger(scenario: ScenarioConfig, paths: ToolPaths) -> ScenarioConfig:
-    """Name the queue's logger, which depends on the selected server."""
-    logs = scenario.one_shot.observability.logs if scenario.one_shot else None
-    if logs is None or not logs.enabled or logs.queue_logger is not None:
-        return scenario
-    scenario = scenario.model_copy(deep=True)
-    assert scenario.one_shot is not None  # nosec B101 - copied above
-    scenario.one_shot.observability.logs.queue_logger = queue_category(
-        paths.nanofaas_root
-    )
-    return scenario
-
-
-def _build_one_shot(
-    scenario: ScenarioConfig,
-    environment: EnvironmentConfig,
-    paths: ToolPaths,
-    run_dir: Path | None,
-    *,
-    dry_run: bool,
-) -> Workflow:
-    from nanolab.one_shot.infrastructure import PLANNING
-    from nanolab.plans.one_shot_calibration import build_one_shot_calibration_plan
-    from nanolab.plans.one_shot_experiment import build_one_shot_experiment_plan
-    from nanolab.plans.one_shot_qualification import build_one_shot_qualification_plan
-
-    build = partial(
-        {
-            "one-shot-calibration": build_one_shot_calibration_plan,
-            "one-shot-qualification": build_one_shot_qualification_plan,
-            "one-shot-experiment": build_one_shot_experiment_plan,
-        }[scenario.workflow],
-        _with_queue_logger(scenario, paths),
-        environment,
-        repo_root=paths.nanofaas_root,
-    )
-    if not dry_run:
-        return build(run_dir=run_dir or paths.runs_dir / f"one-shot-{uuid4().hex}")
-    # A plan composes against scratch, removed with the workflow, and never
-    # probes a host: an operator's runs and --run-dir stay untouched.
-    scratch = Path(tempfile.mkdtemp(prefix="nanolab-one-shot-plan-"))
-    planning = PLANNING.set(True)
-    try:
-        workflow = build(run_dir=scratch / "run")
-    except BaseException:
-        shutil.rmtree(scratch, ignore_errors=True)
-        raise
-    finally:
-        PLANNING.reset(planning)
-    weakref.finalize(workflow, shutil.rmtree, scratch, ignore_errors=True)
-    return workflow
-
-
 def _remote_project_root(
     scenario: ScenarioConfig,
     environment: EnvironmentConfig,
@@ -356,8 +298,6 @@ def build_scenario_workflow(
     workflow picks its own default under them.
     """
     paths = paths or default_tool_paths()
-    if scenario.workflow.startswith("one-shot-"):
-        return _build_one_shot(scenario, environment, paths, run_dir, dry_run=dry_run)
     if (
         scenario.workflow in {"validate", "loadtest"}
         and scenario.recipe_profile is not None

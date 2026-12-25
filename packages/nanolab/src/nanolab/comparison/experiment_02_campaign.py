@@ -28,7 +28,7 @@ from nanolab.comparison.experiment_02 import (
 )
 from nanolab.comparison.manifest import read_comparison_manifest
 from nanolab.config.experiment_02 import Experiment02Protocol
-from nanolab.tasks.one_shot.statistics import quantile
+from nanolab.core.statistics import quantile
 
 BOOTSTRAP_DRAWS = 10000
 _OUTCOMES = ("measured", "oom", "startup_failed", "incomplete")

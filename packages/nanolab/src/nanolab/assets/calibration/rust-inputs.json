@@ -1,0 +1,31 @@
+{
+  "one-shot-arithmetic": {
+    "iterations": 100000000,
+    "seed": 7
+  },
+  "one-shot-matrix": {
+    "dimension": 96,
+    "repetitions": 160,
+    "seed": 17
+  },
+  "one-shot-memory": {
+    "passes": 16,
+    "seed": 13,
+    "working_set_bytes": 25165824
+  },
+  "one-shot-mixed": {
+    "arithmetic_iterations": 50000000,
+    "matrix_dimension": 96,
+    "matrix_repetitions": 32,
+    "memory_passes": 8,
+    "seed": 19,
+    "sort_items": 65536,
+    "sort_passes": 16,
+    "working_set_bytes": 12582912
+  },
+  "one-shot-sort": {
+    "items": 131072,
+    "passes": 64,
+    "seed": 11
+  }
+}

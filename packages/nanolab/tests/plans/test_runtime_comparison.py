@@ -595,3 +595,21 @@ def test_experiment_01_cannot_run_outside_a_prepared_compare(tmp_path):
             run_dir=tmp_path,
             tool_root=root,
         )
+
+
+def test_generic_comparison_keeps_supported_image_override():
+    """Generic comparison keeps supported image override."""
+    from nanolab.config import ScenarioConfig
+    from nanolab.plans.runtime_comparison import _variant_image
+
+    config = ScenarioConfig.model_validate(
+        {
+            "workflow": "loadtest",
+            "backend": "container",
+            "functions": ["word-stats-java"],
+            "controlPlaneImage": "registry/control-plane:chosen",
+            "functionImages": {"word-stats-java": "registry/function:chosen"},
+        }
+    )
+    assert _variant_image(config) == "registry/control-plane:chosen"
+    assert config.function_images == {"word-stats-java": "registry/function:chosen"}

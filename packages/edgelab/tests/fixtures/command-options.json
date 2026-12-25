@@ -1,0 +1,140 @@
+{
+  "observe": {
+    "options": [],
+    "prepare": {
+      "options": [
+        "--ari-order",
+        "--arrival-profile",
+        "--decision-period-seconds",
+        "--distribution",
+        "--environment",
+        "--forecast",
+        "--forecast-alpha",
+        "--forecast-window-seconds",
+        "--holt-damping",
+        "--holt-level",
+        "--holt-trend",
+        "--observations",
+        "--output",
+        "--parent-freeze",
+        "--runtime-distributions",
+        "--source",
+        "--sync-queue-wait-seconds",
+        "--tuning"
+      ]
+    },
+    "run": {
+      "options": [
+        "--archive",
+        "--display",
+        "freeze",
+        "output"
+      ]
+    },
+    "smoke": {
+      "options": [
+        "--display",
+        "--hold",
+        "freeze",
+        "output"
+      ]
+    }
+  },
+  "tune": {
+    "options": [],
+    "tune": {
+      "options": [
+        "--observations",
+        "--output",
+        "--reference",
+        "--reference-python",
+        "--scenario"
+      ]
+    },
+    "case": {
+      "options": [
+        "--input",
+        "--output",
+        "--reference"
+      ]
+    },
+    "plot": {
+      "options": [
+        "--input",
+        "--output"
+      ]
+    }
+  },
+  "tune-multisite": {
+    "options": [
+      "--design",
+      "--jobs",
+      "--observations",
+      "--output",
+      "--reference",
+      "--reference-python",
+      "--scenario"
+    ]
+  },
+  "compare": {
+    "options": [
+      "--output",
+      "--reference-samples",
+      "--run-samples",
+      "reference",
+      "run"
+    ]
+  },
+  "compare-model": {
+    "options": [
+      "--output",
+      "run",
+      "selected"
+    ]
+  },
+  "sequence": {
+    "options": [
+      "--ari-order",
+      "--check",
+      "--environment",
+      "--only",
+      "--output",
+      "--runtime-distributions",
+      "--sync-queue-wait-seconds",
+      "config"
+    ]
+  },
+  "rewindow": {
+    "options": [
+      "--freeze",
+      "--output",
+      "--period-seconds",
+      "--reference",
+      "--reference-python"
+    ]
+  },
+  "forecast-replay": {
+    "options": [
+      "--forecaster",
+      "--lead-seconds",
+      "--output",
+      "run"
+    ]
+  },
+  "function-memory": {
+    "options": [
+      "--input",
+      "--output"
+    ]
+  },
+  "logging-overhead": {
+    "options": [
+      "--host-address",
+      "--images",
+      "--loki-port",
+      "--nanofaas",
+      "--output",
+      "--seconds"
+    ]
+  }
+}

@@ -1,6 +1,0 @@
-collections:
-  - name: git+https://github.com/Nanofaas/nanofaas-workbench.git
-    type: git
-    # v0.4.1, pinned by commit: a tag can be moved. Move it together with
-    # SUPERVISOR_IMAGE in nanolab/workbench/install.py.
-    version: e5462157c6d1c977a509ee13e83d0c42fc6293bd

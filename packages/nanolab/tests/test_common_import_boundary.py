@@ -12,10 +12,10 @@ from pathlib import Path
 class RejectExperiments(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
         forbidden = (
-            "nanolab.tasks.soak", "nanolab.tasks.one_shot",
+            "nanolab.tasks.soak",
             "nanolab.tasks.heap_analysis", "nanolab.plans.soak",
-            "nanolab.plans.one_shot", "nanolab.plans.heap_analysis",
-            "nanolab.one_shot",
+            "nanolab.plans.heap_analysis",
+            "edgelab",
         )
         if fullname.startswith(forbidden):
             raise AssertionError("Unexpected experiment execution import: " + fullname)

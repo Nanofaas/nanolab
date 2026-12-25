@@ -1,0 +1,16 @@
+{"atUtc": "2026-10-27T13:22:19.251724+00:00", "stage": "provisioning-started", "qualified": false}
+{"atUtc": "2026-10-27T13:39:04.584383+00:00", "stage": "instances-warm", "node": "edge-1", "replicas": 5}
+{"atUtc": "2026-10-27T13:41:13.974132+00:00", "stage": "instances-warm", "node": "edge-2", "replicas": 5}
+{"atUtc": "2026-10-27T13:45:47.033638+00:00", "stage": "instances-warm", "node": "edge-3", "replicas": 10}
+{"atUtc": "2026-10-27T13:50:08.567930+00:00", "stage": "instances-warm", "node": "edge-4", "replicas": 10}
+{"atUtc": "2026-10-27T13:56:40.072650+00:00", "stage": "instances-warm", "node": "edge-5", "replicas": 15}
+{"atUtc": "2026-10-27T14:10:55.069967+00:00", "stage": "instances-warm", "node": "cloud", "replicas": 35}
+{"atUtc": "2026-10-27T14:11:05.135891+00:00", "stage": "observer-precheck-started", "seconds": 60}
+{"atUtc": "2026-10-27T14:12:32.118143+00:00", "stage": "schedule-frozen", "measurementStartsAtUtc": "2026-10-27T14:26:01.686879+00:00", "plannedRequests": 92898, "warmupRequests": 11628}
+{"atUtc": "2026-10-27T14:12:32.860054+00:00", "stage": "oracle-configured", "node": "edge-1", "receipt": {"revision": 1, "entryCount": 270, "nodeId": "edge-1", "producedAt": "2026-10-27T14:12:32.663240Z"}}
+{"atUtc": "2026-10-27T14:12:33.533182+00:00", "stage": "oracle-configured", "node": "edge-2", "receipt": {"revision": 1, "entryCount": 270, "nodeId": "edge-2", "producedAt": "2026-10-27T14:12:33.329961Z"}}
+{"atUtc": "2026-10-27T14:12:34.158946+00:00", "stage": "oracle-configured", "node": "edge-3", "receipt": {"revision": 1, "entryCount": 270, "nodeId": "edge-3", "producedAt": "2026-10-27T14:12:33.958182Z"}}
+{"atUtc": "2026-10-27T14:12:34.757515+00:00", "stage": "oracle-configured", "node": "edge-4", "receipt": {"revision": 1, "entryCount": 270, "nodeId": "edge-4", "producedAt": "2026-10-27T14:12:34.471385Z"}}
+{"atUtc": "2026-10-27T14:12:35.412795+00:00", "stage": "oracle-configured", "node": "edge-5", "receipt": {"revision": 1, "entryCount": 270, "nodeId": "edge-5", "producedAt": "2026-10-27T14:12:35.208567Z"}}
+{"atUtc": "2026-10-27T15:40:07.132794+00:00", "stage": "observation-complete", "counts": {"successResponse": 91007, "reject": 1886, "httpError": 5, "applicationError": 0, "timeoutResponse": 0, "invalidResponse": 0, "unresolved": 0, "missingResult": 0, "notEmitted": 0, "planned": 92898, "emitted": 92898, "duplicateResultEvents": 0, "returnedErrors": 1891, "rejectPercentOfPlanned": 2.0301836422743222, "rejectPercentOfEmitted": 2.0301836422743222, "httpErrorPercentOfPlanned": 0.005382247195849211, "httpErrorPercentOfEmitted": 0.005382247195849211, "applicationErrorPercentOfPlanned": 0.0, "applicationErrorPercentOfEmitted": 0.0, "timeoutResponsePercentOfPlanned": 0.0, "timeoutResponsePercentOfEmitted": 0.0, "invalidResponsePercentOfPlanned": 0.0, "invalidResponsePercentOfEmitted": 0.0, "returnedErrorsPercentOfPlanned": 2.035565889470172, "returnedErrorsPercentOfEmitted": 2.035565889470172, "unresolvedPercentOfPlanned": 0.0, "unresolvedPercentOfEmitted": 0.0, "missingResultPercentOfPlanned": 0.0, "missingResultPercentOfEmitted": 0.0, "notEmittedPercentOfPlanned": 0.0, "notEmittedPercentOfEmitted": 0.0}}
+{"atUtc": "2026-10-27T15:42:54.582609+00:00", "stage": "workflow-complete", "qualified": false}
