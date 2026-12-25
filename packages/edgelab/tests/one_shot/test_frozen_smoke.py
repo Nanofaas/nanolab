@@ -1,6 +1,5 @@
 """The multi-site smoke replays the observation's frozen launch up to preflight."""
 
-import importlib.util
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -18,11 +17,8 @@ EWMA = {"provider": "ewma", "windowSeconds": 60, "maxAgeSeconds": 600, "alpha": 
 
 @pytest.fixture
 def observer():
-    path = Path(__file__).parents[4] / "scripts/one-shot-observe.py"
-    spec = importlib.util.spec_from_file_location("smoke_observer", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    from edgelab.commands import observe as module
+
     return module
 
 

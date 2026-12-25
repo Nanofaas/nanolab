@@ -21,6 +21,12 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 
+def _source(saved, installed):
+    """Find a companion in the package, or beside this file in a saved run."""
+    path = Path(__file__).resolve().parents[1] / installed
+    return path if path.exists() else Path(__file__).with_name(saved)
+
+
 def digest(path):
     """Hash saved bytes without changing an archived input."""
     with path.open("rb") as stream:
@@ -103,12 +109,7 @@ def prepare(args):
     import scipy
     from scipy.interpolate import BSpline
 
-    helper = Path(__file__).with_name("rewindow.py")
-    if not helper.exists():
-        helper = (
-            Path(__file__).resolve().parents[1]
-            / "packages/nanolab/src/nanolab/tasks/one_shot/rewindow.py"
-        )
+    helper = _source("rewindow.py", "tasks/rewindow.py")
     functions = runpy.run_path(str(helper))
     parent_hash = digest(args.freeze / "freeze.json")
     _, original = verify_parent(args.freeze)
@@ -208,10 +209,12 @@ def prepare(args):
     )
     tools = args.output / "tools"
     tools.mkdir()
-    shutil.copyfile(__file__, tools / Path(__file__).name)
+    shutil.copyfile(__file__, tools / "one-shot-rewindow.py")
     shutil.copyfile(helper, tools / "rewindow.py")
-    runner = Path(__file__).with_name("one-shot-tune-load.py")
-    shutil.copyfile(runner, tools / runner.name)
+    shutil.copyfile(
+        _source("one-shot-tune-load.py", "commands/tune.py"),
+        tools / "one-shot-tune-load.py",
+    )
     verification = {
         "runtimeReady": False,
         "scope": "offline-inputs-and-python-oracle-only",
@@ -301,7 +304,7 @@ def prepare(args):
     print(json.dumps(verification, indent=2), flush=True)
 
 
-def main():
+def main(argv=None):
     """Explicit preparation command; no runtime launch or timeout overrides."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--freeze", type=Path, required=True)
@@ -309,7 +312,7 @@ def main():
     parser.add_argument("--period-seconds", type=int, default=60)
     parser.add_argument("--reference", type=Path)
     parser.add_argument("--reference-python", type=Path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if bool(args.reference) != bool(args.reference_python):
         parser.error("--reference and --reference-python must be supplied together")
     prepare(args)

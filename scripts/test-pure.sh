@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
-# test-pure.sh nanolab|edgelab: the pure tests of one package, in two parallel halves.
+# test-pure.sh PACKAGE: the pure tests of one package, spread over four processes.
 set -euo pipefail
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 package=$1
 config=packages/$package/pyproject.toml
-tests=packages/$package/tests
-case $package in
-nanolab) half="$tests/soak" ;;
-edgelab) half="$tests/one_shot/test_observation_workflow.py" ;;
-*) exit 2 ;;
-esac
 export NANOFAAS_ROOT=
 
-suite() {
-  local name=$1
-  shift
-  COVERAGE_FILE="$tmp/.coverage.$name" pytest -c "$config" "$@" -m 'not nanofaas' \
-    -o "cache_dir=$tmp/cache-$name" --cov-config="$config" --cov-fail-under=0
+# Test ids are relative to the package: pytest's root is where its config is.
+pytest -c "$config" "packages/$package/tests" -m 'not nanofaas' --no-cov \
+  --collect-only -q >"$tmp/collected" || { cat "$tmp/collected"; exit 1; }
+grep '::' "$tmp/collected" |
+  awk -v out="$tmp" -v package="packages/$package/" \
+    '{ print package $0 > (out "/part-" NR % 4) }'
+
+part() {
+  COVERAGE_FILE="$tmp/.coverage.$1" pytest -c "$config" "@$tmp/part-$1" \
+    -o "cache_dir=$tmp/cache-$1" --cov-config="$config" --cov-fail-under=0
 }
 
-suite half "$half" >"$tmp/half.log" 2>&1 &
-worker=$!
+workers=()
+for number in 0 1 2 3; do
+  part "$number" >"$tmp/$number.log" 2>&1 &
+  workers+=($!)
+done
 status=0
-suite rest "$tests" --ignore="$half" || status=1
-wait "$worker" || status=1
-cat "$tmp/half.log"
+for worker in "${workers[@]}"; do wait "$worker" || status=1; done
+cat "$tmp"/?.log
 if ((status)); then exit 1; fi
 
 # pytest-cov appends the source-dependent contracts to this combined file later.
-test -s "$tmp/.coverage.half"
-test -s "$tmp/.coverage.rest"
+for number in 0 1 2 3; do test -s "$tmp/.coverage.$number"; done
 coverage combine --rcfile="$config" "$tmp"

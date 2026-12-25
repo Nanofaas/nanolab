@@ -7,6 +7,7 @@ import pytest
 from nanolab.application.functions import _payload
 from nanolab.calibration.workload import WORKLOAD_NAMES, expected_output
 from nanolab.functions.catalog import FunctionDefinition
+
 from tests.catalog_fixture import make_function
 
 pytestmark = pytest.mark.usefixtures("simulated_one_shot_host")

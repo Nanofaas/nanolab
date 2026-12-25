@@ -1,16 +1,8 @@
-import importlib.util
 import json
-from pathlib import Path
 
 import pytest
 
-spec = importlib.util.spec_from_file_location(
-    "pilot",
-    str(Path(__file__).resolve().parents[4] / "scripts/one-shot-logging-overhead.py"),
-)
-assert spec is not None and spec.loader is not None
-pilot = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(pilot)
+from edgelab.commands import logging_overhead as pilot
 
 
 def test_known_checksum_ignores_invocation_identity():

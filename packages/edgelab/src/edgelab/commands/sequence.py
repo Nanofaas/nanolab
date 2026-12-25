@@ -10,12 +10,16 @@ continuousParentFreeze.
 import argparse
 import hashlib
 import json
-import runpy
 import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
+
+from nanolab.api import stage_checkout
+
+from edgelab.commands import observe
+from edgelab.config.inputs import presets_root
 
 RUNS = ("step-oracle", "continuous-oracle", "continuous-ari")
 INPUTS = (
@@ -33,8 +37,6 @@ def build_distribution(source, recipe, distribution, tag):
 
     The runtime source is the operator's checkout, which nanolab only reads.
     """
-    from nanolab.api import stage_checkout
-
     staged = stage_checkout(source, distribution.parent / "staged-source")
     subprocess.run(
         [
@@ -181,8 +183,7 @@ def main(argv=None):
     output = args.output.resolve()
     if output.exists():
         raise ValueError("output directory already exists: " + str(output))
-    lab = Path(__file__).resolve().parents[1]
-    observer = runpy.run_path(str(lab / "scripts/one-shot-observe.py"))
+    observer = vars(observe)
     parent = config["continuousParentFreeze"]
     arrival = config["continuousTuning"] / "arrival-profile.json" if parent else None
     if arrival is not None:
@@ -256,10 +257,7 @@ def main(argv=None):
     observations["sourceDirectory"] = str(config["physicalSamples"].parent.parent)
     observed_path = output / "observations.json"
     observed_path.write_text(json.dumps(observations, indent=2) + "\n")
-    recipe = (
-        lab
-        / "packages/nanolab/src/edgelab/assets/presets/recipes/one-shot-multifunction-jvm.yaml"
-    )
+    recipe = presets_root() / "recipes/one-shot-multifunction-jvm.yaml"
     distribution = output / "distribution"
     if prebuilt is None:
         build_distribution(

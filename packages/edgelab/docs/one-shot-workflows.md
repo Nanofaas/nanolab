@@ -1,9 +1,9 @@
 # One-shot workflows on Multipass
 
-NanoLab provides three independent workflows: `one-shot-calibration`,
-`one-shot-qualification`, and `one-shot-experiment`. Their bundled scenarios are
-listed by `nanolab list` and can be copied from the installed package. Use the
-bundled `multipass-one-shot.yaml.example` environment as a starting point.
+EdgeLab provides three independent workflows: `one-shot-calibration`,
+`one-shot-qualification`, and `one-shot-experiment`, started by `edgelab run`.
+Their bundled scenarios are in `src/edgelab/assets/presets/scenarios` and are
+found by name. Use the bundled `multipass-one-shot.yaml.example` environment as a starting point.
 
 These workflows currently qualify local execution on Multipass. The edge and
 cloud nodes occupy separate VMs on the same physical host. Their manifests use
@@ -36,7 +36,7 @@ each function. Individual replica maxima follow `floor(pool / function RAM)`.
 To prepare a new copy from an earlier scenario with the existing balanced vector:
 
 ```sh
-python scripts/one-shot-function-memory.py --input original.yaml --output prospective.yaml
+edgelab function-memory --input original.yaml --output prospective.yaml
 ```
 
 The script validates both configurations, keeps CPU quotas, workload inputs and
@@ -48,14 +48,14 @@ not turn them into newly measured service times.
 
 ## Tune the first functional load with the Python reference
 
-The saved `scripts/one-shot-tune-load.py` coordinator uses the existing NanoLab
+The saved `edgelab tune` coordinator uses the existing NanoLab
 environment and invokes cases in the isolated DFaaSOptimizer environment pinned
 at `71899f720a4ffffd070ebf7ddc5b74afddfde9c5`. It verifies every Python source
 against its archived bytes and records interpreter/dependency versions. Reuse
 the prepared reference and the provenance-labelled observed service estimates:
 
 ```sh
-python scripts/one-shot-tune-load.py tune \
+edgelab tune tune \
   --scenario prospective.yaml \
   --observations observed-demands.json \
   --reference /path/to/preparation/reference \
@@ -96,14 +96,14 @@ retry. Future runs execute the saved source snapshot to preserve its fingerprint
 
 ## First unqualified ORACLE observation
 
-`scripts/one-shot-observe.py` prepares and executes the first functional run.
+`edgelab observe` prepares and executes the first functional run.
 It reuses Sonata's owned VM/platform/logging lifecycle, the shared k6 ingress
 schedule, native public one-shot APIs, physical proof collection and continuous
 whole-VM/container telemetry. It does not fabricate capacity or timing
 qualifications and does not enter the public qualified comparison workflow.
 
 ```sh
-python scripts/one-shot-observe.py prepare \
+edgelab observe prepare \
   --tuning /path/to/load-tuning-02 \
   --observations /path/to/observed-demands.json \
   --distribution /path/to/distribution.json \
@@ -314,7 +314,7 @@ No Azure credentials are included in exported local manifests.
 
 ## Validation dossier
 
-The checked-in [Multipass dossier](testing/one-shot-multipass/b6-public-cli/README.md)
+The checked-in [Multipass dossier](../../../docs/testing/one-shot-multipass/b6-public-cli/README.md)
 records actual public CLI commands, immutable receipts, successful and rejected
 qualification attempts, raw request/SDK observations, cleanup journals and the
 local comparison results. Its scope remains workflow validation. Phase C needs
@@ -342,7 +342,7 @@ Use the packaged `one-shot-heterogeneous-calibration`, `qualification`, and `pil
 scenario templates for five different edges and a terminal cloud. They require
 real immutable artifact references and a measured capacity matrix; their zero
 hashes are intentional blockers, not runnable qualification. See
-[the campaign dossier](testing/one-shot-heterogeneous-multipass/README.md) for the
+[the campaign dossier](../../../docs/testing/one-shot-heterogeneous-multipass/README.md) for the
 resource table, sparse graph, acquisition gates and conditional paired analysis.
 `freeze_campaign_protocol` and `write_campaign_scenarios` emit standard public
 experiment scenarios; no separate infrastructure orchestration or CLI is needed.
@@ -621,7 +621,7 @@ identity require a new fingerprint and fresh overhead/calibration/timing
 qualification; older runs remain evidence of their original configuration.
 
 The historical Azure matrix included six one-shot Rust images (the generic
-workload and five campaign functions). Use the [platform release profiles](../README.md#amd64-and-arm64-release-recipes)
+workload and five campaign functions). Use the [platform release profiles](../../../README.md#amd64-and-arm64-release-recipes)
 to determine the current selection. The deterministic
 handler-envelope scenario includes those six functions. NanoLab's metric
 catalogue collects the three node/peer P2P gauges without a function selector;
@@ -792,7 +792,7 @@ ORACLE mean-rate trace. Export `arrival-profile.json` offline from the approved
 curves in `dfaas-documents`, then add it during preparation:
 
 ```bash
-uv run --frozen --no-sync --package nanolab python scripts/one-shot-observe.py prepare \
+uv run --frozen --no-sync edgelab observe prepare \
   --tuning /path/to/load-tuning-02 \
   --observations /path/to/observations.json \
   --distribution /path/to/distribution.json \
@@ -812,7 +812,7 @@ Without the option, the observation retains evenly spaced arrivals.
 Launch the prepared freeze with the normal single supervised command:
 
 ```bash
-uv run --frozen --no-sync --package nanolab python /path/to/new-continuous-freeze/source-used.py run \
+uv run --frozen --no-sync edgelab observe run \
   /path/to/new-continuous-freeze /path/to/new-continuous-run \
   --archive /path/to/new-continuous-archive
 ```
@@ -827,9 +827,9 @@ an external profile after preparation.
 
 `prepare --forecast ewma|holt|ari` replaces the ORACLE with one of NanoFaaS's load
 forecasts, every observation reports the forecast error per interval, edge node and
-function in `forecast-errors.csv`, and `scripts/one-shot-forecast-replay.py`
+function in `forecast-errors.csv`, and `edgelab forecast-replay`
 replays a finished run through the forecasters offline; see
-[the one-minute observation](testing/one-shot-multipass/continuous-60s-inputs.md#the-same-minute-run-with-a-nanofaas-load-forecast).
+[the one-minute observation](../../../docs/testing/one-shot-multipass/continuous-60s-inputs.md#the-same-minute-run-with-a-nanofaas-load-forecast).
 
 ## Operational failures, finalization and configuration
 
@@ -916,10 +916,10 @@ These are invocation examples; choose one display when launching a normally
 prepared observation (do not run them as verification commands):
 
 ```bash
-uv run --frozen --all-packages --all-groups python scripts/one-shot-observe.py run FREEZE RUN --archive ARCHIVE --display console
-uv run --frozen --all-packages --all-groups python scripts/one-shot-observe.py run FREEZE RUN --archive ARCHIVE --display tui
-uv run --frozen --all-packages --all-groups python scripts/one-shot-observe.py run FREEZE RUN --archive ARCHIVE --display json
-uv run --frozen --all-packages --all-groups python scripts/one-shot-observe.py run FREEZE RUN --archive ARCHIVE --display none
+uv run --frozen --all-packages --all-groups edgelab observe run FREEZE RUN --archive ARCHIVE --display console
+uv run --frozen --all-packages --all-groups edgelab observe run FREEZE RUN --archive ARCHIVE --display tui
+uv run --frozen --all-packages --all-groups edgelab observe run FREEZE RUN --archive ARCHIVE --display json
+uv run --frozen --all-packages --all-groups edgelab observe run FREEZE RUN --archive ARCHIVE --display none
 ```
 
 `console` is the default. Scripts consuming the former JSON stdout must select
@@ -963,7 +963,7 @@ post-verification summary.
 Future normal preparations fingerprint the new NanoLab modules, active launcher,
 Rich, TUI toolkit and Typer sources and versions. Existing freezes and historical
 fingerprints are unchanged; code drift still stops before inventory/acquisition.
-See [verification evidence](testing/one-shot-reporting-separation.md).
+See [verification evidence](../../../docs/testing/one-shot-reporting-separation.md).
 
 
 ## OpenTofu-owned Multipass fleets
@@ -1077,9 +1077,9 @@ runs as evidence of their original configuration.
 Run the stages with the existing command:
 
 ```sh
-uv run --locked nanolab run calibration.yaml --environment environment.yaml
-uv run --locked nanolab run qualification.yaml --environment environment.yaml
-uv run --locked nanolab run experiment.yaml --environment environment.yaml
+uv run --locked edgelab run calibration.yaml --environment environment.yaml
+uv run --locked edgelab run qualification.yaml --environment environment.yaml
+uv run --locked edgelab run experiment.yaml --environment environment.yaml
 ```
 
 Between stages, set qualification's `oneShot.profile` to the calibration's

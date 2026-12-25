@@ -14,13 +14,14 @@ from pathlib import Path
 from uuid import uuid4
 
 import httpx
+from sonata_engine import Task, TaskOutcome, Workflow
+from sonata_tasks.compensation import compensated_resource
+
 from edgelab.config import OneShotEnvironment
 from edgelab.config.settings import OneShotConfig
 from edgelab.one_shot.infrastructure import build_one_shot_resources
 from edgelab.plans.common import _bootstrap
 from edgelab.tasks.logging import backend_resource, collector_resource
-from sonata_engine import Task, TaskOutcome, Workflow
-from sonata_tasks.compensation import compensated_resource
 
 SIZES = [
     ("edge-1", "edge", 1, 2048, 0.35, 1),
@@ -108,7 +109,7 @@ def resource_delta(before: dict, after: dict, *, elapsed_seconds: float) -> dict
     return result
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--nanofaas", type=Path, required=True)
     parser.add_argument("--images", type=Path, required=True)
@@ -116,7 +117,7 @@ def main():
     parser.add_argument("--host-address", required=True)
     parser.add_argument("--loki-port", type=int, default=43100)
     parser.add_argument("--seconds", type=int, default=60)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.seconds < 60:
         raise ValueError("at least 60 seconds per measured window")
     args.output.mkdir(parents=True, exist_ok=True)
@@ -344,7 +345,7 @@ def main():
                         )
                         checksum = response_checksum(response.text)
                         if expected is not None:
-                            assert checksum == expected
+                            assert checksum == expected  # nosec B101 - kept check
                         expected = checksum
                 urls.append({"id": key, "url": url, "rate": rates[key]})
             summary = directory / "summary.json"

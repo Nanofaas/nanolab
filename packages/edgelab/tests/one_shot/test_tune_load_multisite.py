@@ -1,6 +1,5 @@
 """Multi-site load design: copied nodes, ramped hotspots and their smoothness."""
 
-import importlib.util
 import itertools
 import math
 import runpy
@@ -8,11 +7,9 @@ from pathlib import Path
 
 import pytest
 
-PATH = Path(__file__).parents[4] / "scripts/one-shot-tune-load-multisite.py"
-SPEC = importlib.util.spec_from_file_location("one_shot_tune_multisite", PATH)
-assert SPEC is not None and SPEC.loader is not None
-tune = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(tune)
+from edgelab.commands import tune_multisite as tune
+
+PATH = Path(tune.__file__)
 
 
 def context():
@@ -180,7 +177,7 @@ def test_a_saved_snapshot_loads_its_own_companion(tmp_path):
     saved = tmp_path / "source-used.py"
     saved.write_bytes(PATH.read_bytes())
     (tmp_path / "original-source-used.py").write_bytes(
-        PATH.with_name("one-shot-tune-load.py").read_bytes()
+        PATH.with_name("tune.py").read_bytes()
     )
     replay = runpy.run_path(str(saved))
     assert replay["FACTORS"] == tune.FACTORS

@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 
 import yaml
+
 from edgelab.config.scenario import OneShotScenario
 from edgelab.config.settings import resolve_node_functions
 from edgelab.one_shot.capacity import comparison_replica_vectors
@@ -60,12 +61,12 @@ def configure(document):
     return updated, initial
 
 
-def main():
+def main(argv=None):
     """Validate and persist a prospective configuration with source hashes."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     receipt_path = args.output.with_suffix(".memory.json")
     if args.output.exists() or receipt_path.exists():
         raise FileExistsError("output scenario or memory receipt already exists")

@@ -58,7 +58,7 @@ def run_case(tmp_path, reference, document):
     result = subprocess.run(
         [
             python,
-            str(Path(__file__).parents[4] / "scripts/one-shot-tune-load.py"),
+            str(Path(__file__).parents[2] / "src/edgelab/commands/tune.py"),
             "case",
             "--input",
             str(source),
@@ -115,13 +115,9 @@ def test_off_grid_load_fails_without_being_rounded_or_reported_as_infeasible(
 
 @pytest.fixture
 def tuner():
-    import importlib.util
 
-    path = Path(__file__).parents[4] / "scripts/one-shot-tune-load.py"
-    spec = importlib.util.spec_from_file_location("one_shot_load_tuner", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    from edgelab.commands import tune as module
+
     return module
 
 

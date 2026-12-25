@@ -233,7 +233,7 @@ def test_offline_cli_uses_real_splines_and_refuses_output_overwrite(tmp_path):
         {"files": hashes, "arrivalProfile": {"sha256": hashes["arrival-profile.json"]}},
     )
     output = tmp_path / "derived with spaces"
-    script = Path(__file__).parents[4] / "scripts/one-shot-rewindow.py"
+    script = Path(__file__).parents[2] / "src/edgelab/commands/rewindow.py"
     command = [python, str(script), "--freeze", str(source), "--output", str(output)]
     result = subprocess.run(command, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
@@ -267,7 +267,7 @@ def test_records_actual_reference_interpreter_and_packages():
     python = os.environ.get("ONE_SHOT_CURVE_PYTHON")
     if not python:
         pytest.skip("set ONE_SHOT_CURVE_PYTHON to the existing SciPy environment")
-    script = Path(__file__).parents[4] / "scripts/one-shot-rewindow.py"
+    script = Path(__file__).parents[2] / "src/edgelab/commands/rewindow.py"
     probe = runpy.run_path(str(script))["reference_environment"]
     environment = probe(Path(python), ["numpy", "scipy"])
     assert environment["executable"] == python
@@ -283,10 +283,10 @@ def test_oracle_epochs_run_through_the_tuner_recorded_solver(tmp_path, fails):
     import shutil
     from pathlib import Path
 
-    scripts = Path(__file__).parents[4] / "scripts"
+    commands = Path(__file__).parents[2] / "src/edgelab/commands"
     tools = tmp_path / "tools"
     tools.mkdir()
-    shutil.copyfile(scripts / "one-shot-tune-load.py", tools / "one-shot-tune-load.py")
+    shutil.copyfile(commands / "tune.py", tools / "one-shot-tune-load.py")
     python = tmp_path / "reference-python"
     python.write_text(
         "#!/bin/sh\n"
@@ -297,7 +297,7 @@ def test_oracle_epochs_run_through_the_tuner_recorded_solver(tmp_path, fails):
     python.chmod(0o755)
     cases = tmp_path / "python"
     cases.mkdir()
-    solve = runpy.run_path(str(scripts / "one-shot-rewindow.py"))["solve_epochs"]
+    solve = runpy.run_path(str(commands / "rewindow.py"))["solve_epochs"]
 
     def run():
         return solve(

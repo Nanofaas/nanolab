@@ -1,17 +1,11 @@
 """The reference comparison judges per-edge work from nanoFaaS counters."""
 
-import importlib.util
 import json
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pytest
 
-PATH = Path(__file__).parents[4] / "scripts/one-shot-compare.py"
-SPEC = importlib.util.spec_from_file_location("one_shot_compare", PATH)
-assert SPEC is not None and SPEC.loader is not None
-compare = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(compare)
+from edgelab.commands import compare
 
 START = 1_800_000_000.0
 

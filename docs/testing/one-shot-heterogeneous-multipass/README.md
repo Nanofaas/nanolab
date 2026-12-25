@@ -33,7 +33,7 @@ These are candidate resources, pending final-quota/co-location verification.
 CPU quotas are floored to the frozen 0.01-core grid and checked against kernel
 `cpu.max`. The first v2 observer acquisitions additionally exposed an
 uncontrolled host with ten 2.808-GHz and ten 3.9-GHz cores: owned QEMU processes
-could use both families. The optional [controlled host CPU placement](../../one-shot-workflows.md#controlled-linux-host-cpu-placement)
+could use both families. The optional [controlled host CPU placement](../../../packages/edgelab/docs/one-shot-workflows.md#controlled-linux-host-cpu-placement)
 fixes each VM's family and records its affinity. Its implementation and proposed
 allocation still require a fresh physical overhead gate; existing failed v12
 pairs remain unqualified and are preserved without changing the five-percent

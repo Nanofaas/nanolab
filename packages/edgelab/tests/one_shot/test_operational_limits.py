@@ -1,17 +1,13 @@
 """Observation limits never change the physical experiment resources."""
 
-import importlib.util
 from pathlib import Path
 
 from nanolab.api import acquire_now
 
 
 def test_observation_binding_centralizes_limits_without_changing_hardware(tmp_path):
-    path = Path(__file__).parents[4] / "scripts/one-shot-observe.py"
-    spec = importlib.util.spec_from_file_location("limits_observer", path)
-    assert spec is not None and spec.loader is not None
-    observer = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(observer)
+    from edgelab.commands import observe as observer
+
     distribution = tmp_path / "distribution.json"
     distribution.write_text("{}")
     source = {
@@ -51,7 +47,6 @@ def test_limits_are_optional_and_legacy_defaults_remain_explicit():
 
 def test_generator_duration_uses_remaining_frozen_horizon(tmp_path, monkeypatch):
     import json
-    from pathlib import Path
     from types import SimpleNamespace
 
     from sonata_engine import TaskInputs

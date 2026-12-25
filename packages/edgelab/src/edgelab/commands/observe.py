@@ -6,6 +6,7 @@ import argparse
 import copy
 import json
 import math
+import os
 import shutil
 import statistics
 import subprocess
@@ -84,7 +85,10 @@ if __name__ == "__main__":
         sys.path.insert(0, str(_bootstrap_args.freeze / "package"))
 
 import yaml
+from nanolab.api import read_distribution
+
 from edgelab.config import OneShotEnvironment, OneShotScenario
+from edgelab.config.inputs import presets_root
 from edgelab.config.settings import OperationalLimits
 from edgelab.one_shot import operator_memory
 from edgelab.one_shot.supervision import (
@@ -120,7 +124,6 @@ from edgelab.tasks.observation import (
 from edgelab.tasks.trace import (
     TraceArtifact,
 )
-from nanolab.api import read_distribution
 
 NATIVE_MAX_TIMING_FRACTION = 1.0
 SCHEDULE_SETUP_SECONDS = 90
@@ -429,14 +432,14 @@ def prepare(args):
     shutil.copyfile(args.observations, args.output / "observations.json")
     shutil.copyfile(args.distribution, args.output / "distribution.json")
     shutil.copyfile(Path(__file__), args.output / "source-used.py")
-    package = Path(str(files("edgelab")))
-    shutil.copytree(
-        package,
-        args.output / "package/nanolab",
-        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
-    )
+    for package in ("edgelab", "nanolab"):
+        shutil.copytree(
+            Path(str(files(package))),
+            args.output / "package" / package,
+            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+        )
     shutil.copyfile(
-        package / "assets/presets/recipes/one-shot-multifunction-jvm.yaml",
+        presets_root() / "recipes/one-shot-multifunction-jvm.yaml",
         args.output / "recipe.yaml",
     )
     step_period = getattr(args, "decision_period_seconds", None)
@@ -515,7 +518,7 @@ def prepare(args):
     with (args.output / "scenario.yaml").open("x") as stream:
         yaml.safe_dump(scenario, stream, sort_keys=False)
     settings = OneShotScenario.model_validate(scenario).one_shot
-    assert (
+    assert (  # nosec B101 - the scenario was written above
         settings is not None
         and settings.timing is not None
         and settings.experiment is not None
@@ -613,6 +616,7 @@ def prepare(args):
     deps = {
         n: metadata.version(n)
         for n in [
+            "nanofaas-edgelab",
             "nanolab",
             "sonata-engine",
             "sonata-tasks",
@@ -831,7 +835,7 @@ def run_observation(args):
             event(args.output, "provisioning-started", qualified=False)
             workflow.run()
             event(args.output, "workflow-complete", qualified=False)
-        except BaseException as error:  # noqa: BLE001 - defer until diagnostics finish
+        except BaseException as error:
             primary = error
             try:
                 save(
@@ -842,27 +846,27 @@ def run_observation(args):
                         "atUtc": datetime.now(UTC).isoformat(),
                     },
                 )
-            except Exception as reporting:  # noqa: BLE001 - retain the first cause
+            except Exception as reporting:
                 error.add_note("failure receipt: " + str(reporting))
             try:
                 event(args.output, "workflow-failed", error=repr(error))
-            except Exception as reporting:  # noqa: BLE001 - retain the first cause
+            except Exception as reporting:
                 error.add_note("failure event: " + str(reporting))
         finally:
             try:
                 inventory("vms-after.json")
-            except Exception as error:  # noqa: BLE001 - complete independent diagnostics
+            except Exception as error:
                 if primary is None:
                     primary = error
                 else:
                     primary.add_note("post-run inventory: " + str(error))
                 try:
                     save(args.output / "inventory-failure.json", {"error": repr(error)})
-                except Exception as reporting:  # noqa: BLE001 - retain the first cause
+                except Exception as reporting:
                     primary.add_note("inventory receipt: " + str(reporting))
             try:
                 retain_offline_report(args.output)
-            except Exception as error:  # noqa: BLE001 - complete independent diagnostics
+            except Exception as error:
                 if primary is None:
                     primary = error
                 else:
@@ -872,6 +876,24 @@ def run_observation(args):
 
     args.supervised = True
     supervision.run(execute)
+
+
+def launch(argv):
+    """Prepare a freeze, or run one with the code it holds.
+
+    This process has imported the installed package already, so the frozen
+    entrypoint replaces it: signals and the exit status need no forwarding.
+    """
+    args = parse_args(argv)
+    if args.command == "prepare":
+        prepare(args)
+        return
+    entrypoint = args.freeze / "source-used.py"
+    if not entrypoint.is_file():
+        raise SystemExit(f"edgelab observe: {entrypoint} does not exist")
+    os.execv(  # nosec B606 - this interpreter, on the operator's own freeze
+        sys.executable, [sys.executable, str(entrypoint), *argv]
+    )
 
 
 def main(args=None):

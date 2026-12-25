@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tune a multi-site one-shot load with the original pinned Python helpers.
 
-The five-edge tuning (`one-shot-tune-load.py`) is left untouched; this script
+The five-edge tuning (`edgelab tune`) is left untouched; this command
 reuses its context binding, original solver cases, candidate selection and
 recording, and adds what a multi-site graph needs: nodes copied from the
 calibrated ones (same VM, limits and pool, so their service observations
@@ -33,9 +33,7 @@ import yaml
 
 # A saved run directory holds both scripts under their snapshot names.
 COMPANION = Path(__file__).with_name(
-    "original-source-used.py"
-    if Path(__file__).name == "source-used.py"
-    else "one-shot-tune-load.py"
+    "original-source-used.py" if Path(__file__).name == "source-used.py" else "tune.py"
 )
 ORIGINAL = runpy.run_path(str(COMPANION))
 digest, write_json = ORIGINAL["digest"], ORIGINAL["write_json"]

@@ -506,6 +506,7 @@ def write_selected_load(output, scenario, context, selected, period):
     Tuning and the multi-site design both publish their selection this way.
     """
     import yaml
+
     from edgelab.tasks.trace import TraceArtifact
 
     trace = TraceArtifact(
@@ -820,7 +821,7 @@ def plot(args):
     plt.close(figure)
 
 
-def main():
+def main(argv=None):
     """Keep coordinator dependencies separate from the original solver runtime."""
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -833,7 +834,7 @@ def main():
             worker.add_argument("--" + name, type=Path, required=True)
         if command == "case":
             worker.add_argument("--reference", type=Path, required=True)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.command == "tune":
         tune(args)
     elif args.command == "plot":

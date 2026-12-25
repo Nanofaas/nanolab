@@ -37,7 +37,7 @@ def configure(tmp_path, *, memory_mib=None, existing_output=False):
     result = subprocess.run(
         [
             sys.executable,
-            str(Path(__file__).parents[4] / "scripts/one-shot-function-memory.py"),
+            str(Path(__file__).parents[2] / "src/edgelab/commands/function_memory.py"),
             "--input",
             str(source),
             "--output",

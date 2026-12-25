@@ -70,7 +70,7 @@ revisions from c0d15e3d (2026-10-29) resolve to
 `it.unimib.datai.nanofaas.execution.QueueObservation`, later revisions to
 `it.unimib.datai.nanofaas.scheduler.QueueObservation`. Revisions before
 c0d15e3d (2026-10-29) have no queue observation, and a log-enabled run on them
-is refused. [nanofaas-revisions.md](nanofaas-revisions.md) lists the revisions
+is refused. [nanofaas-revisions.md](../../../docs/nanofaas-revisions.md) lists the revisions
 the October-November experiments used. Set `queueLogger:
 scheduler` or `queueLogger: execution` to choose it explicitly. The resolved
 name is part of the logging fingerprint, so a calibration made with one
@@ -106,7 +106,7 @@ Live qualification of the queue logging path with pinned Java and Rust
 deployments and Loki is pending.
 
 Before calibration, run the paired interference gate. The reproducible
-`scripts/one-shot-logging-overhead.py` pilot owns six heterogeneous Multipass VMs,
+`edgelab logging-overhead` pilot owns six heterogeneous Multipass VMs,
 uses existing Sonata bootstrap/lifetimes, identical CPU-bound input and fixed
 arrival rates for three off/on pairs. It records raw k6 samples, HTTP goodput/p95,
 generator deficit and cumulative CPU/block-I/O counters bracketing each measured

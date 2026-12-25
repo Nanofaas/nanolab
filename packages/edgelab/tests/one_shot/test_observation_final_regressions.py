@@ -121,17 +121,13 @@ def test_failed_backend_copy_retains_sole_copy_volume(tmp_path, monkeypatch):
 
 
 def test_entry_reporting_failure_keeps_original_error(tmp_path, monkeypatch):
-    import importlib.util
     import json
     import sys
 
     from sonata_engine import Task, TaskOutcome, Workflow
 
-    path = Path(__file__).parents[4] / "scripts/one-shot-observe.py"
-    spec = importlib.util.spec_from_file_location("review_observer", path)
-    assert spec is not None and spec.loader is not None
-    observer = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(observer)
+    from edgelab.commands import observe as observer
+
     freeze = tmp_path / "freeze"
     freeze.mkdir()
     (freeze / "freeze.json").write_text(

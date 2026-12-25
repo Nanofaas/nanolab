@@ -1,9 +1,11 @@
 # nanolab
 
 `Nanofaas/nanolab` is the standalone home for the operational tooling extracted
-from nanofaas. It contains two local Python workspace members:
+from nanofaas. It contains three local Python workspace members:
 
 - `packages/nanolab`: the nanofaas operations CLI and supporting tooling
+- `packages/edgelab`: the one-shot offloading experiments (command `edgelab`),
+  built on NanoLab's public interface, `nanolab.api`
 - `packages/tui-toolkit`: shared terminal UI components
 
 Sonata (`sonata-engine` and `sonata-tasks`) is a pinned, published dependency.
@@ -78,7 +80,7 @@ side effects and start a fresh run. A different workflow fingerprint also
 requires a new directory. Do not combine resume with partial selection or
 `--keep` or `--teardown`.
 
-Paired measurements (module cost and idle reactivation), one-shot, contract,
+Paired measurements (module cost and idle reactivation), contract,
 heap, soak and multiarch scenarios require a complete lifetime. Their journals
 are for diagnosis only. `--resume` is rejected even after a recorded task
 failure. Reconcile any remaining resources and explicitly start a new run
@@ -232,11 +234,12 @@ Java runs keep their original launcher and dependency selection.
 `.github/workflows/ci.yml` runs on every push and pull request against
 `main`. A push can reuse a successful same-repository PR run when the merge
 tree, base revision and head revision match. Documentation-only changes still
-run the checks. The NanoLab job runs the one-shot observation workflow tests
-and other pure tests concurrently on the same runner. Both partitions must
-pass and produce coverage before the source contracts append to the combined
-report. Run the pure partitions locally
-with `uv run --locked --all-packages --all-groups bash scripts/test-pure.sh`.
+run the checks. The NanoLab and EdgeLab jobs each spread their pure tests over
+four processes on the same runner. Every part must pass and produce coverage
+before the source contracts append to the combined report. Run them
+locally with
+`uv run --locked --all-packages --all-groups bash scripts/test-pure.sh PACKAGE`,
+where `PACKAGE` is `nanolab` or `edgelab`.
 
 The source checks, plans, CLI smoke test and recipe validation use
 `Nanofaas/nanofaas` at `aeaba046bb7cd2e2d9b25f6899fbd1fc8c53bdd7`.

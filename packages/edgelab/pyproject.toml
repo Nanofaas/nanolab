@@ -120,6 +120,12 @@ ignore = [
 known-first-party = ["edgelab"]
 
 [tool.ruff.lint.per-file-ignores]
+# They were loose scripts, moved as they were: a run saves some of them and
+# replays them later, so they are not restyled. `observe` selects the frozen
+# package before its imports.
+"src/edgelab/commands/*.py" = [
+    "D103", "D401", "E402", "E501", "PERF401", "RET504", "RUF001",
+]
 # Test functions are documented by their name; requiring a docstring on every
 # one of them is noise, not documentation. Style rules (D2xx/D4xx) still apply.
 "tests/**/*.py" = [
@@ -135,11 +141,25 @@ known-first-party = ["edgelab"]
 [tool.coverage.run]
 branch = true
 source = ["edgelab"]
+# The former scripts/one-shot-*.py, never measured there: most of their work is a
+# real run or a solver this repository does not have. The threshold keeps judging
+# what it judged before they moved here.
+omit = [
+    "*/edgelab/commands/compare.py",
+    "*/edgelab/commands/compare_model.py",
+    "*/edgelab/commands/forecast_replay.py",
+    "*/edgelab/commands/function_memory.py",
+    "*/edgelab/commands/logging_overhead.py",
+    "*/edgelab/commands/observe.py",
+    "*/edgelab/commands/rewindow.py",
+    "*/edgelab/commands/sequence.py",
+    "*/edgelab/commands/tune.py",
+    "*/edgelab/commands/tune_multisite.py",
+]
 
 [tool.coverage.report]
 show_missing = true
-# Pure tests plus the NanoFaaS contracts, branches included, as CI combines them:
-# 86.95% when CI started enforcing this (89.9% of lines, 78.1% of branches).
+# Pure tests plus the NanoFaaS contracts, branches included, as CI combines them.
 # The threshold stops it falling; raise it as coverage grows.
 fail_under = 86
 
@@ -162,6 +182,13 @@ exclude = [
     # that image carries; bringing them under src/ so the wheel can carry them
     # would otherwise drag them into the type check they were never written for.
     "src/edgelab/assets",
+]
+# Moved as they were from loose scripts that no type checker had read.
+ignore = [
+    "src/edgelab/commands/logging_overhead.py",
+    "src/edgelab/commands/observe.py",
+    "src/edgelab/commands/rewindow.py",
+    "src/edgelab/commands/sequence.py",
 ]
 typeCheckingMode = "standard"
 reportMissingTypeStubs = false

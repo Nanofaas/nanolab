@@ -6,11 +6,11 @@ from typing import Any, Literal
 import pytest
 from nanolab.api import acquire_now, release_now, resource_of
 from sonata_engine import Task, TaskInputs, TaskOutcome, Workflow
-from tests.catalog_fixture import make_function
 
 from edgelab.config import OneShotEnvironment
 from edgelab.config.settings import OneShotConfig
 from edgelab.one_shot.infrastructure import build_one_shot_resources
+from tests.catalog_fixture import make_function
 
 pytestmark = pytest.mark.usefixtures("simulated_one_shot_host")
 

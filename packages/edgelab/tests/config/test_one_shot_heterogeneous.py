@@ -4,10 +4,10 @@ import json
 import subprocess
 
 import pytest
-from tests.catalog_fixture import make_function
 
 from edgelab.config import settings as config
 from edgelab.one_shot import infrastructure
+from tests.catalog_fixture import make_function
 
 
 def test_external_vm_inventory_uses_supported_command_and_counts_running_cpus(

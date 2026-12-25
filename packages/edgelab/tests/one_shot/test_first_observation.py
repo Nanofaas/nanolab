@@ -1,6 +1,5 @@
 """Keep the initial experiment explicitly unqualified and bound to saved inputs."""
 
-import importlib.util
 import json
 import signal
 from importlib.resources import files
@@ -34,13 +33,8 @@ def quiet_operator(monkeypatch):
 
 @pytest.fixture
 def observer():
-    path = Path(__file__).parents[4] / "scripts/one-shot-observe.py"
-    if not path.exists():
-        return None
-    spec = importlib.util.spec_from_file_location("first_observation", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    from edgelab.commands import observe as module
+
     return module
 
 
@@ -627,18 +621,18 @@ def test_real_observation_preparation_and_workflow_compile_without_acquiring_vms
         assert (
             args.output / "arrival-profile.json"
         ).read_bytes() == args.arrival_profile.read_bytes()
-        assert (args.output / "package/nanolab/tasks/one_shot/arrivals.py").is_file()
+        assert (args.output / "package/edgelab/tasks/arrivals.py").is_file()
     else:
         assert "arrivalProfile" not in frozen
 
     assert frozen["qualified"] is False
     observer.verify_files(args.output, frozen)
     # The k6 script ships in the workbench collection; the frozen package pins it.
-    requirements = "nanolab/tasks/infra/ansible_assets/requirements.yml"
-    bundled = Path(str(files("edgelab"))).parent / requirements
-    assert (args.output / "package" / requirements).read_bytes() == (
-        bundled.read_bytes()
+    requirements = "assets/ansible/requirements.yml"
+    assert (args.output / "package/edgelab" / requirements).read_bytes() == (
+        files("edgelab").joinpath(requirements).read_bytes()
     )
+    assert (args.output / "package/nanolab/api/__init__.py").is_file()
     config = json.loads((args.output / "operator-protocol.json").read_text())
     assert (
         config["performanceAcceptanceGates"] is False
@@ -1396,7 +1390,7 @@ def test_display_parser_preserves_positionals_archive_and_frozen_bootstrap(
         archive,
         mode,
     )
-    package = freeze / "package/nanolab"
+    package = freeze / "package/edgelab"
     package.mkdir(parents=True)
     (package / "__init__.py").write_text(
         "raise SystemExit('frozen package selected')\n"

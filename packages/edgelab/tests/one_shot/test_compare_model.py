@@ -1,16 +1,10 @@
 """The model comparison counts the run's routing from where originals executed."""
 
-import importlib.util
 import json
-from pathlib import Path
 
 import pytest
 
-PATH = Path(__file__).parents[4] / "scripts/one-shot-compare-model.py"
-SPEC = importlib.util.spec_from_file_location("one_shot_compare_model", PATH)
-assert SPEC is not None and SPEC.loader is not None
-compare = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(compare)
+from edgelab.commands import compare_model as compare
 
 RATES = {"a": {"f": 1.0}, "b": {"f": 0.5}, "cloud": {"f": 0.1}}
 
