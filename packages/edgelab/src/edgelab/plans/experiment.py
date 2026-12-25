@@ -12,6 +12,7 @@ from edgelab.config import OneShotEnvironment, OneShotScenario
 from edgelab.config.settings import TimingCell
 from edgelab.one_shot.campaign import read_campaign_binding
 from edgelab.one_shot.profiles import CalibrationProfiles, validate_trace_capacity
+from edgelab.one_shot.supervision import CampaignSupervision
 from edgelab.plans.common import (
     add_one_shot_platforms,
     one_shot_preflight,
@@ -36,6 +37,7 @@ def build_one_shot_experiment_plan(
     *,
     run_dir: Path,
     repo_root: Path | None = None,
+    supervision: CampaignSupervision | None = None,
 ) -> Workflow:
     """Validate immutable prerequisites before composing any owned VM or load."""
     if (
@@ -101,6 +103,7 @@ def build_one_shot_experiment_plan(
                 forecast_provider="EWMA" if mode == "ewma" else "ORACLE",
                 terminal_queueing=True,
                 baseline=mode == "baseline",
+                supervision=supervision,
             )
             clock, preflight = one_shot_preflight(
                 topology,

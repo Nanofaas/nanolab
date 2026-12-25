@@ -68,7 +68,9 @@ class TuiCampaignPresentation(SinkCampaignPresentation):
 
 
 @contextmanager
-def open_presentation(mode: str, *, on_failure=None, console=None):
+def open_presentation(
+    mode: str, *, on_failure=None, console=None, title="One-shot observation"
+):
     """Open only the selected view; the supervisor owns this context's lifetime."""
     if mode == "none":
         yield None
@@ -83,7 +85,7 @@ def open_presentation(mode: str, *, on_failure=None, console=None):
             **({"console": console} if console is not None else {})
         )
         with controller.live_display(
-            title="One-shot observation",
+            title=title,
             summary_lines=[],
             wait_for_acknowledgment=False,
             on_failure=on_failure,
@@ -93,7 +95,7 @@ def open_presentation(mode: str, *, on_failure=None, console=None):
         raise ValueError("unknown campaign display: " + mode)
 
 
-def select_presentation(mode: str, *, on_failure=None):
+def select_presentation(mode: str, *, on_failure=None, title="One-shot observation"):
     """Construct a sink or a live context inside supervised execution."""
     if mode == "none":
         return None
@@ -102,7 +104,7 @@ def select_presentation(mode: str, *, on_failure=None):
     if mode == "json":
         return JsonCampaignPresentation()
     if mode == "tui":
-        return open_presentation(mode, on_failure=on_failure)
+        return open_presentation(mode, on_failure=on_failure, title=title)
     raise ValueError("unknown campaign display: " + mode)
 
 

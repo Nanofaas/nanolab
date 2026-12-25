@@ -6,6 +6,7 @@ from nanolab.api import default_tool_paths
 from sonata_engine import Steps, Workflow
 
 from edgelab.config import OneShotEnvironment, OneShotScenario
+from edgelab.one_shot.supervision import CampaignSupervision
 from edgelab.plans.common import (
     add_one_shot_platforms,
     one_shot_preflight,
@@ -25,6 +26,7 @@ def build_one_shot_calibration_plan(
     *,
     run_dir: Path,
     repo_root: Path | None = None,
+    supervision: CampaignSupervision | None = None,
 ) -> Workflow:
     """Compile explicit resources, preflight, physical measurements and publication."""
     if config.workflow != "one-shot-calibration" or config.one_shot is None:
@@ -36,6 +38,7 @@ def build_one_shot_calibration_plan(
         environment,
         run_dir=run_dir,
         repo_root=repo_root or default_tool_paths().nanofaas_root,
+        supervision=supervision,
     )
     clock, preflight = one_shot_preflight(topology, config.one_shot, run_dir)
     measure = MeasureServiceTask(topology, config.one_shot, run_dir, clock=clock)

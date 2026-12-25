@@ -13,6 +13,7 @@ from sonata_engine import Workflow
 from edgelab.config import OneShotEnvironment, OneShotScenario
 from edgelab.config.settings import queue_category
 from edgelab.one_shot.infrastructure import PLANNING
+from edgelab.one_shot.supervision import CampaignSupervision
 from edgelab.tasks.artifacts import fingerprint_document
 
 
@@ -33,6 +34,7 @@ def build_workflow(
     *,
     root: Path,
     run_dir: Path | None,
+    supervision: CampaignSupervision | None = None,
 ) -> Workflow:
     """Return the workflow that runs `scenario`; without `run_dir`, a dry plan.
 
@@ -64,6 +66,7 @@ def build_workflow(
         _with_queue_logger(scenario, root),
         environment,
         repo_root=root,
+        supervision=supervision,
     )
     if run_dir is not None:
         return build(run_dir=run_dir)

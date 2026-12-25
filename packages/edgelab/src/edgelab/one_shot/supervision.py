@@ -331,11 +331,16 @@ class CampaignSupervision:
         timeout = getattr(client, "timeout", 0.0)
         if timeout > limit:
             raise ValueError(f"supervisor timeout {timeout} s exceeds {limit} s")
-        self.remote, self._remote_tolerated, self._remote_clock = (
-            client,
-            tolerated_seconds,
-            clock,
-        )
+        with self.lock:
+            self.remote, self._remote_tolerated, self._remote_clock = (
+                client,
+                tolerated_seconds,
+                clock,
+            )
+            # Each repetition has its own supervisor, with the same target names.
+            self.remote_retired.clear()
+            self._remote_seen.clear()
+            self._remote_down = None
         self.watch("workbench", self._poll_workbench)
 
     def _liveness_row(self, check, started, outcome, detail="", unreachable=0.0):
@@ -552,6 +557,17 @@ class CampaignSupervision:
             release=release_call(resource.release.title, release),
         )
 
+    def _current_manifest(self) -> Path | None:
+        """Return the run's manifest, or that of its latest repetition."""
+        single = self.output / "manifest.json"
+        if single.exists():
+            return single
+        return max(
+            self.output.glob("rep-*-*/manifest.json"),
+            key=lambda path: path.stat().st_mtime,
+            default=None,
+        )
+
     def _monitor(self):
         started = time.monotonic()
         cpu_started = time.thread_time()
@@ -572,8 +588,8 @@ class CampaignSupervision:
                         "cpuSeconds": time.thread_time() - cpu_started,
                         "wallSeconds": time.monotonic() - started,
                     }
-                    manifest_path = self.output / "manifest.json"
-                    if manifest_path.exists():
+                    manifest_path = self._current_manifest()
+                    if manifest_path is not None:
                         manifest = json.loads(manifest_path.read_text())
                         grid = manifest.get("parameters", {}).get("logicalSchedule", {})
                         anchor = grid.get("anchorMonotonicSeconds")
@@ -603,6 +619,11 @@ class CampaignSupervision:
                                 "epoch": epoch if phase == "campaign" else None,
                                 "functions": list(
                                     manifest.get("parameters", {}).get("functions", {})
+                                ),
+                                **(
+                                    {"repetition": manifest_path.parent.name}
+                                    if manifest_path.parent != self.output
+                                    else {}
                                 ),
                             }
                     self.state["activity"] = "waiting"

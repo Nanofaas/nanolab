@@ -35,9 +35,16 @@ def test_cli_routes_one_shot_to_dedicated_builder_with_run_directory(
         cast(Any, object()),
         root=tmp_path,
         run_dir=tmp_path / "run",
+        supervision=(supervision := cast(Any, object())),
     )
     assert isinstance(workflow, Workflow)
-    assert calls == [{"run_dir": tmp_path / "run", "repo_root": tmp_path}]
+    assert calls == [
+        {
+            "run_dir": tmp_path / "run",
+            "repo_root": tmp_path,
+            "supervision": supervision,
+        }
+    ]
 
 
 @pytest.mark.parametrize(
@@ -180,7 +187,8 @@ def _run_experiment(tmp_path, monkeypatch, *flags, fails=False, report_fails=Fal
     """Run the experiment preset; nothing is built or acquired."""
     seen: dict[str, list[Path]] = {"built": [], "reported": []}
 
-    def build(_config, _environment, *, run_dir, repo_root):
+    def build(_config, _environment, *, run_dir, repo_root, supervision):
+        assert supervision is not None
         seen["built"].append(run_dir)
         return Workflow("one-shot")
 

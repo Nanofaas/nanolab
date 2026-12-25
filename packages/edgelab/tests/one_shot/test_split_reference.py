@@ -75,7 +75,7 @@ def preset(stage: str) -> Any:
     return load_scenario(root / f"one-shot-{stage}.yaml").model_copy(deep=True)
 
 
-def plan(stage: str, directory: Path, monkeypatch) -> list[dict]:
+def plan(stage: str, directory: Path, monkeypatch, supervision=None) -> list[dict]:
     """Build one public plan over the whole real topology, acquiring nothing."""
     make_function(directory, "one-shot-workload", "rust")
     monkeypatch.setenv("NANOFAAS_ROOT", str(directory))
@@ -95,14 +95,14 @@ def plan(stage: str, directory: Path, monkeypatch) -> list[dict]:
     environment_file = directory / "environment.yaml"
     environment_file.write_text(yaml.safe_dump(LOCAL))
     environment = load_environment(environment_file)
-    where = {"run_dir": directory / "run", "repo_root": directory}
+    where: dict[str, Any] = {"run_dir": directory / "run", "repo_root": directory}
     if stage != "observation":
         build = {
             "calibration": build_one_shot_calibration_plan,
             "qualification": one_shot_qualification.build_one_shot_qualification_plan,
             "experiment": one_shot_experiment.build_one_shot_experiment_plan,
         }[stage]
-        workflow = build(preset(stage), environment, **where)
+        workflow = build(preset(stage), environment, supervision=supervision, **where)
         return normalized_plan(workflow, directory)
     scenario = preset("experiment")
     settings = scenario.one_shot
@@ -247,6 +247,27 @@ def test_a_plan_keeps_its_steps_and_their_order(stage, tmp_path, monkeypatch):
     built = plan(stage, tmp_path, monkeypatch)
     assert len(built) > 20
     assert built == RECORDED["plans"][stage]
+
+
+# What supervision adds to a plan: one resource per platform, nothing else.
+ATTACH = "Attach the workbench supervisor"
+
+
+@pytest.mark.parametrize("stage", ["calibration", "qualification", "experiment"])
+def test_supervising_a_plan_only_attaches_the_supervisor(stage, tmp_path, monkeypatch):
+    built = plan(stage, tmp_path, monkeypatch, supervision=cast(Any, object()))
+    attached = [row["title"] for row in built if ATTACH in row["title"]]
+    # Each repetition's supervisor is detached before the next one is attached.
+    assert attached
+    assert attached == [f"acquire: {ATTACH}", f"release: Release {ATTACH}"] * (
+        len(attached) // 2
+    )
+    others = [
+        row | {"after": [need for need in row["after"] if need != ATTACH]}
+        for row in built
+        if ATTACH not in row["title"]
+    ]
+    assert others == RECORDED["plans"][stage]
 
 
 def test_every_judged_document_is_recorded():

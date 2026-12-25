@@ -15,6 +15,12 @@ as given, then in `NANOLAB_WORKSPACE`, then among the presets of the package.
 Results go to `NANOLAB_WORKSPACE/runs` (the current directory by default) or to
 `--run-dir`. `edgelab observe run` always executes the code saved in the freeze.
 
+Every run is supervised: when a machine, a control plane or the log collection
+stops, the run ends at once and releases what it acquired. The run directory holds `status.json`
+(current state, then outcome and cause) and `supervision.jsonl` (every event).
+`--display console|tui|json|none` chooses what the terminal shows, and
+`--archive DIR` copies the finished run to a new directory and verifies it.
+
 See [the workflows](docs/one-shot-workflows.md) and [their logs](docs/one-shot-logging.md).
 
 ## Requirements
