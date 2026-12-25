@@ -437,6 +437,33 @@ def test_http_delete_fails_on_any_other_status(status: str) -> None:
         _ = task.run(TaskInputs.empty())
 
 
+@pytest.mark.parametrize(("removed_after", "attempts"), [(2, 3), (99, 31)])
+def test_http_delete_repeats_a_removal_the_control_plane_left_pending(
+    monkeypatch, removed_after: int, attempts: int
+) -> None:
+    """409: a replica was still stopping, and the next DELETE finishes the removal."""
+    waits: list[float] = []
+    monkeypatch.setattr("nanolab.tasks.http_function.sleep", waits.append)
+
+    class Stopping(RespondingExecutor):
+        def run(self, task: CommandTaskSpec, *, dry_run: bool = False) -> TaskResult:
+            self.stdout = "204" if len(self.seen) >= removed_after else "409"
+            return super().run(task, dry_run=dry_run)
+
+    executor = Stopping()
+    task = HttpFunctionDeleteTask(
+        "word-stats", endpoint="http://cp:8080", executor=executor, role="host"
+    )
+
+    if attempts < 31:
+        _ = task.run(TaskInputs.empty())
+    else:
+        with pytest.raises(RuntimeError, match="409"):
+            _ = task.run(TaskInputs.empty())
+    assert len(executor.seen) == attempts
+    assert waits == [1] * (attempts - 1)
+
+
 @dataclass
 class CliExecutor(RecordingExecutor):
     """Answers `fn list` and `fn get` from a registry; every other command passes."""

@@ -13,7 +13,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 from time import monotonic, sleep
-from typing import cast
+from typing import cast, override
 
 from sonata_engine import Task, TaskInputs, TaskOutcome
 from sonata_tasks.command import Argv, CommandTask
@@ -284,8 +284,15 @@ class HttpFunctionRegisterTask(CommandTask):
             ) from error
 
 
+class _RemovalPendingError(RuntimeError):
+    """The control plane removed only part of a function: DELETE again."""
+
+
 class HttpFunctionDeleteTask(CommandTask):
     """DELETE a function from the control plane, accepting only 204 or 404.
+
+    409 is a removal left pending, because a replica was still stopping: the
+    control plane finishes it on another DELETE, so ask for up to 30 seconds.
 
     404 keeps cleanup idempotent: the function is already gone. Anything else —
     403, 500, a control plane that cannot be reached — is a cleanup that did
@@ -307,7 +314,8 @@ class HttpFunctionDeleteTask(CommandTask):
         def verify(result: TaskResult) -> None:
             status = result.stdout.strip()
             if status not in {"204", "404"}:
-                raise RuntimeError(f"Delete {name} returned HTTP {status or 'none'}")
+                error = _RemovalPendingError if status == "409" else RuntimeError
+                raise error(f"Delete {name} returned HTTP {status or 'none'}")
 
         super().__init__(
             title=f"Delete {name}",
@@ -335,6 +343,16 @@ class HttpFunctionDeleteTask(CommandTask):
             ),
             verify=verify,
         )
+
+    @override
+    def run(self, inputs: TaskInputs) -> TaskOutcome[TaskResult]:
+        """Delete the function, repeating a removal that was left pending."""
+        for _ in range(30):
+            try:
+                return super().run(inputs)
+            except _RemovalPendingError:
+                sleep(1)
+        return super().run(inputs)
 
 
 class HttpFunctionSetReplicasTask(CommandTask):
