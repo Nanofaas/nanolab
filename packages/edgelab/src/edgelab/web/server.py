@@ -144,6 +144,9 @@ class Experiments:
             node.get("id"): node
             for node in (manifest.get("parameters") or {}).get("nodes") or []
         }
+        # Before the first row the counts are unknown, not zero.
+        recorded = settled is None and (run.path / "generator.jsonl").exists()
+        provisional = run.requests.totals() if recorded else None
         return {
             "summary": self._summary(path),
             "manifest": {
@@ -166,7 +169,7 @@ class Experiments:
                 for name in manifest.get("nodes", [])
             ],
             "plan": run.epochs[-1] if run.epochs else None,
-            "requests": {"settled": settled, "provisional": run.requests.totals()},
+            "requests": {"settled": settled, "provisional": provisional},
             "events": events,
             "behind": behind,
         }

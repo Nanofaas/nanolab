@@ -18,7 +18,7 @@ from edgelab.web.server import create_server
 def server(oracle_run, failed_run):
     """Serve both sample runs on a free port."""
     created = create_server(oracle_run.parent, 0)
-    Thread(target=created.serve_forever, daemon=True).start()
+    Thread(target=created.serve_forever, args=(0.01,), daemon=True).start()
     yield created
     created.shutdown()
     created.server_close()
@@ -93,6 +93,8 @@ def test_new_rows_are_added_to_what_was_read(server, oracle_run):
 def test_a_run_without_files_yet_is_still_shown(server, failed_run):
     shown = get(server, address(server, failed_run)).json()
     assert (shown["plan"], shown["nodes"]) == (None, [])
+    # Nothing is known about requests: that is not zero requests.
+    assert shown["requests"] == {"settled": None, "provisional": None}
     assert shown["events"]
 
 
@@ -167,7 +169,7 @@ def test_another_host_name_is_refused(server, host):
     assert get(server, "/api/runs", host=name).status == 200
 
 
-@pytest.mark.parametrize("method", ["POST", "PUT", "DELETE", "PATCH", "OPTIONS"])
+@pytest.mark.parametrize("method", ["POST", "PUT", "DELETE", "PATCH", "HEAD", "BREW"])
 def test_writing_is_refused(server, method):
     assert get(server, "/api/runs", method=method).status == 405
 
