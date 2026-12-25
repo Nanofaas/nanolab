@@ -21,6 +21,28 @@ stops, the run ends at once and releases what it acquired. The run directory hol
 `--display console|tui|json|none` chooses what the terminal shows, and
 `--archive DIR` copies the finished run to a new directory and verifies it.
 
+## Watching a run
+
+```bash
+edgelab web --cpus 0
+```
+
+opens a read-only page on `http://127.0.0.1:8765/` over the runs in
+`NANOLAB_WORKSPACE/runs` (`--root` and `--port` change both): state, planned
+traffic, requests, nodes, logs and a comparison of up to three runs. It starts
+and stops independently of the experiments and cannot act on them.
+
+The page answers only on the operator host. From another computer, open a tunnel
+and then the same address:
+
+```bash
+ssh -L 8765:127.0.0.1:8765 <operator>
+```
+
+Give `--cpus` one CPU that neither the generator nor the virtual machines use, and
+keep the browser on another computer while an experiment is measured.
+Counts shown during a run are provisional; the final ones come from its report.
+
 See [the workflows](docs/one-shot-workflows.md) and [their logs](docs/one-shot-logging.md).
 
 ## Requirements
