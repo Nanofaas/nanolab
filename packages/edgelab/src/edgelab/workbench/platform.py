@@ -205,11 +205,16 @@ def _loki_config(source: Path, into: Path) -> Path:
 
     Equivalent to `-ingester.wal-enabled=true` and
     `-ingester.wal-disk-full-threshold=0` (verified with Loki 3.7.8's
-    `-print-config-stderr`).
+    `-print-config-stderr`). Loki passes a whole page of an export between its
+    parts as one message, and over the limit it retries until the export times
+    out: allow the largest page, 5,000 events with their fields as labels.
     """
     config = yaml.safe_load(source.read_text())
     config.setdefault("ingester", {}).setdefault("wal", {}).update(
         enabled=True, disk_full_threshold=0
+    )
+    config.setdefault("server", {}).update(
+        grpc_server_max_recv_msg_size=64 << 20, grpc_server_max_send_msg_size=64 << 20
     )
     into.parent.mkdir(parents=True, exist_ok=True)
     into.write_text(yaml.safe_dump(config, sort_keys=False))

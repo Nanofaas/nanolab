@@ -658,7 +658,10 @@ def test_loki_config_keeps_the_wal_settings(tmp_path, monkeypatch):
     assert path.parent == tmp_path / "run" / "logging"
     config = yaml.safe_load(path.read_text())
     assert config["ingester"]["wal"] == {"enabled": True, "disk_full_threshold": 0}
-    assert config["server"] == {"http_listen_port": 3100}
+    # A page of 5,000 events was 20.6 MB in a real run; Loki's default is 4 MB.
+    assert config["server"]["grpc_server_max_recv_msg_size"] >= 5000 * 8192
+    assert config["server"]["grpc_server_max_send_msg_size"] >= 5000 * 8192
+    assert config["server"]["http_listen_port"] == 3100
 
 
 def test_prometheus_data_stays_out_of_the_run(tmp_path, monkeypatch):

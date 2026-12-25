@@ -341,6 +341,9 @@ def backend_resource(
                                 "-config.file=/etc/loki/config.yaml",
                                 "-ingester.wal-disk-full-threshold=0",
                                 "-ingester.wal-enabled=true",
+                                # As in the workbench: a page passes in one message.
+                                "-server.grpc-max-recv-msg-size-bytes=67108864",
+                                "-server.grpc-max-send-msg-size-bytes=67108864",
                             ]
                         }
                     }

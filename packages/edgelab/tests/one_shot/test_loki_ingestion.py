@@ -120,6 +120,8 @@ def test_owned_backend_explicitly_keeps_wal_without_shared_disk_percentage_gate(
     override = tmp_path / "logging/backend-compose.override.json"
     command = json.loads(override.read_text())["services"]["loki"]["command"]
     assert "-ingester.wal-disk-full-threshold=0" in command
+    assert "-server.grpc-max-recv-msg-size-bytes=67108864" in command
+    assert "-server.grpc-max-send-msg-size-bytes=67108864" in command
     assert not any("wal-enabled=false" in arg for arg in command)
     assert any(str(override) in argv for argv in calls)
     assert len(writes) == 1
