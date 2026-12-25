@@ -14,7 +14,7 @@
 # `uv run --frozen` against the workspace venv, which pins Python itself in
 # .python-version.
 #
-# nanolab is a uv workspace of three packages, each with its own ruff, basedpyright,
+# nanolab is a uv workspace of two packages, each with its own ruff, basedpyright,
 # bandit and import-linter configuration. Ruff resolves its config per file, so
 # one hook covers every tree; the rest are scoped per package.
 #
@@ -48,13 +48,6 @@ repos:
         pass_filenames: false
         files: ^packages/nanolab/
 
-      - id: basedpyright-edgelab
-        name: basedpyright (edgelab)
-        entry: uv run --frozen --all-packages --all-groups basedpyright --project packages/edgelab
-        language: system
-        pass_filenames: false
-        files: ^packages/edgelab/
-
       - id: basedpyright-tui-toolkit
         name: basedpyright (tui-toolkit)
         entry: uv run --frozen --all-packages --all-groups basedpyright --project packages/tui-toolkit
@@ -71,15 +64,6 @@ repos:
         language: system
         pass_filenames: false
         files: ^packages/nanolab/src/
-
-      - id: import-linter-edgelab
-        name: import-linter (edgelab)
-        entry: >-
-          uv run --frozen --all-packages --all-groups lint-imports
-          --config packages/edgelab/.importlinter --no-cache
-        language: system
-        pass_filenames: false
-        files: ^packages/edgelab/src/
 
       - id: import-linter-tui-toolkit
         name: import-linter (tui-toolkit)
@@ -109,13 +93,6 @@ repos:
         args: ["-c", "packages/nanolab/pyproject.toml"]
         additional_dependencies: ["bandit[toml]"]
         files: ^packages/nanolab/src/
-
-      - id: bandit
-        alias: bandit-edgelab
-        name: bandit (edgelab)
-        args: ["-c", "packages/edgelab/pyproject.toml"]
-        additional_dependencies: ["bandit[toml]"]
-        files: ^packages/edgelab/src/
 
       - id: bandit
         alias: bandit-tui-toolkit

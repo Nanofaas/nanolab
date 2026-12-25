@@ -19,7 +19,7 @@ Each run writes the revision it built, independently of this page:
 
 One-shot queue logging reads `QueueObservation` from the runtime. Its location
 changed twice, and NanoLab now reads it from the checkout it runs (see
-[one-shot-logging.md](../packages/edgelab/docs/one-shot-logging.md)):
+[one-shot-logging.md](https://github.com/Nanofaas/nanofaas-edgelab/blob/main/docs/one-shot-logging.md)):
 
 | NanoFaaS revisions | `QueueObservation` |
 | --- | --- |
