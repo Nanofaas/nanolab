@@ -17,8 +17,14 @@ def signatures(module: ModuleType) -> dict:
     def describe(value):
         if isinstance(value, ModuleType):
             return sorted(name for name in vars(value) if name[0] != "_")
-        # An object used as default prints its address or the terminal width.
-        return re.sub(r"= <[^>]*>", "= <object>", str(inspect.signature(value)))
+        # An object used as default prints its address or the terminal width,
+        # and a set prints in a different order in every process.
+        text = re.sub(r"= <[^>]*>", "= <object>", str(inspect.signature(value)))
+        return re.sub(
+            r"(?<=frozenset\(\{)[^}]*",
+            lambda found: ", ".join(sorted(found[0].split(", "))),
+            text,
+        )
 
     return {name: describe(getattr(module, name)) for name in module.__all__}
 
