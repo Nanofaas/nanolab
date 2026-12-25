@@ -325,10 +325,14 @@ def test_remote_and_azure_replicas_are_read_through_the_probe_relay():
         )
 
     assert node(local).replica_url(vm, 32768) == "http://10.83.80.9:32768"
+    assert node(local).replica_host(vm) == "10.83.80.9"
+    # The relay in the VM asks them on its loopback.
+    assert node(local, sites.SiteHost(SITE)).replica_host(vm) == "127.0.0.1"
     assert node(local, sites.SiteHost(SITE)).replica_url(vm, 32768) == (
         "http://149.132.179.35:17201/relay/32768"
     )
     azure = SimpleNamespace(lifecycle="azure", name="c")
+    assert node(azure).replica_host(vm) == "127.0.0.1"
     assert node(azure).replica_url(vm, 32768) == ("http://10.83.80.9:17111/relay/32768")
 
 

@@ -122,9 +122,21 @@ class NodeResource:
         in-VM probe can reach them, so their runtime requests go through its
         relay.
         """
-        if self.site_host is not None or self.request.lifecycle == "azure":
+        if self._relayed:
             return f"{self.addresses(vm).probe}/relay/{host_port}"
-        return f"http://{vm.host}:{host_port}"
+        return f"http://{self.replica_host(vm)}:{host_port}"
+
+    @property
+    def _relayed(self) -> bool:
+        return self.site_host is not None or self.request.lifecycle == "azure"
+
+    def replica_host(self, vm: VmInfo) -> str:
+        """Return the address the node publishes replicas on, and calls them at.
+
+        NanoFaaS connects to the address it binds, so it must be a real one of
+        the VM: it refuses calls to 0.0.0.0. The relay asks on the loopback.
+        """
+        return "127.0.0.1" if self._relayed else vm.host
 
     def multipass_argv(self, *args: str) -> tuple[str, ...]:
         """Return the local argv running the Multipass client that owns this VM."""

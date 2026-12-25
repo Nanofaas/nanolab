@@ -692,6 +692,8 @@ def _assert_control_plane_launch(
         else:
             assert not any("max-concurrent-requests" in arg for arg in launch)
         assert deployed["runtime_control_image"] == "cp:tag"
+        # The control plane also calls the replicas there: 0.0.0.0 is refused.
+        assert "--nanofaas.container-local.bind-host=10.0.0.1" in launch
         assert deployed["runtime_images"] == [
             {"reference": "cp:tag", "ids": [image.id]}
         ]

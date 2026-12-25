@@ -431,7 +431,7 @@ def _control_plane(
                 if strict_memory
                 else []
             ),
-            "--nanofaas.container-local.bind-host=0.0.0.0",
+            f"--nanofaas.container-local.bind-host={node.replica_host(vm)}",
             f"--nanofaas.container-local.namespace={vm.name}",
             f"--nanofaas.p2p.enabled={boolean}",
             f"--nanofaas.p2p.admin.enabled={boolean}",
