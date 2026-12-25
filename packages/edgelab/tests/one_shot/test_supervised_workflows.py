@@ -193,3 +193,19 @@ def test_a_target_retired_on_one_supervisor_is_kept_on_the_next(tmp_path):
     supervision.attach(following, tolerated_seconds=30)
     supervision._poll_workbench()
     assert following.deleted == []
+
+
+def test_the_status_names_the_metric_and_log_services_while_they_run(tmp_path):
+    supervision = CampaignSupervision(tmp_path, presentation=None)
+    seen = []
+
+    def measure():
+        seen.append(read(tmp_path)["endpoints"])
+        supervision.announce(prometheus="http://127.0.0.1:9090", loki=None)
+        seen.append(read(tmp_path)["endpoints"])
+        supervision.announce(prometheus=None, loki=None)
+
+    supervision.run(measure)
+    nothing = {"prometheus": None, "loki": None}
+    assert seen == [nothing, {"prometheus": "http://127.0.0.1:9090", "loki": None}]
+    assert read(tmp_path)["endpoints"] == nothing

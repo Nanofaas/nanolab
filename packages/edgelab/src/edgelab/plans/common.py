@@ -203,6 +203,7 @@ def workbench_supervision(
         supervision.unwatch("workbench")
 
     def detach(inputs: TaskInputs, _value: None) -> None:
+        supervision.announce(prometheus=None, loki=None)
         # Recorded while every target is still there; on failure the
         # platform's own status step tries again.
         with contextlib.suppress(Exception):
@@ -210,7 +211,8 @@ def workbench_supervision(
         unwatch()
 
     def attach(inputs: TaskInputs) -> None:
-        url = inputs.resource(platform.resource).of(platform.supervisor).url
+        members = inputs.resource(platform.resource)
+        url = members.of(platform.supervisor).url
         supervision.attach(
             SupervisorClient(url or "", timeout_seconds=min(supervision.cadence, 2.0)),
             tolerated_seconds=SUPERVISOR_UNREACHABLE_SECONDS,
@@ -228,6 +230,10 @@ def workbench_supervision(
         except BaseException:
             unwatch()
             raise
+        supervision.announce(
+            prometheus=members.of(platform.prometheus).url,
+            loki=members.of(platform.loki).url if platform.loki else None,
+        )
 
     return resource_of(
         "Attach the workbench supervisor",

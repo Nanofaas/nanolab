@@ -29,6 +29,7 @@ from sonata_tasks.compensation import compensated_resource
 
 from edgelab.config.settings import OneShotLogs, operational_limit
 from edgelab.one_shot.infrastructure import NodeResource
+from edgelab.one_shot.queries import log_query
 from edgelab.tasks.artifacts import append_observation
 from edgelab.tasks.queue_telemetry import queue_timings
 
@@ -578,10 +579,7 @@ def export_collector(
                 "collector identity or endpoint unavailable during export"
             )
         params = {
-            "query": '{job="nanofaas",node='
-            + json.dumps(node.config.id)
-            + "} | json | runId="
-            + json.dumps(run_dir.name),
+            "query": log_query(node.config.id, run_dir.name),
             "start": str(session.started_ns),
             "end": str(time.time_ns()),
             "limit": str(logs.export_limit),

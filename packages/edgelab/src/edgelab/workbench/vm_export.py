@@ -19,11 +19,17 @@ import yaml
 from nanolab.api import query_prometheus_range_series
 
 from edgelab.config.inputs import workbench_collections_path
+from edgelab.one_shot.queries import (
+    CONTAINER_SERIES,
+    LABEL,
+    MEMORY,
+    container_query,
+    cpu_query,
+    cpu_usage,
+    memory_query,
+)
 from edgelab.one_shot.vm_resources import telemetry_policy
 from edgelab.tasks.artifacts import canonical_bytes, write_immutable_artifact
-
-_MEMORY = ("MemTotal", "MemAvailable", "SwapTotal", "SwapFree")
-_LABEL = "container_label_io_nanofaas_"
 
 
 @dataclass(frozen=True)
@@ -44,26 +50,6 @@ def _points(url: str, query: str, start: datetime, end: datetime, step: int):
     return grouped
 
 
-def _cpu(samples: list[tuple[float, dict[str, str]]]) -> dict[str, Any]:
-    """Compute the sampler's CPU fractions from per-cpu, per-mode rates."""
-    modes: dict[str, float] = defaultdict(float)
-    for value, labels in samples:
-        modes[labels["mode"]] += value
-    total = sum(modes.values())
-    if total <= 0:
-        return {"cpuUtilization": None}
-    # Guest time is its own metric in node_exporter, so it is not double-counted.
-    busy = total - modes["idle"] - modes["iowait"] - modes["steal"]
-    count = len({labels["cpu"] for _value, labels in samples})
-    return {
-        "vcpuCount": count,
-        "cpuUtilization": busy / total,
-        "cpuUsedCores": count * busy / total,
-        "cpuIowaitFraction": modes["iowait"] / total,
-        "cpuStealFraction": modes["steal"] / total,
-    }
-
-
 def _memory(samples: list[tuple[float, dict[str, str]]]) -> dict[str, int]:
     values = {
         labels["__name__"].removeprefix("node_memory_").removesuffix("_bytes"): int(
@@ -71,9 +57,9 @@ def _memory(samples: list[tuple[float, dict[str, str]]]) -> dict[str, int]:
         )
         for value, labels in samples
     }
-    if not set(_MEMORY) <= values.keys():
+    if not set(MEMORY) <= values.keys():
         return {}
-    total, available, swap, free = (values[key] for key in _MEMORY)
+    total, available, swap, free = (values[key] for key in MEMORY)
     return {
         "memoryTotalBytes": total,
         "memoryAvailableBytes": available,
@@ -88,10 +74,10 @@ def _identity(labels: dict[str, str], roles: NodeRoles) -> dict[str, Any]:
     """Identify a container as the sampler did, from cAdvisor's name and labels."""
     name = labels["name"]
     role, function, replica = roles.roles.get(name, "other"), None, None
-    if name not in roles.roles and labels.get(_LABEL + "managed") == "true":
+    if name not in roles.roles and labels.get(LABEL + "managed") == "true":
         role = "function"
-        function = labels[_LABEL + "function"].split("/", 1)[-1]
-        replica = int(labels[_LABEL + "replica"])
+        function = labels[LABEL + "function"].split("/", 1)[-1]
+        replica = int(labels[LABEL + "replica"])
     # cAdvisor's id is the cgroup path: /system.slice/docker-<id>.scope or /docker/<id>
     container = Path(labels["id"]).name.removeprefix("docker-").removesuffix(".scope")
     return {
@@ -101,19 +87,6 @@ def _identity(labels: dict[str, str], roles: NodeRoles) -> dict[str, Any]:
         "function": function,
         "replica": replica,
     }
-
-
-# cAdvisor series per container field; True marks a counter read as its rate.
-_CONTAINER_SERIES = {
-    "cpuUsedCores": ("container_cpu_usage_seconds_total", True),
-    "memoryCurrentBytes": ("container_memory_usage_bytes", False),
-    "throttledSeconds": ("container_cpu_cfs_throttled_seconds_total", True),
-    "periods": ("container_cpu_cfs_periods_total", True),
-    "throttledPeriods": ("container_cpu_cfs_throttled_periods_total", True),
-    "quota": ("container_spec_cpu_quota", False),
-    "period": ("container_spec_cpu_period", False),
-    "start": ("container_start_time_seconds", False),
-}
 
 
 def _containers(
@@ -194,10 +167,6 @@ def export_vm_resources(
     # ponytail: one range query per series covers the whole window, so a window
     # longer than Prometheus' 11000 points per series (~15 h at a 5 s step) is
     # refused; chunk the window into sub-ranges if a run ever lasts longer.
-    # Prometheus 3 range selectors are left-open, so a window of one scrape
-    # period holds a single sample; irate over two periods is the last
-    # scrape-to-scrape delta, the same interval the sampler differenced.
-    window = f"[{2 * step_seconds}s]"
     for node, roles in nodes.items():
         where = f'node="{node}"'
 
@@ -207,17 +176,11 @@ def export_vm_resources(
         # A failed scrape marks the series stale, so its step point is absent:
         # the gap stays a missing slot instead of repeating the last scrape.
         scrapes = points(f"timestamp(node_memory_MemTotal_bytes{{{where}}})")
-        memory = points(
-            f'{{__name__=~"node_memory_({"|".join(_MEMORY)})_bytes",{where}}}'
-        )
-        cpu = points(f"irate(node_cpu_seconds_total{{{where}}}{window})")
+        memory = points(memory_query(where))
+        cpu = points(cpu_query(where, step_seconds))
         containers = {
-            field: points(
-                f'irate({metric}{{{where},name!=""}}{window})'
-                if rate
-                else f'{metric}{{{where},name!=""}}'
-            )
-            for field, (metric, rate) in _CONTAINER_SERIES.items()
+            field: points(container_query(field, where, step_seconds))
+            for field in CONTAINER_SERIES
         }
         # Keep the current ID per mandatory name; a recreated container replaces it.
         expected: dict[str, str] = {}
@@ -241,7 +204,7 @@ def export_vm_resources(
                 "node": node,
                 "errors": [],
                 **_memory(memory.get(step, [])),
-                **_cpu(cpu.get(step, [])),
+                **cpu_usage(cpu.get(step, [])),
             }
             found = _containers(
                 {field: by_step.get(step, []) for field, by_step in containers.items()},

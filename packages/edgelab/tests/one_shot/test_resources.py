@@ -933,12 +933,17 @@ def test_the_supervisor_is_attached_once_the_control_planes_are_up():
     platform = SimpleNamespace(
         resource=composite,
         supervisor=supervisor,
+        prometheus=(prometheus := resource_of("p", lambda _i: None, lambda *_: None)),
+        loki=None,
         targets=targets,
         record_supervisor_status=lambda values: calls.append(("status", values)),
     )
 
     class Supervision:
         cadence = 5.0
+
+        def announce(self, **endpoints):
+            calls.append(("announce", endpoints))
 
         def attach(self, client, *, tolerated_seconds):
             calls.append(("attach", client.url, client.timeout, tolerated_seconds))
@@ -954,7 +959,14 @@ def test_the_supervisor_is_attached_once_the_control_planes_are_up():
     )
     assert resource.requires == (composite, endpoint)
     members = Members(
-        {"supervisor": Deployed("operator", "s", "supervisor", "http://127.0.0.1:8099")}
+        {
+            "supervisor": Deployed(
+                "operator", "s", "supervisor", "http://127.0.0.1:8099"
+            ),
+            prometheus.title: Deployed(
+                "operator", "p", "prometheus", "http://127.0.0.1:9090"
+            ),
+        }
     )
     inputs = cast(Any, SimpleNamespace(resource=lambda _r: members))
     acquire_now(resource, inputs)
@@ -969,10 +981,13 @@ def test_the_supervisor_is_attached_once_the_control_planes_are_up():
             {"name": "cp", "node": "edge-1"},
             0,
         ),
+        ("announce", {"prometheus": "http://127.0.0.1:9090", "loki": None}),
     ]
     calls.clear()
     release_now(resource, inputs, None)
     assert calls == [
+        # Nobody may start reading what is about to stop.
+        ("announce", {"prometheus": None, "loki": None}),
         # Recorded while every target is still there.
         ("status", members),
         ("unwatch", "up.node.edge-1"),
@@ -1000,7 +1015,9 @@ def test_an_unreadable_supervisor_status_still_detaches():
         record_supervisor_status=unreachable,
     )
     unwatched: list = []
-    supervision = SimpleNamespace(unwatch=unwatched.append)
+    supervision = SimpleNamespace(
+        unwatch=unwatched.append, announce=lambda **_endpoints: None
+    )
     resource = workbench_supervision(cast(Any, platform), supervision, requires=())
     inputs = cast(Any, SimpleNamespace(resource=lambda _r: None))
     release_now(resource, inputs, None)

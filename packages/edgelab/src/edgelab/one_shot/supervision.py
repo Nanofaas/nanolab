@@ -127,6 +127,7 @@ class CampaignSupervision:
             "anomalies": [],
             "archive": str(archive) if archive else None,
             "archiveVerified": False,
+            "endpoints": {"prometheus": None, "loki": None},
         }
 
     def _write_status(self):
@@ -292,6 +293,13 @@ class CampaignSupervision:
                 self._render(lambda _: block.__exit__(None, None, None))
         finally:
             self.record("status.finished", title=label, _prior=body_error)
+
+    def announce(self, *, prometheus: str | None, loki: str | None):
+        """Say in the status where a reader finds metrics and logs, while it can."""
+        endpoints = {"prometheus": prometheus, "loki": loki}
+        with self.lock:
+            self.state["endpoints"] = endpoints
+        self.record("endpoints", **endpoints)
 
     def watch(self, name: str, check: Callable[[], None], *, writer=None):
         """Register only an acquired resource; checks must be nonblocking."""
