@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from importlib import metadata
 from importlib.resources import files
 from pathlib import Path
+from typing import Any
 
 
 def parse_args(argv=None):
@@ -85,11 +86,11 @@ if __name__ == "__main__":
         sys.path.insert(0, str(_bootstrap_args.freeze / "package"))
 
 import yaml
-from nanolab.api import read_distribution
+from nanolab.api import default_tool_paths, read_distribution
 
 from edgelab.config import OneShotEnvironment, OneShotScenario
 from edgelab.config.inputs import presets_root
-from edgelab.config.settings import OperationalLimits
+from edgelab.config.settings import OperationalLimits, queue_category
 from edgelab.one_shot import operator_memory
 from edgelab.one_shot.supervision import (
     CampaignSupervision,
@@ -395,6 +396,16 @@ def step_decision_grid(trace, selected, period):
     return minute, decisions
 
 
+def name_queue_logger(scenario: dict[str, Any]) -> None:
+    """Write in the scenario the logger the NanoFaaS checkout uses, as `run` does.
+
+    Resolved later it would be missing only once the VMs exist.
+    """
+    logs = scenario["oneShot"].get("observability", {}).get("logs", {})
+    if logs.get("enabled") and logs.get("queueLogger") is None:
+        logs["queueLogger"] = queue_category(default_tool_paths().nanofaas_root)
+
+
 def prepare(args):
     """Capture the package, script and inputs without starting any VM."""
     forecast = forecast_protocol(args)
@@ -515,6 +526,7 @@ def prepare(args):
                 environment,
                 parse_distributions(getattr(args, "runtime_distributions", None)),
             )
+    name_queue_logger(scenario)
     with (args.output / "scenario.yaml").open("x") as stream:
         yaml.safe_dump(scenario, stream, sort_keys=False)
     settings = OneShotScenario.model_validate(scenario).one_shot

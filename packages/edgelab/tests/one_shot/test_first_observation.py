@@ -1570,3 +1570,40 @@ def test_a_frozen_setup_below_the_loadgen_floor_is_refused():
     run = SimpleNamespace(settings=SimpleNamespace(operational_limits=limits))
     with pytest.raises(ValueError, match="loadgen"):
         observation_tasks.ObservationFreeze(run).run(cast(Any, None))
+
+
+@pytest.mark.parametrize("written", [None, "execution"])
+def test_a_freeze_names_the_queue_logger_before_any_vm_exists(
+    observer, tmp_path, monkeypatch, written
+):
+    """Reproduced: with logs on, an observation failed after acquiring its VMs."""
+    import yaml
+
+    from edgelab.config import OneShotScenario
+    from edgelab.config.inputs import presets_root
+
+    monkeypatch.setenv("NANOFAAS_ROOT", str(tmp_path))
+    for marker in ("build.gradle", "settings.gradle"):
+        (tmp_path / marker).touch()
+    found = (
+        tmp_path / "platform/libs/scheduler/src/main/java/it/unimib/datai/nanofaas"
+        "/scheduler/QueueObservation.java"
+    )
+    found.parent.mkdir(parents=True)
+    found.touch()
+    preset = presets_root() / "scenarios/one-shot-multifunction-calibration.yaml"
+    scenario = yaml.safe_load(preset.read_text())
+    logs = scenario["oneShot"]["observability"]["logs"]
+    if written:
+        logs["queueLogger"] = written
+
+    observer.name_queue_logger(scenario)
+
+    settings = OneShotScenario.model_validate(scenario).one_shot
+    assert settings is not None
+    assert settings.observability.logs.queue_logger == (written or "scheduler")
+    # Without logs nothing is looked up.
+    monkeypatch.delenv("NANOFAAS_ROOT")
+    quiet = {"workflow": scenario["workflow"], "oneShot": {}}
+    observer.name_queue_logger(quiet)
+    assert quiet["oneShot"] == {}
