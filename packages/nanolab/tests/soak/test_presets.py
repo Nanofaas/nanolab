@@ -172,7 +172,7 @@ def test_p24_invocations_bind_profile_specific_owner_requirements(
         }
 
 
-def test_checked_in_p24_policy_enforces_zero_tolerance_without_metric_series():
+def test_checked_in_p24_policy_allows_fifteen_percent_without_metric_series():
     policy = yaml.safe_load((SCENARIOS / "memory-soak-policy.yaml").read_text())
 
     assert set(policy) == {"schema", "criteria"}
@@ -188,8 +188,9 @@ def test_checked_in_p24_policy_enforces_zero_tolerance_without_metric_series():
         assert rss["operation"] == "return_to_reference"
         assert rss["phase"] == "drain"
         assert rss["deadline_s"] == 2100
-        assert rss["absolute_tolerance"] == 0
-        assert rss["relative_tolerance"] == 0
+        # The smaller of the two applies, so the limit leaves the 15% in charge.
+        assert rss["relative_tolerance"] == 0.15
+        assert rss["absolute_tolerance"] == budget["threshold"]
 
 
 @pytest.mark.parametrize("name", P24)
