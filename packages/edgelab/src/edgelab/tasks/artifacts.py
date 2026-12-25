@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import tempfile
+from importlib.metadata import distribution
 from importlib.resources import files
 from pathlib import Path
 from typing import Any
@@ -55,9 +56,8 @@ def append_observation(path: Path, value: Any) -> None:
         evidence.flush()
 
 
-def package_fingerprint() -> str:
-    """Bind the installed implementation/assets, including a dirty local checkout."""
-    root = Path(str(files("edgelab")))
+def _files_hash(package: str) -> str:
+    root = Path(str(files(package)))
     entries = {
         str(path.relative_to(root)): content_hash(path.read_bytes())
         for path in sorted(root.rglob("*"))
@@ -66,3 +66,36 @@ def package_fingerprint() -> str:
         in {".py", ".js", ".json", ".yaml", ".yml", ".example", ".tf", ".hcl"}
     }
     return content_hash(canonical_bytes(entries))
+
+
+def fingerprint_document() -> dict[str, Any]:
+    """Describe the code an experiment runs.
+
+    EdgeLab's files include the pinned workbench commit and supervisor image.
+    A package that came from a path or a URL, not from an index, is identified
+    by its files too: there a version does not fix them.
+    """
+    document: dict[str, Any] = {
+        "edgelabFiles": _files_hash("edgelab"),
+        "development": False,
+    }
+    for name in ("nanolab", "sonata-engine", "sonata-tasks"):
+        installed = distribution(name)
+        document[name] = {"version": installed.version}
+        if origin := installed.read_text("direct_url.json"):
+            document[name]["files"] = _files_hash(name.replace("-", "_"))
+            if json.loads(origin).get("dir_info", {}).get("editable"):
+                document["development"] = True
+    return document
+
+
+def package_fingerprint() -> str:
+    """Bind an experiment to the code it runs, a dirty local checkout included."""
+    return content_hash(canonical_bytes(fingerprint_document()))
+
+
+# Appended where an artifact of another implementation is refused.
+OTHER_IMPLEMENTATION = (
+    "; artifacts made before one-shot moved from NanoLab to EdgeLab can be "
+    "read and compared, not used by a new run: make them again"
+)

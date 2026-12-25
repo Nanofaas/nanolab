@@ -27,6 +27,9 @@ def test_cli_routes_one_shot_to_dedicated_builder_with_run_directory(
 
     module = "edgelab.plans." + name
     monkeypatch.setattr(module + ".build_one_shot_" + name + "_plan", build)
+    monkeypatch.setattr(
+        "edgelab.plans.fingerprint_document", lambda: {"development": False}
+    )
     workflow = build_workflow(
         cast(Any, SimpleNamespace(workflow="one-shot-" + name, one_shot=None)),
         cast(Any, object()),

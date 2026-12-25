@@ -10,6 +10,7 @@ from typing import Annotated, Any, Literal, Self, cast
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from edgelab.one_shot.contracts import validate_contract
+from edgelab.tasks.artifacts import OTHER_IMPLEMENTATION
 
 Purpose = Literal["workflow-validation", "scientific-experiment"]
 
@@ -47,7 +48,10 @@ def verify_calibration(
         or profile.environment_fingerprint != fingerprint
         or profile.purpose != purpose
     ):
-        raise ValueError("calibration provider, fingerprint or purpose mismatch")
+        raise ValueError(
+            "calibration provider, fingerprint or purpose mismatch"
+            + OTHER_IMPLEMENTATION
+        )
 
 
 class TimingQualification(BaseModel):

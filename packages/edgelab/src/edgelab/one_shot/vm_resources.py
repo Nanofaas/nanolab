@@ -11,6 +11,7 @@ from typing import Any
 
 from edgelab.config.settings import ArtifactReference, OneShotConfig
 from edgelab.tasks.artifacts import (
+    OTHER_IMPLEMENTATION,
     canonical_bytes,
     package_fingerprint,
 )
@@ -458,7 +459,9 @@ def require_resource_overhead(settings) -> dict | None:
     if policy != telemetry_policy():
         raise ValueError("resource telemetry overhead export policy changed")
     if value.get("nanolabPackageSha256") != package_fingerprint():
-        raise ValueError("resource telemetry overhead collector scope changed")
+        raise ValueError(
+            "resource telemetry overhead collector scope changed" + OTHER_IMPLEMENTATION
+        )
     if value.get("resourceScopeSha256") != resource_scope(settings):
         raise ValueError(
             "resource telemetry overhead runtime/input/resource scope changed"

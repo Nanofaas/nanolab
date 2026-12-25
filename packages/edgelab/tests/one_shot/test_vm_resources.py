@@ -212,7 +212,10 @@ def test_overhead_qualification_compares_the_export_policy(tmp_path):
     exported = {**telemetry_policy(), "exporterImages": {"cadvisor": "img@sha256:1"}}
     # The policy matches (images are bound by the package fingerprint), so the
     # next check, the package fingerprint, is the one that refuses it.
-    with pytest.raises(ValueError, match="collector scope changed"):
+    with pytest.raises(
+        ValueError,
+        match="scope changed; artifacts made before",
+    ):
         require_resource_overhead(_gate(tmp_path, exported))
     changed = {**telemetry_policy(), "periodSeconds": 1}
     with pytest.raises(ValueError, match="export policy changed"):

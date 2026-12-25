@@ -13,6 +13,7 @@ from sonata_engine import Workflow
 from edgelab.config import OneShotEnvironment, OneShotScenario
 from edgelab.config.settings import queue_category
 from edgelab.one_shot.infrastructure import PLANNING
+from edgelab.tasks.artifacts import fingerprint_document
 
 
 def _with_queue_logger(scenario: OneShotScenario, root: Path) -> OneShotScenario:
@@ -39,6 +40,15 @@ def build_workflow(
     probes a host: an operator's runs stay untouched. `root` is the NanoFaaS
     checkout.
     """
+    if (
+        run_dir is not None
+        and scenario.workflow == "one-shot-qualification"
+        and fingerprint_document()["development"]
+    ):
+        raise ValueError(
+            "a development installation cannot qualify: NanoLab runs from an "
+            "editable source; install the built wheels and qualify from there"
+        )
     # The builders import the tasks they compose; a plain configuration check
     # should not pay for them.
     from edgelab.plans.calibration import build_one_shot_calibration_plan

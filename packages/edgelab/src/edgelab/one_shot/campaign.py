@@ -24,6 +24,7 @@ from edgelab.one_shot.models import (
 )
 from edgelab.one_shot.vm_resources import telemetry_policy
 from edgelab.tasks.artifacts import (
+    OTHER_IMPLEMENTATION,
     canonical_bytes,
     content_hash,
     package_fingerprint,
@@ -633,7 +634,10 @@ def read_campaign_binding(settings) -> dict | None:
     reference = experiment.campaign_protocol
     protocol = CampaignProtocol.model_validate(json.loads(reference.read_verified()))
     if protocol.nanolab_package_sha256 != package_fingerprint():
-        raise ValueError("installed implementation differs from frozen campaign")
+        raise ValueError(
+            "installed implementation differs from frozen campaign"
+            + OTHER_IMPLEMENTATION
+        )
     frozen = OneShotConfig.model_validate(protocol.settings)
     descriptor = next(
         (
