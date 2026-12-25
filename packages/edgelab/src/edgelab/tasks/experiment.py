@@ -6,7 +6,7 @@ import json
 import math
 import subprocess
 import time
-from collections import Counter
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from functools import partial
@@ -1807,13 +1807,14 @@ def collect_original_evidence(run, inputs: TaskInputs) -> RunEvidence:
     }
     physical = run.run_dir / "physical.jsonl"
     attempts = physical_attempts(physical)
+    proofs = defaultdict(list)
+    for proof in attempts:
+        proofs[proof["originalId"]].append(proof)
     results = [
         classify_result(
             row,
             expected=expected[row["function"]],
-            physical=[
-                proof for proof in attempts if proof["originalId"] == row["originalId"]
-            ],
+            physical=proofs[row["originalId"]],
         )
         for row in rows
         if row["event"] == "result"
