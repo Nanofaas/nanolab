@@ -31,7 +31,7 @@
     "recipe_run_resource": "(*, source: 'Path', recipe: 'Path', run_dir: 'Path', tag: 'str', requires: 'tuple[Resource[Any], ...]' = ()) -> 'Resource[RecipeRun]'",
     "release_call": "(title: 'str', fn: 'Callable[[TaskInputs, T], object]') -> 'Task[None]'",
     "release_now": "(resource: 'Resource[T]', inputs: 'TaskInputs | Any', value: 'T') -> 'None'",
-    "require_validation_distribution": "(distribution: 'RecipeDistribution', *, functions: 'tuple[tuple[str, str], ...]', services: 'tuple[tuple[str, str], ...]' = (), required_modules: 'frozenset[str]' = frozenset({'container-deployment-provider', 'build-metadata'}), exact_modules: 'bool' = False, platform_sources: 'Mapping[str, object] | None' = None) -> 'None'",
+    "require_validation_distribution": "(distribution: 'RecipeDistribution', *, functions: 'tuple[tuple[str, str], ...]', services: 'tuple[tuple[str, str], ...]' = (), required_modules: 'frozenset[str]' = frozenset({'build-metadata', 'container-deployment-provider'}), exact_modules: 'bool' = False, platform_sources: 'Mapping[str, object] | None' = None) -> 'None'",
     "resolve_function_definition": "(key: 'str', root: 'Path | None' = None) -> 'FunctionDefinition'",
     "resource_of": "(title: 'str', acquire: 'Callable[[TaskInputs], T]', release: 'Callable[[TaskInputs, T], object]', *, requires: 'tuple[Resource[Any], ...]' = (), always_release: 'bool' = False, revive: 'Callable[[Any], T] | None' = None, idempotent: 'bool' = False) -> 'Resource[T]'",
     "retarget_bootstrap_operation": "(operation: 'RemoteCommandOperation', *, context: 'ScenarioExecutionContext', host: 'str', port: 'int | None' = None, private_key: 'Path | None' = None) -> 'RemoteCommandOperation'",
