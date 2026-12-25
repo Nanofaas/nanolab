@@ -6,6 +6,18 @@ import tempfile
 from pathlib import Path
 
 
+def latest_manifest(output: Path) -> Path | None:
+    """Return the run's manifest, or that of its latest repetition."""
+    single = output / "manifest.json"
+    if single.exists():
+        return single
+    return max(
+        output.glob("rep-*-*/manifest.json"),
+        key=lambda path: path.stat().st_mtime,
+        default=None,
+    )
+
+
 class CampaignRecorder:
     """Write campaign artifacts; callers serialize append-only event streams."""
 

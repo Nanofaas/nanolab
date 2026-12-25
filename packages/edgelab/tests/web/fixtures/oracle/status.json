@@ -1,0 +1,28 @@
+{
+  "state": "completed",
+  "activity": "terminal",
+  "phase": "Release a142be79156c operator-host generator",
+  "exitCode": 0,
+  "cause": null,
+  "anomalies": [],
+  "archive": "/runs/archive-oracle",
+  "archiveVerified": true,
+  "atUtc": "2026-10-27T15:42:58.291610+00:00",
+  "supervisorCost": {
+    "cpuSeconds": 2.0122295520000004,
+    "wallSeconds": 8434.96980791702
+  },
+  "observation": {
+    "mode": "oracle",
+    "phase": "drain",
+    "epoch": null,
+    "functions": [
+      "one-shot-arithmetic",
+      "one-shot-matrix",
+      "one-shot-memory",
+      "one-shot-mixed",
+      "one-shot-sort"
+    ]
+  },
+  "notes": []
+}

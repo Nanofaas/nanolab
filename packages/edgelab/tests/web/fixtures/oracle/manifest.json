@@ -1,0 +1,111 @@
+{
+ "anchor": "2026-10-27T14:26:01.686879+00:00",
+ "environment_fingerprint": "sha256:90824d82f726052cc04341e0e1187ff47f87ef84bf4cf51aea3292bc399e4071",
+ "flow_quantum": 0.05,
+ "functions": [
+  "one-shot-arithmetic",
+  "one-shot-matrix",
+  "one-shot-memory",
+  "one-shot-mixed",
+  "one-shot-sort"
+ ],
+ "lead_seconds": 30.0,
+ "mode": "oracle",
+ "modes": [
+  "oracle"
+ ],
+ "nodes": [
+  "edge-1",
+  "edge-2",
+  "edge-3",
+  "edge-4",
+  "edge-5",
+  "cloud"
+ ],
+ "parameters": {
+  "generator": {
+   "arrivalProfile": {
+    "sha256": "bd44726f47f07f3eff5c7068fa708e258d51d2ffb1fd4afa9619d0ecf963733b"
+   },
+   "maxArrivalLatenessSeconds": 3600,
+   "vus": 512,
+   "warmupSeconds": 720
+  },
+  "logicalSchedule": {
+   "anchorMonotonicSeconds": 948217.066045743,
+   "epochCount": 54,
+   "hostBootId": "1872f35d-4ed2-4b86-a7ad-2ae2c0077c69",
+   "protocolVersion": 2,
+   "sessionId": "2a96f295060d4b20a80197641c337a94"
+  },
+  "observationOnly": true,
+  "scientificQualified": false,
+  "vmTelemetry": {
+   "cpuUnit": "fraction-of-vcpu-capacity",
+   "memoryUnit": "bytes",
+   "periodSeconds": 1,
+   "phaseCorrelation": "v2-host-guest-monotonic-brackets-with-explicit-ambiguity",
+   "samplerSha256": "5517e0e1ff41853627da76f539b5c98131a16baf3d1795b1e2379fe2ab539b87",
+   "schemaVersion": 1,
+   "scope": "whole-vm-and-all-running-docker-cgroups-v2",
+   "transport": "multipass-pipes-with-owned-drain-threads",
+   "warmupIncluded": true
+  },
+  "functions": {
+   "one-shot-arithmetic": {},
+   "one-shot-matrix": {},
+   "one-shot-memory": {},
+   "one-shot-mixed": {},
+   "one-shot-sort": {}
+  },
+  "nodes": [
+   {
+    "id": "edge-1",
+    "kind": "edge",
+    "cpus": 1,
+    "memoryMiB": 2048
+   },
+   {
+    "id": "edge-2",
+    "kind": "edge",
+    "cpus": 1,
+    "memoryMiB": 3072
+   },
+   {
+    "id": "edge-3",
+    "kind": "edge",
+    "cpus": 2,
+    "memoryMiB": 3072
+   },
+   {
+    "id": "edge-4",
+    "kind": "edge",
+    "cpus": 2,
+    "memoryMiB": 4096
+   },
+   {
+    "id": "edge-5",
+    "kind": "edge",
+    "cpus": 3,
+    "memoryMiB": 6144
+   },
+   {
+    "id": "cloud",
+    "kind": "cloud",
+    "cpus": 8,
+    "memoryMiB": 12288
+   }
+  ]
+ },
+ "period_seconds": 60.0,
+ "profile_sha256": "0d9fd52c0639cd0c130927a286df905a59ca7abbe06548ddb099aecabfe76558",
+ "provider": "multipass",
+ "purpose": "workflow-validation",
+ "qualification_sha256": "1b3a3228fc6260d39c835ac5a2cb639f81e752cbac5555a745392365b2e2c112",
+ "repetition": 0,
+ "run_id": "observation:d06ffb188aa1",
+ "schema_version": 1,
+ "seed": 7,
+ "source_commit": "cbf3c3ec26672113aa45d2d3c91a43cfabc56b6a",
+ "trace_sha256": "d06ffb188aa17aab3245762fbdc914dda125ababf9474d90e9c3d46aa4c37273"
+}

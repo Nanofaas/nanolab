@@ -22,7 +22,7 @@ from sonata_engine import Resource, WorkflowEvent, WorkflowSink, bind_workflow_s
 from sonata_engine.workflow.context import active_sink
 
 from edgelab.one_shot.presentation import SinkCampaignPresentation
-from edgelab.one_shot.recording import CampaignRecorder
+from edgelab.one_shot.recording import CampaignRecorder, latest_manifest
 from edgelab.one_shot.report import finalize_operational_outcome
 from edgelab.tasks.clock import ClockMonitor
 
@@ -557,17 +557,6 @@ class CampaignSupervision:
             release=release_call(resource.release.title, release),
         )
 
-    def _current_manifest(self) -> Path | None:
-        """Return the run's manifest, or that of its latest repetition."""
-        single = self.output / "manifest.json"
-        if single.exists():
-            return single
-        return max(
-            self.output.glob("rep-*-*/manifest.json"),
-            key=lambda path: path.stat().st_mtime,
-            default=None,
-        )
-
     def _monitor(self):
         started = time.monotonic()
         cpu_started = time.thread_time()
@@ -588,7 +577,7 @@ class CampaignSupervision:
                         "cpuSeconds": time.thread_time() - cpu_started,
                         "wallSeconds": time.monotonic() - started,
                     }
-                    manifest_path = self._current_manifest()
+                    manifest_path = latest_manifest(self.output)
                     if manifest_path is not None:
                         manifest = json.loads(manifest_path.read_text())
                         grid = manifest.get("parameters", {}).get("logicalSchedule", {})
