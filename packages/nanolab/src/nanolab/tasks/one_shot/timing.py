@@ -5,8 +5,8 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from nanolab.core.statistics import quantile as empirical_quantile
 from nanolab.one_shot.models import Purpose, TimingQualification
-from nanolab.tasks.one_shot.statistics import quantile as empirical_quantile
 
 
 @dataclass(frozen=True)

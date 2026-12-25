@@ -100,7 +100,7 @@ class TimingQualification(BaseModel):
         ):
             raise ValueError("qualified timing has insufficient or censored evidence")
         if self.qualified:
-            from nanolab.tasks.one_shot.statistics import quantile
+            from nanolab.core.statistics import quantile
 
             if self.quantile == 1 or self.sample_count < math.ceil(
                 1 / (1 - self.quantile) - 1e-9

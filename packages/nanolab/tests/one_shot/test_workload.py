@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 from nanolab.application.functions import _payload
+from nanolab.calibration.workload import WORKLOAD_NAMES, expected_output
 from nanolab.functions.catalog import FunctionDefinition
-from nanolab.tasks.one_shot.workload import WORKLOAD_NAMES, expected_output
 from tests.catalog_fixture import make_function
 
 pytestmark = pytest.mark.usefixtures("simulated_one_shot_host")
@@ -21,7 +21,7 @@ VECTORS = json.loads(
     "row", VECTORS, ids=lambda r: r["function"] + "-" + str(r["input"]["seed"])
 )
 def test_expected_outputs_from_independent_reference(row):
-    from nanolab.tasks.one_shot.workload import expected_output
+    from nanolab.calibration.workload import expected_output
 
     assert expected_output(row["function"], row["input"]) == row["expected"]
 
@@ -38,7 +38,7 @@ def test_expected_outputs_from_independent_reference(row):
     ],
 )
 def test_invalid_inputs_fail_before_work(name, payload):
-    from nanolab.tasks.one_shot.workload import expected_output
+    from nanolab.calibration.workload import expected_output
 
     with pytest.raises(ValueError, match="workload"):
         expected_output(name, payload)

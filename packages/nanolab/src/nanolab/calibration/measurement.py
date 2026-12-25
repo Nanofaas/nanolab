@@ -9,7 +9,7 @@ from pathlib import Path
 
 import httpx
 
-from nanolab.tasks.one_shot.statistics import quantile
+from nanolab.core.statistics import quantile
 
 
 def summarize(rows: list[dict], planned: int, duration: float, slo_ms: float) -> dict:

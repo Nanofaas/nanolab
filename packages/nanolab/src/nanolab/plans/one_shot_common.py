@@ -19,6 +19,7 @@ from sonata_tasks.compensation import compensated_resource
 from sonata_tasks.execution.bindings import RoleBoundCommandTaskExecutor
 
 from nanolab.application.execution import build_role_bindings
+from nanolab.calibration.workload import WORKLOAD_NAMES
 from nanolab.config import EnvironmentConfig, ScenarioConfig
 from nanolab.config.one_shot import (
     SCIENTIFIC_CONTROL_PLANE_CPUS,
@@ -54,7 +55,6 @@ from nanolab.tasks.one_shot.images import archive_image_ids
 from nanolab.tasks.one_shot.operator_logging import log_routes
 from nanolab.tasks.one_shot.preflight import CollectTopologyTask
 from nanolab.tasks.one_shot.resources import node_probe_resource
-from nanolab.tasks.one_shot.workload import WORKLOAD_NAMES
 from nanolab.tasks.platform import (
     Platform,
     PlatformFunction,

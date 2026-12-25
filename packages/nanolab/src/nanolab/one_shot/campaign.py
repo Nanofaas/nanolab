@@ -16,6 +16,7 @@ import yaml
 
 from nanolab.config import ScenarioConfig
 from nanolab.config.one_shot import OneShotConfig
+from nanolab.core.statistics import quantile
 from nanolab.one_shot.models import (
     CampaignManifest,
     TimingQualification,
@@ -29,7 +30,6 @@ from nanolab.tasks.one_shot.artifacts import (
     write_immutable_artifact,
 )
 from nanolab.tasks.one_shot.conservation import RunEvidence
-from nanolab.tasks.one_shot.statistics import quantile
 from nanolab.tasks.one_shot.trace import TraceArtifact
 
 MODES = ("baseline", "oracle", "ewma")

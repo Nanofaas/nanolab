@@ -14,6 +14,7 @@ from typing import Any, cast
 
 import plotly.graph_objects as go
 
+from nanolab.core.statistics import quantile
 from nanolab.one_shot.models import CampaignManifest, invariant_identity
 from nanolab.one_shot.vm_resources import (
     correlate_sample,
@@ -22,7 +23,6 @@ from nanolab.one_shot.vm_resources import (
     resource_policy,
 )
 from nanolab.tasks.one_shot.conservation import RunEvidence
-from nanolab.tasks.one_shot.statistics import quantile
 from nanolab.tasks.one_shot.trace import TraceArtifact
 
 _ROUTES: tuple[str, ...] = ("local", "peer", "cloud")

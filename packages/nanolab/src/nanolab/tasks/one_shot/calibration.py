@@ -48,7 +48,7 @@ def workload_checksum(
 ) -> int:
     """Compute the independent integer oracle of the bounded Rust CPU/memory work."""
     if function.removesuffix("-rust") != "one-shot-workload":
-        from nanolab.tasks.one_shot.workload import expected_output
+        from nanolab.calibration.workload import expected_output
 
         return expected_output(function, payload)
     if set(payload) != {"iterations", "working_set_bytes", "seed"} or any(

@@ -1,14 +1,14 @@
 """Protocol and physical observations for the existing five Rust workloads."""
 
+import json
 import math
 from collections import defaultdict
 from importlib.resources import files
 
-import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from nanolab.calibration.config import CalibrationConfig
-from nanolab.tasks.one_shot.workload import WORKLOAD_NAMES
+from nanolab.calibration.workload import WORKLOAD_NAMES
 
 
 class RustCalibrationConfig(BaseModel):
@@ -78,15 +78,11 @@ class RustCalibrationConfig(BaseModel):
         return self
 
     def payloads(self) -> dict[str, dict]:
-        """Read the same immutable payloads used by multifunction one-shot."""
-        preset = yaml.safe_load(
-            files("nanolab")
-            .joinpath(
-                "assets/presets/scenarios/one-shot-multifunction-calibration.yaml"
-            )
-            .read_text()
-        )["oneShot"]["functions"]
-        return {name: preset[name + "-rust"]["input"] for name in self.workloads}
+        """Read the canonical inputs, the same that multifunction one-shot uses."""
+        inputs = json.loads(
+            files("nanolab").joinpath("assets/calibration/rust-inputs.json").read_text()
+        )
+        return {name: inputs[name] for name in self.workloads}
 
 
 def physical_service(proof: dict, execution_id: str) -> float:
