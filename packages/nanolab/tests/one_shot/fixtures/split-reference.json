@@ -1,0 +1,3272 @@
+{
+ "plans": {
+  "calibration": [
+   {
+    "title": "consumer: Prepare the experiment operator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire edge-0 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire edge-1 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire cloud VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire <id> operator-host generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Bootstrap edge-0 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "acquire: Stage recipe one-shot-jvm.yaml",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Assemble staged recipe",
+    "steps": [],
+    "after": [
+     "Stage recipe one-shot-jvm.yaml"
+    ]
+   },
+   {
+    "title": "acquire: Archive digest-pinned one-shot runtime images",
+    "steps": [],
+    "after": [
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "acquire: Install the workbench collection",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Bootstrap edge-1 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "acquire: Bootstrap cloud container VM",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire the one-shot workbench platform",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Bootstrap cloud container VM",
+     "Bootstrap edge-0 container VM",
+     "Bootstrap edge-1 container VM",
+     "Install the workbench collection"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-0 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-0 container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-1 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-1 container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire cloud control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap cloud container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-0 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-1 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire cloud clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "acquire: Pin function registrations to immutable target image IDs",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the edge-0",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the edge-1",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the cloud",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire measured periodic one-shot clock health",
+    "steps": [],
+    "after": [
+     "Acquire cloud clock/network probe",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane"
+    ]
+   },
+   {
+    "title": "consumer: Independent one-shot service calibration",
+    "steps": [
+     "Measure and validate deployed one-shot topology",
+     "Warm and verify one-shot calibration workloads",
+     "Measure warm physical service occupancy",
+     "Validate replica capacity and co-location range",
+     "Publish immutable local calibration profile"
+    ],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release measured periodic one-shot clock health",
+    "steps": [],
+    "after": [
+     "Acquire cloud clock/network probe",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the cloud",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the edge-1",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the edge-0",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Pin function registrations to immutable target image IDs",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "release: Release cloud clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-1 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-0 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "release: Release cloud control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap cloud container VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-1 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-1 container VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-0 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-0 container VM"
+    ]
+   },
+   {
+    "title": "release: Release the one-shot workbench platform",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Bootstrap cloud container VM",
+     "Bootstrap edge-0 container VM",
+     "Bootstrap edge-1 container VM",
+     "Install the workbench collection"
+    ]
+   },
+   {
+    "title": "release: Release Bootstrap cloud container VM",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "release: Release Bootstrap edge-1 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "release: Release Install the workbench collection",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release Archive digest-pinned one-shot runtime images",
+    "steps": [],
+    "after": [
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "release: Release Assemble staged recipe",
+    "steps": [],
+    "after": [
+     "Stage recipe one-shot-jvm.yaml"
+    ]
+   },
+   {
+    "title": "release: Release Stage recipe one-shot-jvm.yaml",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release Bootstrap edge-0 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "release: Release <id> operator-host generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release cloud VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release edge-1 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release edge-0 VM",
+    "steps": [],
+    "after": []
+   }
+  ],
+  "qualification": [
+   {
+    "title": "consumer: Prepare the experiment operator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire edge-0 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire edge-1 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire cloud VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire <id> operator-host generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Bootstrap edge-0 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "acquire: Stage recipe one-shot-jvm.yaml",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Assemble staged recipe",
+    "steps": [],
+    "after": [
+     "Stage recipe one-shot-jvm.yaml"
+    ]
+   },
+   {
+    "title": "acquire: Archive digest-pinned one-shot runtime images",
+    "steps": [],
+    "after": [
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "acquire: Install the workbench collection",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Bootstrap edge-1 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "acquire: Bootstrap cloud container VM",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire the one-shot workbench platform",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Bootstrap cloud container VM",
+     "Bootstrap edge-0 container VM",
+     "Bootstrap edge-1 container VM",
+     "Install the workbench collection"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-0 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-0 container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-1 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-1 container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire cloud control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap cloud container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-0 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-1 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire cloud clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "acquire: Pin function registrations to immutable target image IDs",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the edge-0",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the edge-1",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the cloud",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire measured periodic one-shot clock health",
+    "steps": [],
+    "after": [
+     "Acquire cloud clock/network probe",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane"
+    ]
+   },
+   {
+    "title": "consumer: Independent one-shot timing qualification",
+    "steps": [
+     "Measure and validate deployed one-shot topology",
+     "Qualify local one-shot wall time and readiness"
+    ],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release measured periodic one-shot clock health",
+    "steps": [],
+    "after": [
+     "Acquire cloud clock/network probe",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the cloud",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the edge-1",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the edge-0",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Pin function registrations to immutable target image IDs",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "release: Release cloud clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-1 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-0 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "release: Release cloud control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap cloud container VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-1 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-1 container VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-0 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-0 container VM"
+    ]
+   },
+   {
+    "title": "release: Release the one-shot workbench platform",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Bootstrap cloud container VM",
+     "Bootstrap edge-0 container VM",
+     "Bootstrap edge-1 container VM",
+     "Install the workbench collection"
+    ]
+   },
+   {
+    "title": "release: Release Bootstrap cloud container VM",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "release: Release Bootstrap edge-1 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "release: Release Install the workbench collection",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release Archive digest-pinned one-shot runtime images",
+    "steps": [],
+    "after": [
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "release: Release Assemble staged recipe",
+    "steps": [],
+    "after": [
+     "Stage recipe one-shot-jvm.yaml"
+    ]
+   },
+   {
+    "title": "release: Release Stage recipe one-shot-jvm.yaml",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release Bootstrap edge-0 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "release: Release <id> operator-host generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release cloud VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release edge-1 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release edge-0 VM",
+    "steps": [],
+    "after": []
+   }
+  ],
+  "experiment": [
+   {
+    "title": "consumer: Prepare the experiment operator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire edge-0 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire edge-1 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire cloud VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire <id> operator-host generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Bootstrap edge-0 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "acquire: Stage recipe one-shot-jvm.yaml",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Assemble staged recipe",
+    "steps": [],
+    "after": [
+     "Stage recipe one-shot-jvm.yaml"
+    ]
+   },
+   {
+    "title": "acquire: Archive digest-pinned one-shot runtime images",
+    "steps": [],
+    "after": [
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "acquire: Install the workbench collection",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Bootstrap edge-1 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "acquire: Bootstrap cloud container VM",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire the one-shot workbench platform",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Bootstrap cloud container VM",
+     "Bootstrap edge-0 container VM",
+     "Bootstrap edge-1 container VM",
+     "Install the workbench collection"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-0 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-0 container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-1 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-1 container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire cloud control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap cloud container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-0 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-1 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire cloud clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "acquire: Pin function registrations to immutable target image IDs",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the edge-0",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the edge-1",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the cloud",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire measured periodic one-shot clock health",
+    "steps": [],
+    "after": [
+     "Acquire cloud clock/network probe",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane"
+    ]
+   },
+   {
+    "title": "consumer: Verify and freeze ewma comparison",
+    "steps": [
+     "Measure and validate deployed one-shot topology",
+     "Freeze verified one-shot comparison manifest"
+    ],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "consumer: Configure comparison mode and confirm forecast upload",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Own bounded one-shot k6 generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Sample per-function queues every second",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Own live physical evidence collector",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Own bounded one-shot k6 generator",
+     "Pin function registrations to immutable target image IDs",
+     "Sample per-function queues every second"
+    ]
+   },
+   {
+    "title": "consumer: Run original load and collect best-effort physical evidence",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Own bounded one-shot k6 generator",
+     "Own live physical evidence collector",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Own live physical evidence collector",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Own bounded one-shot k6 generator",
+     "Pin function registrations to immutable target image IDs",
+     "Sample per-function queues every second"
+    ]
+   },
+   {
+    "title": "release: Release Sample per-function queues every second",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Own bounded one-shot k6 generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "consumer: Evaluate ewma evidence",
+    "steps": [
+     "Correlate original IDs and physical completions",
+     "Verify one-shot comparison assumptions and conservation"
+    ],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release measured periodic one-shot clock health",
+    "steps": [],
+    "after": [
+     "Acquire cloud clock/network probe",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the cloud",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the edge-1",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the edge-0",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Pin function registrations to immutable target image IDs",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "release: Release cloud clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-1 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-0 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "release: Release cloud control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap cloud container VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-1 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-1 container VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-0 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-0 container VM"
+    ]
+   },
+   {
+    "title": "release: Release the one-shot workbench platform",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Bootstrap cloud container VM",
+     "Bootstrap edge-0 container VM",
+     "Bootstrap edge-1 container VM",
+     "Install the workbench collection"
+    ]
+   },
+   {
+    "title": "release: Release Bootstrap cloud container VM",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "release: Release Bootstrap edge-1 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "release: Release Install the workbench collection",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release Archive digest-pinned one-shot runtime images",
+    "steps": [],
+    "after": [
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "release: Release Assemble staged recipe",
+    "steps": [],
+    "after": [
+     "Stage recipe one-shot-jvm.yaml"
+    ]
+   },
+   {
+    "title": "release: Release Stage recipe one-shot-jvm.yaml",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release Bootstrap edge-0 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "release: Release <id> operator-host generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release cloud VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release edge-1 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release edge-0 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "consumer: Prepare the experiment operator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire edge-0 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire edge-1 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire cloud VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire <id> operator-host generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Bootstrap edge-0 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "acquire: Stage recipe one-shot-jvm.yaml",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Assemble staged recipe",
+    "steps": [],
+    "after": [
+     "Stage recipe one-shot-jvm.yaml"
+    ]
+   },
+   {
+    "title": "acquire: Archive digest-pinned one-shot runtime images",
+    "steps": [],
+    "after": [
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "acquire: Install the workbench collection",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Bootstrap edge-1 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "acquire: Bootstrap cloud container VM",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire the one-shot workbench platform",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Bootstrap cloud container VM",
+     "Bootstrap edge-0 container VM",
+     "Bootstrap edge-1 container VM",
+     "Install the workbench collection"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-0 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-0 container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-1 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-1 container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire cloud control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap cloud container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-0 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-1 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire cloud clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "acquire: Pin function registrations to immutable target image IDs",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the edge-0",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the edge-1",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the cloud",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire measured periodic one-shot clock health",
+    "steps": [],
+    "after": [
+     "Acquire cloud clock/network probe",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane"
+    ]
+   },
+   {
+    "title": "consumer: Verify and freeze baseline comparison",
+    "steps": [
+     "Measure and validate deployed one-shot topology",
+     "Freeze verified one-shot comparison manifest"
+    ],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "consumer: Configure comparison mode and confirm forecast upload",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Own bounded one-shot k6 generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Sample per-function queues every second",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Own live physical evidence collector",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Own bounded one-shot k6 generator",
+     "Pin function registrations to immutable target image IDs",
+     "Sample per-function queues every second"
+    ]
+   },
+   {
+    "title": "consumer: Run original load and collect best-effort physical evidence",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Own bounded one-shot k6 generator",
+     "Own live physical evidence collector",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Own live physical evidence collector",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Own bounded one-shot k6 generator",
+     "Pin function registrations to immutable target image IDs",
+     "Sample per-function queues every second"
+    ]
+   },
+   {
+    "title": "release: Release Sample per-function queues every second",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Own bounded one-shot k6 generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "consumer: Evaluate baseline evidence",
+    "steps": [
+     "Correlate original IDs and physical completions",
+     "Verify one-shot comparison assumptions and conservation"
+    ],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release measured periodic one-shot clock health",
+    "steps": [],
+    "after": [
+     "Acquire cloud clock/network probe",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the cloud",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the edge-1",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the edge-0",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Pin function registrations to immutable target image IDs",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "release: Release cloud clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-1 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-0 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "release: Release cloud control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap cloud container VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-1 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-1 container VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-0 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-0 container VM"
+    ]
+   },
+   {
+    "title": "release: Release the one-shot workbench platform",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Bootstrap cloud container VM",
+     "Bootstrap edge-0 container VM",
+     "Bootstrap edge-1 container VM",
+     "Install the workbench collection"
+    ]
+   },
+   {
+    "title": "release: Release Bootstrap cloud container VM",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "release: Release Bootstrap edge-1 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "release: Release Install the workbench collection",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release Archive digest-pinned one-shot runtime images",
+    "steps": [],
+    "after": [
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "release: Release Assemble staged recipe",
+    "steps": [],
+    "after": [
+     "Stage recipe one-shot-jvm.yaml"
+    ]
+   },
+   {
+    "title": "release: Release Stage recipe one-shot-jvm.yaml",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release Bootstrap edge-0 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "release: Release <id> operator-host generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release cloud VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release edge-1 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release edge-0 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "consumer: Prepare the experiment operator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire edge-0 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire edge-1 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire cloud VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire <id> operator-host generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Bootstrap edge-0 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "acquire: Stage recipe one-shot-jvm.yaml",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Assemble staged recipe",
+    "steps": [],
+    "after": [
+     "Stage recipe one-shot-jvm.yaml"
+    ]
+   },
+   {
+    "title": "acquire: Archive digest-pinned one-shot runtime images",
+    "steps": [],
+    "after": [
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "acquire: Install the workbench collection",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Bootstrap edge-1 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "acquire: Bootstrap cloud container VM",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire the one-shot workbench platform",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Bootstrap cloud container VM",
+     "Bootstrap edge-0 container VM",
+     "Bootstrap edge-1 container VM",
+     "Install the workbench collection"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-0 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-0 container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-1 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-1 container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire cloud control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap cloud container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-0 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-1 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire cloud clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "acquire: Pin function registrations to immutable target image IDs",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the edge-0",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the edge-1",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the cloud",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire measured periodic one-shot clock health",
+    "steps": [],
+    "after": [
+     "Acquire cloud clock/network probe",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane"
+    ]
+   },
+   {
+    "title": "consumer: Verify and freeze oracle comparison",
+    "steps": [
+     "Measure and validate deployed one-shot topology",
+     "Freeze verified one-shot comparison manifest"
+    ],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "consumer: Configure comparison mode and confirm forecast upload",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Own bounded one-shot k6 generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Sample per-function queues every second",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Own live physical evidence collector",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Own bounded one-shot k6 generator",
+     "Pin function registrations to immutable target image IDs",
+     "Sample per-function queues every second"
+    ]
+   },
+   {
+    "title": "consumer: Run original load and collect best-effort physical evidence",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Own bounded one-shot k6 generator",
+     "Own live physical evidence collector",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Own live physical evidence collector",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Own bounded one-shot k6 generator",
+     "Pin function registrations to immutable target image IDs",
+     "Sample per-function queues every second"
+    ]
+   },
+   {
+    "title": "release: Release Sample per-function queues every second",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Own bounded one-shot k6 generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "consumer: Evaluate oracle evidence",
+    "steps": [
+     "Correlate original IDs and physical completions",
+     "Verify one-shot comparison assumptions and conservation"
+    ],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release measured periodic one-shot clock health",
+    "steps": [],
+    "after": [
+     "Acquire cloud clock/network probe",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the cloud",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the edge-1",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the edge-0",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Pin function registrations to immutable target image IDs",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "release: Release cloud clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-1 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-0 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "release: Release cloud control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap cloud container VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-1 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-1 container VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-0 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-0 container VM"
+    ]
+   },
+   {
+    "title": "release: Release the one-shot workbench platform",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Bootstrap cloud container VM",
+     "Bootstrap edge-0 container VM",
+     "Bootstrap edge-1 container VM",
+     "Install the workbench collection"
+    ]
+   },
+   {
+    "title": "release: Release Bootstrap cloud container VM",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "release: Release Bootstrap edge-1 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "release: Release Install the workbench collection",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release Archive digest-pinned one-shot runtime images",
+    "steps": [],
+    "after": [
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "release: Release Assemble staged recipe",
+    "steps": [],
+    "after": [
+     "Stage recipe one-shot-jvm.yaml"
+    ]
+   },
+   {
+    "title": "release: Release Stage recipe one-shot-jvm.yaml",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release Bootstrap edge-0 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "release: Release <id> operator-host generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release cloud VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release edge-1 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release edge-0 VM",
+    "steps": [],
+    "after": []
+   }
+  ],
+  "observation": [
+   {
+    "title": "consumer: Prepare the experiment operator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire edge-0 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire edge-1 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire cloud VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Acquire <id> operator-host generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Bootstrap edge-0 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "acquire: Stage recipe one-shot-jvm.yaml",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Assemble staged recipe",
+    "steps": [],
+    "after": [
+     "Stage recipe one-shot-jvm.yaml"
+    ]
+   },
+   {
+    "title": "acquire: Archive digest-pinned one-shot runtime images",
+    "steps": [],
+    "after": [
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "acquire: Install the workbench collection",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Bootstrap edge-1 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "acquire: Bootstrap cloud container VM",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire the one-shot workbench platform",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Bootstrap cloud container VM",
+     "Bootstrap edge-0 container VM",
+     "Bootstrap edge-1 container VM",
+     "Install the workbench collection"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-0 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-0 container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-1 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-1 container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire cloud control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap cloud container VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-0 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire edge-1 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "acquire: Acquire cloud clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "acquire: Pin function registrations to immutable target image IDs",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "acquire: Attach the workbench supervisor",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Acquire the one-shot workbench platform"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the edge-0",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the edge-1",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire one-shot-workload on the cloud",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Acquire measured periodic one-shot clock health",
+    "steps": [],
+    "after": [
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane"
+    ]
+   },
+   {
+    "title": "consumer: Preflight, warm instances, observer cost, frozen schedule",
+    "steps": [
+     "Measure and validate deployed one-shot topology",
+     "Warm balanced function instances",
+     "Measure observer resource cost",
+     "Freeze unqualified observation schedule",
+     "Configure observed ORACLE forecasts"
+    ],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Attach the workbench supervisor",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Own bounded one-shot k6 generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "acquire: Sample per-function queues every second",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Attach the workbench supervisor",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "acquire: Own live physical evidence collector",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Attach the workbench supervisor",
+     "Own bounded one-shot k6 generator",
+     "Pin function registrations to immutable target image IDs",
+     "Sample per-function queues every second"
+    ]
+   },
+   {
+    "title": "consumer: Run original load and collect best-effort physical evidence",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Attach the workbench supervisor",
+     "Own bounded one-shot k6 generator",
+     "Own live physical evidence collector",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Own live physical evidence collector",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Attach the workbench supervisor",
+     "Own bounded one-shot k6 generator",
+     "Pin function registrations to immutable target image IDs",
+     "Sample per-function queues every second"
+    ]
+   },
+   {
+    "title": "release: Release Sample per-function queues every second",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Attach the workbench supervisor",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Own bounded one-shot k6 generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "consumer: Report measured outcomes without performance gates",
+    "steps": [],
+    "after": [
+     "Acquire <id> operator-host generator",
+     "Acquire cloud VM",
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 VM",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 VM",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane",
+     "Acquire measured periodic one-shot clock health",
+     "Acquire one-shot-workload on the cloud",
+     "Acquire one-shot-workload on the edge-0",
+     "Acquire one-shot-workload on the edge-1",
+     "Acquire the one-shot workbench platform",
+     "Attach the workbench supervisor",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release measured periodic one-shot clock health",
+    "steps": [],
+    "after": [
+     "Acquire cloud clock/network probe",
+     "Acquire cloud control plane",
+     "Acquire edge-0 clock/network probe",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 clock/network probe",
+     "Acquire edge-1 control plane"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the cloud",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the edge-1",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release one-shot-workload on the edge-0",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 control plane",
+     "Pin function registrations to immutable target image IDs"
+    ]
+   },
+   {
+    "title": "release: Release Attach the workbench supervisor",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Acquire the one-shot workbench platform"
+    ]
+   },
+   {
+    "title": "release: Release Pin function registrations to immutable target image IDs",
+    "steps": [],
+    "after": [
+     "Acquire cloud control plane",
+     "Acquire edge-0 control plane",
+     "Acquire edge-1 control plane",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "release: Release cloud clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-1 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-0 clock/network probe",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "release: Release cloud control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap cloud container VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-1 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-1 container VM"
+    ]
+   },
+   {
+    "title": "release: Release edge-0 control plane",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Acquire the one-shot workbench platform",
+     "Archive digest-pinned one-shot runtime images",
+     "Assemble staged recipe",
+     "Bootstrap edge-0 container VM"
+    ]
+   },
+   {
+    "title": "release: Release the one-shot workbench platform",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM",
+     "Acquire edge-0 VM",
+     "Acquire edge-1 VM",
+     "Bootstrap cloud container VM",
+     "Bootstrap edge-0 container VM",
+     "Bootstrap edge-1 container VM",
+     "Install the workbench collection"
+    ]
+   },
+   {
+    "title": "release: Release Bootstrap cloud container VM",
+    "steps": [],
+    "after": [
+     "Acquire cloud VM"
+    ]
+   },
+   {
+    "title": "release: Release Bootstrap edge-1 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-1 VM"
+    ]
+   },
+   {
+    "title": "release: Release Install the workbench collection",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release Archive digest-pinned one-shot runtime images",
+    "steps": [],
+    "after": [
+     "Assemble staged recipe"
+    ]
+   },
+   {
+    "title": "release: Release Assemble staged recipe",
+    "steps": [],
+    "after": [
+     "Stage recipe one-shot-jvm.yaml"
+    ]
+   },
+   {
+    "title": "release: Release Stage recipe one-shot-jvm.yaml",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release Bootstrap edge-0 container VM",
+    "steps": [],
+    "after": [
+     "Acquire edge-0 VM"
+    ]
+   },
+   {
+    "title": "release: Release <id> operator-host generator",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release cloud VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release edge-1 VM",
+    "steps": [],
+    "after": []
+   },
+   {
+    "title": "release: Release edge-0 VM",
+    "steps": [],
+    "after": []
+   }
+  ]
+ },
+ "documents": {
+  "one-shot-calibration.yaml": {
+   "accepted": true,
+   "error": null
+  },
+  "one-shot-experiment.yaml": {
+   "accepted": true,
+   "error": null
+  },
+  "one-shot-heterogeneous-calibration.yaml": {
+   "accepted": true,
+   "error": null
+  },
+  "one-shot-heterogeneous-pilot.yaml": {
+   "accepted": true,
+   "error": null
+  },
+  "one-shot-heterogeneous-qualification.yaml": {
+   "accepted": true,
+   "error": null
+  },
+  "one-shot-multifunction-calibration.yaml": {
+   "accepted": true,
+   "error": null
+  },
+  "one-shot-multifunction-pilot.yaml": {
+   "accepted": true,
+   "error": null
+  },
+  "one-shot-multifunction-qualification.yaml": {
+   "accepted": true,
+   "error": null
+  },
+  "one-shot-qualification.yaml": {
+   "accepted": true,
+   "error": null
+  },
+  "multipass-one-shot.yaml.example": {
+   "accepted": true,
+   "error": null
+  },
+  "multisite-one-shot.yaml.example": {
+   "accepted": true,
+   "error": null
+  },
+  "multipass-opentofu.yaml.example": {
+   "accepted": true,
+   "error": null
+  },
+  "minimal": {
+   "accepted": true,
+   "error": null
+  },
+  "no settings": {
+   "accepted": false,
+   "error": ": Value error, one-shot requires container backend and oneShot settings"
+  },
+  "k8s backend": {
+   "accepted": false,
+   "error": ": Value error, one-shot requires container backend and oneShot settings"
+  },
+  "control-plane image": {
+   "accepted": false,
+   "error": ": Value error, one-shot does not support controlPlaneImage or functionImages overrides; select images through recipeProfile and the runtime distribution"
+  },
+  "function images": {
+   "accepted": false,
+   "error": ": Value error, one-shot does not support controlPlaneImage or functionImages overrides; select images through recipeProfile and the runtime distribution"
+  },
+  "null image defaults": {
+   "accepted": true,
+   "error": null
+  },
+  "unconsumed options": {
+   "accepted": false,
+   "error": ": Value error, one-shot does not consume these scenario options: autoscaling, concurrencyControl"
+  },
+  "unknown option": {
+   "accepted": false,
+   "error": "unexpected: Extra inputs are not permitted"
+  },
+  "other functions": {
+   "accepted": false,
+   "error": ": Value error, oneShot functions must match the scenario"
+  },
+  "no functions": {
+   "accepted": false,
+   "error": "functions: List should have at least 1 item after validation, not 0"
+  },
+  "native server": {
+   "accepted": true,
+   "error": null
+  },
+  "missing recipe": {
+   "accepted": true,
+   "error": null
+  },
+  "azure provider": {
+   "accepted": false,
+   "error": "oneShot.provider: Input should be 'multipass'"
+  },
+  "unknown setting": {
+   "accepted": false,
+   "error": "oneShot.unexpected: Extra inputs are not permitted"
+  },
+  "duplicate nodes": {
+   "accepted": false,
+   "error": "oneShot: Value error, node identifiers must be unique"
+  },
+  "qualification without profile": {
+   "accepted": false,
+   "error": ": Value error, one-shot qualification/experiment requires a profile"
+  },
+  "experiment without profile": {
+   "accepted": false,
+   "error": ": Value error, one-shot qualification/experiment requires a profile"
+  },
+  "experiment without qualification": {
+   "accepted": false,
+   "error": ": Value error, one-shot experiment requires timing qualification"
+  },
+  "experiment": {
+   "accepted": true,
+   "error": null
+  },
+  "local machines": {
+   "accepted": true,
+   "error": null
+  },
+  "placed": {
+   "accepted": true,
+   "error": null
+  },
+  "unknown site": {
+   "accepted": false,
+   "error": ": Value error, placement names unknown site(s): ['elsewhere']"
+  },
+  "azure without its block": {
+   "accepted": false,
+   "error": ": Value error, azure configuration is required for azure placement"
+  },
+  "site named azure": {
+   "accepted": false,
+   "error": ": Value error, site name 'azure' is reserved"
+  },
+  "sites on azure provider": {
+   "accepted": false,
+   "error": ": Value error, sites and placement require the multipass provider"
+  },
+  "site by name": {
+   "accepted": false,
+   "error": "sites.spark-35: Value error, site address must be an IPv4 address"
+  },
+  "placement without sites": {
+   "accepted": false,
+   "error": ": Value error, placement requires at least one of the sites"
+  },
+  "logging without placement": {
+   "accepted": false,
+   "error": ": Value error, logging is only meaningful with sites and placement"
+  },
+  "logging without cpus": {
+   "accepted": false,
+   "error": "logging.cpus: List should have at least 1 item after validation, not 0"
+  },
+  "removed loki binary": {
+   "accepted": false,
+   "error": "logging: Value error, logging.lokiBinary was removed: the workbench runs Loki as a container; delete it from the environment file"
+  },
+  "opentofu on local": {
+   "accepted": false,
+   "error": ": Value error, OpenTofu fleet provisioning currently requires Multipass"
+  },
+  "opentofu": {
+   "accepted": true,
+   "error": null
+  },
+  "unknown provisioning": {
+   "accepted": false,
+   "error": "provisioning: Input should be 'direct' or 'opentofu'"
+  },
+  "no stack name": {
+   "accepted": false,
+   "error": ": Value error, stack name is required for multipass provider"
+  }
+ }
+}
