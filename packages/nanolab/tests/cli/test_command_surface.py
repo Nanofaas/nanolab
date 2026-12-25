@@ -13,6 +13,8 @@ from typer.testing import CliRunner
 import nanolab.cli.product as product_module
 import nanolab.runner as runner_module
 from nanolab.app.main import app
+from nanolab.application.run_options import refuse_foreign_server
+from nanolab.config.scenario import ScenarioConfig
 from nanolab.workspace.paths import ToolPaths, discover_tool_root
 from nanolab.workspace.provenance import git_provenance
 
@@ -150,11 +152,9 @@ def test_recipe_workflows_get_unique_default_run_directory(
 def test_recipe_cli_uses_its_owned_endpoint_at_product_entry(
     command, tmp_path, monkeypatch
 ):
-    from nanolab.application.run_options import require_cli_endpoint
-    from nanolab.config.environment import EnvironmentConfig
 
     scenario = product_module.load_scenario(Path("cli-contract-k8s-native-parity.yaml"))
-    require_cli_endpoint(scenario, EnvironmentConfig(provider="local"), None)
+    refuse_foreign_server(scenario, None)
     monkeypatch.setattr(
         "nanolab.plans.dispatch.build_cli_plan",
         lambda *args, **kwargs: _sonata_workflow(),
@@ -169,6 +169,30 @@ def test_recipe_cli_uses_its_owned_endpoint_at_product_entry(
         ],
     )
     assert result.exit_code == 0, result.output
+
+
+@pytest.mark.parametrize("backend", ["container", "containerd", "k8s"])
+def test_a_cli_run_refuses_a_server_it_did_not_start(backend: str) -> None:
+    """Nothing identifies a foreign server's version, language or modules."""
+    config = ScenarioConfig.model_validate(
+        {"workflow": "cli", "functions": ["word-stats-java"], "backend": backend}
+    )
+    refuse_foreign_server(config, None)
+
+    with pytest.raises(ValueError, match="starts its own server"):
+        refuse_foreign_server(config, "http://127.0.0.1:18080")
+
+
+@pytest.mark.nanofaas
+@pytest.mark.parametrize("command", ["plan", "run"])
+def test_a_cli_command_refuses_a_server_it_did_not_start(command: str) -> None:
+    result = CliRunner().invoke(
+        app,
+        [command, "cli-contract-container.yaml", "--control-plane-url", "http://x"],
+    )
+
+    assert result.exit_code == 2, result.output
+    assert "starts its own server" in " ".join(result.output.replace("│", " ").split())
 
 
 def test_list_does_not_require_nanofaas_root(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -335,16 +359,17 @@ def test_generic_run_rejects_resume_without_previous_journal(
     build.assert_not_called()
 
 
-def test_run_requires_an_explicit_url_for_k8s_cli(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize("url", [[], ["--control-plane-url", "http://cp.example"]])
+def test_run_refuses_k8s_cli_on_a_local_cluster_without_a_recipe(
+    monkeypatch: pytest.MonkeyPatch, url: list[str]
 ) -> None:
     build = MagicMock()
     monkeypatch.setattr(runner_module, "build_scenario_workflow", build)
 
-    result = CliRunner().invoke(app, ["run", "cli-contract-k8s.yaml"])
+    result = CliRunner().invoke(app, ["run", "cli-contract-k8s.yaml", *url])
 
     assert result.exit_code != 0
-    assert "--control-plane-url is required for a k8s cli scenario" in result.output
+    assert "k8s cli runs on multipass" in result.output
     assert "Traceback" not in result.output
     build.assert_not_called()
 
@@ -447,33 +472,6 @@ def test_run_container_cli_rejects_keep(
 
 
 @pytest.mark.nanofaas
-def test_run_passes_custom_control_plane_url_to_cli_plan(
-    monkeypatch,
-) -> None:
-    # The cli scenario is now built and run by Sonata (a real sonata_engine.Workflow).
-    # This test only cares about the args build_cli_plan was called with,
-    # so a mock of the Sonata API (keep assignment + run(select=...))
-    # stands in without adding any compatibility shim.
-    build_cli_plan = MagicMock(return_value=MagicMock())
-    monkeypatch.setattr("nanolab.plans.dispatch.build_cli_plan", build_cli_plan)
-
-    result = CliRunner().invoke(
-        app,
-        [
-            "run",
-            "cli-contract-k8s.yaml",
-            "--control-plane-url",
-            "http://control-plane.example:8181",
-        ],
-    )
-
-    assert result.exit_code == 0
-    assert build_cli_plan.call_args.kwargs["endpoint"] == (
-        "http://control-plane.example:8181"
-    )
-
-
-@pytest.mark.nanofaas
 def test_run_provisioned_k8s_cli_skips_the_legacy_provisioning_context(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -503,7 +501,6 @@ def test_run_provisioned_k8s_cli_skips_the_legacy_provisioning_context(
     )
 
     assert result.exit_code == 0, result.output
-    assert build_cli_plan.call_args.kwargs["endpoint"] is None
     assert build_cli_plan.call_args.kwargs["environment"].provider == "multipass"
     workflow.run.assert_called_once_with(
         select=Selection(only=None, start=None, until=None),
@@ -768,7 +765,7 @@ def test_plan_renders_the_compiled_cli_workflow() -> None:
 
     assert result.exit_code == 0, result.output
     assert "001.build-nanofaas-cli" in result.stdout
-    assert "024.release-local-registry" in result.stdout
+    assert "025.release-local-registry" in result.stdout
 
 
 @pytest.mark.nanofaas

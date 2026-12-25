@@ -23,7 +23,7 @@ from nanolab.tasks.compose import (
     WaitForDockerCompose,
 )
 from nanolab.tasks.function import Ownership
-from nanolab.tasks.http_function import HttpFunctionRegisterTask
+from nanolab.tasks.http_function import HttpFunctionRegisterTask, _endpoint_identity
 from nanolab.tasks.managed_containers import inspect_managed_container
 from nanolab.tasks.recipes.workflow import RecipeDistribution, RecipeImage
 from nanolab.tasks.resource_tasks import call, release_call
@@ -269,13 +269,10 @@ def verify_server_metadata(
     """Compare the running server's identity with the verified distribution."""
     component = expected.control_plane()
     variant, optimization = component.variant, component.optimization
-    if component.sdk == "rust" and {
-        "k8s-deployment-provider",
-        "containerd-deployment-provider",
-    }.intersection(expected.modules):
+    if component.sdk == "rust":
         if (component.rust or {}).get("profile") != "release":
             raise RuntimeError("Unsupported Rust validation profile")
-        # Both validation recipes use the standard Cargo release profile.
+        # Cargo's profile describes the binary, independently of its provider.
         variant, optimization = "release", "3"
     if not isinstance(data, dict):
         raise RuntimeError("Invalid build metadata response")
@@ -350,7 +347,14 @@ class RecipeMetadataCheckTask(Task[None]):
 
     @override
     def _fingerprint_payload(self) -> object:
-        return {"distribution": self.distribution.title, "endpoint": self.endpoint}
+        # Preserve existing literal-endpoint journals; deferred endpoints use
+        # the same stable resource identity as the HTTP task adapters.
+        endpoint = (
+            self.endpoint
+            if isinstance(self.endpoint, str)
+            else _endpoint_identity(self.endpoint)
+        )
+        return {"distribution": self.distribution.title, "endpoint": endpoint}
 
 
 class RecipeImageCheckTask(Task[None]):

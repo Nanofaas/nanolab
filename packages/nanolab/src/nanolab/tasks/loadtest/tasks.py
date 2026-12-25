@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from nanolab.metrics.applicability import runtime_inapplicability
 from nanolab.metrics.interpretation import point_stats as _point_stats
 from nanolab.tasks.loadtest.models import PrometheusQuery, TimeWindow
 from nanolab.tasks.loadtest.ports import PrometheusClient, RemoteFileFetcher
@@ -87,6 +88,8 @@ class CapturePrometheusSnapshot:
     # came from the pod the previous cell had just replaced. Set it to 0 where
     # every run starts from a fresh process.
     lead_seconds: float | None = None
+    # Supplied from the acquired recipe distribution, never inferred from samples.
+    control_plane_sdk: str | None = None
 
     def _resolve_window(self) -> TimeWindow:
         if callable(self.window):
@@ -152,8 +155,17 @@ class CapturePrometheusSnapshot:
         # b3 run of 2026-08-30 died on internal_scaling_recommended_replicas and
         # left an empty metrics directory behind.
         result: dict[str, dict] = {}
+        not_applicable: dict[str, dict] = {}
         failures: list[str] = []
         for q in self.queries:
+            reason = runtime_inapplicability(q.name, self.control_plane_sdk)
+            if reason is not None:
+                not_applicable[q.name] = {
+                    "query": q.expr,
+                    "required_by_catalogue": q.required,
+                    "reason": reason,
+                }
+                continue
             entry: dict[str, object] = {
                 "query": q.expr,
                 "required": q.required,
@@ -178,6 +190,9 @@ class CapturePrometheusSnapshot:
             "queries": result,
         }
         dest = metrics_dir / _PROMETHEUS_SNAPSHOT
+        if self.control_plane_sdk is not None:
+            snapshot["control_plane_sdk"] = self.control_plane_sdk
+            snapshot["not_applicable_queries"] = not_applicable
         dest.write_text(json.dumps(snapshot, indent=2), encoding="utf-8")
         if failures:
             # All of them, not the first: one missing series is a blind spot, five

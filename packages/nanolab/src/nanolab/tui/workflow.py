@@ -6,7 +6,7 @@ import os
 import select
 import sys
 import time
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from threading import Event, Thread
@@ -18,11 +18,12 @@ from rich.table import Table
 from rich.text import Text
 from rich.tree import Tree
 from sonata_engine.workflow.events import WorkflowEvent
-from sonata_engine.workflow.models import WorkflowState
+from sonata_engine.workflow.models import TaskDefinition
 from tui_toolkit import render_screen_frame
 
 from nanolab.tui.event_aggregator import WorkflowEventAggregator
-from nanolab.tui.models import TuiPhaseSnapshot, TuiWorkflowSnapshot
+from nanolab.tui.models import PhaseState, TuiPhaseSnapshot, TuiWorkflowSnapshot
+from nanolab.tui.presentation import step_title
 
 _DIM_BORDER = "cyan dim"
 
@@ -32,7 +33,7 @@ class WorkflowStepState:
     """One step as the dashboard renders it, with its nested sub-steps."""
 
     label: str
-    state: WorkflowState = "pending"
+    state: PhaseState = "pending"
     detail: str = ""
     started_at: float | None = None
     finished_at: float | None = None
@@ -55,7 +56,7 @@ class WorkflowDashboard:
         breadcrumb: str = "Main",
         footer_hint: str = "l toggle logs | Ctrl+C exit",
         summary_lines: list[str] | None = None,
-        planned_steps: list[str] | None = None,
+        planned_steps: Sequence[str | TaskDefinition] | None = None,
         log_limit: int = 200,
         aggregator: WorkflowEventAggregator | None = None,
     ) -> None:
@@ -121,20 +122,24 @@ class WorkflowDashboard:
         return "" if duration is None else f"{duration:.1f}s"
 
     @staticmethod
-    def _step_icon(state: WorkflowState) -> str:
+    def _step_icon(state: PhaseState) -> str:
         return {
             "running": "[cyan]●[/]",
             "success": "[green]✓[/]",
             "cancelled": "[yellow]⊘[/]",
             "failed": "[red]✗[/]",
+            "skipped": "[dim]↷[/]",
         }.get(state, "[dim]○[/]")
 
     def _format_step_label(
         self, step: WorkflowStepState, *, index: int | None = None
-    ) -> str:
-        prefix = f"{index}. " if index is not None else ""
-        detail = f" [dim]{step.detail}[/]" if step.detail else ""
-        return f"{self._step_icon(step.state)} {prefix}[bold]{step.label}[/]{detail}"
+    ) -> Text:
+        del index
+        label = Text.from_markup(f"{self._step_icon(step.state)} ", emoji=False)
+        label.append(step_title(step.label), style="bold")
+        if step.detail:
+            label.append(f" {step.detail}", style="dim")
+        return label
 
     def _nested_node_count(self, steps: list[WorkflowStepState]) -> int:
         return sum(1 + self._nested_node_count(step.children) for step in steps)
@@ -260,6 +265,11 @@ class TuiWorkflowSink:
     def emit(self, event: WorkflowEvent) -> None:
         """Fold one engine event into the aggregator and repaint."""
         self._aggregator.handle_event(event)
+        self._refresh()
+
+    def set_plan(self, steps: Sequence[TaskDefinition]) -> None:
+        """Show actual runtime tasks before execution, keeping provisioning rows."""
+        self._aggregator.add_planned_steps(steps)
         self._refresh()
 
     @contextmanager

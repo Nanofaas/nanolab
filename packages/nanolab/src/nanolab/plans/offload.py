@@ -7,7 +7,6 @@ from typing import Any
 
 from sonata_engine import Resource, Workflow
 from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskExecutor
-from sonata_tasks.registry import docker_registry_resource
 
 from nanolab.application.functions import resolve_function
 from nanolab.config.scenario import ScenarioConfig
@@ -15,8 +14,8 @@ from nanolab.core.control_plane import control_plane_jar
 from nanolab.core.deployment import (
     LOCAL_CONTROL_PLANE_API_PORT,
     LOCAL_CONTROL_PLANE_MANAGEMENT_PORT,
-    REGISTRY_CONTAINER_NAME,
 )
+from nanolab.tasks.compose import local_registry
 from nanolab.tasks.control_plane_process import control_plane_process
 from nanolab.tasks.offload import (
     OffloadWorkflowRequest,
@@ -50,6 +49,14 @@ def _health_probe(management_url: str) -> Callable[[], bool]:
     return ready
 
 
+# Each server manages its own replica of the function on the same daemon.
+_MANAGED_ARGV = (
+    "--nanofaas.deployment.default-backend=container-local",
+    "--nanofaas.container-local.runtime-adapter=docker",
+    "--nanofaas.container-local.bind-host=127.0.0.1",
+)
+
+
 def _cloud_argv(jar: Path) -> tuple[str, ...]:
     """Return the argv for the cloud instance, which runs the function itself."""
     return (
@@ -59,9 +66,7 @@ def _cloud_argv(jar: Path) -> tuple[str, ...]:
         "--server.port=19090",
         "--management.server.port=19091",
         "--sync-queue.enabled=false",
-        "--nanofaas.deployment.default-backend=container-local",
-        "--nanofaas.container-local.runtime-adapter=docker",
-        "--nanofaas.container-local.bind-host=127.0.0.1",
+        *_MANAGED_ARGV,
     )
 
 
@@ -74,6 +79,8 @@ def _edge_argv(jar: Path) -> tuple[str, ...]:
         f"--server.port={LOCAL_CONTROL_PLANE_API_PORT}",
         f"--management.server.port={LOCAL_CONTROL_PLANE_MANAGEMENT_PORT}",
         "--sync-queue.enabled=false",
+        *_MANAGED_ARGV,
+        "--nanofaas.container-local.namespace=edge",
         f"--nanofaas.offload.target-url={CLOUD_ENDPOINT}",
     )
 
@@ -120,6 +127,7 @@ def build_offload_plan(
                 image=resolved.image,
                 payload=resolved.payload,
                 build_argv=resolved.build_argv,
+                image_build_argv=resolved.image_build_argv,
                 timeout_ms=resolved.timeout_ms,
                 concurrency=resolved.concurrency,
                 queue_size=resolved.queue_size,
@@ -132,11 +140,7 @@ def build_offload_plan(
         edge_endpoint=EDGE_ENDPOINT,
         edge_management=EDGE_MANAGEMENT,
     )
-    registry = docker_registry_resource(
-        executor=RoleBoundCommandTaskExecutor(bindings),
-        role="host",
-        container=REGISTRY_CONTAINER_NAME,
-    )
+    _, registry = local_registry(RoleBoundCommandTaskExecutor(bindings))
     built = build_root or root
     jar = control_plane_jar(root, build_root=built)
     return build_offload_workflow(

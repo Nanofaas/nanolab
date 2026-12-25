@@ -5,6 +5,9 @@ from pathlib import Path
 
 import pytest
 
+from nanolab.application.functions import _payload
+from nanolab.functions.catalog import FunctionDefinition
+from nanolab.tasks.one_shot.workload import WORKLOAD_NAMES, expected_output
 from tests.catalog_fixture import make_function
 
 pytestmark = pytest.mark.usefixtures("simulated_one_shot_host")
@@ -141,3 +144,18 @@ def test_packaged_recipe_exports_each_workload_and_enables_strict_memory():
     assert {fn["name"] for fn in functions} == {row["function"] for row in VECTORS[:5]}
     assert {fn["sdk"] for fn in functions} == {"rust"}
     assert len({fn["container"]["image"] for fn in functions}) == 5
+
+
+@pytest.mark.parametrize("name", sorted(WORKLOAD_NAMES))
+def test_a_one_shot_function_is_validated_with_an_input_it_accepts(name):
+    """`{}` is refused by every one-shot handler, so no preset could pass with it."""
+    definition = FunctionDefinition(
+        key=f"{name}-rust",
+        family=name,
+        runtime="rust",
+        description="",
+        example_dir=None,
+        default_image=None,
+        default_payload_file=None,
+    )
+    expected_output(name, json.loads(_payload(definition))["input"])

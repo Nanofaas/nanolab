@@ -316,231 +316,179 @@ def _diagnostics(
     return result
 
 
-def analyze_experiment(run_dir: Path) -> dict[str, Any]:
-    """Persist an honest verdict even when an interrupted run lacks evidence."""
-    run_dir = Path(run_dir)
-    errors: list[str] = []
-    report: dict[str, Any] = {
-        "integrity_passed": False,
-        "errors": errors,
-        "latency_boundary": "client call to complete response body",
-        "latency_population": "valid successful measurement completions only",
-        "scheduling_boundary": (
-            "planned = rate * duration; scheduled = accounted iterations + drops. "
-            "Fixed k6 boundary tolerance: at most one extra scheduled iteration per "
-            "phase, with explicit phase drop evidence and complete ledger. "
-            "Missing requests are never absorbed by this tolerance."
-        ),
-        "goodput_boundary": (
-            "valid completions of the scheduled measurement cohort, including drain "
-            "completions, divided by scheduled-window seconds; "
-            "not observed wall-clock throughput"
-        ),
-        "offload_boundary": "observed response marker; not physical exactly-once proof",
-        "counter_boundary": "edge success includes cloud success; never add them",
-        "memory": {"available": False, "reason": "raw history retained; no RAM claim"},
+def _summarize_outcomes(
+    report: dict[str, Any], measured: list[dict[str, Any]], duration: int
+) -> Counter[str]:
+    """Report outcomes, goodput and latency of the measurement cohort."""
+    outcomes = Counter(r["outcome"] for r in measured)
+    report["outcomes"] = {
+        key: outcomes[key]
+        for key in (
+            "success",
+            "refused",
+            "transport_error",
+            "http_error",
+            "invalid_body",
+        )
     }
-    rows: list[dict[str, Any]] = []
-    try:
-        protocol = _read(run_dir, "protocol.json", errors)
-        report["protocol"] = protocol
-        config = protocol["scenario"]["offloadExperiment"]
-        mode = config["mode"]
-        if mode not in ("disabled", "pressure", "cloud"):
-            raise ValueError("unknown experiment mode")
-        rate, duration, warmup = (
-            _count(config[key]) for key in ("rate", "durationSeconds", "warmupSeconds")
+    report["refused_by_status"] = {
+        str(status): sum(r["status"] == status for r in measured)
+        for status in (429, 503)
+    }
+    report["goodput_per_second"] = outcomes["success"] / duration
+    report["completion_probability_scheduled"] = None
+    report["completion_probability_emitted"] = (
+        outcomes["success"] / len(measured) if measured else None
+    )
+    report["latency_ms"] = {
+        path: _latencies([r for r in measured if r["observed_path"] == path])
+        for path in ("local", "offloaded", "unknown")
+    }
+    report["latency_ms"]["overall"] = _latencies(measured)
+    return outcomes
+
+
+def _count_phase(
+    phase: str,
+    count: dict[str, Any],
+    metrics: dict[str, Any],
+    errors: list[str],
+    *,
+    ledger_complete: bool,
+    reconciled: bool,
+) -> None:
+    """Complete one phase's counts from its own k6 metrics, or a whole ledger."""
+    tag = f"{{scenario:{phase}}}"
+    phase_drop = metrics.get("dropped_iterations" + tag)
+    phase_iterations = metrics.get("iterations" + tag)
+    completed = count["emitted"] if ledger_complete else None
+    if phase_iterations is not None:
+        completed = _count(phase_iterations["count"])
+        count["missing"] = max(0, completed - count["emitted"])
+        if completed != count["emitted"]:
+            errors.append(f"{phase}: k6 iterations differ from ledger")
+    if phase_drop is not None:
+        count["dropped"] = _count(phase_drop["count"])
+        count["missing"] = max(
+            count["missing"] or 0,
+            count["planned"] - count["dropped"] - count["emitted"],
         )
-        if rate == 0 or duration == 0 or warmup == 0:
-            raise ValueError("rate and phase durations must be positive")
-        planned = {"warmup": warmup * 20, "measurement": duration * rate}
-        report["mode"] = mode
-        fixtures = load_inputs(
-            run_dir / "inputs/performance-medium.json",
-            run_dir / "inputs/runtime-contract.json",
+    elif ledger_complete and reconciled and count["emitted"] <= count["planned"]:
+        count.update(dropped=count["planned"] - count["emitted"], missing=0)
+        count["drop_attribution"] = "inferred from reconciled complete ledger"
+    else:
+        errors.append(f"{phase}: phase drop evidence unavailable")
+    if completed is not None and count["dropped"] is not None:
+        scheduled = completed + count["dropped"]
+        count["scheduled"] = scheduled
+        count["boundary_extra"] = max(0, scheduled - count["planned"])
+        if not count["planned"] <= scheduled <= count["planned"] + 1:
+            errors.append(f"{phase}: scheduled count outside nominal/+1 boundary")
+
+
+def _count_iterations(
+    summary: dict[str, Any],
+    counts: dict[str, dict[str, Any]],
+    phases: tuple[str, ...],
+    errors: list[str],
+) -> None:
+    """Reconcile what k6 scheduled and dropped with the emitted ledger."""
+    total = counts["total"]
+    metrics = summary["metrics"]
+    iterations = _count(metrics["iterations"]["count"])
+    # k6 omits this built-in metric when no iteration was dropped.
+    dropped = _count(metrics.get("dropped_iterations", {"count": 0})["count"])
+    total.update(
+        k6_iterations=iterations,
+        dropped=dropped,
+        scheduled=iterations + dropped,
+        boundary_extra=max(0, iterations + dropped - total["planned"]),
+        missing=max(
+            0,
+            iterations - total["emitted"],
+            total["planned"] - iterations - dropped,
+        ),
+        missing_ledger_records=max(0, iterations - total["emitted"]),
+    )
+    ledger_complete = iterations == total["emitted"]
+    if not ledger_complete:
+        errors.append("k6 iterations do not equal complete emitted ledger")
+    for phase in phases:
+        _count_phase(
+            phase,
+            counts[phase],
+            metrics,
+            errors,
+            ledger_complete=ledger_complete,
+            reconciled=iterations + dropped == total["planned"],
         )
-        cloud_url = protocol["cloud_url"]
-        if not isinstance(cloud_url, str) or not cloud_url:
-            raise ValueError("cloud URL is missing")
-        rows = _requests(_events(run_dir, errors), fixtures, mode, cloud_url, errors)
-        for phase, count in planned.items():
-            indices = sorted(r["iteration"] for r in rows if r["phase"] == phase)
-            if indices != list(range(len(indices))) or len(indices) > count + 1:
-                errors.append(f"{phase}: noncontiguous or excessive iteration sequence")
-        measured = [r for r in rows if r["phase"] == "measurement"]
-        outcomes = Counter(r["outcome"] for r in measured)
-        report["outcomes"] = {
-            key: outcomes[key]
-            for key in (
-                "success",
-                "refused",
-                "transport_error",
-                "http_error",
-                "invalid_body",
-            )
-        }
-        report["refused_by_status"] = {
-            str(status): sum(r["status"] == status for r in measured)
-            for status in (429, 503)
-        }
-        report["goodput_per_second"] = outcomes["success"] / duration
-        report["completion_probability_scheduled"] = None
-        report["completion_probability_emitted"] = (
-            outcomes["success"] / len(measured) if measured else None
+    phase_counts = [counts[phase] for phase in phases]
+    if (
+        all(count["dropped"] is not None for count in phase_counts)
+        and sum(count["dropped"] for count in phase_counts) != dropped
+    ):
+        errors.append("phase drops do not equal total dropped iterations")
+
+
+def _serves(row: dict[str, Any], node: str) -> bool:
+    """Whether this node counts the request: the cloud also serves offloads."""
+    if node == "stack":
+        return row["target"] == "edge"
+    return row["target"] == "cloud" or (
+        row["target"] == "edge" and row["observed_path"] == "offloaded"
+    )
+
+
+def _reconcile_successes(
+    node: str,
+    diagnostic: dict[str, Any],
+    rows: list[dict[str, Any]],
+    errors: list[str],
+) -> None:
+    """Require the server's successes to cover those the client saw."""
+    observed = sum(r["outcome"] == "success" and _serves(r, node) for r in rows)
+    server = diagnostic["deltas"]["function_success_total"]
+    diagnostic["observed_valid_successes"] = observed
+    if server is not None and observed > server:
+        errors.append(f"{node}: valid client successes exceed server success delta")
+    diagnostic["server_minus_observed_success"] = (
+        server - observed if server is not None else None
+    )
+    diagnostic["reconciliation_note"] = (
+        "Server successes must cover valid client successes; transport loss "
+        "may hide additional server completions. "
+        "Edge successes already include offloads."
+    )
+
+
+def _reconcile_offloads(
+    edge: dict[str, Any], rows: list[dict[str, Any]], errors: list[str]
+) -> None:
+    """Require the edge's offload counter to corroborate the response markers."""
+    observed_offloads = sum(
+        r["target"] == "edge" and r["observed_path"] == "offloaded" for r in rows
+    )
+    edge["observed_offload_markers"] = observed_offloads
+    if not observed_offloads:
+        return
+    counter = edge["counter_observations"]["nanofaas_offload_total"]
+    delta = edge["deltas"]["nanofaas_offload_total"]
+    if counter["after"] is None:
+        errors.append("stack: observed offloads lack final offload telemetry")
+    elif (delta if delta is not None else counter["after"]) < observed_offloads:
+        errors.append("stack: observed offloads exceed corroborating offload counter")
+    elif counter["before"] is None:
+        edge.setdefault("limitations", []).append(
+            "Offload baseline unavailable: final counter corroborates markers, "
+            "but no offload delta is claimed"
         )
-        report["latency_ms"] = {
-            path: _latencies([r for r in measured if r["observed_path"] == path])
-            for path in ("local", "offloaded", "unknown")
-        }
-        report["latency_ms"]["overall"] = _latencies(measured)
-        summary = _read(run_dir, "k6-summary.json", errors)
-        report["counts"] = {
-            phase: {
-                "planned": count,
-                "scheduled": None,
-                "boundary_extra": None,
-                "emitted": sum(r["phase"] == phase for r in rows),
-                "dropped": None,
-                "missing": None,
-            }
-            for phase, count in planned.items()
-        }
-        total = {
-            "planned": sum(planned.values()),
-            "scheduled": None,
-            "boundary_extra": None,
-            "emitted": sum(r["phase"] != "qualification" for r in rows),
-            "dropped": None,
-            "missing": None,
-            "k6_iterations": None,
-        }
-        report["counts"]["total"] = total
-        try:
-            metrics = summary["metrics"]
-            iterations = _count(metrics["iterations"]["count"])
-            # k6 omits this built-in metric when no iteration was dropped.
-            dropped = _count(metrics.get("dropped_iterations", {"count": 0})["count"])
-            total.update(
-                k6_iterations=iterations,
-                dropped=dropped,
-                scheduled=iterations + dropped,
-                boundary_extra=max(0, iterations + dropped - total["planned"]),
-                missing=max(
-                    0,
-                    iterations - total["emitted"],
-                    total["planned"] - iterations - dropped,
-                ),
-                missing_ledger_records=max(0, iterations - total["emitted"]),
-            )
-            ledger_complete = iterations == total["emitted"]
-            if not ledger_complete:
-                errors.append("k6 iterations do not equal complete emitted ledger")
-            for phase in planned:
-                count = report["counts"][phase]
-                tag = f"{{scenario:{phase}}}"
-                phase_drop = metrics.get("dropped_iterations" + tag)
-                phase_iterations = metrics.get("iterations" + tag)
-                completed = count["emitted"] if ledger_complete else None
-                if phase_iterations is not None:
-                    completed = _count(phase_iterations["count"])
-                    count["missing"] = max(0, completed - count["emitted"])
-                    if completed != count["emitted"]:
-                        errors.append(f"{phase}: k6 iterations differ from ledger")
-                if phase_drop is not None:
-                    count["dropped"] = _count(phase_drop["count"])
-                    count["missing"] = max(
-                        count["missing"] or 0,
-                        count["planned"] - count["dropped"] - count["emitted"],
-                    )
-                elif (
-                    ledger_complete
-                    and iterations + dropped == total["planned"]
-                    and count["emitted"] <= count["planned"]
-                ):
-                    count.update(dropped=count["planned"] - count["emitted"], missing=0)
-                    count["drop_attribution"] = (
-                        "inferred from reconciled complete ledger"
-                    )
-                else:
-                    errors.append(f"{phase}: phase drop evidence unavailable")
-                if completed is not None and count["dropped"] is not None:
-                    scheduled = completed + count["dropped"]
-                    count["scheduled"] = scheduled
-                    count["boundary_extra"] = max(0, scheduled - count["planned"])
-                    if not count["planned"] <= scheduled <= count["planned"] + 1:
-                        errors.append(
-                            f"{phase}: scheduled count outside nominal/+1 boundary"
-                        )
-            phase_counts = [report["counts"][phase] for phase in planned]
-            if (
-                all(count["dropped"] is not None for count in phase_counts)
-                and sum(count["dropped"] for count in phase_counts) != dropped
-            ):
-                errors.append("phase drops do not equal total dropped iterations")
-            scheduled = report["counts"]["measurement"]["scheduled"]
-            if scheduled:
-                report["completion_probability_scheduled"] = (
-                    outcomes["success"] / scheduled
-                )
-        except _ERRORS as error:
-            errors.append(f"k6-summary.json counts: {error}")
-        execution = _read(run_dir, "execution.json", errors)
-        report["execution"] = execution
-        if execution.get("k6_passed") is not True or execution.get("errors") != []:
-            errors.append("k6 execution failed or its verdict is absent")
-        report["diagnostics"] = _diagnostics(
-            run_dir, protocol["function"], mode, errors
-        )
-        for node in ("stack", "cloud"):
-            observed = sum(
-                r["outcome"] == "success"
-                and (
-                    r["target"] == ("edge" if node == "stack" else "cloud")
-                    or (
-                        node == "cloud"
-                        and r["target"] == "edge"
-                        and r["observed_path"] == "offloaded"
-                    )
-                )
-                for r in rows
-            )
-            diagnostic = report["diagnostics"][node]
-            server = diagnostic["deltas"]["function_success_total"]
-            diagnostic["observed_valid_successes"] = observed
-            if server is not None and observed > server:
-                errors.append(
-                    f"{node}: valid client successes exceed server success delta"
-                )
-            diagnostic["server_minus_observed_success"] = (
-                server - observed if server is not None else None
-            )
-            diagnostic["reconciliation_note"] = (
-                "Server successes must cover valid client successes; transport loss "
-                "may hide additional server completions. "
-                "Edge successes already include offloads."
-            )
-        observed_offloads = sum(
-            r["target"] == "edge" and r["observed_path"] == "offloaded" for r in rows
-        )
-        edge = report["diagnostics"]["stack"]
-        edge["observed_offload_markers"] = observed_offloads
-        if observed_offloads:
-            counter = edge["counter_observations"]["nanofaas_offload_total"]
-            delta = edge["deltas"]["nanofaas_offload_total"]
-            if counter["after"] is None:
-                errors.append("stack: observed offloads lack final offload telemetry")
-            elif (delta if delta is not None else counter["after"]) < observed_offloads:
-                errors.append(
-                    "stack: observed offloads exceed corroborating offload counter"
-                )
-            elif counter["before"] is None:
-                edge.setdefault("limitations", []).append(
-                    "Offload baseline unavailable: final counter corroborates markers, "
-                    "but no offload delta is claimed"
-                )
-    except _ERRORS as error:
-        errors.append(f"experiment evidence: {error}")
-    report["integrity_passed"] = not errors
+
+
+def _write_report(
+    run_dir: Path, report: dict[str, Any], rows: list[dict[str, Any]]
+) -> None:
+    """Write the verdict, the measured requests and a readable summary."""
+    errors = report["errors"]
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "report.json").write_text(
         json.dumps(report, indent=2, allow_nan=False) + "\n"
@@ -605,6 +553,105 @@ def analyze_experiment(run_dir: Path) -> dict[str, Any]:
     if errors:
         markdown += ["", "Evidence failures:", "", *[f"- {e}" for e in errors]]
     (run_dir / "report.md").write_text("\n".join(markdown) + "\n")
+
+
+def analyze_experiment(run_dir: Path) -> dict[str, Any]:
+    """Persist an honest verdict even when an interrupted run lacks evidence."""
+    run_dir = Path(run_dir)
+    errors: list[str] = []
+    report: dict[str, Any] = {
+        "integrity_passed": False,
+        "errors": errors,
+        "latency_boundary": "client call to complete response body",
+        "latency_population": "valid successful measurement completions only",
+        "scheduling_boundary": (
+            "planned = rate * duration; scheduled = accounted iterations + drops. "
+            "Fixed k6 boundary tolerance: at most one extra scheduled iteration per "
+            "phase, with explicit phase drop evidence and complete ledger. "
+            "Missing requests are never absorbed by this tolerance."
+        ),
+        "goodput_boundary": (
+            "valid completions of the scheduled measurement cohort, including drain "
+            "completions, divided by scheduled-window seconds; "
+            "not observed wall-clock throughput"
+        ),
+        "offload_boundary": "observed response marker; not physical exactly-once proof",
+        "counter_boundary": "edge success includes cloud success; never add them",
+        "memory": {"available": False, "reason": "raw history retained; no RAM claim"},
+    }
+    rows: list[dict[str, Any]] = []
+    try:
+        protocol = _read(run_dir, "protocol.json", errors)
+        report["protocol"] = protocol
+        config = protocol["scenario"]["offloadExperiment"]
+        mode = config["mode"]
+        if mode not in ("disabled", "pressure", "cloud"):
+            raise ValueError("unknown experiment mode")
+        rate, duration, warmup = (
+            _count(config[key]) for key in ("rate", "durationSeconds", "warmupSeconds")
+        )
+        if rate == 0 or duration == 0 or warmup == 0:
+            raise ValueError("rate and phase durations must be positive")
+        planned = {"warmup": warmup * 20, "measurement": duration * rate}
+        report["mode"] = mode
+        fixtures = load_inputs(
+            run_dir / "inputs/performance-medium.json",
+            run_dir / "inputs/runtime-contract.json",
+        )
+        cloud_url = protocol["cloud_url"]
+        if not isinstance(cloud_url, str) or not cloud_url:
+            raise ValueError("cloud URL is missing")
+        rows = _requests(_events(run_dir, errors), fixtures, mode, cloud_url, errors)
+        for phase, count in planned.items():
+            indices = sorted(r["iteration"] for r in rows if r["phase"] == phase)
+            if indices != list(range(len(indices))) or len(indices) > count + 1:
+                errors.append(f"{phase}: noncontiguous or excessive iteration sequence")
+        measured = [r for r in rows if r["phase"] == "measurement"]
+        outcomes = _summarize_outcomes(report, measured, duration)
+        summary = _read(run_dir, "k6-summary.json", errors)
+        report["counts"] = {
+            phase: {
+                "planned": count,
+                "scheduled": None,
+                "boundary_extra": None,
+                "emitted": sum(r["phase"] == phase for r in rows),
+                "dropped": None,
+                "missing": None,
+            }
+            for phase, count in planned.items()
+        }
+        total = {
+            "planned": sum(planned.values()),
+            "scheduled": None,
+            "boundary_extra": None,
+            "emitted": sum(r["phase"] != "qualification" for r in rows),
+            "dropped": None,
+            "missing": None,
+            "k6_iterations": None,
+        }
+        report["counts"]["total"] = total
+        try:
+            _count_iterations(summary, report["counts"], tuple(planned), errors)
+            if scheduled := report["counts"]["measurement"]["scheduled"]:
+                report["completion_probability_scheduled"] = (
+                    outcomes["success"] / scheduled
+                )
+        except _ERRORS as error:
+            errors.append(f"k6-summary.json counts: {error}")
+        execution = _read(run_dir, "execution.json", errors)
+        report["execution"] = execution
+        if execution.get("k6_passed") is not True or execution.get("errors") != []:
+            errors.append("k6 execution failed or its verdict is absent")
+        report["diagnostics"] = _diagnostics(
+            run_dir, protocol["function"], mode, errors
+        )
+        for node in ("stack", "cloud"):
+            _reconcile_successes(node, report["diagnostics"][node], rows, errors)
+        _reconcile_offloads(report["diagnostics"]["stack"], rows, errors)
+    except _ERRORS as error:
+        errors.append(f"experiment evidence: {error}")
+    report["integrity_passed"] = not errors
+    _write_report(run_dir, report, rows)
     return report
 
 

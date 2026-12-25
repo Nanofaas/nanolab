@@ -121,12 +121,10 @@ def _function_name(definition: FunctionDefinition) -> str:
 
 
 def _payload(definition: FunctionDefinition, tool_root: Path | None = None) -> str:
-    if definition.default_payload_file is None:
-        return '{"input":{}}'
+    # A manifest may leave its sample out; the family's own one is named after it.
+    name = definition.default_payload_file or f"{definition.family}-sample.json"
     product_root = tool_root or discover_tool_root()
-    payload_path = (
-        product_root / "scenarios" / "payloads" / definition.default_payload_file
-    )
+    payload_path = product_root / "scenarios" / "payloads" / name
     if not payload_path.exists():
         return '{"input":{}}'
     payload = json.loads(payload_path.read_text(encoding="utf-8"))

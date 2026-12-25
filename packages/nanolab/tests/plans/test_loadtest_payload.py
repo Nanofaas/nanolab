@@ -6,9 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from nanolab.application.loadtest_policy import payload_corpus_path
 from nanolab.config import ScenarioConfig
 from nanolab.functions.catalog import catalog_root
-from nanolab.plans.loadtest import payload_corpus_path
 
 
 def _config(**overrides) -> ScenarioConfig:

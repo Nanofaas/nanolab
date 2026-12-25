@@ -589,6 +589,29 @@ class QualifyTimingTask(Task[TimingQualification]):
         self.topology, self.settings, self.profile = topology, settings, profile
         self.clock, self.run_dir = clock, run_dir
 
+    def _select(
+        self, samples: list[WallTimingSample], budget: float, fingerprint: str
+    ) -> TimingQualification:
+        """Apply the declared timing policy to one cell, or to every cell's samples."""
+        timing, profile = self.settings.timing, self.settings.profile
+        if timing is None or profile is None:
+            raise ValueError("timing qualification requires its settings and profile")
+        return select_timing(
+            samples,
+            period_candidates=timing.period_candidates,
+            max_trace_resolution=timing.max_trace_resolution,
+            minimum_samples=timing.minimum_samples,
+            quantile=timing.quantile,
+            margin_seconds=timing.margin_seconds,
+            ready_margin_seconds=timing.ready_margin_seconds,
+            epsilon=timing.epsilon,
+            protocol_budget_seconds=budget,
+            provider=self.settings.provider,
+            purpose=self.settings.purpose,
+            fingerprint=fingerprint,
+            profile_sha256=profile.sha256,
+        )
+
     def run(self, inputs: TaskInputs) -> TaskOutcome[TimingQualification]:
         """Publish measured qualification artifacts, preserving censored evidence."""
         timing = self.settings.timing
@@ -841,21 +864,7 @@ class QualifyTimingTask(Task[TimingQualification]):
                                 ends + timedelta(milliseconds=100), clock=monitor
                             )
                     load = loaded.audit(cutoff=measured_through)
-                result = select_timing(
-                    samples,
-                    period_candidates=timing.period_candidates,
-                    max_trace_resolution=timing.max_trace_resolution,
-                    minimum_samples=timing.minimum_samples,
-                    quantile=timing.quantile,
-                    margin_seconds=timing.margin_seconds,
-                    ready_margin_seconds=timing.ready_margin_seconds,
-                    epsilon=timing.epsilon,
-                    protocol_budget_seconds=budget,
-                    provider=self.settings.provider,
-                    purpose=self.settings.purpose,
-                    fingerprint=fingerprint,
-                    profile_sha256=self.settings.profile.sha256,
-                )
+                result = self._select(samples, budget, fingerprint)
                 result = result.model_copy(
                     update={"protocol_version": self.settings.protocol_version}
                 )
@@ -877,21 +886,7 @@ class QualifyTimingTask(Task[TimingQualification]):
             for client in clients.values():
                 if not client.drain_and_release():
                     raise RuntimeError("epoch replica release unconfirmed")
-        result = select_timing(
-            all_samples,
-            period_candidates=timing.period_candidates,
-            max_trace_resolution=timing.max_trace_resolution,
-            minimum_samples=timing.minimum_samples,
-            quantile=timing.quantile,
-            margin_seconds=timing.margin_seconds,
-            ready_margin_seconds=timing.ready_margin_seconds,
-            epsilon=timing.epsilon,
-            protocol_budget_seconds=budget,
-            provider=self.settings.provider,
-            purpose=self.settings.purpose,
-            fingerprint=fingerprint,
-            profile_sha256=self.settings.profile.sha256,
-        )
+        result = self._select(all_samples, budget, fingerprint)
         # Every matrix cell must qualify independently. The common settings cover
         # the worst cell, including readiness, rather than averaging difficult cells.
         values = [TimingQualification.model_validate(cell["result"]) for cell in cells]

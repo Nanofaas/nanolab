@@ -12,7 +12,7 @@ from nanolab.application.functions import resolve_function, sonata_function
 from nanolab.application.vm_provider import vm_request_for_role
 from nanolab.config import EnvironmentConfig, ScenarioConfig
 from nanolab.functions.catalog import family_input
-from nanolab.tasks.components.bootstrap import remote_project_dir
+from nanolab.tasks.components.bootstrap import platform_chart, remote_project_dir
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
 from nanolab.tasks.diagnostics import collect_control_plane_log
 from nanolab.tasks.idle_reactivation_runtime import (
@@ -61,7 +61,7 @@ def build_idle_reactivation_plan(
         raise ValueError(
             "B6 needs a fresh run directory; partial runs cannot be resumed"
         )
-    root = Path(remote_project_dir(vm_request_for_role(environment, "stack")))
+    chart = platform_chart(vm_request_for_role(environment, "stack"), repo_root)
     function = sonata_function(
         resolve_function(
             config, config.functions[0], source_root=repo_root, tool_root=tool_root
@@ -93,7 +93,7 @@ def build_idle_reactivation_plan(
             functions=(measured,),
             additional_modules=("autoscaler", "async-queue", "build-metadata"),
             source_fingerprint=fingerprint,
-            helm_chart=str(root / "deploy/helm/nanofaas"),
+            helm_chart=chart,
             label=treatment,
         )
         values = control_plane_helm_values(

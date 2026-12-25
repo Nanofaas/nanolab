@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import traceback
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import contextmanager
 from threading import RLock
 from typing import Any
 
 from rich.console import Console
 from rich.live import Live
+from sonata_engine import TaskDefinition
 from sonata_engine.workflow.context import bind_workflow_sink
 from sonata_engine.workflow.event_builders import build_task_event
 from tui_toolkit.console import console as default_console
@@ -33,6 +34,9 @@ def _flatten_phase_snapshots(snapshot: TuiWorkflowSnapshot) -> list[TuiPhaseSnap
 
 def _failure_targets(phases: list[TuiPhaseSnapshot]) -> list[TuiPhaseSnapshot]:
     targets = [phase for phase in phases if phase.status == "running"]
+    if not targets and any(phase.status == "failed" for phase in phases):
+        # The engine already identified the failure; unexecuted plan rows skip.
+        return []
     if not targets:
         pending = next(
             (phase for phase in phases if phase.status == "pending"),
@@ -110,7 +114,7 @@ class TuiWorkflowController:
         *,
         title: str,
         summary_lines: list[str],
-        planned_steps: list[str] | None = None,
+        planned_steps: Sequence[str | TaskDefinition] | None = None,
         wait_for_acknowledgment: bool = True,
         on_failure: Callable[[Exception], None] | None = None,
     ):
@@ -167,8 +171,17 @@ class TuiWorkflowController:
             live = display.__enter__()
             refresh()
             listener.start()
-            yield dashboard, sink
-            if wait_for_acknowledgment:
+            try:
+                yield dashboard, sink
+            except BaseException as exc:
+                error = exc
+            finally:
+                aggregator.finish()
+                try:
+                    refresh()
+                except BaseException as exc:
+                    error = _record_error(error, exc, f"Workflow final display: {exc}")
+            if error is None and wait_for_acknowledgment:
                 dashboard.footer_hint = "Press any key to continue"
                 refresh()
                 if listener.input_is_tty:
@@ -196,7 +209,7 @@ class TuiWorkflowController:
         *,
         title: str,
         summary_lines: list[str],
-        planned_steps: list[str] | None,
+        planned_steps: Sequence[str | TaskDefinition] | None,
         action: Callable[[WorkflowDashboard, TuiWorkflowSink], Any],
         wait_for_acknowledgment: bool = True,
     ) -> Any:

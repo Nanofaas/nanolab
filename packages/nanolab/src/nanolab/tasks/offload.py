@@ -27,8 +27,8 @@ OFFLOAD_HEADER = "X-NanoFaaS-Offloaded"
 
 
 def edge_copy(function: PlatformFunction) -> PlatformFunction:
-    """Return the edge's copy: a LOCAL function whose every invocation proxies."""
-    return replace(function, execution_mode="LOCAL", offload={"mode": "always"})
+    """Return the edge's copy: it has a replica, yet every invocation proxies."""
+    return replace(function, offload={"mode": "always"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,7 +100,7 @@ def build_offload_workflow(
 ) -> Workflow:
     """Build the offload workflow: two control planes, one hop, three assertions.
 
-    The cloud runs the function; the edge registers it as LOCAL with
+    The cloud runs the function; the edge registers it with
     `offload.mode=always`, so every invocation has to come back proxied. The
     legacy version started both control planes by taking the rendered specs
     apart — filtering the two start ids out, building the rest, then inserting

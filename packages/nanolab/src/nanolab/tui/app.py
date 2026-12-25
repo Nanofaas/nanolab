@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 from rich.table import Table
 from rich.text import Text
+from sonata_engine import TaskDefinition
 from tui_toolkit import Choice, render_screen_frame, select
 from tui_toolkit.console import console as default_console
 
@@ -21,6 +22,7 @@ from nanolab.application.run_options import validate_scenario_environment
 from nanolab.cli import diagnostics
 from nanolab.plans.dispatch import build_scenario_workflow
 from nanolab.runner.soak import terminal_status
+from nanolab.tui.presentation import step_title
 from nanolab.tui.workflow_controller import TuiWorkflowController
 from nanolab.workspace.paths import (
     default_tool_paths,
@@ -525,13 +527,16 @@ class NanofaasTUI:
                     f"Environment: {environment_path.name}",
                     f"Cleanup: {'keep' if keep else 'cleanup'}",
                 ],
-                planned_steps=[title for _task_id, title in self._plan_rows(preview)],
+                # The runner rebuilds the plan, potentially with new resource IDs.
+                # The runner publishes its actual plan before executing any tasks.
+                planned_steps=None,
                 action=lambda _dashboard, _sink: self._run_current_workflow(
                     scenario,
                     environment,
                     scenario_path,
                     keep,
                     environment_path,
+                    on_plan=_sink.set_plan,
                 ),
             )
         except Exception:
@@ -546,6 +551,8 @@ class NanofaasTUI:
         scenario_path: Path,
         keep: bool,
         environment_path: Path | None = None,
+        *,
+        on_plan: Callable[[Sequence[TaskDefinition]], None] | None = None,
     ) -> None:
         """Run it as `nanolab run` does: its checks, directory, record and seal.
 
@@ -573,6 +580,7 @@ class NanofaasTUI:
                 run_dir=run_dir,
                 # The live dashboard owns the terminal; nothing prints over it.
                 say=lambda _line: None,
+                on_plan=on_plan,
             )
         except Exception as error:
             if sealed:
@@ -616,13 +624,9 @@ class NanofaasTUI:
 
     def _render_plan(self, *, title: str, workflow: Any) -> None:
         table = Table(expand=True)
-        table.add_column("#", justify="right", style="cyan", no_wrap=True)
         table.add_column("Task", style="bold")
-        table.add_column("Description")
-        for index, (task_id, task_title) in enumerate(
-            self._plan_rows(workflow), start=1
-        ):
-            table.add_row(f"{index:02d}", task_id, task_title)
+        for _task_id, task_label in self._plan_rows(workflow):
+            table.add_row(Text(step_title(task_label)))
 
         self._show_static(
             title=title,

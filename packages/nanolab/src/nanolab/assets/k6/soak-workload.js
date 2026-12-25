@@ -22,6 +22,18 @@ for (const fn of configuration.functions) {
 }
 export const options = {scenarios, thresholds, maxRedirects: 0};
 
+// Per VU: enough to name the cause, too little to fill the shared log budget.
+let explained = 0;
+function explain(fn, response, failure) {
+    if (explained++ >= 3) return;
+    const {status, error_code, error, timings, body} = response || {};
+    console.error(JSON.stringify({
+        fn: fn.name, at: new Date().toISOString(), iteration: __ITER, status, error_code,
+        error: error || (failure ? String(failure) : undefined),
+        ms: timings && timings.duration, body: String(body || '').slice(0, 200),
+    }));
+}
+
 function equal(actual, expected) {
     if (actual === expected) return true;
     if (actual === null || expected === null || typeof actual !== 'object' || typeof expected !== 'object') return false;
@@ -41,8 +53,9 @@ export function invoke() {
     counters.retry.add(0, tags);
     counters.replay.add(0, tags);
     let valid = false;
+    let response, failure;
     try {
-        const response = http.post(
+        response = http.post(
             `${configuration.base_url}/v1/functions/${encodeURIComponent(fn.name)}:invoke`,
             JSON.stringify({input: fixture.input}),
             {headers: {'Content-Type': 'application/json'},
@@ -58,9 +71,10 @@ export function invoke() {
                 } catch (_) { return false; }
             },
         }, tags);
-    } catch (_) {
-        valid = false;
+    } catch (error) {
+        failure = error;
     }
+    if (!valid) explain(fn, response, failure);
     counters.success.add(valid ? 1 : 0, tags);
     counters.error.add(valid ? 0 : 1, tags);
 }

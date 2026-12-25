@@ -42,7 +42,8 @@ def fake_deployment(**fields: object) -> RuntimeDeployment:
 
 def host_bindings() -> RoleBindings:
     """Build a binding whose executor these tests never invoke."""
-    return RoleBindings({"host": cast(CommandTaskExecutor, object())})
+    executor = SimpleNamespace(binding_key=lambda role: f"test:{role}")
+    return RoleBindings({"host": cast(CommandTaskExecutor, executor)})
 
 
 def inert_scenario():
@@ -839,6 +840,7 @@ def test_public_terminal_is_published_only_after_cleanup(
     deployment = fake_deployment(
         request=None,
         project=None,
+        metrics_endpoints={},
         ownership=owner,
         api_endpoint="http://127.0.0.1:10000",
     )
@@ -1758,6 +1760,35 @@ def test_capture_only_after_completed_owned_natural_drain(
         assert not list(value.evidence_dir.glob("natural-*.json"))
     lifecycle.stop_observer()
     assert all(helper.closed == 1 for helper in helpers)
+    value.writer.close()
+
+
+def test_a_checkpoint_keeps_every_series_of_a_large_exposition(tmp_path, monkeypatch):
+    """The advanced server metrics are over 1,700 series, more than one record."""
+    module, value, lifecycle, _, events, _, _, _ = diagnostic_environment(
+        tmp_path, monkeypatch
+    )
+    with pytest.raises(RuntimeError, match="effective preflight INCONCLUSIVE"):
+        lifecycle.hooks.preflight()
+    sample = module.RoleBoundProbe.sample
+    padding = (("series", "x" * 2000),)
+
+    def large(self, target, phase, scheduled_s):
+        rows = sample(self, target, phase, scheduled_s)
+        return [*rows, *(replace(rows[0], labels=padding) for _ in range(600))]
+
+    monkeypatch.setattr(module.RoleBoundProbe, "sample", large)
+    lifecycle.observer.set_phase = lambda phase: None
+    start = lifecycle.clock.monotonic()
+    lifecycle._natural("drain", value.config.phases.drain_s)
+    lifecycle.state.windows["drain"] = (start, lifecycle.clock.monotonic())
+    lifecycle.hooks.final_capture(lifecycle.state, 30)
+
+    saved = value.evidence_dir / "natural-samples-drain-control-plane.json"
+    assert saved.stat().st_size > 1024 * 1024
+    assert len(json.loads(saved.read_text())["rows"]) > 600
+    assert len(events) == 4
+    lifecycle.stop_observer()
     value.writer.close()
 
 

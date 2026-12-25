@@ -76,6 +76,7 @@ def test_pair_registers_fixed_budgets_and_reuses_images_with_cleanup(
 
     from sonata_engine import TaskOutcome
 
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(tmp_path))
     module = importlib.import_module("nanolab.plans.idle_reactivation")
     executor = RecordingExecutor()
     config = ScenarioConfig.model_validate(idle_scenario())
@@ -151,6 +152,8 @@ def test_pair_registers_fixed_budgets_and_reuses_images_with_cleanup(
     actions = [argv[1] for argv in helm]
     assert actions == ["upgrade", "uninstall", "upgrade", "uninstall"]
     assert any("NANOFAAS_K8S_IMAGEPULLPOLICY" in arg for arg in helm[0])
+    # The Java checkout holds no chart: provisioning brings the platform one.
+    assert "/home/ubuntu/nanolab-helm/nanofaas" in helm[0]
 
 
 def test_b6_rejects_a_generator_bound_to_the_stack_machine():

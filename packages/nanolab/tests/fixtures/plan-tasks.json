@@ -1,0 +1,3097 @@
+[
+ {
+  "title": "Acquire 9dc16e4ede8f operator-host generator",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire Compose endpoints on local",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire Docker Compose project nanofaas-loadtest",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire Docker Compose project nanofaas-loadtest from recipe",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire Docker Compose project nanofaas-offload-loadtest",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire Docker Compose project nanofaas-recovery",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire Docker Compose project nanofaas-validate",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire Docker Compose project nanofaas-validate from recipe",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire Helm release nanofaas",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire Helm release nanofaas from recipe",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire Helm release nanofaas on the cloud",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire Helm release nanofaas on the edge",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire Helm release nanofaas on the keep-ready",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire Helm release nanofaas on the scale-to-zero",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire binary-envelope-java",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire cloud VM",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire cloud clock/network probe",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire cloud control plane",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire control-plane Helm release",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire edge control plane",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire edge-0 VM",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire edge-0 clock/network probe",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire edge-0 control plane",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire edge-1 VM",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire edge-1 clock/network probe",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire edge-1 control plane",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire handler-envelope-exec",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire handler-envelope-go",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire handler-envelope-java",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire handler-envelope-javascript",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire handler-envelope-python",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire json-transform-exec",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire json-transform-go",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire json-transform-java",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire json-transform-java on the edge",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire json-transform-java-lite",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire json-transform-javascript",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire json-transform-python",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire json-transform-rust",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire k8s-sync-queue",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire local control plane",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire local registry",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire measured periodic one-shot clock health",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire nanolab-heap-analysis-40967a841bc246e6a2a35749544f0d31 buildx builder",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire nanolab-soak-0504357c55bd48659212fca468553045 buildx builder",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire nanolab-soak-05928d1df2f84ec499b9542521558070 buildx builder",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire nanolab-soak-272549860a0f4ccea01c782fc337f576 buildx builder",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire nanolab-soak-4e13a13ad04c4b3a8a088a45dc8b9769 buildx builder",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire nanolab-soak-87d3097e18c246fdac197387a4e49538 buildx builder",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire nanolab-soak-af2efc3c09304f37b84d8e568897a2fb buildx builder",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire nanolab-soak-recipe-928d1951eab743cc9921ffa239010aa8 buildx builder",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire nanolab-soak-recipe-ca3b4dc042d242489b86fbb685861ef3 buildx builder",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire one-shot-arithmetic-rust",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire one-shot-matrix-rust",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire one-shot-memory-rust",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire one-shot-mixed-rust",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire one-shot-sort-rust",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire one-shot-workload on the cloud",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire one-shot-workload on the edge-0",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire one-shot-workload on the edge-1",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire one-shot-workload-rust",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire qr-code-exec",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire qr-code-go",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire qr-code-java",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire qr-code-javascript",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire qr-code-python",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire qr-code-rust",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire roman-numeral-exec",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire roman-numeral-go",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire roman-numeral-java",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire roman-numeral-java-lite",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire roman-numeral-javascript",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire roman-numeral-python",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire roman-numeral-rust",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire stack VM",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire the one-shot workbench platform",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire warm-echo",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-exec",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-go",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-go on the keep-ready",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-go on the scale-to-zero",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-java",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-java on the cloud",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-java on the edge",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-java on the keep-ready",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-java on the scale-to-zero",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-java-lite",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-javascript",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-javascript on the keep-ready",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-javascript on the scale-to-zero",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-python",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-python on the keep-ready",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-python on the scale-to-zero",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-rust",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-rust on the keep-ready",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Acquire word-stats-rust on the scale-to-zero",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Archive digest-pinned one-shot runtime images",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Assemble staged recipe",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Bootstrap cloud container VM",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Bootstrap edge-0 container VM",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Bootstrap edge-1 container VM",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Build application artifact: binary-envelope-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: handler-envelope-exec",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: handler-envelope-go",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: handler-envelope-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: handler-envelope-javascript",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: handler-envelope-python",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: json-transform-exec",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: json-transform-go",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: json-transform-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: json-transform-java on the edge",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: json-transform-java-lite",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: json-transform-javascript",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: json-transform-python",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: json-transform-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: k8s-sync-queue",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: one-shot-arithmetic-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: one-shot-matrix-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: one-shot-memory-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: one-shot-mixed-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: one-shot-sort-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: one-shot-workload-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: qr-code-exec",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: qr-code-go",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: qr-code-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: qr-code-javascript",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: qr-code-python",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: qr-code-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: roman-numeral-exec",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: roman-numeral-go",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: roman-numeral-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: roman-numeral-java-lite",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: roman-numeral-javascript",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: roman-numeral-python",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: roman-numeral-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-exec",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-go",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-go on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-java on the cloud",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-java on the edge",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-java on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-java-lite",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-javascript",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-javascript on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-python",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-python on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build application artifact: word-stats-rust on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build control plane",
+  "kind": "consumer",
+  "type": "sonata_tasks.gradle.GradleTask"
+ },
+ {
+  "title": "Build control plane on the cloud",
+  "kind": "consumer",
+  "type": "sonata_tasks.gradle.GradleTask"
+ },
+ {
+  "title": "Build control plane on the edge",
+  "kind": "consumer",
+  "type": "sonata_tasks.gradle.GradleTask"
+ },
+ {
+  "title": "Build control plane on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.gradle.GradleTask"
+ },
+ {
+  "title": "Build frozen contract artifacts",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Build image 127.0.0.1:5000/nanofaas/control-plane",
+  "kind": "consumer",
+  "type": "nanolab.tasks.platform.VerifiedImageBuild"
+ },
+ {
+  "title": "Build image 127.0.0.1:5000/nanofaas/control-plane on the cloud",
+  "kind": "consumer",
+  "type": "nanolab.tasks.platform.VerifiedImageBuild"
+ },
+ {
+  "title": "Build image 127.0.0.1:5000/nanofaas/control-plane on the edge",
+  "kind": "consumer",
+  "type": "nanolab.tasks.platform.VerifiedImageBuild"
+ },
+ {
+  "title": "Build image 127.0.0.1:5000/nanofaas/control-plane on the keep-ready",
+  "kind": "consumer",
+  "type": "nanolab.tasks.platform.VerifiedImageBuild"
+ },
+ {
+  "title": "Build image binary-envelope-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image handler-envelope-exec",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image handler-envelope-go",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image handler-envelope-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image handler-envelope-javascript",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image handler-envelope-python",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image json-transform-exec",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image json-transform-go",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image json-transform-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image json-transform-java on the edge",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image json-transform-java-lite",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image json-transform-javascript",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image json-transform-python",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image json-transform-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image k8s-sync-queue",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image one-shot-arithmetic-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image one-shot-matrix-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image one-shot-memory-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image one-shot-mixed-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image one-shot-sort-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image one-shot-workload-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image qr-code-exec",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image qr-code-go",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image qr-code-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image qr-code-javascript",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image qr-code-python",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image qr-code-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image roman-numeral-exec",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image roman-numeral-go",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image roman-numeral-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image roman-numeral-java-lite",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image roman-numeral-javascript",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image roman-numeral-python",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image roman-numeral-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-exec",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-go",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-go on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-java on the cloud",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-java on the edge",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-java on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-java-lite",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-javascript",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-javascript on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-python",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-python on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-rust",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build image word-stats-rust on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build local control plane",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Build nanofaas-cli",
+  "kind": "consumer",
+  "type": "sonata_tasks.gradle.GradleTask"
+ },
+ {
+  "title": "Burst the synchronous queue",
+  "kind": "consumer",
+  "type": "nanolab.tasks.k6.K6Task"
+ },
+ {
+  "title": "Capture and analyze control-plane heap dumps",
+  "kind": "consumer",
+  "type": "nanolab.tasks.heap_analysis.runtime.RunControlPlaneHeapAnalysis"
+ },
+ {
+  "title": "Check k6 is usable",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Check kubectl is usable",
+  "kind": "consumer",
+  "type": "sonata_tasks.kubectl.KubectlTask"
+ },
+ {
+  "title": "Check kubectl is usable on the cloud",
+  "kind": "consumer",
+  "type": "sonata_tasks.kubectl.KubectlTask"
+ },
+ {
+  "title": "Check kubectl is usable on the edge",
+  "kind": "consumer",
+  "type": "sonata_tasks.kubectl.KubectlTask"
+ },
+ {
+  "title": "Check kubectl is usable on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.kubectl.KubectlTask"
+ },
+ {
+  "title": "Check kubectl is usable on the scale-to-zero",
+  "kind": "consumer",
+  "type": "sonata_tasks.kubectl.KubectlTask"
+ },
+ {
+  "title": "Check recipe soak daemon support",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Clear interrupted managed containers",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Control-plane contract",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Control-plane info",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Fetch recipe evidence from stack VM",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Forward recipe API from Minikube to host loopback",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Freeze B6 protocol and workload inputs",
+  "kind": "consumer",
+  "type": "nanolab.tasks.idle_reactivation_runtime.RecordIdleInputs"
+ },
+ {
+  "title": "Independent one-shot service calibration",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Inspect resources of binary-envelope-java replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of fn-word-stats-java",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.K8sResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of handler-envelope-exec replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of handler-envelope-go replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of handler-envelope-java replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of handler-envelope-javascript replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of handler-envelope-python replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of json-transform-exec replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of json-transform-go replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of json-transform-java replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of json-transform-java-lite replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of json-transform-javascript replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of json-transform-python replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of json-transform-rust replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of one-shot-arithmetic-rust replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of one-shot-matrix-rust replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of one-shot-memory-rust replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of one-shot-mixed-rust replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of one-shot-sort-rust replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of one-shot-workload-rust replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of qr-code-exec replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of qr-code-go replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of qr-code-java replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of qr-code-javascript replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of qr-code-python replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of qr-code-rust replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of roman-numeral-exec replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of roman-numeral-go replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of roman-numeral-java replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of roman-numeral-java-lite replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of roman-numeral-javascript replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of roman-numeral-python replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of roman-numeral-rust replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of warm-echo replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of word-stats-exec replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of word-stats-go replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of word-stats-java replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of word-stats-java-lite replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of word-stats-javascript replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of word-stats-python replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Inspect resources of word-stats-rust replica 1",
+  "kind": "consumer",
+  "type": "nanolab.tasks.resources.ContainerResourceCheckTask"
+ },
+ {
+  "title": "Install k3s",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Install the workbench collection",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Invoke binary-envelope-java",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke handler-envelope-exec",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke handler-envelope-go",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke handler-envelope-java",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke handler-envelope-javascript",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke handler-envelope-python",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke json-transform-exec",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke json-transform-go",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke json-transform-java",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke json-transform-java-lite",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke json-transform-javascript",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke json-transform-python",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke json-transform-rust",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke k8s-sync-queue",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke one-shot-arithmetic-rust",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke one-shot-matrix-rust",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke one-shot-memory-rust",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke one-shot-mixed-rust",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke one-shot-sort-rust",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke one-shot-workload-rust",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke qr-code-exec",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke qr-code-go",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke qr-code-java",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke qr-code-javascript",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke qr-code-python",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke qr-code-rust",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke roman-numeral-exec",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke roman-numeral-go",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke roman-numeral-java",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke roman-numeral-java-lite",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke roman-numeral-javascript",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke roman-numeral-python",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke roman-numeral-rust",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke warm-echo",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke word-stats-exec",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke word-stats-go",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke word-stats-java",
+  "kind": "consumer",
+  "type": "nanolab.tasks.cli_function.CliFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke word-stats-java",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke word-stats-java-lite",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke word-stats-javascript",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke word-stats-python",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "Invoke word-stats-rust",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionInvokeTask"
+ },
+ {
+  "title": "List functions",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Load recipe images into selected Minikube",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Measure idle reactivation: keep-ready",
+  "kind": "consumer",
+  "type": "nanolab.tasks.idle_reactivation_runtime.RunIdleReactivation"
+ },
+ {
+  "title": "Measure idle reactivation: scale-to-zero",
+  "kind": "consumer",
+  "type": "nanolab.tasks.idle_reactivation_runtime.RunIdleReactivation"
+ },
+ {
+  "title": "Own recipe namespace nanofaas-recipe-5bca5e9a9166",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Own recipe namespace nanofaas-recipe-5e8294e09344",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Own recipe namespace nanofaas-recipe-a822aee43666",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Own recipe namespace nanofaas-recipe-f0812866b67d",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Owned contract capture network",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Patch runtime config",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Pin function registrations to immutable target image IDs",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Preflight selected host Minikube",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Prepare deploy and measure a single-version soak",
+  "kind": "consumer",
+  "type": "nanolab.tasks.soak.runtime.RunSingleVersionSoak"
+ },
+ {
+  "title": "Prepare multiarch recipe builder",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Prepare the experiment operator",
+  "kind": "consumer",
+  "type": "nanolab.workbench.install.OperatorPreflight"
+ },
+ {
+  "title": "Provision base VM dependencies",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Publish recipe loadtest-container-jvm.yaml",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Publish recipe validate-container-bash.yaml",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Publish recipe validate-container-jvm-service-native.yaml",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Publish recipe validate-container-jvm.yaml",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Publish recipe validate-container-multiarch-jvm.yaml for both platforms",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Publish recipe validate-container-native-service-jvm.yaml",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Publish recipe validate-container-native.yaml",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Publish recipe validate-container-services-jvm.yaml",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Publish recipe validate-container-watchdog.yaml",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Publish staged recipe in stack VM",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/bash-handler-envelope:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/bash-json-transform:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/bash-qr-code:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/bash-roman-numeral:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/bash-word-stats:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/control-plane",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/control-plane on the cloud",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/control-plane on the edge",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/control-plane on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/go-handler-envelope:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/go-json-transform:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/go-qr-code:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/go-roman-numeral:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/go-word-stats:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/go-word-stats:e2e on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-binary-envelope:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-handler-envelope:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-json-transform:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-json-transform:e2e on the edge",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-lite-json-transform:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-lite-roman-numeral:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-lite-word-stats:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-qr-code:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-roman-numeral:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-warm-echo:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-word-stats:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-word-stats:e2e on the cloud",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-word-stats:e2e on the edge",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/java-word-stats:e2e on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/javascript-handler-envelope:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/javascript-json-transform:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/javascript-qr-code:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/javascript-roman-numeral:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/javascript-word-stats:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/javascript-word-stats:e2e on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/python-handler-envelope:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/python-json-transform:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/python-qr-code:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/python-roman-numeral:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/python-word-stats:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/python-word-stats:e2e on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/rust-json-transform:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/rust-one-shot-arithmetic:local",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/rust-one-shot-matrix:local",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/rust-one-shot-memory:local",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/rust-one-shot-mixed:local",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/rust-one-shot-sort:local",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/rust-one-shot-workload:local",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/rust-qr-code:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/rust-roman-numeral:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/rust-word-stats:e2e",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Push image 127.0.0.1:5000/nanofaas/rust-word-stats:e2e on the keep-ready",
+  "kind": "consumer",
+  "type": "sonata_tasks.docker.DockerPushTask"
+ },
+ {
+  "title": "Qualify native Kubernetes lifecycle",
+  "kind": "consumer",
+  "type": "nanolab.tasks.validation.native_kubernetes.NativeKubernetesLifecycleTask"
+ },
+ {
+  "title": "Qualify packaged functions and watchdog",
+  "kind": "consumer",
+  "type": "nanolab.tasks.validation.function_contracts.FunctionContractsTask"
+ },
+ {
+  "title": "Record upstream retry hint attempts",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Recover word-stats-java after Kubernetes control-plane restart",
+  "kind": "consumer",
+  "type": "nanolab.tasks.validation.recovery.KubernetesPersistentRecoveryTask"
+ },
+ {
+  "title": "Recover word-stats-java after control-plane restart",
+  "kind": "consumer",
+  "type": "nanolab.tasks.validation.recovery.ContainerPersistentRecoveryTask"
+ },
+ {
+  "title": "Refuse unreplaced change to word-stats-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Reject invalid runtime config",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Release 9dc16e4ede8f operator-host generator",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Archive digest-pinned one-shot runtime images",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Assemble staged recipe",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Bootstrap cloud container VM",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Bootstrap edge-0 container VM",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Bootstrap edge-1 container VM",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Build frozen contract artifacts",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Check recipe soak daemon support",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Clear interrupted managed containers",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Compose endpoints on local",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Docker Compose project nanofaas-loadtest",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Docker Compose project nanofaas-loadtest from recipe",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Docker Compose project nanofaas-offload-loadtest",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Docker Compose project nanofaas-recovery",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Docker Compose project nanofaas-validate",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Docker Compose project nanofaas-validate from recipe",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Fetch recipe evidence from stack VM",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Forward recipe API from Minikube to host loopback",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Helm release nanofaas",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Helm release nanofaas from recipe",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Helm release nanofaas on the cloud",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Helm release nanofaas on the edge",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Helm release nanofaas on the keep-ready",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Helm release nanofaas on the scale-to-zero",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Install the workbench collection",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Load recipe images into selected Minikube",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Own recipe namespace nanofaas-recipe-5bca5e9a9166",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Own recipe namespace nanofaas-recipe-5e8294e09344",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Own recipe namespace nanofaas-recipe-a822aee43666",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Own recipe namespace nanofaas-recipe-f0812866b67d",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Owned contract capture network",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Pin function registrations to immutable target image IDs",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Preflight selected host Minikube",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Prepare multiarch recipe builder",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Publish recipe loadtest-container-jvm.yaml",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Publish recipe validate-container-bash.yaml",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Publish recipe validate-container-jvm-service-native.yaml",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Publish recipe validate-container-jvm.yaml",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Publish recipe validate-container-multiarch-jvm.yaml for both platforms",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Publish recipe validate-container-native-service-jvm.yaml",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Publish recipe validate-container-native.yaml",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Publish recipe validate-container-services-jvm.yaml",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Publish recipe validate-container-watchdog.yaml",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Publish staged recipe in stack VM",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Stage contract catalog",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Stage recipe in stack VM",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Stage recipe one-shot-jvm.yaml",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Stage recipe validate-k8s-jvm.yaml",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Stage recipe validate-k8s-native.yaml",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release Verify recipe watchdog artifact",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release binary-envelope-java",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release cloud VM",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release cloud clock/network probe",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release cloud control plane",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release control-plane Helm release",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release edge control plane",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release edge-0 VM",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release edge-0 clock/network probe",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release edge-0 control plane",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release edge-1 VM",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release edge-1 clock/network probe",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release edge-1 control plane",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release handler-envelope-exec",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release handler-envelope-go",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release handler-envelope-java",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release handler-envelope-javascript",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release handler-envelope-python",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release json-transform-exec",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release json-transform-go",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release json-transform-java",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release json-transform-java on the edge",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release json-transform-java-lite",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release json-transform-javascript",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release json-transform-python",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release json-transform-rust",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release k8s-sync-queue",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release local control plane",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release local registry",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release measured periodic one-shot clock health",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release nanolab-heap-analysis-40967a841bc246e6a2a35749544f0d31 buildx builder",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release nanolab-soak-0504357c55bd48659212fca468553045 buildx builder",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release nanolab-soak-05928d1df2f84ec499b9542521558070 buildx builder",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release nanolab-soak-272549860a0f4ccea01c782fc337f576 buildx builder",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release nanolab-soak-4e13a13ad04c4b3a8a088a45dc8b9769 buildx builder",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release nanolab-soak-87d3097e18c246fdac197387a4e49538 buildx builder",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release nanolab-soak-af2efc3c09304f37b84d8e568897a2fb buildx builder",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release nanolab-soak-recipe-928d1951eab743cc9921ffa239010aa8 buildx builder",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release nanolab-soak-recipe-ca3b4dc042d242489b86fbb685861ef3 buildx builder",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release one-shot-arithmetic-rust",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release one-shot-matrix-rust",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release one-shot-memory-rust",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release one-shot-mixed-rust",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release one-shot-sort-rust",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release one-shot-workload on the cloud",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release one-shot-workload on the edge-0",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release one-shot-workload on the edge-1",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release one-shot-workload-rust",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release qr-code-exec",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release qr-code-go",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release qr-code-java",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release qr-code-javascript",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release qr-code-python",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release qr-code-rust",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release roman-numeral-exec",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release roman-numeral-go",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release roman-numeral-java",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release roman-numeral-java-lite",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release roman-numeral-javascript",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release roman-numeral-python",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release roman-numeral-rust",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release stack VM",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release the one-shot workbench platform",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release warm-echo",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-exec",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-go",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-go on the keep-ready",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-go on the scale-to-zero",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-java",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-java on the cloud",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-java on the edge",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-java on the keep-ready",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-java on the scale-to-zero",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-java-lite",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-javascript",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-javascript on the keep-ready",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-javascript on the scale-to-zero",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-python",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-python on the keep-ready",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-python on the scale-to-zero",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-rust",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-rust on the keep-ready",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Release word-stats-rust on the scale-to-zero",
+  "kind": "release",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Replace word-stats-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Replay retry backoff immediate ready and warm bursts",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Replicas of word-stats-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Run the load test",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Run the offload load test",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Runtime config snapshot",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Scale word-stats-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Stage contract catalog",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Stage recipe in stack VM",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Stage recipe one-shot-jvm.yaml",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Stage recipe validate-k8s-jvm.yaml",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Stage recipe validate-k8s-native.yaml",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Sync nanofaas CLI into VM",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Sync repository into VM",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Update word-stats-java",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Validate runtime config",
+  "kind": "consumer",
+  "type": "sonata_tasks.core.command.CommandTask"
+ },
+ {
+  "title": "Verify Kubernetes recipe image fn-k8s-sync-queue",
+  "kind": "consumer",
+  "type": "nanolab.tasks.recipes.kubernetes.RecipeKubernetesImageCheckTask"
+ },
+ {
+  "title": "Verify Kubernetes recipe image fn-word-stats-java",
+  "kind": "consumer",
+  "type": "nanolab.tasks.recipes.kubernetes.RecipeKubernetesImageCheckTask"
+ },
+ {
+  "title": "Verify Kubernetes recipe image nanofaas-control-plane",
+  "kind": "consumer",
+  "type": "nanolab.tasks.recipes.kubernetes.RecipeKubernetesImageCheckTask"
+ },
+ {
+  "title": "Verify async execution of json-transform-exec (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of json-transform-exec (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of json-transform-go (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of json-transform-go (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of json-transform-java (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of json-transform-java (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of json-transform-java-lite (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of json-transform-java-lite (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of json-transform-javascript (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of json-transform-javascript (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of json-transform-python (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of json-transform-python (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of json-transform-rust (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of json-transform-rust (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-exec (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-exec (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-go (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-go (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-java (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-java (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-java-lite (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-java-lite (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-javascript (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-javascript (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-python (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-python (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-rust (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of roman-numeral-rust (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-exec (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-exec (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-go (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-go (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-java (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-java (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-java-lite (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-java-lite (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-javascript (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-javascript (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-python (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-python (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-rust (happy-path)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify async execution of word-stats-rust (missing-input)",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify binary-envelope-java HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify handler-envelope-exec HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify handler-envelope-go HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify handler-envelope-java HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify handler-envelope-javascript HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify handler-envelope-python HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify json-transform-exec HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify json-transform-go HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify json-transform-java HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify json-transform-javascript HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify json-transform-python HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify paired idle-reactivation evidence",
+  "kind": "consumer",
+  "type": "nanolab.tasks.idle_reactivation_runtime.VerifyIdlePair"
+ },
+ {
+  "title": "Verify qr-code-exec HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify qr-code-go HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify qr-code-java HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify qr-code-javascript HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify qr-code-python HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify recipe build metadata",
+  "kind": "consumer",
+  "type": "nanolab.tasks.recipes.validation.RecipeMetadataCheckTask"
+ },
+ {
+  "title": "Verify recipe control-plane image",
+  "kind": "consumer",
+  "type": "nanolab.tasks.recipes.validation.RecipeImageCheckTask"
+ },
+ {
+  "title": "Verify recipe image of warm-echo",
+  "kind": "consumer",
+  "type": "nanolab.tasks.recipes.validation.RecipeImageCheckTask"
+ },
+ {
+  "title": "Verify recipe image of word-stats-exec",
+  "kind": "consumer",
+  "type": "nanolab.tasks.recipes.validation.RecipeImageCheckTask"
+ },
+ {
+  "title": "Verify recipe image of word-stats-java",
+  "kind": "consumer",
+  "type": "nanolab.tasks.recipes.validation.RecipeImageCheckTask"
+ },
+ {
+  "title": "Verify recipe watchdog artifact",
+  "kind": "acquire",
+  "type": "sonata_engine.core.resource_task.ResourceOp"
+ },
+ {
+  "title": "Verify roman-numeral-exec HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify roman-numeral-go HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify roman-numeral-java HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify roman-numeral-javascript HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify roman-numeral-python HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify warm-echo HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify word-stats-java HTTP envelope",
+  "kind": "consumer",
+  "type": "nanolab.tasks.http_function.HttpFunctionContractTask"
+ },
+ {
+  "title": "Verify word-stats-java has no local fallback",
+  "kind": "consumer",
+  "type": "sonata_engine.core.steps.Steps"
+ },
+ {
+  "title": "Verify word-stats-java was offloaded eagerly",
+  "kind": "consumer",
+  "type": "nanolab.tasks.metrics.PrometheusScrapeCheckTask"
+ }
+]

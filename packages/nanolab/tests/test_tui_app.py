@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager, nullcontext
 from dataclasses import replace
 from io import StringIO
@@ -13,7 +13,7 @@ from unittest.mock import MagicMock
 import pytest
 from rich.console import Console
 from rich.table import Table
-from sonata_engine import Selection
+from sonata_engine import Selection, TaskDefinition
 from sonata_engine.workflow.context import active_sink, bind_workflow_sink
 from sonata_engine.workflow.event_builders import build_task_event
 from sonata_engine.workflow.events import WorkflowEvent
@@ -23,9 +23,112 @@ import nanolab.runner as runner_module
 import nanolab.tui.app as tui_app
 import nanolab.tui.workflow_controller as workflow_controller_module
 from nanolab.tui import NanofaasTUI
+from nanolab.tui.event_aggregator import WorkflowEventAggregator
 from nanolab.tui.workflow import TuiWorkflowSink
 from nanolab.tui.workflow_controller import TuiWorkflowController
 from nanolab.workspace.paths import ToolPaths
+
+
+@pytest.mark.parametrize("fail_builder", [False, True])
+def test_live_dashboard_seeds_actual_runner_plan_before_execution(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fail_builder: bool
+) -> None:
+    """Real runner builds publish future UUID-owned rows, including unrun work."""
+    from nanolab.application.inputs import load_scenario
+    from nanolab.config.environment import EnvironmentConfig
+
+    scenario = load_scenario(Path("memory-heap-analysis-control-plane-container.yaml"))
+    environment = EnvironmentConfig(provider="local")
+    paths = ToolPaths.from_roots(
+        tmp_path / "unused-product", tmp_path / "unused-tool", workspace_root=tmp_path
+    )
+    monkeypatch.setattr(tui_app, "default_tool_paths", lambda: paths)
+    preview = tui_app.build_scenario_workflow(
+        scenario, environment, paths=paths, dry_run=True
+    )
+    preview_ids = [task.task_id for task in preview.compile().tasks]
+    runtime_ids: list[str] = []
+    captured: list[WorkflowEventAggregator] = []
+    before_execution = []
+
+    @contextmanager
+    def provision(*_args):
+        sink = active_sink()
+        assert sink is not None
+        sink.emit(
+            build_task_event(
+                kind="task.passed",
+                task_id="provision",
+                title="Prepare host",
+            )
+        )
+        workflow_log("Provisioning complete")
+        yield
+
+    def run(workflow, *, selection, **_kwargs):
+        sink = active_sink()
+        assert isinstance(sink, TuiWorkflowSink)
+        captured.append(sink._aggregator)
+        before_execution.append(sink._aggregator.snapshot())
+        tasks = workflow.compile(select=selection).tasks
+        runtime_ids.extend(task.task_id for task in tasks)
+        # Replace execution only: runner construction and selected compilation are real.
+        for index, task in enumerate(tasks):
+            if fail_builder and index in (3, 4):
+                continue  # consumer never runs; the failed builder was not acquired
+            terminal = "task.failed" if fail_builder and index == 2 else "task.passed"
+            for kind in ("task.started", terminal):
+                sink.emit(
+                    build_task_event(
+                        kind=kind,
+                        task_id=task.task_id,
+                        title=task.task.title,
+                    )
+                )
+        if fail_builder:
+            raise RuntimeError("builder startup failed")
+
+    monkeypatch.setattr(runner_module, "provisioning_context", provision)
+    monkeypatch.setattr(runner_module, "_run_selected_workflow", run)
+    # Heap verdict finalization belongs to execution, which this test replaces.
+    monkeypatch.setattr(
+        "nanolab.tasks.soak.workflow.finalize_soak_terminal", lambda *_args: None
+    )
+    monkeypatch.setattr(tui_app, "terminal_status", lambda _path: "PASS")
+    listener = MagicMock()
+    listener.input_is_tty = False
+    monkeypatch.setattr(
+        workflow_controller_module, "WorkflowKeyListener", lambda *_a, **_k: listener
+    )
+    app = NanofaasTUI(console=Console(file=StringIO(), width=120))
+    app._execute_workflow(
+        scenario,
+        environment,
+        Path("heap.yaml"),
+        Path("local.yaml"),
+        "Heap analysis",
+        preview,
+        False,
+    )
+
+    assert len(captured) == 1
+    assert len(preview_ids) == len(runtime_ids) == 7
+    assert preview_ids[2] != runtime_ids[2]
+    assert preview_ids[4] != runtime_ids[4]
+    assert [(p.task_id, p.status) for p in before_execution[0].phases] == [
+        ("provision", "success"),
+        *[(task_id, "pending") for task_id in runtime_ids],
+    ]
+    assert "Provisioning complete" in before_execution[0].logs
+    phases = captured[0].snapshot().phases
+    assert [phase.task_id for phase in phases] == ["provision", *runtime_ids]
+    assert [phase.status for phase in phases] == (
+        ["success"] * 3 + ["failed", "skipped", "skipped", "success", "success"]
+        if fail_builder
+        else ["success"] * 8
+    )
+    assert all(phase.finished_at is not None for phase in phases)
+    assert not (set(preview_ids) - set(runtime_ids)) & {p.task_id for p in phases}
 
 
 def _step(label: str) -> None:
@@ -34,6 +137,83 @@ def _step(label: str) -> None:
     sink = active_sink()
     if sink is not None:
         sink.emit(build_task_event(kind="task.started", title=label))
+
+
+@pytest.mark.parametrize("fail_callback", [False, True])
+def test_runner_plan_callback_uses_selection_before_tasks_and_unwinds_on_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, fail_callback: bool
+) -> None:
+    from sonata_engine import Workflow
+
+    from nanolab.config import EnvironmentConfig, ScenarioConfig
+    from nanolab.tasks.resource_tasks import call, resource_of
+
+    events = []
+    published = []
+    scenario = ScenarioConfig(
+        workflow="cli", backend="container", functions=["word-stats-java"]
+    )
+    environment = EnvironmentConfig(provider="local")
+    paths = ToolPaths.from_roots(tmp_path, tmp_path, workspace_root=tmp_path)
+
+    def build(*_args, **_kwargs):
+        resource = resource_of(
+            "Acquire fixture",
+            lambda _: events.append("acquire"),
+            lambda _i, _v: events.append("release"),
+        )
+        workflow = Workflow(workflow_id="callback")
+        workflow.add(
+            call("Run first", lambda _: events.append("first")), requires=(resource,)
+        )
+        workflow.add(
+            call("Run second", lambda _: events.append("second")), requires=(resource,)
+        )
+        return workflow
+
+    @contextmanager
+    def provision(*_args):
+        events.append("provision")
+        try:
+            yield
+        finally:
+            events.append("unwind")
+
+    def on_plan(steps):
+        published.extend(steps)
+        events.append("plan")
+        if fail_callback:
+            raise RuntimeError("plan display failed")
+
+    monkeypatch.setattr(runner_module, "build_scenario_workflow", build)
+    monkeypatch.setattr(runner_module, "provisioning_context", provision)
+    with (
+        pytest.raises(RuntimeError, match="plan display failed")
+        if fail_callback
+        else nullcontext()
+    ):
+        runner_module.run_and_record(
+            sink=None,
+            scenario_config=scenario,
+            environment_config=environment,
+            scenario_path=Path("cli.yaml"),
+            environment_path=None,
+            paths=paths,
+            keep=False,
+            run_dir=None,
+            only="run-second",
+            on_plan=on_plan,
+        )
+    assert [(step.task_id, step.title) for step in published] == [
+        ("001.acquire-fixture", "Acquire fixture"),
+        ("002.run-second", "Run second"),
+        ("003.release-fixture", "Release fixture"),
+    ]
+    assert events == (
+        ["provision", "plan", "unwind"]
+        if fail_callback
+        else ["provision", "plan", "acquire", "second", "release", "unwind"]
+    )
 
 
 class ScriptedChooser:
@@ -115,7 +295,7 @@ class FakeSonataWorkflow:
             ),
         ]
 
-    def compile(self) -> SimpleNamespace:
+    def compile(self, *, select: Selection | None = None) -> SimpleNamespace:
         return SimpleNamespace(tasks=self._compiled_tasks)
 
     def run(self, **kwargs: Any) -> None:
@@ -130,6 +310,10 @@ class FakeSonataWorkflow:
 class RecordingSink:
     def __init__(self) -> None:
         self.events: list[WorkflowEvent] = []
+        self.planned_steps: list[TaskDefinition] = []
+
+    def set_plan(self, steps: Sequence[TaskDefinition]) -> None:
+        self.planned_steps = list(steps)
 
     def emit(self, event: WorkflowEvent) -> None:
         self.events.append(event)
@@ -592,7 +776,7 @@ def test_run_preview_error_uses_static_view_without_starting_live_dashboard(
     assert console.calls == [("clear", None), ("print", frame), ("clear", None)]
 
 
-def test_run_passes_phase_titles_and_exact_summary_to_live_controller(
+def test_run_passes_exact_summary_without_seeding_preview_to_live_controller(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     environment_path = _install_paths(monkeypatch, tmp_path)
@@ -618,9 +802,7 @@ def test_run_passes_phase_titles_and_exact_summary_to_live_controller(
 
     assert len(controller.calls) == 1
     assert controller.calls[0]["title"] == "CLI"
-    assert controller.calls[0]["planned_steps"] == [
-        compiled.task.title for compiled in workflow.compile().tasks
-    ]
+    assert controller.calls[0]["planned_steps"] is None
     assert controller.calls[0]["summary_lines"] == [
         "Scenario: cli-contract-container.yaml",
         "Environment: local.yaml",
@@ -636,7 +818,7 @@ def test_run_passes_phase_titles_and_exact_summary_to_live_controller(
     assert loaded_scenario.backend == "container"
 
 
-def test_sonata_run_planned_steps_come_from_compiled_workflow(
+def test_sonata_live_run_does_not_assume_preview_ids_match_execution(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     environment_path = _install_paths(monkeypatch, tmp_path)
@@ -646,6 +828,7 @@ def test_sonata_run_planned_steps_come_from_compiled_workflow(
         environment_path=environment_path,
         workflow=workflow,
         scenario_kind="cli",
+        backend="container",
     )
     controller = RecordingController()
 
@@ -654,10 +837,7 @@ def test_sonata_run_planned_steps_come_from_compiled_workflow(
         controller=controller,
     )._workflow_menu("cli-contract-container.yaml")
 
-    assert controller.calls[0]["planned_steps"] == [
-        "Build nanofaas-cli",
-        "List functions",
-    ]
+    assert controller.calls[0]["planned_steps"] is None
 
 
 def test_loadtest_resolves_urls_before_building_workflow(
@@ -818,14 +998,9 @@ def test_kubernetes_provisioned_rejects_local_environment(
         input_stream=RecordingInput(tty=False),
     )._workflow_menu("cli-contract-k8s.yaml")
 
-    assert [call[0] for call in helper_calls] == [
-        "scenario",
-        "environment",
-        "workflow",
-        "workflow",
-    ]
-    assert frame_calls == []
-    assert controller.calls
+    assert [call[0] for call in helper_calls] == ["scenario", "environment"]
+    assert "k8s cli runs on multipass" in str(frame_calls)
+    assert controller.calls == []
 
 
 def test_kubernetes_provisioned_run_skips_provision_menu_forces_provision_and_avoids_legacy_provisioning(  # noqa: E501 - the test name cannot be wrapped
@@ -872,11 +1047,8 @@ def test_kubernetes_provisioned_run_skips_provision_menu_forces_provision_and_av
         "Environment: local.yaml",
         "Cleanup: cleanup",
     ]
-    # Preview and run share the same compiled Sonata task IDs/titles.
-    assert controller.calls[0]["planned_steps"] == [
-        "Build nanofaas-cli",
-        "List functions",
-    ]
+    # Preview is independently rebuilt; runtime events supply the live IDs.
+    assert controller.calls[0]["planned_steps"] is None
 
 
 def test_kubernetes_provisioned_keep_sets_keep_without_entering_legacy_provisioning(
@@ -1033,10 +1205,8 @@ def test_nonlocal_loadtest_runs_provision_build_and_cleanup_inside_live_sink(
             events.append(("live",))
             action = kwargs["action"]
             assert callable(action)
-            # Sonata plans name compiled units, whose title lives on the task.
-            assert kwargs["planned_steps"] == [
-                compiled.task.title for compiled in preview.compile().tasks
-            ]
+            # Provisioning and runtime events populate rows without preview IDs.
+            assert kwargs["planned_steps"] is None
             with bind_workflow_sink(self.sink):
                 action(None, self.sink)
             events.append(("live-final",))

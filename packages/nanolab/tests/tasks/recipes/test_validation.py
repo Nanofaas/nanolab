@@ -851,7 +851,7 @@ def test_server_metadata_uses_server_commit_and_keeps_staging_check(
 
 
 @pytest.mark.parametrize("mode", ["jvm", "native", "rust"])
-@pytest.mark.parametrize("provider", ["k8s", "containerd"])
+@pytest.mark.parametrize("provider", ["container", "k8s", "containerd"])
 def test_server_metadata_by_runtime(tmp_path, mode, provider):
     from nanolab.tasks.recipes.validation import verify_server_metadata
 

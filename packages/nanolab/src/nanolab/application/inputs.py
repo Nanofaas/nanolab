@@ -14,7 +14,6 @@ from pathlib import Path
 import yaml
 
 from nanolab.config import EnvironmentConfig, ScenarioConfig
-from nanolab.tasks.soak.artifacts import fingerprint
 from nanolab.workspace.paths import resolve_input_path
 
 
@@ -79,6 +78,8 @@ def load_soak_policy(
     The document carries criteria only: it cannot change the runtime, images
     or timing the run measures.
     """
+    from nanolab.tasks.soak.artifacts import fingerprint
+
     resolved = copy.deepcopy(data)
     if "soakPolicyFile" not in resolved:
         return resolved, None

@@ -15,10 +15,12 @@ from sonata_engine import Resource, TaskInputs
 from sonata_tasks.vm.logged import run_remote_logged
 from sonata_tasks.vm.ports import VmCommandProvider
 
+from nanolab.release.profile import _read as _read_profile
 from nanolab.tasks.recipes.workflow import (
     RecipeDistribution,
     read_distribution,
     recipe_command,
+    require_object,
     require_validation_distribution,
     staged_helm_inputs,
 )
@@ -224,6 +226,37 @@ def remote_recipe_run_resource(
     )
 
 
+def with_network_plugins(command: tuple[str, ...]) -> tuple[str, ...]:
+    """Say where the VM's bootstrap put the CNI plugins the server looks for."""
+    return (
+        "env",
+        "NANOFAAS_CONTAINERD_CNIPLUGINDIRECTORY=/usr/local/libexec/cni",
+        *command,
+    )
+
+
+def rust_dependencies(
+    recipe: Path, root: PurePosixPath, sources: dict[str, object] | None
+) -> tuple[tuple[str, ...], ...]:
+    """Fill a new machine's Cargo home: the Rust server is checked offline."""
+    if sources is None:
+        return ()
+    control = require_object(_read_profile(recipe).get("controlPlane"), "controlPlane")
+    if require_object(control.get("build"), "build").get("mode") != "rust":
+        return ()
+    pin = require_object(sources.get("rust"), "bom.yaml rust")
+    checkout = str(root / "rust")
+    fetch = ("cargo", "fetch", "--locked", "--manifest-path")
+    return (
+        # A repeated acquire finds the checkout of the one before it.
+        ("rm", "-rf", "--", checkout),
+        ("git", "clone", "--quiet", "--no-checkout", str(pin["git"]), checkout),
+        ("git", "-C", checkout, "checkout", "--quiet", "--detach", str(pin["rev"])),
+        (*fetch, f"{checkout}/Cargo.toml"),
+        (*fetch, f"{checkout}/tools/architecture/Cargo.toml"),
+    )
+
+
 def remote_recipe_distribution_resource(
     *,
     run: Resource[RemoteRecipeRun],
@@ -258,11 +291,16 @@ def remote_recipe_distribution_resource(
             tag=local.tag,
             containerd_maven_repository=containerd_maven_repository,
         )
+        if containerd_maven_repository is not None:
+            command = with_network_plugins(command)
         try:
             run_remote_logged(
                 provider,
                 request,
-                (command,),
+                (
+                    *rust_dependencies(local.recipe, remote.root, platform_sources),
+                    command,
+                ),
                 remote_dir=remote.source,
                 remote_log=remote_log,
                 local_log=log,

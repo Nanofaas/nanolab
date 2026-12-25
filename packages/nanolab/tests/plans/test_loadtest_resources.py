@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+from nanolab.application.loadtest_policy import concurrency_function_resources
 from nanolab.config import ScenarioConfig
 from nanolab.config.scenario import ResourceSpec
-from nanolab.plans.loadtest import concurrency_function_resources
 
 
 def test_concurrency_uses_the_calibrated_default_when_the_scenario_says_nothing() -> (

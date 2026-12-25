@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, cast
 
 from nanolab.config.soak import ImageBuildSpec
-from nanolab.functions.catalog import resolve_function_definition
+from nanolab.functions.catalog import catalog_root, resolve_function_definition
 from nanolab.images.bake import render_bake
 from nanolab.images.control_plane_variants import (
     DEFAULT_JVM_TUNING,
@@ -23,6 +24,7 @@ from nanolab.images.plan import (
     build_image_plan,
 )
 from nanolab.tasks.soak.artifacts import describe_artifact, fingerprint
+from nanolab.workspace.paths import bundled_assets_root
 
 _DIGEST = re.compile(r"sha256:[0-9a-f]{64}")
 _REFERENCE = re.compile(r"[^\s@]+@sha256:[0-9a-f]{64}")
@@ -41,6 +43,11 @@ class BuildRecipe:
     bake: dict[str, Any] | None
     recipe_fingerprint: str
     provenance_receipt: str | None
+
+    @property
+    def host_compilation(self) -> bool:
+        """Node prepares SDK inputs on the host but compiles in Docker."""
+        return self.prerequisite_argv is not None and self.variant != "default"
 
 
 @dataclass(frozen=True)
@@ -143,6 +150,45 @@ def _java_recipe(
     )
 
 
+def _recipe_identity(
+    role: str,
+    spec: ImageBuildSpec,
+    prerequisite: tuple[str, ...] | None,
+    target: Mapping[str, Any],
+) -> str:
+    return fingerprint(
+        {
+            "role": role,
+            "variant": spec.variant,
+            "platform": spec.platform,
+            "prerequisite": list(prerequisite) if prerequisite else None,
+            "build": {key: value for key, value in target.items() if key != "tags"},
+        }
+    )
+
+
+def _rust_recipe(role: str, spec: ImageBuildSpec, image: str) -> BuildRecipe:
+    dockerfile = bundled_assets_root() / "diagnostics/rust-control-plane.Dockerfile"
+    target = {
+        "context": ".",
+        "dockerfile-inline": dockerfile.read_text(encoding="utf-8"),
+        "platforms": [spec.platform],
+        "tags": [image],
+        "args": {"MODULES": ",".join(spec.modules)},
+    }
+    return BuildRecipe(
+        role,
+        spec.mode,
+        spec.variant,
+        spec.platform,
+        image,
+        None,
+        {"group": {"default": {"targets": [role]}}, "target": {role: target}},
+        _recipe_identity(role, spec, None, target),
+        None,
+    )
+
+
 def plan_images(
     source_root: Path,
     images: Mapping[str, ImageBuildSpec],
@@ -165,7 +211,14 @@ def plan_images(
         runtime = runtimes[role]
         if runtime not in {"jvm", "native", "node"}:
             raise ValueError(f"unsupported runtime for {role}: {runtime}")
-        if runtime == "node":
+        if spec.variant == "rust":
+            if runtime != "native":
+                raise ValueError(f"runtime and variant disagree for {role}")
+            if role != "control-plane":
+                raise ValueError("only the control plane has a Rust recipe")
+            if not spec.modules:
+                raise ValueError("the Rust control plane requires explicit modules")
+        elif runtime == "node":
             if spec.variant != "default":
                 raise ValueError(
                     f"runtime node requires the default catalogue flavor: {role}"
@@ -199,9 +252,20 @@ def plan_images(
             )
             continue
         architecture = cast(ImageArchitecture, spec.platform.split("/")[1])
+        tag = f"soak-{run_id}-{architecture}"
+        if spec.variant == "rust":
+            if spec.build_options:
+                raise ValueError("the Rust recipe takes no build options")
+            recipes.append(_rust_recipe(role, spec, f"{registry}/{role}:{tag}"))
+            continue
         # Catalogue tags are placeholders, replaced below with run-specific tags.
         catalogue = build_image_plan(
-            root, "0.0.0", registry=registry, architectures=(architecture,)
+            # Beside a Rust server the functions have no other source than the
+            # catalogue, which has no control plane of its own.
+            root if role == "control-plane" else catalog_root(root),
+            "0.0.0",
+            registry=registry,
+            architectures=(architecture,),
         )
         target = _target_for(role, root, catalogue.targets)
         flavor = "default" if runtime == "node" else runtime
@@ -212,7 +276,6 @@ def plan_images(
         ]
         if len(matches) != 1:
             raise ValueError(f"catalogue does not support runtime {runtime} for {role}")
-        tag = f"soak-{run_id}-{architecture}"
         cell = replace(matches[0], tag=tag, image=f"{registry}/{target.name}:{tag}")
         bake = render_bake(replace(catalogue, targets=(target,), cells=(cell,)))
         rendered = next(iter(bake["target"].values()))
@@ -225,17 +288,7 @@ def plan_images(
             args["COMPONENT"] = target.catalog_project.name
         args.update(spec.build_options)
         rendered["args"] = args
-        recipe_identity = fingerprint(
-            {
-                "role": role,
-                "variant": spec.variant,
-                "platform": spec.platform,
-                "prerequisite": list(prerequisite) if prerequisite else None,
-                "build": {
-                    key: value for key, value in rendered.items() if key != "tags"
-                },
-            }
-        )
+        recipe_identity = _recipe_identity(role, spec, prerequisite, rendered)
         recipes.append(
             BuildRecipe(
                 role,
@@ -291,4 +344,39 @@ def freeze_build_receipt(
         tuple(sorted(toolchains.items())),
         tuple(sorted(base_images.items())),
         evidence,
+    )
+
+
+def bind_catalog_recipe(
+    recipe: BuildRecipe, root: Path, work: Path, revision: str
+) -> BuildRecipe:
+    """Bind the function context and its preparation to the same pinned checkout."""
+
+    def local(value: str) -> str:
+        path = Path(value)
+        if not path.is_absolute():
+            return value
+        relative = path.relative_to(root)
+        staged = (work / relative).resolve(strict=True)
+        if not staged.is_relative_to(work):
+            raise ValueError("Catalog input escapes the bound workspace")
+        return str(staged)
+
+    bake = deepcopy(recipe.bake)
+    if not bake:
+        raise ValueError("Expected a catalog bake definition")
+    target = next(iter(bake["target"].values()))
+    target["context"] = local(target["context"])
+    argv = (
+        tuple(map(local, recipe.prerequisite_argv))
+        if recipe.prerequisite_argv
+        else None
+    )
+    return replace(
+        recipe,
+        bake=bake,
+        prerequisite_argv=argv,
+        recipe_fingerprint=fingerprint(
+            {"recipe": recipe.recipe_fingerprint, "catalog_revision": revision}
+        ),
     )

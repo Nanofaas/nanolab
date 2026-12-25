@@ -18,9 +18,11 @@ population. Do not accept a memory-only policy as complete P24 qualification.
 
 | Preset in `packages/nanolab/src/nanolab/assets/presets/scenarios/` | Purpose and boundary |
 | --- | --- |
-| `memory-soak-sync-container.yaml` | ARM64 JVM/Node recipe preparation; shipped policy, full P24 readiness pending |
+| `memory-soak-sync-container.yaml` | ARM64 P24 schedule and policy with a Java control plane; full P24 readiness pending |
 | `memory-soak-smoke-container.yaml` | Short observation/artifact exercise with inline smoke criteria |
-| `memory-soak-smoke-recipe-container.yaml` | ARM64 JVM/Node sibling using one attested recipe publication |
+| `memory-soak-smoke-recipe-container.yaml` | ARM64 JVM/Node sibling using one attested recipe publication; needs a checkout that contains the functions |
+| `memory-soak-smoke-rust-container.yaml` | The short exercise with a Rust control plane |
+| `memory-soak-sync-rust-container.yaml` | ARM64 P24 schedule and policy with a Rust control plane |
 | `memory-soak-prerequisites-container.yaml` | Short prerequisite-adapter exercise; still smoke, never a qualifying P24 receipt |
 
 The strict model currently has only `p24` and `smoke` purposes. A short dedicated
@@ -31,6 +33,46 @@ receipts. Its declared coverage IDs are `sync`, `error-timeout-cancellation`,
 IDs must be reported as incomplete. The prerequisite implementation must agree on
 these IDs before the preset is operational. P24 uses `prerequisites.mode: run`;
 there is no exemption for absent coverage or a successful ordinary smoke.
+
+## Source checkouts
+
+`NANOFAAS_ROOT` is the Java control-plane checkout and `NANOFAAS_FUNCTIONS_ROOT`
+the functions checkout, with its submodules. A scenario whose control plane has
+`variant: rust` also needs `NANOFAAS_RUST_ROOT`; the source snapshot is then taken
+from there.
+
+A `recipeProfile` needs the functions inside the NanoFaaS checkout, as before the
+repositories were split. Today the recipe plugin fetches each component into its
+own workspace, where the soak cannot observe the compilers, so the run is refused
+before anything is built. The other presets build the same roles, with the same JVM
+options, and pass the same provenance checks.
+
+## Rust control plane
+
+The control-plane role declares `runtime: native` with `variant: rust`; every
+other native executable is still rejected before the build. The functions stay
+on the JVM and on Node, so only the control plane differs from a Java run.
+
+- **Build.** `assets/diagnostics/rust-control-plane.Dockerfile` compiles the
+  snapshot with `xtask` in the release profile. A `rustc` wrapper records the
+  compiler of the server crate, and the receipt binds it to the observed digest
+  of the base image. The snapshot has no Git history, so the revision reported by
+  `/modules/build-metadata` is a local one: the source identity is the snapshot
+  fingerprint in the build receipt.
+- **Modules.** `container-deployment-provider` is left out. The functions are
+  registered as `EXTERNAL`, and the Rust module refuses to start without a
+  container command, which the Java one looks for only when it needs it.
+- **Retention.** The Rust server has no `info` endpoint and reports its retention
+  nowhere. The soak passes `retention_s` to the process and reads it back from the
+  environment of the running process (`retention_source: procfs/environ`). This is
+  weaker than the value a Java server reports, and the evidence says which it is.
+- **Memory.** RSS, PSS and cgroup usage are measured as for Java. There is no
+  managed heap, so no GC, histogram or heap dump. The full preset samples
+  `execution_in_flight_records` and `execution_store_size` instead, which show
+  whether the server still retains executions after the drain.
+- **Prerequisites.** The full preset declares `sync`, `idempotent-replay` and
+  `function-name-churn`, as the Java one does. The other two IDs need functions that
+  fail, time out or answer late, and no shipped function does.
 
 ## Operator criteria file
 
@@ -423,8 +465,13 @@ costs are recorded in the [implementation plan](archive/plans/2026-09-30-soak-re
 ## Recipe preparation for the canonical P24 preset
 
 [`soak-container-p24-jvm.yaml`](../packages/nanolab/src/nanolab/assets/presets/recipes/soak-container-p24-jvm.yaml)
-is selected by `memory-soak-sync-container.yaml`. It uses the same snapshot,
-publication, registry verification and frozen-receipt path as recipe smoke.
+was selected by `memory-soak-sync-container.yaml` until 25 December 2026. That preset
+now builds without a recipe, names the GC events the diagnostic helper emits,
+preloads the Node diagnostic control, requires the two capabilities the preflight
+observes (diagnostics keep their own final gate) and declares the prerequisites that can
+run. What follows describes the recipe path, which needs a single checkout.
+It uses the same snapshot, publication, registry verification and frozen-receipt
+path as recipe smoke.
 The full resolved preset matches its pre-migration configuration except for
 `recipeProfile`: phases, policy, workload, resources, diagnostics and prerequisite
 coverage are preserved.

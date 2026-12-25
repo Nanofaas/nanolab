@@ -479,3 +479,15 @@ class SoakConfig(_StrictModel):
             )
         if set(functions) != set(self.workload.rates):
             raise ValueError("workload rates must cover exactly the selected functions")
+
+
+def locally_observable(config: SoakConfig) -> bool:
+    """Whether the local collector can identify every role's process.
+
+    Of the native executables only the Rust control plane is recognised.
+    """
+    return all(
+        role.runtime in {"jvm", "node"}
+        or (name == "control-plane" and config.images[name].variant == "rust")
+        for name, role in config.roles.items()
+    )

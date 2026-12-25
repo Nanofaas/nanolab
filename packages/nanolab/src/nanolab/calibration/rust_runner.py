@@ -21,7 +21,9 @@ from nanolab.calibration.runner import (
     cleanup,
     command,
     cpu_usage,
-    queue_mean,
+    image_entrypoint,
+    record_cell,
+    server_environment,
     wait_ready,
     write_json,
 )
@@ -215,22 +217,6 @@ async def campaign(
     )
     try:
         network = command("docker", "network", "create", prefix)
-        java = " ".join(
-            [
-                "-Xms128m -Xmx512m",
-                "-Dnanofaas.admission.profile=sync-queue",
-                "-Dsync-queue.enabled=true",
-                "-Dsync-queue.admission-enabled=false",
-                "-Dnanofaas.deployment.default-backend=container-local",
-                "-Dnanofaas.container-local.runtime-adapter=docker-java",
-                "-Dnanofaas.container-local.strict-memory=true",
-                f"-Dnanofaas.container-local.network-name={prefix}",
-                f"-Dnanofaas.container-local.namespace={prefix}",
-                "-Dnanofaas.container-local.cpuset="
-                + ",".join(map(str, function_cpus)),
-                f"-Dnanofaas.container-local.callback-url=http://{prefix}-cp:8080/v1/internal/executions",
-            ]
-        )
         cp = command(
             "docker",
             "run",
@@ -253,13 +239,10 @@ async def campaign(
             "-p",
             "127.0.0.1:8081:8081",
             "-e",
-            "NANOFAAS_REGISTRY_PATH=/tmp/functions.json",
-            "-e",
-            "NANOFAAS_METRICS_PROFILE=advanced",
-            "-e",
-            "SYNC_QUEUE_ENABLED=true",
-            "-e",
-            "JAVA_TOOL_OPTIONS=" + java,
+            "NANOFAAS_DEPLOYMENT_DEFAULTBACKEND=container-local",
+            *server_environment(
+                prefix, function_cpus, image_entrypoint("nanolab-calibration-cp")
+            ),
             "nanolab-calibration-cp",
         )
         owned.append(cp)
@@ -442,75 +425,39 @@ async def campaign(
                             )
                             (cell / "metrics-before.txt").write_text(before_metrics)
                             (cell / "metrics-after.txt").write_text(after_metrics)
-                            write_json(
-                                cell / "samples.json",
+                            maximum = max((s["active"] for s in samples), default=0)
+                            record_cell(
+                                cell,
                                 {
+                                    "run": cell.name,
+                                    "workload": workload,
+                                    "concurrency": concurrency,
+                                    "quota": quota,
+                                    "split": split,
+                                    "repetition": repetition,
+                                    "load_fraction": None
+                                    if fixed_rates is not None
+                                    else load,
+                                    "target_rps": rate,
+                                    "duration_s": duration,
+                                    "baseline_service_ms": baseline_service,
+                                    **summarize(
+                                        rows, len(rows), duration, config.slo_ms
+                                    ),
+                                },
+                                usage={
                                     "idle": idle,
                                     "before": before,
                                     "after": after,
                                     "during": samples,
                                 },
-                            )
-                            result = {
-                                "run": cell.name,
-                                "workload": workload,
-                                "concurrency": concurrency,
-                                "quota": quota,
-                                "split": split,
-                                "repetition": repetition,
-                                "load_fraction": None
-                                if fixed_rates is not None
-                                else load,
-                                "target_rps": rate,
-                                "duration_s": duration,
-                                "baseline_service_ms": baseline_service,
-                                **summarize(rows, len(rows), duration, config.slo_ms),
-                            }
-                            try:
-                                result["queue_mean_ms"] = queue_mean(
-                                    before_metrics, after_metrics, result["success"]
-                                )
-                            except ValueError as error:
-                                result["queue_mean_ms"] = None
-                                result["invalid_reasons"].append(str(error))
-                            maximum = max((s["active"] for s in samples), default=0)
-                            result.update(
-                                cpu_s_per_request=max(
-                                    0,
-                                    cpu_usage(after)
-                                    - cpu_usage(before)
-                                    - idle_rate * (after["time"] - before["time"]),
-                                )
-                                / max(1, result["success"]),
+                                idle_cpu_rate=idle_rate,
+                                metrics=(before_metrics, after_metrics),
                                 max_active=maximum,
-                                memory_peak_mib=max(
-                                    int(s["memory.current"])
-                                    for s in [before, after, *samples]
-                                )
-                                / 2**20,
-                                idle_memory_mib=st.mean(
-                                    int(s["memory.current"]) for s in idle
-                                )
-                                / 2**20,
-                            )
-                            if (
-                                not maximum
+                                mismatch=not maximum
                                 or maximum > concurrency
-                                or await fn.active(client)
-                            ):
-                                result["invalid_reasons"].append(
-                                    "physical concurrency or drain mismatch"
-                                )
-                            result["congestion_ms"] = (
-                                result["queue_mean_ms"]
-                                + max(0, result["service_mean_ms"] - baseline_service)
-                                if result["queue_mean_ms"] is not None
-                                and result["service_mean_ms"] is not None
-                                else None
+                                or bool(await fn.active(client)),
                             )
-                            write_json(cell / "summary.json", result)
-                            with (run_dir / "summaries.jsonl").open("a") as stream:
-                                stream.write(json.dumps(result, allow_nan=False) + "\n")
                         await remove()
 
             for workload in [] if config.fixed_rps else config.workloads:

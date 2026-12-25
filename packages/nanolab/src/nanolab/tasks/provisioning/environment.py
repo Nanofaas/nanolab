@@ -154,7 +154,9 @@ def provision_roles(
                 retargeted = retarget_cloud_operations(
                     role_provider, context, entry.operations
                 )
-                run_bootstrap_operations(role_provider, retargeted, role=entry.role)
+                run_bootstrap_operations(
+                    role_provider, retargeted, role=entry.role, request=entry.request
+                )
         yield
     except (
         BaseException

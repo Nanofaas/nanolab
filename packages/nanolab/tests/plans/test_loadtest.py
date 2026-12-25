@@ -1295,3 +1295,28 @@ def test_a_remote_run_starts_without_an_earlier_summary(tmp_path):
     assert result.return_code == 0, result.stderr
     assert stale.parent.is_dir()
     assert not stale.exists()
+
+
+@pytest.mark.nanofaas
+def test_a_remote_load_test_installs_the_chart_that_provisioning_synced(
+    tmp_path, nanofaas_root, monkeypatch
+):
+    platform = tmp_path / "platform"
+    platform.mkdir()
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(platform))
+    executor = RecordingExecutor()
+    workflow = build_loadtest_plan(
+        SCENARIO.model_copy(update={"backend": "k8s", "recipe_profile": None}),
+        EnvironmentConfig.model_validate(
+            {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
+        ),
+        RoleBindings({"host": executor, "stack": executor}),
+        control_plane_url="http://127.0.0.1:30080",
+        prometheus_client=NoopPrometheus(),
+        run_dir=tmp_path,
+        repo_root=nanofaas_root,
+        fetcher=FakeFetcher(),
+    )
+
+    install = next(c for c in _run(workflow, executor) if "helm upgrade" in c)
+    assert " /home/ubuntu/nanolab-helm/nanofaas " in install

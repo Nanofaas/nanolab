@@ -32,6 +32,7 @@ from nanolab.tasks.loadtest.report import ReportPhase as ReportPhase
 from nanolab.tasks.loadtest.report import (
     WriteConcurrencyReport as WriteConcurrencyReport,
 )
+from nanolab.tasks.loadtest.sampling import sample_during
 from nanolab.tasks.loadtest.soak import ObserveDrainTask
 from nanolab.tasks.loadtest.tasks import (
     CapturePrometheusSnapshot,
@@ -39,11 +40,13 @@ from nanolab.tasks.loadtest.tasks import (
     WriteK6Report,
     WriteLoadtestSummary,
 )
-from nanolab.tasks.platform import Platform, PlatformRequest, add_platform
-from nanolab.tasks.recipes.validation import (
-    RecipeImageCheckTask,
-    RecipeMetadataCheckTask,
+from nanolab.tasks.platform import (
+    Platform,
+    PlatformRequest,
+    add_platform,
+    add_recipe_identity_checks,
 )
+from nanolab.tasks.recipes.workflow import RecipeDistribution
 
 # Sonata steps over the load-test implementations in the sibling submodules
 # (`.tasks`, `.autoscaling`, `.models`), which are ordinary classes with a
@@ -163,11 +166,8 @@ class RunK6Task(Task[LoadtestOutcome]):
             self._initial_replicas.run()
         if self._watcher is None:
             return TaskOutcome(value=LoadtestOutcome(k6=self._run()))
-        self._watcher.start()
-        try:
+        with sample_during(self._watcher):
             result = self._run()
-        finally:
-            self._watcher.stop()
         return TaskOutcome(value=LoadtestOutcome(k6=result))
 
 
@@ -285,16 +285,21 @@ class CapturePrometheusTask(Task[LoadtestOutcome]):
         *,
         snapshot: Callable[[TimeWindow], CapturePrometheusSnapshot],
         title: str = "Capture Prometheus snapshot",
+        distribution: Resource[RecipeDistribution] | None = None,
     ) -> None:
         """Record the snapshot factory, called once the window is known."""
         self.title = title
         self._snapshot = snapshot
+        self._distribution = distribution
 
     @override
     def run(self, inputs: TaskInputs) -> TaskOutcome[LoadtestOutcome]:
         outcome = load_outcome(inputs, self.title)
         window = TimeWindow(start=outcome.k6.started_at, end=outcome.k6.ended_at)
         snapshot = self._snapshot(window)
+        if self._distribution is not None:
+            verified = inputs.resource(self._distribution)
+            snapshot.control_plane_sdk = verified.control_plane().sdk
         try:
             path = snapshot.run()
         except RuntimeError as exc:
@@ -568,26 +573,9 @@ def build_loadtest_workflow(
         binding = request.recipe
         if binding.project is None:
             raise ValueError("Container recipe load test requires a Compose project")
-        workflow.add(
-            RecipeMetadataCheckTask(
-                binding.distribution,
-                executor=executor,
-                run_dir=binding.run_dir,
-                endpoint=platform.endpoint,
-                role=request.role,
-            ),
-            requires=(*requires, *platform.resources, binding.distribution),
-        )
-        workflow.add(
-            RecipeImageCheckTask(
-                binding.distribution,
-                executor=executor,
-                run_dir=binding.run_dir,
-                project=binding.project,
-                cwd=cwd or Path.cwd(),
-            ),
-            requires=(*requires, *platform.resources, binding.distribution),
-        )
+    add_recipe_identity_checks(
+        workflow, request, platform, executor=executor, cwd=cwd, requires=requires
+    )
     checks = (before_load(platform),) if before_load is not None else ()
     workflow.add(
         load, requires=(*requires, *platform.resources, *platform.functions, *checks)

@@ -62,3 +62,20 @@ def retry_on_connection_death[T](
 
 def _log(message: str) -> None:
     print(message, file=sys.stderr, flush=True)
+
+
+def skopeo_digest(
+    execute: Callable[[tuple[str, ...]], object],
+    reference: str,
+    access: str,
+    *,
+    kind: str,
+) -> str:
+    """Read the digest a registry answers for `reference`, refusing any other text."""
+    result = execute(
+        ("skopeo", "inspect", access, "--format={{.Digest}}", f"docker://{reference}")
+    )
+    digest = str(getattr(result, "stdout", "")).strip()
+    if not digest.startswith("sha256:") or len(digest) != 71:
+        raise RuntimeError(f"invalid {kind} digest for {reference}")
+    return digest

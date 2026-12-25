@@ -6,38 +6,53 @@ configuration error.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+from pathlib import Path
+
 from nanolab.config import EnvironmentConfig, ScenarioConfig
 from nanolab.config.environment import require_offload_environment
 
 
-def require_cli_endpoint(
-    scenario: ScenarioConfig,
-    environment: EnvironmentConfig,
-    control_plane_url: str | None,
+@dataclass(frozen=True)
+class RunOptions:
+    """What an operator can ask of one run or plan, besides its two inputs."""
+
+    keep: bool = False
+    resume: bool = False
+    teardown: bool = False
+    only: str | None = None
+    start: str | None = None
+    until: str | None = None
+    control_plane_url: str | None = None
+    prometheus_url: str | None = None
+    run_dir: Path | None = None
+
+    @property
+    def partial(self) -> bool:
+        """Whether only some of the tasks were selected."""
+        return any(value is not None for value in (self.only, self.start, self.until))
+
+    @property
+    def external_urls(self) -> bool:
+        """Whether an endpoint the run does not own was given."""
+        return self.control_plane_url is not None or self.prometheus_url is not None
+
+
+def refuse_foreign_server(
+    scenario: ScenarioConfig, control_plane_url: str | None
 ) -> None:
-    """Require an endpoint for a k8s cli scenario that provisions nothing."""
-    if (
-        scenario.workflow == "cli"
-        and scenario.backend == "k8s"
-        and scenario.recipe_profile is None
-        and environment.provider == "local"
-        and control_plane_url is None
-    ):
-        raise ValueError("--control-plane-url is required for a k8s cli scenario")
+    """Refuse an endpoint for a cli scenario, which judges the server it starts.
+
+    Nothing identifies the version, language or modules of a server started elsewhere.
+    """
+    if scenario.workflow == "cli" and control_plane_url is not None:
+        raise ValueError(
+            "a cli scenario starts its own server; --control-plane-url does not apply"
+        )
 
 
 def validate_contract_options(
-    scenario: ScenarioConfig,
-    environment: EnvironmentConfig,
-    *,
-    keep: bool = False,
-    resume: bool = False,
-    teardown: bool = False,
-    only: str | None = None,
-    start: str | None = None,
-    until: str | None = None,
-    control_plane_url: str | None = None,
-    prometheus_url: str | None = None,
+    scenario: ScenarioConfig, environment: EnvironmentConfig, options: RunOptions
 ) -> None:
     """Refuse the options a contract run, which owns its whole lifecycle, ignores."""
     if scenario.workflow != "contract":
@@ -45,23 +60,39 @@ def validate_contract_options(
     if environment.provider != "local":
         raise ValueError("contract requires a local environment")
     if (
-        keep
-        or resume
-        or teardown
-        or any(
-            value is not None
-            for value in (
-                only,
-                start,
-                until,
-                control_plane_url,
-                prometheus_url,
-            )
-        )
+        options.keep
+        or options.resume
+        or options.teardown
+        or options.partial
+        or options.external_urls
     ):
         raise ValueError(
             "contract requires its complete owned lifecycle; keep, resume, teardown, "
             "partial selection and external endpoints are unsupported"
+        )
+
+
+def validate_heap_options(environment: EnvironmentConfig, options: RunOptions) -> None:
+    """Refuse what a heap analysis, which owns its lifetime, cannot do."""
+    if options.resume or options.partial:
+        raise ValueError(
+            "heap analysis requires its complete uninterrupted "
+            "lifecycle; partial selection or resume is unsupported"
+        )
+    if environment.provider != "local":
+        raise ValueError(
+            "heap analysis currently requires a local container environment"
+        )
+    if options.external_urls:
+        raise ValueError(
+            "heap analysis owns its endpoints; external URL overrides are unsupported"
+        )
+    if options.teardown:
+        raise ValueError("heap analysis does not support --teardown")
+    if options.keep:
+        raise ValueError(
+            "--keep is not supported for heap analysis; MAT "
+            "requires the deployment to be released"
         )
 
 
@@ -97,6 +128,9 @@ def supported_providers(
         return ("local", "multipass")
     if backend == "container" and workflow != "validate":
         return ("local",)
+    if workflow == "cli":
+        # Without a recipe, only a machine of its own gives it a server to judge.
+        return PROVIDERS[1:]
     return PROVIDERS
 
 

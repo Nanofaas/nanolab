@@ -15,7 +15,7 @@ from nanolab.tasks.soak.images import BuildRecipe, freeze_build_receipt
 
 
 def synthetic_build(
-    tmp_path, monkeypatch, variant, *, fail=False, platform="linux/amd64"
+    tmp_path, monkeypatch, variant, *, fail=False, platform="linux/amd64", catalog=None
 ):
     """Use the real executor/task/collector, replacing only process execution."""
     from nanolab.tasks.soak.artifacts import fingerprint
@@ -59,7 +59,7 @@ def synthetic_build(
         lambda _inputs, _value: None,
     )
     digest, child, base = ("sha256:" + char * 64 for char in "abc")
-    base_name = "node" if variant == "default" else "oraclelinux"
+    base_name = {"default": "node", "rust": "rust"}.get(variant, "oraclelinux")
     image = "localhost:5000/example:run"
     architecture = platform.split("/")[1]
     recipe = BuildRecipe(
@@ -82,6 +82,14 @@ def synthetic_build(
         "planned-recipe",
         None,
     )
+    if variant == "rust":
+        # The Rust recipe carries its Dockerfile: the source has none to build from.
+        target = recipe.bake["target"]["example"]  # pyright: ignore[reportOptionalSubscript]
+        del target["dockerfile"]
+        target["dockerfile-inline"] = (
+            "FROM rust:1 AS builder\nWORKDIR /src\n"
+            "RUN cargo run -p xtask -- build\nFROM scratch\n"
+        )
     output = tmp_path / "output"
     executor = OwnedBuildCommandExecutor(
         cwd=tmp_path,
@@ -166,11 +174,10 @@ def synthetic_build(
                         f"#5 [{stage} 1/4] FROM "
                         f"docker.io/library/{base_name}:latest@{base}\n"
                     )
-                    name, version = (
-                        ("node", "v20.19.0\n")
-                        if variant == "default"
-                        else ("native-image", "native-image 25.0.1\n")
-                    )
+                    name, version = {
+                        "default": ("node", "v20.19.0\n"),
+                        "rust": ("rustc", "rustc 1.100.1 (abc 2026-11-01)\n"),
+                    }.get(variant, ("native-image", "native-image 25.0.1\n"))
                     body += "#7 1.234 " + evidence(
                         name,
                         version,
@@ -219,6 +226,7 @@ def synthetic_build(
         (recipe,),
         snapshot=snapshot,
         builder="builder",
+        catalog=catalog,
         executor=executor,
         output_dir=output,
         collect=collector.collect,
@@ -231,7 +239,12 @@ def synthetic_build(
 
 @pytest.mark.parametrize(
     ("variant", "expected"),
-    [("jvm", "java"), ("default", "node"), ("native-o3", "native-image")],
+    [
+        ("jvm", "java"),
+        ("default", "node"),
+        ("native-o3", "native-image"),
+        ("rust", "rustc"),
+    ],
 )
 @pytest.mark.parametrize("platform", ["linux/amd64", "linux/arm64"])
 def test_real_task_producer_and_collector_freeze_observed_build(

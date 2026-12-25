@@ -5,8 +5,9 @@ from pathlib import Path
 import pytest
 import yaml
 
+from nanolab.application.loadtest_policy import load_script_name
 from nanolab.config.scenario import ScenarioConfig
-from nanolab.plans.loadtest import _default_stages, _resolve_functions, load_script_name
+from nanolab.plans.loadtest import _default_stages, _resolve_functions
 
 RUNTIMES = ("java", "go", "javascript", "python", "rust")
 PRESETS = Path(__file__).parents[2] / "src/nanolab/assets/presets/scenarios"

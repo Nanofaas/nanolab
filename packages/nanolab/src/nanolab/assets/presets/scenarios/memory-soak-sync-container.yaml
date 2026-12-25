@@ -1,10 +1,9 @@
 # Historical comparison arm: one NanoFaaS version with advanced metrics.
-# One snapshot and recipe publication for all roles before measurement.
+# Single source snapshot; build every application role before measurement.
 # The checked-in criteria-only policy freezes the approved P24 RSS contract.
 # Profile-aware prerequisite settlement supplies only applicable owner gates.
 workflow: soak
 backend: container
-recipeProfile: ../recipes/soak-container-p24-jvm.yaml
 soakPolicyFile: ./memory-soak-policy.yaml
 functions:
   - word-stats-java
@@ -38,7 +37,7 @@ soak:
       expected_cpu: 2
       memory_limit_bytes: 1073741824
       required_metrics: [process_rss_bytes, process_pss_bytes, cgroup_memory_usage_bytes, jvm_memory_used_bytes]
-      required_capabilities: [procfs, docker-engine, gc, heap_dump]
+      required_capabilities: [procfs, docker-engine]
       runtime_options: []
       collection_sources: [procfs, docker-engine, prometheus]
     word-stats-java:
@@ -46,7 +45,7 @@ soak:
       expected_cpu: 2
       memory_limit_bytes: 1073741824
       required_metrics: [process_rss_bytes, process_pss_bytes, cgroup_memory_usage_bytes, jvm_memory_used_bytes]
-      required_capabilities: [procfs, docker-engine, gc, heap_dump]
+      required_capabilities: [procfs, docker-engine]
       runtime_options: []
       collection_sources: [procfs, docker-engine, prometheus]
     word-stats-javascript:
@@ -54,8 +53,8 @@ soak:
       expected_cpu: 1
       memory_limit_bytes: 536870912
       required_metrics: [process_rss_bytes, process_pss_bytes, cgroup_memory_usage_bytes]
-      required_capabilities: [procfs, docker-engine, gc, heap_dump]
-      runtime_options: []
+      required_capabilities: [procfs, docker-engine]
+      runtime_options: [--require=/opt/nanolab/node-diagnostic-control.cjs]
       collection_sources: [procfs, docker-engine]
   images:
     control-plane:
@@ -92,21 +91,19 @@ soak:
       control-plane: [jcmd]
       word-stats-java: [jcmd]
     gc_completion_evidence:
-      control-plane: jvm-full-gc-event
-      word-stats-java: jvm-full-gc-event
-      word-stats-javascript: node-full-gc-event
+      control-plane: jdk.GarbageCollection
+      word-stats-java: jdk.GarbageCollection
+      word-stats-javascript: node:perf_hooks:major-gc
   prerequisites:
     mode: run
+    # Errors, timeouts, cancellation and late callbacks need functions that
+    # produce them, and no shipped function does.
     required_coverage:
       - sync
-      - error-timeout-cancellation
-      - async-late-callback
       - idempotent-replay
       - function-name-churn
     relevant_config_keys:
       sync: [images, roles, retention_s, workload]
-      error-timeout-cancellation: [images, roles, retention_s, workload]
-      async-late-callback: [images, roles, retention_s, workload]
       idempotent-replay: [images, roles, retention_s, workload]
       function-name-churn: [images, roles, retention_s, workload]
     receipts: {}

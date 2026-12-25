@@ -257,24 +257,11 @@ async def campaign(config: CalibrationConfig, root: Path | None, run_dir: Path) 
                 "127.0.0.1::8080",
                 "-p",
                 "127.0.0.1::8081",
-                "-e",
-                "NANOFAAS_REGISTRY_PATH=/tmp/functions.json",
-                "-e",
-                "NANOFAAS_METRICS_PROFILE=advanced",
-                "-e",
-                "SYNC_QUEUE_ENABLED=true",
-                "-e",
-                "JAVA_TOOL_OPTIONS=-Xms128m -Xmx512m "
-                "-Dnanofaas.admission.profile=sync-queue "
-                "-Dsync-queue.enabled=true "
-                "-Dsync-queue.admission-enabled=false "
-                "-Dnanofaas.container-local.runtime-adapter=docker-java "
-                "-Dnanofaas.container-local.strict-memory=true "
-                f"-Dnanofaas.container-local.network-name={prefix} "
-                f"-Dnanofaas.container-local.namespace={prefix} "
-                "-Dnanofaas.container-local.cpuset="
-                f"{','.join(map(str, config.function_cpus))} "
-                f"-Dnanofaas.container-local.callback-url=http://{prefix}-cp:8080/v1/internal/executions",
+                *server_environment(
+                    prefix,
+                    config.function_cpus,
+                    image_entrypoint(config.control_plane_image),
+                ),
             ],
         )
         probe_id = json.loads(command("docker", "image", "inspect", image))[0]["Id"]
@@ -444,69 +431,35 @@ async def campaign(config: CalibrationConfig, root: Path | None, run_dir: Path) 
                             after_metrics = (await client.get(metrics)).text
                             (cell / "metrics-before.txt").write_text(before_metrics)
                             (cell / "metrics-after.txt").write_text(after_metrics)
-                            write_json(
-                                cell / "samples.json",
+                            record_cell(
+                                cell,
                                 {
+                                    "run": cell.name,
+                                    "workload": workload,
+                                    "concurrency": concurrency,
+                                    "quota": quota,
+                                    "split": split,
+                                    "repetition": repetition,
+                                    "load_fraction": load,
+                                    "target_rps": rate,
+                                    "duration_s": duration,
+                                    "baseline_service_ms": base_service,
+                                    **summarize(
+                                        rows, len(rows), duration, config.slo_ms
+                                    ),
+                                },
+                                usage={
                                     "idle": idle,
                                     "before": before,
                                     "after": after,
                                     "during": samples,
                                 },
-                            )
-                            result = {
-                                "run": cell.name,
-                                "workload": workload,
-                                "concurrency": concurrency,
-                                "quota": quota,
-                                "split": split,
-                                "repetition": repetition,
-                                "load_fraction": load,
-                                "target_rps": rate,
-                                "duration_s": duration,
-                                "baseline_service_ms": base_service,
-                                **summarize(rows, len(rows), duration, config.slo_ms),
-                            }
-                            try:
-                                result["queue_mean_ms"] = queue_mean(
-                                    before_metrics, after_metrics, result["success"]
-                                )
-                            except ValueError as error:
-                                result["queue_mean_ms"] = None
-                                result["invalid_reasons"].append(str(error))
-                            elapsed = after["time"] - before["time"]
-                            result.update(
-                                cpu_s_per_request=max(
-                                    0,
-                                    cpu_usage(after)
-                                    - cpu_usage(before)
-                                    - idle_cpu_rate * elapsed,
-                                )
-                                / max(1, result["success"]),
+                                idle_cpu_rate=idle_cpu_rate,
+                                metrics=(before_metrics, after_metrics),
                                 max_active=after["max_active"],
-                                memory_peak_mib=max(
-                                    int(s["memory.current"])
-                                    for s in [before, after, *samples]
-                                )
-                                / 2**20,
-                                idle_memory_mib=st.mean(
-                                    int(s["memory.current"]) for s in idle
-                                )
-                                / 2**20,
+                                mismatch=bool(after["active"])
+                                or after["max_active"] > concurrency,
                             )
-                            if after["active"] or after["max_active"] > concurrency:
-                                result["invalid_reasons"].append(
-                                    "physical concurrency or drain mismatch"
-                                )
-                            result["congestion_ms"] = (
-                                result["queue_mean_ms"]
-                                + max(0, result["service_mean_ms"] - base_service)
-                                if result["queue_mean_ms"] is not None
-                                and result["service_mean_ms"] is not None
-                                else None
-                            )
-                            with (run_dir / "summaries.jsonl").open("a") as stream:
-                                stream.write(json.dumps(result, allow_nan=False) + "\n")
-                            write_json(cell / "summary.json", result)
                         (
                             await client.delete(api + "/v1/functions/calibration")
                         ).raise_for_status()
@@ -518,6 +471,46 @@ async def campaign(config: CalibrationConfig, root: Path | None, run_dir: Path) 
             write_json(run_dir / "hardware.json", hardware)
     finally:
         cleanup(prefix, owned, network, cp, run_dir)
+
+
+def record_cell(
+    cell: Path,
+    result: dict,
+    *,
+    usage: dict,
+    idle_cpu_rate: float,
+    metrics: tuple[str, str],
+    max_active: int,
+    mismatch: bool,
+) -> None:
+    """Add what the server and the guest measured to a cell's summary, and keep both."""
+    write_json(cell / "samples.json", usage)
+    idle, before, after = usage["idle"], usage["before"], usage["after"]
+    try:
+        result["queue_mean_ms"] = queue_mean(*metrics, result["success"])
+    except ValueError as error:
+        result["queue_mean_ms"] = None
+        result["invalid_reasons"].append(str(error))
+    idle_cpu = idle_cpu_rate * (after["time"] - before["time"])
+    active_memory = [before, after, *usage["during"]]
+    result.update(
+        cpu_s_per_request=max(0, cpu_usage(after) - cpu_usage(before) - idle_cpu)
+        / max(1, result["success"]),
+        max_active=max_active,
+        memory_peak_mib=max(int(s["memory.current"]) for s in active_memory) / 2**20,
+        idle_memory_mib=st.mean(int(s["memory.current"]) for s in idle) / 2**20,
+    )
+    if mismatch:
+        result["invalid_reasons"].append("physical concurrency or drain mismatch")
+    queue, service = result["queue_mean_ms"], result["service_mean_ms"]
+    result["congestion_ms"] = (
+        queue + max(0, service - result["baseline_service_ms"])
+        if queue is not None and service is not None
+        else None
+    )
+    with (cell.parent / "summaries.jsonl").open("a") as stream:
+        stream.write(json.dumps(result, allow_nan=False) + "\n")
+    write_json(cell / "summary.json", result)
 
 
 def cleanup(
@@ -559,6 +552,36 @@ def cleanup(
     if cleanup_errors:
         write_json(run_dir / "cleanup-failures.json", cleanup_errors)
         raise RuntimeError("cleanup incomplete; inspect cleanup-failures.json")
+
+
+def image_entrypoint(image: str) -> list[str]:
+    """Return the process an image starts, empty when it declares none."""
+    config = json.loads(command("docker", "image", "inspect", image))[0]["Config"]
+    return config.get("Entrypoint") or []
+
+
+def server_environment(
+    prefix: str, function_cpus: list[int], entrypoint: list[str]
+) -> list[str]:
+    """Configure either server for one run: both read these variables."""
+    settings = {
+        "NANOFAAS_REGISTRY_PATH": "/tmp/functions.json",  # nosec B108 - in the container
+        "NANOFAAS_METRICS_PROFILE": "advanced",
+        "NANOFAAS_ADMISSION_PROFILE": "sync-queue",
+        "SYNCQUEUE_ENABLED": "true",
+        "SYNCQUEUE_ADMISSIONENABLED": "false",
+        "NANOFAAS_CONTAINERLOCAL_RUNTIMEADAPTER": "docker-java",
+        "NANOFAAS_CONTAINERLOCAL_STRICTMEMORY": "true",
+        "NANOFAAS_CONTAINERLOCAL_NETWORKNAME": prefix,
+        "NANOFAAS_CONTAINERLOCAL_NAMESPACE": prefix,
+        "NANOFAAS_CONTAINERLOCAL_CPUSET": ",".join(map(str, function_cpus)),
+        "NANOFAAS_CONTAINERLOCAL_CALLBACKURL": (
+            f"http://{prefix}-cp:8080/v1/internal/executions"
+        ),
+    }
+    if entrypoint and entrypoint[0].endswith("/java"):  # Rust rejects the variable
+        settings["JAVA_TOOL_OPTIONS"] = "-Xms128m -Xmx512m"
+    return [part for item in settings.items() for part in ("-e", "=".join(item))]
 
 
 def collect(

@@ -51,6 +51,7 @@ _VERSIONS = {
     "java": re.compile(r'(?m)^(?:openjdk|java) (?:version )?"?([0-9][^\s"]*)'),
     "gradle": re.compile(r"(?m)^Gradle ([0-9][^\s]*)\s*$"),
     "native-image": re.compile(r"(?m)^native-image ([0-9][^\s]*)"),
+    "rustc": re.compile(r"(?m)^rustc ([0-9][^\s]*)"),
     "node": re.compile(r"(?m)^v([0-9]+\.[0-9]+\.[0-9]+[^\s]*)\s*$"),
     "buildkit": re.compile(r"(?m)^\s*BuildKit(?: version)?:\s*(v?[0-9][^\s]*)\s*$"),
 }
@@ -418,7 +419,7 @@ class BuildProvenanceCollector:
             else:
                 expected_scope = (
                     "host"
-                    if recipe.prerequisite_argv and name in {"java", "gradle"}
+                    if recipe.host_compilation and name in {"java", "gradle"}
                     else "build"
                 )
                 if item.get("scope") != expected_scope:
@@ -437,6 +438,7 @@ class BuildProvenanceCollector:
                     "gradle": {"gradle", "gradlew"},
                     "node": {"node"},
                     "native-image": {"native-image"},
+                    "rustc": {"rustc"},
                 }
                 if (
                     Path(argv[0]).name not in executables[name]
@@ -458,10 +460,12 @@ class BuildProvenanceCollector:
         }:
             raise ValueError("build/prerequisite command coverage is incomplete")
         required = {"buildkit"}
-        if recipe.prerequisite_argv is not None:
+        if recipe.host_compilation:
             required.update(("java", "gradle"))
         elif recipe.variant.startswith("native-"):
             required.add("native-image")
+        elif recipe.variant == "rust":
+            required.add("rustc")
         elif recipe.variant == "default":
             required.add("node")
         else:

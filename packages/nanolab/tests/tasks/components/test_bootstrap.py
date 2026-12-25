@@ -60,6 +60,18 @@ def test_provision_base_can_skip_uv() -> None:
     assert "install_uv=false" in operation.argv
 
 
+def test_sdk_tools_use_the_node_release_the_catalog_was_locked_with(tmp_path) -> None:
+    (tmp_path / ".node-version").write_text("24.22.3\n")
+
+    (operation,) = bs.plan_sdk_tools_install(_ctx(), ("go", "javascript"), tmp_path)
+
+    argv = _remote(operation).argv
+    assert "sdk_tools=go,javascript" in argv
+    assert "node_version=24.22.3" in argv
+    assert argv[-1].endswith("playbooks/install-sdk-tools.yml")
+    assert Path(argv[-1]).is_file()
+
+
 def test_k3s_install_planner_runs() -> None:
     assert len(bs.plan_k3s_install(_ctx())) >= 1
 
@@ -253,3 +265,41 @@ def test_rootless_sync_isolated_from_java_and_tooling(tmp_path, monkeypatch):
     )
     monkeypatch.delenv("NANOFAAS_PLATFORM_ROOT")
     assert bs.plan_containerd_launcher_sync_to_vm(context) == ()
+
+
+def test_the_chart_of_a_separate_platform_checkout_reaches_the_vm(
+    tmp_path, monkeypatch
+):
+    """The server's checkout has no chart since the platform became its own one."""
+    from nanolab.application.provisioning import _stack_operations
+    from nanolab.config import ScenarioConfig
+
+    monkeypatch.delenv("NANOFAAS_FUNCTIONS_ROOT", raising=False)
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(tmp_path))
+    context = _ctx()
+    scenario = ScenarioConfig(
+        workflow="validate", backend="k8s", functions=["word-stats-java"]
+    )
+    chart = "/home/ubuntu/nanolab-helm"
+
+    steps = {
+        op.operation_id: op
+        for op in _stack_operations(scenario, context, dedicated_loadgen=False)
+    }
+    sync = steps["platform.chart.sync_to_vm"]
+    assert sync.argv[-2:] == (f"{tmp_path}/deploy/helm/", f"ubuntu@vm.test:{chart}/")
+    moved = bs.retarget_bootstrap_operation(
+        sync, context=context, host="other", port=2222
+    )
+    assert moved.argv[-2:] == (f"{tmp_path}/deploy/helm/", f"ubuntu@other:{chart}/")
+    assert (
+        bs.platform_chart(context.vm_request, context.repo_root) == f"{chart}/nanofaas"
+    )
+
+    # One checkout holds both: the synced repository already carries the chart.
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(context.repo_root))
+    assert bs.plan_chart_sync_to_vm(context) == ()
+    assert (
+        bs.platform_chart(context.vm_request, context.repo_root)
+        == "/home/ubuntu/nanofaas/deploy/helm/nanofaas"
+    )

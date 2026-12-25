@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import shutil
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import ExitStack, nullcontext, suppress
 from datetime import UTC, datetime
 from pathlib import Path
@@ -24,6 +24,7 @@ from sonata_engine import (
     JournalConfig,
     Selection,
     SelectionError,
+    TaskDefinition,
     UnsupportedJournalSchemaError,
     WorkflowObserver,
     WorkflowTopologyMismatchError,
@@ -34,8 +35,10 @@ from sonata_engine.workflow.context import bind_workflow_sink
 from nanolab.application.execution import build_role_bindings, forward_run_urls
 from nanolab.application.provisioning import provisioning_context
 from nanolab.application.run_options import (
-    require_cli_endpoint,
+    RunOptions,
+    refuse_foreign_server,
     validate_contract_options,
+    validate_heap_options,
     validate_scenario_environment,
 )
 from nanolab.comparison.profiles import PreparedComparison
@@ -47,7 +50,6 @@ from nanolab.plans.dispatch import (
     scenario_observers,
 )
 from nanolab.plans.offload_loadtest import format_offload_summary
-from nanolab.plans.soak import unique_soak_run_dir
 from nanolab.plans.validate import require_recipe_environment, require_validation_inputs
 from nanolab.runner.soak import (
     check_soak_options,
@@ -55,7 +57,6 @@ from nanolab.runner.soak import (
     soak_metadata_status,
 )
 from nanolab.tasks.recipes.multiarch import is_multiarch_recipe
-from nanolab.tasks.soak.workflow import finalize_soak_terminal
 from nanolab.workspace.paths import ToolPaths
 from nanolab.workspace.provenance import git_provenance
 from nanolab.workspace.staging import stages_held
@@ -86,203 +87,142 @@ def missing_executables(required: tuple[str, ...]) -> list[str]:
     return [name for name in required if shutil.which(name) is None]
 
 
+def validate_paired_options(
+    scenario: ScenarioConfig, environment: EnvironmentConfig, options: RunOptions
+) -> None:
+    """Refuse a partial paired measurement or an environment it cannot measure."""
+    from nanolab.config.module_cost import require_module_environment
+    from nanolab.plans.idle_reactivation import require_idle_environment
+
+    if scenario.workflow == "module-cost":
+        require_module_environment(environment)
+        if options.external_urls:
+            raise ValueError("module-cost owns its endpoints")
+    else:
+        require_idle_environment(environment)
+    if options.resume or options.keep or options.partial or options.teardown:
+        raise ValueError(
+            f"{scenario.workflow} requires a complete uninterrupted paired run"
+        )
+
+
+def _require_tools(workflow: str, *names: str) -> None:
+    if missing := missing_executables(names):
+        raise ValueError(f"{workflow} requires local executables: {', '.join(missing)}")
+
+
 def check_run(
     scenario: ScenarioConfig,
     environment: EnvironmentConfig,
     *,
     scenario_path: Path,
     environment_path: Path | None,
-    keep: bool = False,
-    resume: bool = False,
-    teardown: bool = False,
-    only: str | None = None,
-    start: str | None = None,
-    until: str | None = None,
-    control_plane_url: str | None = None,
-    prometheus_url: str | None = None,
-    run_dir: Path | None = None,
+    **selected: Any,
 ) -> None:
-    """Refuse, before anything starts, what this run cannot take."""
+    """Refuse, before anything starts, what this run cannot take.
+
+    `selected` holds the fields of `RunOptions`; those left out keep their default.
+    """
+    options = RunOptions(**selected)
     try:
-        _check_run(
-            scenario,
-            environment,
-            scenario_path=scenario_path,
-            environment_path=environment_path,
-            keep=keep,
-            resume=resume,
-            teardown=teardown,
-            only=only,
-            start=start,
-            until=until,
-            control_plane_url=control_plane_url,
-            prometheus_url=prometheus_url,
-            run_dir=run_dir,
-        )
+        _check_scenario(scenario, environment, options, scenario_path)
+        _check_workflow(scenario, environment, options)
+        if scenario.workflow == "release" and environment_path is None:
+            raise ValueError("release workflow requires --environment")
+        if options.teardown:
+            return
+        _check_journal(scenario.workflow, options)
+        validate_scenario_environment(scenario, environment, keep=options.keep)
+        if (
+            scenario.workflow == "loadtest"
+            and scenario.backend == "container"
+            and environment.provider == "local"
+            and missing_executables(("k6",))
+        ):
+            raise ValueError("container load-test requires k6 on the host")
+        refuse_foreign_server(scenario, options.control_plane_url)
     except RunInputError:
         raise
     except ValueError as error:
         raise RunInputError(str(error)) from None
 
 
-def _check_run(
+def _check_scenario(
     scenario: ScenarioConfig,
     environment: EnvironmentConfig,
-    *,
+    options: RunOptions,
     scenario_path: Path,
-    environment_path: Path | None,
-    keep: bool,
-    resume: bool,
-    teardown: bool,
-    only: str | None,
-    start: str | None,
-    until: str | None,
-    control_plane_url: str | None,
-    prometheus_url: str | None,
-    run_dir: Path | None,
 ) -> None:
-    workflow = scenario.workflow
-    if workflow == "release" and not teardown:
+    """Refuse a scenario that another command runs, or a recipe left behind."""
+    if scenario.workflow == "release" and not options.teardown:
         raise ValueError(ARCHIVED_RELEASE_MESSAGE)
-    external_urls = control_plane_url is not None or prometheus_url is not None
     if scenario.experiment_01 is not None:
         raise ValueError(
             f"{scenario_path.name} is an Experiment 01 comparison scenario; run it "
             f"with `nanolab compare {scenario_path.name} --environment ENV`"
         )
     if (
-        workflow != "soak"
+        scenario.workflow != "soak"
         and scenario.recipe_profile is not None
         and is_multiarch_recipe(scenario.recipe_profile)
     ):
         require_recipe_environment(scenario, environment)
-        if resume or keep or teardown:
+        if options.resume or options.keep or options.teardown:
             raise ValueError(
                 "Multiarch validation requires automatic owned cleanup; "
                 "--resume, --keep and --teardown are unsupported"
             )
-    validate_contract_options(
-        scenario,
-        environment,
-        keep=keep,
-        resume=resume,
-        teardown=teardown,
-        only=only,
-        start=start,
-        until=until,
-        control_plane_url=control_plane_url,
-        prometheus_url=prometheus_url,
-    )
-    if workflow in ("idle-reactivation", "module-cost"):
-        from nanolab.config.module_cost import require_module_environment
-        from nanolab.plans.idle_reactivation import require_idle_environment
 
-        if workflow == "module-cost":
-            require_module_environment(environment)
-            if external_urls:
-                raise ValueError("module-cost owns its endpoints")
-        else:
-            require_idle_environment(environment)
-        if resume or keep or only or start or until or teardown:
-            raise ValueError(f"{workflow} requires a complete uninterrupted paired run")
-        if run_dir is not None:
-            require_unused_run_dir(run_dir)
-    if workflow.startswith("one-shot-") and keep:
+
+def _check_workflow(
+    scenario: ScenarioConfig, environment: EnvironmentConfig, options: RunOptions
+) -> None:
+    """Apply the rules of the workflows that own their whole lifecycle."""
+    workflow = scenario.workflow
+    validate_contract_options(scenario, environment, options)
+    if workflow in ("idle-reactivation", "module-cost"):
+        validate_paired_options(scenario, environment, options)
+        if options.run_dir is not None:
+            require_unused_run_dir(options.run_dir)
+    elif workflow.startswith("one-shot-") and options.keep:
         # Sonata releases the run-owned topology; nothing could release it later.
         raise ValueError(
             "one-shot releases its run-owned topology; --keep is unsupported"
         )
-    if workflow == "soak":
-        check_soak_options(
-            scenario,
-            environment,
-            resume=resume,
-            only=only,
-            start=start,
-            until=until,
-            keep=keep,
-            teardown=teardown,
-            external_urls=external_urls,
-        )
-        if teardown:
-            if keep or run_dir is None:
-                raise ValueError(
-                    "soak teardown requires --run-dir and cannot use --keep"
-                )
-            return
-        if run_dir is not None:
-            require_unused_run_dir(run_dir)
-        missing = missing_executables(
-            ("docker", "k6") if scenario.backend == "container" else ("k6",)
-        )
-        if missing:
-            raise ValueError("soak requires local executables: " + ", ".join(missing))
-    if workflow == "heap-analysis":
-        _check_heap_analysis(
-            environment,
-            selection=bool(resume or only or start or until),
-            external_urls=external_urls,
-            teardown=teardown,
-            keep=keep,
-        )
-    if workflow == "release" and environment_path is None:
-        raise ValueError("release workflow requires --environment")
-    if teardown:
+    elif workflow == "soak":
+        _check_soak(scenario, environment, options)
+    elif workflow == "heap-analysis":
+        validate_heap_options(environment, options)
+        _require_tools("heap analysis", "docker", "k6")
+
+
+def _check_soak(
+    scenario: ScenarioConfig, environment: EnvironmentConfig, options: RunOptions
+) -> None:
+    check_soak_options(scenario, environment, options)
+    if options.teardown:
+        if options.keep or options.run_dir is None:
+            raise ValueError("soak teardown requires --run-dir and cannot use --keep")
         return
-    if resume:
-        if workflow not in JOURNALED_WORKFLOWS or keep or only or start or until:
+    if options.run_dir is not None:
+        require_unused_run_dir(options.run_dir)
+    _require_tools(
+        "soak", *(("docker",) if scenario.backend == "container" else ()), "k6"
+    )
+
+
+def _check_journal(workflow: str, options: RunOptions) -> None:
+    """Require a journal to resume from, and refuse to write over one."""
+    journal = options.run_dir / "workflow.jsonl" if options.run_dir else None
+    if options.resume:
+        if workflow not in JOURNALED_WORKFLOWS or options.keep or options.partial:
             raise ValueError("--resume requires a complete scenario without --keep")
-        if run_dir is None or not (run_dir / "workflow.jsonl").is_file():
+        if journal is None or not journal.is_file():
             raise ValueError(
                 "--resume requires --run-dir with a previous workflow.jsonl"
             )
-    elif run_dir is not None and (run_dir / "workflow.jsonl").exists():
+    elif journal is not None and journal.exists():
         raise ValueError("Existing workflow journal. Choose a fresh --run-dir")
-    validate_scenario_environment(scenario, environment, keep=keep)
-    if (
-        workflow == "loadtest"
-        and scenario.backend == "container"
-        and environment.provider == "local"
-        and missing_executables(("k6",))
-    ):
-        raise ValueError("container load-test requires k6 on the host")
-    require_cli_endpoint(scenario, environment, control_plane_url)
-
-
-def _check_heap_analysis(
-    environment: EnvironmentConfig,
-    *,
-    selection: bool,
-    external_urls: bool,
-    teardown: bool,
-    keep: bool,
-) -> None:
-    """Refuse what a heap-analysis run cannot do, and require its tools."""
-    if selection:
-        raise ValueError(
-            "heap analysis requires its complete uninterrupted "
-            "lifecycle; partial selection or resume is unsupported"
-        )
-    if environment.provider != "local":
-        raise ValueError(
-            "heap analysis currently requires a local container environment"
-        )
-    if external_urls:
-        raise ValueError(
-            "heap analysis owns its endpoints; external URL overrides are unsupported"
-        )
-    if teardown:
-        raise ValueError("heap analysis does not support --teardown")
-    if keep:
-        raise ValueError(
-            "--keep is not supported for heap analysis; MAT "
-            "requires the deployment to be released"
-        )
-    missing = missing_executables(("docker", "k6"))
-    if missing:
-        raise ValueError(
-            "heap analysis requires local executables: " + ", ".join(missing)
-        )
 
 
 def default_run_dir(
@@ -298,6 +238,8 @@ def default_run_dir(
     if run_dir is None and workflow.startswith("one-shot-"):
         return runs_dir / f"one-shot-{uuid4().hex}"
     if run_dir is None and workflow == "soak":
+        from nanolab.plans.soak import unique_soak_run_dir
+
         return unique_soak_run_dir(runs_dir)
     if run_dir is None and workflow == "heap-analysis":
         from nanolab.plans.heap_analysis import unique_heap_analysis_run_dir
@@ -454,11 +396,13 @@ def execute_workflow(
     prepared_comparison: PreparedComparison | None = None,
     provision: bool = True,
     say: Callable[[str], object] = print,
+    on_plan: Callable[[Sequence[TaskDefinition]], None] | None = None,
 ) -> None:
     """Provision what the scenario needs, then build and run its workflow.
 
     A comparison passes `provision=False` and reuses the machines it already
     holds. `sink` is None when the caller has bound its own already.
+    `on_plan` receives the actual selected task identities before execution.
     """
     # Command output routing (SubprocessShell._emit_output) reads the
     # same contextvar, so one bind covers the whole execution layer.
@@ -533,6 +477,13 @@ def execute_workflow(
                 journal_path = directory / "workflow.jsonl"
             one_shot_workflow_completed = False
             try:
+                if on_plan is not None:
+                    on_plan(
+                        tuple(
+                            TaskDefinition(unit.task_id, unit.task.title)
+                            for unit in sonata_workflow.compile(select=selection).tasks
+                        )
+                    )
                 _run_selected_workflow(
                     sonata_workflow,
                     selection=selection,
@@ -633,6 +584,7 @@ def run_and_record(
     start: str | None = None,
     until: str | None = None,
     say: Callable[[str], object] = print,
+    on_plan: Callable[[Sequence[TaskDefinition]], None] | None = None,
 ) -> None:
     """Execute the run, seal a soak's verdict and write its run metadata.
 
@@ -690,6 +642,7 @@ def run_and_record(
             until=until,
             scenario=scenario_path,
             say=say,
+            on_plan=on_plan,
         )
     except BaseException as exc:
         if (resume or paths.distribution is not None) and isinstance(
@@ -697,6 +650,8 @@ def run_and_record(
         ):
             raise
         if sealed:
+            from nanolab.tasks.soak.workflow import finalize_soak_terminal
+
             assert run_dir is not None  # nosec B101 - narrowed by `sealed`
             try:
                 finalize_soak_terminal(run_dir, exc)
@@ -714,6 +669,8 @@ def run_and_record(
             )
         raise
     if sealed:
+        from nanolab.tasks.soak.workflow import finalize_soak_terminal
+
         assert run_dir is not None  # nosec B101 - narrowed by `sealed`
         finalize_soak_terminal(run_dir, None)
     record(soak_metadata_status(run_dir) if sealed else "passed", None)

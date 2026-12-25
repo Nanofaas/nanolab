@@ -14,6 +14,7 @@ from nanolab.tasks.compose import (
     DockerComposeProject,
     compose_endpoints_lock,
     isolated_compose_resource,
+    local_registry,
 )
 from nanolab.tasks.resource_tasks import acquire_now, release_now, resource_of
 
@@ -191,7 +192,37 @@ acquire_now(lock, TaskInputs.empty())
     )
     executor = RecordingExecutor()
 
-    with pytest.raises(ComposeEndpointsBusyError, match="kept or interrupted"):
+    with pytest.raises(ComposeEndpointsBusyError, match="kept or interrupted") as error:
         _run(_locked(_project(), executor))
 
     assert executor.seen == []
+    # Left in place, they hold their names and the next server answers 503.
+    assert "label io.nanofaas.managed=true" in str(error.value)
+
+
+def test_every_plan_holds_the_endpoints_before_it_uses_the_shared_registry():
+    """An offload run released the registry while a validation was pushing to it."""
+    from nanolab import plans
+
+    users = [
+        path.name
+        for path in Path(next(iter(plans.__path__))).glob("*.py")
+        if "docker_registry_resource(" in path.read_text()
+    ]
+
+    assert users == []
+
+
+def test_the_shared_registry_requires_the_endpoints_lock():
+    executor = RecordingExecutor()
+    workflow = Workflow(workflow_id="registry")
+    _endpoints, registry = local_registry(executor)
+    workflow.add(Use(), requires=(registry,))
+
+    titles = [unit.task.title for unit in workflow.compile().tasks]
+
+    assert titles[:3] == [
+        "Acquire Compose endpoints on test:host",
+        "Acquire local registry",
+        "Use project",
+    ]

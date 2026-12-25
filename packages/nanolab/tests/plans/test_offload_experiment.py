@@ -10,12 +10,16 @@ import yaml
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.plans.offload_loadtest import build_offload_loadtest_plan
+from nanolab.workspace.paths import platform_root
 from tests.config.test_offload_experiment import scenario
 from tests.plans.test_offload_loadtest import (
     RecordingExecutor,
     _bindings,
     _UnusedFetcher,
 )
+
+# Its helpers already need the checkout, so without this no run ever selected it.
+pytestmark = pytest.mark.nanofaas
 
 
 def test_experiment_rejects_local_or_shared_generator(tmp_path):
@@ -58,6 +62,8 @@ def test_matched_arms_reuse_workflow_with_explicit_resources(
     import nanolab.plans.offload_experiment as module
     from tests.conftest import source_contract_root
 
+    source = source_contract_root()
+    chart_root = platform_root(source) or source
     captured = {}
 
     def build(request, bindings, **kwargs):
@@ -82,7 +88,7 @@ def test_matched_arms_reuse_workflow_with_explicit_resources(
         env,
         _bindings(RecordingExecutor()),
         run_dir=tmp_path,
-        repo_root=source_contract_root(),
+        repo_root=source,
         fetcher=_UnusedFetcher(),
     )
     assert result == "workflow"
@@ -116,7 +122,7 @@ def test_matched_arms_reuse_workflow_with_explicit_resources(
                     helm,
                     "template",
                     "nanofaas",
-                    str(source_contract_root() / "deploy/helm/nanofaas"),
+                    str(chart_root / "deploy/helm/nanofaas"),
                     *platform.helm_values,
                 ],
                 capture_output=True,

@@ -28,6 +28,15 @@ if TYPE_CHECKING:
     from nanolab.tasks.soak.containerd_runtime import PreparedContainerdSoak
 
 
+# The Rust server has no info endpoint: the soak states these to the process and
+# reads them back from its environment. A Java server reports its own values.
+RETENTION_ENVIRONMENT = {
+    "unkeyed-sync-outcome": "NANOFAAS_EXECUTIONSTORE_SYNCTTL",
+    "terminal-key-and-readable-outcome": "NANOFAAS_EXECUTIONSTORE_TTL",
+    "live-key-and-execution": "NANOFAAS_EXECUTIONSTORE_MAXLIFETIME",
+}
+
+
 def _duration_seconds(value: object) -> float:
     """Parse observed Spring Duration values without assuming an absent default."""
     if not isinstance(value, str):
@@ -205,10 +214,9 @@ def observe_local_process(target: Target) -> dict[str, Any]:
         if "=" in item
     )
     executable = (directory / "exe").readlink().name
-    runtime = (
-        "jvm" if executable == "java" else "node" if executable == "node" else None
-    )
+    runtime = {"java": "jvm", "node": "node", "nanofaas": "native"}.get(executable)
     options = []
+    retention = {}
     argument_evidence = {}
     if runtime == "jvm":
         argument_evidence = {
@@ -252,6 +260,16 @@ def observe_local_process(target: Target) -> dict[str, Any]:
             if not arg.startswith("-"):
                 break
             options.append(arg)
+    elif runtime == "native":
+        options.extend(argv[1:])
+        if all(name in env for name in RETENTION_ENVIRONMENT.values()):
+            retention = {
+                "retention_s": {
+                    key: _duration_seconds(env[name])
+                    for key, name in RETENTION_ENVIRONMENT.items()
+                },
+                "retention_source": "procfs/environ",
+            }
     after = collect_procfs(target.process_id, target.container_id)
     if before["start_ticks"] != after["start_ticks"]:
         raise ValueError(
@@ -268,6 +286,7 @@ def observe_local_process(target: Target) -> dict[str, Any]:
         "runtime_options": options if runtime is not None else None,
         "runtime_source": "procfs/exe,cmdline,environ",
         "runtime_argument_evidence": argument_evidence,
+        **retention,
         "capabilities": ["procfs", "docker-engine"],
         "collection_sources": ["procfs", "docker-engine"],
     }

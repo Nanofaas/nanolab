@@ -178,15 +178,7 @@ def _paired_block(block: dict) -> dict | None:
             for k in ("block", "role", "plannedBlocks", "protocolSha256")
         ):
             raise ValueError("block differs from frozen campaign scope")
-        if not (
-            evidence.valid
-            and evidence.planned > 0
-            and evidence.emitted == evidence.planned
-            and evidence.completed + evidence.errors == evidence.planned
-            and not evidence.censored
-            and not evidence.generator_deficit
-            and evidence.observations.get("loadExecuted") is not False
-        ):
+        if not evidence.conforming:
             return None
         outcomes[mode] = edge_outcomes(evidence, trace)
     if len({row["planned"] for row in outcomes.values()}) != 1:

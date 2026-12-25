@@ -8,15 +8,14 @@ from uuid import uuid4
 from sonata_engine import Workflow
 from sonata_tasks.buildx import buildx_builder_resource
 from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskExecutor
-from sonata_tasks.registry import docker_registry_resource
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.core.deployment import (
     LOCAL_NANOFAAS_REPOSITORY,
     LOCAL_REGISTRY,
-    REGISTRY_CONTAINER_NAME,
 )
+from nanolab.tasks.compose import local_registry
 from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.soak.composition import (
     compose_frozen_soak_workflow as compose_frozen_soak_workflow,
@@ -135,11 +134,8 @@ def build_soak_plan(
         requires=recipe_requires,
         buildkitd_config=builder_config,
     )
-    registry = docker_registry_resource(
-        executor=RoleBoundCommandTaskExecutor(bindings),
-        role="host",
-        container=REGISTRY_CONTAINER_NAME,
-        requires=recipe_requires,
+    _, registry = local_registry(
+        RoleBoundCommandTaskExecutor(bindings), requires=recipe_requires
     )
     workflow.add(
         RunSingleVersionSoak(

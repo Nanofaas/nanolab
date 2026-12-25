@@ -18,22 +18,8 @@ from urllib.parse import quote
 import httpx
 from sonata_tasks.tasks.executors import VmCommandRunner
 
-
-class Sampling(Protocol):
-    """Something that samples for as long as the load runs.
-
-    All the load task does is bracket the run, so this is all it should have to
-    be given — asking for the reading too would exclude a sampler that only
-    records elsewhere.
-    """
-
-    def start(self) -> None:
-        """Start sampling for the load run."""
-        ...
-
-    def stop(self) -> None:
-        """Stop sampling once the load run is over."""
-        ...
+from nanolab.tasks.loadtest.sampling import Sampling as Sampling
+from nanolab.tasks.loadtest.sampling import start_sampling_thread
 
 
 class InitialReplicaCheck(Protocol):
@@ -324,10 +310,9 @@ class ReplicaWatcher:
         # unaffected — it asks whether the function was dropped mid-load, which
         # does not depend on having seen the start.
         self._sample()
-        self._thread = threading.Thread(
-            target=self._loop, name="replica-watcher", daemon=True
+        self._thread = start_sampling_thread(
+            target=self._loop, stop=self._stop, name="replica-watcher"
         )
-        self._thread.start()
 
     def stop(self) -> None:
         """Stop sampling and wait for the thread to finish."""

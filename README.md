@@ -41,6 +41,8 @@ export NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions
 
 ## Presets and operator workspace
 
+For installed Python use, see the shared [planning and execution operations](docs/python-api.md).
+
 Distributed scenarios, recipes, payloads and environment templates have one
 canonical home: `packages/nanolab/src/nanolab/assets/presets/`. Source and wheel
 installations use the same tree. Diagnostic helpers and probes live in
@@ -186,7 +188,8 @@ file. Use a clean checkout at the BOM revision for remote and recipe builds.
 | Workflow | Source of functions and payloads |
 | --- | --- |
 | Local container validation and load tests without a recipe | Standalone catalog. Load tests read `functions/<family>/payloads/performance-<profile>.json`. Select a control-plane image with the modules the workload requires. |
-| CLI from source, container or Kubernetes without a recipe | Standalone catalog. Keep `NANOFAAS_ROOT` on Java for the CLI and local server build. For provisioned Kubernetes set `NANOFAAS_PLATFORM_ROOT` to the platform checkout for Helm. NanoLab copies the compiled Java CLI separately and selects published images at the Java version. |
+| CLI from source, container or Kubernetes without a recipe | Standalone catalog. Keep `NANOFAAS_ROOT` on Java for the CLI and local server build. For provisioned Kubernetes set `NANOFAAS_PLATFORM_ROOT` to the platform checkout for Helm. NanoLab copies the compiled Java CLI separately and selects published images at the Java version, with the JVM server (`-jvm`) because the native one has no runtime-config admin API. |
+| Kubernetes load tests, offload load tests and idle reactivation without a recipe, on virtual machines | Standalone catalog. Keep `NANOFAAS_ROOT` on Java, which the machine builds, and set `NANOFAAS_PLATFORM_ROOT` to the platform checkout: NanoLab copies its Helm chart beside the sources. |
 | Container validation and load tests, Kubernetes and containerd validation with platform recipes | Clean catalog matching the platform BOM. Containerd also needs the pinned Java source. |
 | [Azure Rust calibration](docs/azure-rust-calibration.md) | Explicit `--functions-root` and its SDK submodule. |
 | Platform release and CLI with `--distribution` | Verified distribution and matching profile inputs. No source catalog required. |
@@ -236,7 +239,7 @@ report. Run the pure partitions locally
 with `uv run --locked --all-packages --all-groups bash scripts/test-pure.sh`.
 
 The source checks, plans, CLI smoke test and recipe validation use
-`Nanofaas/nanofaas` at `4289bdbc71ba1de249883905021b5d097801fcda`.
+`Nanofaas/nanofaas` at `aeaba046bb7cd2e2d9b25f6899fbd1fc8c53bdd7`.
 The setup action reads the Java and functions revisions from its BOM and
 checks the initialized SDK against the same BOM. The inventory test compares
 42 implementations and nine benchmark corpora to frozen migration digests.

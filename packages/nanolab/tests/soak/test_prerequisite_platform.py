@@ -205,6 +205,31 @@ def test_inert_factory_and_real_observer_projection(case):
     assert deployments[0].run_id != factory.prepared.run_id
 
 
+def test_retention_observed_on_the_process_needs_no_info_endpoint(case, monkeypatch):
+    """The Rust server has none: its retention is read from its environment."""
+    factory, inputs, calls, _ = case
+    effective = inputs["relevant_config"]["sync"]["effective_config"]
+    monkeypatch.setattr(
+        platform,
+        "observe_local_process",
+        lambda target: {
+            **effective["roles"][target.role],
+            **(
+                {"retention_s": effective["retention_s"]}
+                if target.role == "control-plane"
+                else {}
+            ),
+        },
+    )
+
+    async def run():
+        async with factory("sync", "one", inputs) as live:
+            assert await live.observe_config() == inputs["relevant_config"]
+
+    asyncio.run(run())
+    assert "/actuator/info" not in calls
+
+
 def test_owned_manifest_matches_current_function_response():
     manifest = {
         "name": "echo",

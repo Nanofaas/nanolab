@@ -339,7 +339,8 @@ def test_a_two_function_comparison_records_both_functions_refusals() -> None:
     a third of the offered load - were never recorded anywhere. The gate used to
     be concurrency control, which a build comparison never enables.
     """
-    from nanolab.plans.loadtest import _default_prometheus_queries, neighbour_name
+    from nanolab.application.loadtest_policy import neighbour_name
+    from nanolab.plans.loadtest import _default_prometheus_queries
 
     config = _config()
     assert len(config.functions) == 2

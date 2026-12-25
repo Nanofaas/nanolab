@@ -25,21 +25,49 @@ from nanolab.tasks.one_shot.conservation import RunEvidence
 from nanolab.tasks.one_shot.statistics import quantile
 from nanolab.tasks.one_shot.trace import TraceArtifact
 
+_ROUTES: tuple[str, ...] = ("local", "peer", "cloud")
+_OUTCOMES: tuple[str, ...] = ("planned", "completed", "errors")
+_EDGE_LABELS = {"function": "Function", "epoch": "Epoch", "origin": "Node"}
+
+
+def _cloud_nodes(parameters: dict[str, Any]) -> set[str]:
+    nodes = parameters.get("nodes", [])
+    return {row["id"] for row in nodes if row.get("kind") == "cloud"} or {"cloud"}
+
+
+def _count_cells(
+    evidence: RunEvidence | None, cloud: set[str]
+) -> tuple[dict[str, int], dict[str, int], dict[str, dict[str, dict[str, int]]]]:
+    """Count routes, calls sent straight to the cloud, and edge outcomes by group."""
+    routing: dict[str, int] = dict.fromkeys(_ROUTES, 0)
+    direct: dict[str, int] = dict.fromkeys(_OUTCOMES, 0)
+    groups: dict[str, dict[str, dict[str, int]]] = {key: {} for key in _EDGE_LABELS}
+    for cell in evidence.cells if evidence else ():
+        outcomes = {key: int(cast(int, cell.get(key, 0))) for key in _OUTCOMES}
+        if cell["origin"] in cloud:
+            for key, count in outcomes.items():
+                direct[key] += count
+            continue
+        routes = dict.fromkeys(_ROUTES, 0)
+        for node, count in cast(dict[str, int], cell.get("destinations", {})).items():
+            local = "local" if node == cell["origin"] else "peer"
+            routes["cloud" if node in cloud else local] += int(count)
+        for key, count in routes.items():
+            routing[key] += count
+        for dimension, by_value in groups.items():
+            group = by_value.setdefault(
+                str(cell[dimension]), dict.fromkeys((*_OUTCOMES, *_ROUTES), 0)
+            )
+            for key, count in (outcomes | routes).items():
+                group[key] += count
+    return routing, direct, groups
+
 
 def summarize(
     manifest: CampaignManifest, evidence: RunEvidence | None
 ) -> dict[str, Any]:
     """Use physical completions for throughput and retain all unresolved originals."""
-    conforming = bool(
-        evidence is not None
-        and evidence.valid
-        and evidence.planned > 0
-        and evidence.emitted == evidence.planned
-        and evidence.completed + evidence.errors == evidence.planned
-        and not evidence.censored
-        and not evidence.generator_deficit
-        and evidence.observations.get("loadExecuted") is not False
-    )
+    conforming = evidence is not None and evidence.conforming
     result: dict[str, Any] = {
         "provider": manifest.provider,
         "purpose": manifest.purpose,
@@ -73,60 +101,9 @@ def summarize(
     result["throughputOriginalsPerSecond"] = (
         evidence.completed / duration if evidence and duration else None
     )
-    routing = {"local": 0, "peer": 0, "cloud": 0}
-    cloud = {
-        row["id"] for row in parameters.get("nodes", []) if row.get("kind") == "cloud"
-    } or {"cloud"}
-    direct = {"planned": 0, "completed": 0, "errors": 0}
-    if evidence:
-        for cell in evidence.cells:
-            if cell["origin"] in cloud:
-                for key in direct:
-                    direct[key] += int(cast(int, cell.get(key, 0)))
-                continue
-            destinations = cell.get("destinations", {})
-            if isinstance(destinations, dict):
-                for destination, count in destinations.items():
-                    category = (
-                        "cloud"
-                        if destination in cloud
-                        else "local"
-                        if destination == cell["origin"]
-                        else "peer"
-                    )
-                    routing[category] += int(cast(int, count))
+    routing, direct, edge_groups = _count_cells(evidence, _cloud_nodes(parameters))
     result["outcomesByCell"] = evidence.model_dump()["cells"] if evidence else None
-    edge_groups: dict[str, dict[str, dict[str, int]]] = {
-        key: {} for key in ("function", "epoch", "origin")
-    }
-    if evidence:
-        for cell in evidence.cells:
-            if cell["origin"] in cloud:
-                continue
-            destinations = cast(dict[str, int], cell.get("destinations", {}))
-            for dimension, groups in edge_groups.items():
-                group = groups.setdefault(
-                    str(cell[dimension]),
-                    dict.fromkeys(
-                        ("planned", "completed", "errors", "local", "peer", "cloud"), 0
-                    ),
-                )
-                for field in ("planned", "completed", "errors"):
-                    group[field] += int(cast(int, cell.get(field, 0)))
-                for destination, count in destinations.items():
-                    category = (
-                        "cloud"
-                        if destination in cloud
-                        else "local"
-                        if destination == cell["origin"]
-                        else "peer"
-                    )
-                    group[category] += count
-    for dimension, label in (
-        ("function", "Function"),
-        ("epoch", "Epoch"),
-        ("origin", "Node"),
-    ):
+    for dimension, label in _EDGE_LABELS.items():
         result["edgeOutcomesBy" + label] = edge_groups[dimension] if evidence else None
     result["edgeOriginals"] = (
         {field: getattr(evidence, field) - direct[field] for field in direct}

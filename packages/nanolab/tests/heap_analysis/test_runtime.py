@@ -1352,3 +1352,33 @@ def test_local_wiring_creates_the_run_root_before_building_the_helper(
 
     assert observed == [(run_dir, True)]
     assert run_dir.is_dir()
+
+
+def test_heap_session_rejects_discovered_rust_before_creating_diagnostic_helper(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import nanolab.tasks.heap_analysis.runtime as heap_runtime
+
+    session, deployment = local_session(
+        tmp_path,
+        diagnostic_inputs={"roles": {"control-plane": control_plane_decision()}},
+    )
+    target = Target(
+        role="control-plane",
+        container_id="r" * 64,
+        process_id=1,
+        process_started_at="2026-12-23T00:00:00Z",
+        image_digest=DIGEST,
+        runtime="rust",
+    )
+    monkeypatch.setattr(deployment, "discover", lambda: (target,))
+
+    def no_helper(*_args, **_kwargs):
+        pytest.fail("A JVM diagnostic helper must not attach to Rust")
+
+    monkeypatch.setattr(heap_runtime, "LocalDockerDiagnosticProvisioner", no_helper)
+    with pytest.raises(RuntimeError, match="no running JVM control plane to analyze"):
+        session.observe("before-baseline")
+    session.close()
+    assert session._helper is None
+    assert not (tmp_path / "evidence" / "runtime-before-baseline.json").exists()

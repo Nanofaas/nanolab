@@ -14,7 +14,7 @@ from pathlib import Path
 
 from nanolab.images.plan import ImageCell, build_image_plan
 from nanolab.release.model import ArtifactEvidence
-from nanolab.release.remote_retry import retry_on_connection_death
+from nanolab.release.remote_retry import retry_on_connection_death, skopeo_digest
 from nanolab.release.versioning import normalize_version
 
 GHCR_REPOSITORY = "ghcr.io/miciav/nanofaas"
@@ -345,21 +345,12 @@ def _registry_digest(
     *,
     authfile: str,
 ) -> str:
-    result = _exec(
-        provider,
-        request,
-        (
-            "skopeo",
-            "inspect",
-            f"--authfile={authfile}",
-            "--format={{.Digest}}",
-            f"docker://{reference}",
-        ),
+    return skopeo_digest(
+        lambda argv: _exec(provider, request, argv),
+        reference,
+        f"--authfile={authfile}",
+        kind="published",
     )
-    digest = str(getattr(result, "stdout", "")).strip()
-    if not digest.startswith("sha256:") or len(digest) != 71:
-        raise RuntimeError(f"invalid published digest for {reference}")
-    return digest
 
 
 def _exec(

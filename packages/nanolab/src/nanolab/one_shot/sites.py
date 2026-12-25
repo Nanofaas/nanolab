@@ -37,6 +37,16 @@ from nanolab.tasks.vm.orchestrator import VmOrchestrator
 SITE_COMMAND_SECONDS = 600
 
 
+def running_vm_cpus(inventory: str) -> int:
+    """Sum the vCPUs of the running VMs in a `multipass info` JSON document."""
+    info = json.loads(inventory)
+    if info.get("errors"):
+        raise RuntimeError("external VM inventory is incomplete")
+    return sum(
+        int(vm["cpu_count"]) for vm in info["info"].values() if vm["state"] == "Running"
+    )
+
+
 def control_path() -> str:
     """Return the shared SSH control socket pattern (short: sockets have a limit)."""
     base = Path(tempfile.gettempdir())
@@ -271,14 +281,7 @@ class SiteHost:
             text=True,
             timeout=SITE_COMMAND_SECONDS,
         )
-        info = json.loads(result.stdout)
-        if info.get("errors"):
-            raise RuntimeError("external VM inventory is incomplete")
-        return sum(
-            int(vm["cpu_count"])
-            for vm in info["info"].values()
-            if vm["state"] == "Running"
-        )
+        return running_vm_cpus(result.stdout)
 
     def mirror(self, patterns: list[str], root: Path) -> Path:
         """Copy the host files matching `patterns` under `root`, keeping paths.

@@ -36,15 +36,13 @@ from nanolab.tasks.platform import (
     PlatformFunction,
     PlatformRequest,
     add_platform,
+    add_recipe_identity_checks,
+    recipe_image_check,
+    recipe_image_requires,
 )
 from nanolab.tasks.recipes.containerd import RecipeContainerdImageCheckTask
 from nanolab.tasks.recipes.kubernetes import (
     MinikubeTarget,
-    RecipeKubernetesImageCheckTask,
-)
-from nanolab.tasks.recipes.validation import (
-    RecipeImageCheckTask,
-    RecipeMetadataCheckTask,
 )
 from nanolab.tasks.resources import (
     ContainerdResourceCheckTask,
@@ -110,6 +108,54 @@ def _queue_summary_path(request: ValidateWorkflowRequest, run_id: str) -> Path:
     if recipe.remote_root is not None:
         return Path(str(recipe.remote_root)) / "k8s-queue-burst.json"
     return recipe.run_dir / "k8s-queue-burst.json"
+
+
+def _function_image_check(
+    request: ValidateWorkflowRequest,
+    function: PlatformFunction,
+    executor: CommandTaskExecutor,
+    cwd: Path | None,
+) -> Task[Any]:
+    """Compare one function's running image with the recipe report."""
+    if request.backend != "containerd":
+        return recipe_image_check(request, function, executor=executor, cwd=cwd)
+    binding = request.recipe
+    if binding is None or request.rootless_run is None:
+        raise ValueError("Containerd recipe requires a rootless run")
+    return RecipeContainerdImageCheckTask(
+        binding.distribution,
+        function=(function.name, *binding.functions[function.name]),
+        run=request.rootless_run,
+        executor=executor,
+        role=request.role,
+        run_dir=binding.run_dir,
+        cwd=cwd,
+    )
+
+
+def _recovery_task(
+    request: ValidateWorkflowRequest,
+    function: PlatformFunction,
+    endpoint: Any,
+    executor: CommandTaskExecutor,
+    cwd: Path | None,
+) -> Task[Any]:
+    """Restart the backend's control plane and require `function` to survive it."""
+    common = {
+        "name": function.name,
+        "payload": function.payload,
+        "endpoint": endpoint,
+        "executor": executor,
+        "role": request.role,
+        "cwd": cwd,
+    }
+    if request.backend == "containerd" and request.rootless_run is not None:
+        return ContainerdPersistentRecoveryTask(run=request.rootless_run, **common)
+    if request.backend == "container" and request.recovery_project is not None:
+        return ContainerPersistentRecoveryTask(
+            project=request.recovery_project, **common
+        )
+    return KubernetesPersistentRecoveryTask(namespace=request.namespace, **common)
 
 
 def _inspection_task(
@@ -201,116 +247,16 @@ def build_validate_workflow(  # NOSONAR (S3776): assembly mirrors the execution 
         else None,
     )
 
-    if request.recipe is not None:
-        binding = request.recipe
-        workflow.add(
-            RecipeMetadataCheckTask(
-                binding.distribution,
-                executor=executor,
-                run_dir=binding.run_dir,
-                endpoint=platform.endpoint,
-                role=request.role,
-            ),
-            requires=(*requires, *platform.resources, binding.distribution),
-        )
-        if request.backend == "k8s":
-            workflow.add(
-                RecipeKubernetesImageCheckTask(
-                    binding.distribution,
-                    namespace=request.namespace,
-                    deployment="nanofaas-control-plane",
-                    component=("control-plane", "control-plane", "java"),
-                    executor=executor,
-                    role=request.role,
-                    run_dir=binding.run_dir,
-                    target=cast(Resource[MinikubeTarget] | None, binding.target),
-                ),
-                requires=(
-                    *requires,
-                    *platform.resources,
-                    binding.distribution,
-                    *((binding.target,) if binding.target is not None else ()),
-                ),
-            )
-        elif request.backend == "container":
-            if binding.project is None:
-                raise ValueError(
-                    "Container recipe validation requires a Compose project"
-                )
-            workflow.add(
-                RecipeImageCheckTask(
-                    binding.distribution,
-                    executor=executor,
-                    run_dir=binding.run_dir,
-                    project=binding.project,
-                    cwd=cwd or Path.cwd(),
-                ),
-                requires=(*requires, *platform.resources, binding.distribution),
-            )
-
-    def check_k8s_image(function: PlatformFunction, registered: Resource[Any]) -> None:
-        binding = request.recipe
-        if binding is None:
-            raise ValueError("Kubernetes image verification needs a recipe")
-        recipe_name, sdk = binding.functions[function.name]
-        kind = "service" if function.name in binding.services else "function"
-        workflow.add(
-            RecipeKubernetesImageCheckTask(
-                binding.distribution,
-                namespace=request.namespace,
-                deployment=f"fn-{function.name}",
-                component=(kind, recipe_name, sdk),
-                executor=executor,
-                role=request.role,
-                run_dir=binding.run_dir,
-                target=cast(Resource[MinikubeTarget] | None, binding.target),
-            ),
-            requires=(
-                *requires,
-                registered,
-                binding.distribution,
-                *((binding.target,) if binding.target is not None else ()),
-            ),
-        )
+    add_recipe_identity_checks(
+        workflow, request, platform, executor=executor, cwd=cwd, requires=requires
+    )
 
     for function, registered in zip(
         request.functions, platform.functions, strict=False
     ):
         if request.persistent_recovery:
-            if request.backend == "containerd" and request.rootless_run is not None:
-                recovery = ContainerdPersistentRecoveryTask(
-                    name=function.name,
-                    payload=function.payload,
-                    run=request.rootless_run,
-                    endpoint=platform.endpoint,
-                    executor=executor,
-                    role=request.role,
-                    cwd=cwd,
-                )
-            elif (
-                request.backend == "container" and request.recovery_project is not None
-            ):
-                recovery = ContainerPersistentRecoveryTask(
-                    name=function.name,
-                    payload=function.payload,
-                    project=request.recovery_project,
-                    endpoint=platform.endpoint,
-                    executor=executor,
-                    role=request.role,
-                    cwd=cwd,
-                )
-            else:
-                recovery = KubernetesPersistentRecoveryTask(
-                    name=function.name,
-                    payload=function.payload,
-                    namespace=request.namespace,
-                    endpoint=platform.endpoint,
-                    executor=executor,
-                    role=request.role,
-                    cwd=cwd,
-                )
             workflow.add(
-                recovery,
+                _recovery_task(request, function, platform.endpoint, executor, cwd),
                 requires=(*requires, *platform.resources, registered),
             )
             continue
@@ -326,44 +272,10 @@ def build_validate_workflow(  # NOSONAR (S3776): assembly mirrors the execution 
             requires=(*requires, *platform.resources, registered),
         )
         if request.recipe is not None:
-            binding = request.recipe
-            recipe_name, sdk = binding.functions[function.name]
-            if request.backend == "k8s":
-                check_k8s_image(function, registered)
-            elif request.backend == "containerd":
-                if request.rootless_run is None:
-                    raise ValueError("Containerd recipe requires a rootless run")
-                workflow.add(
-                    RecipeContainerdImageCheckTask(
-                        binding.distribution,
-                        function=(function.name, recipe_name, sdk),
-                        run=request.rootless_run,
-                        executor=executor,
-                        role=request.role,
-                        run_dir=binding.run_dir,
-                        cwd=cwd,
-                    ),
-                    requires=(*requires, registered, binding.distribution),
-                )
-            elif request.backend == "container":
-                if binding.project is None:
-                    raise ValueError(
-                        "Container recipe validation requires a Compose project"
-                    )
-                workflow.add(
-                    RecipeImageCheckTask(
-                        binding.distribution,
-                        executor=executor,
-                        run_dir=binding.run_dir,
-                        project=binding.project,
-                        cwd=cwd or Path.cwd(),
-                        function=(function.name, recipe_name, sdk),
-                        kind="service"
-                        if function.name in binding.services
-                        else "function",
-                    ),
-                    requires=(*requires, registered, binding.distribution),
-                )
+            workflow.add(
+                _function_image_check(request, function, executor, cwd),
+                requires=(*requires, registered, *recipe_image_requires(request)),
+            )
         workflow.add(
             _inspection_task(request, function, executor, cwd),
             requires=(*requires, registered),
@@ -497,7 +409,16 @@ def build_validate_workflow(  # NOSONAR (S3776): assembly mirrors the execution 
             and request.recipe is not None
             and request.queue_probe.name in request.recipe.services
         ):
-            check_k8s_image(request.queue_probe, queue_registered)
+            workflow.add(
+                recipe_image_check(
+                    request, request.queue_probe, executor=executor, cwd=cwd
+                ),
+                requires=(
+                    *requires,
+                    queue_registered,
+                    *recipe_image_requires(request),
+                ),
+            )
         if request.queue_burst_script is not None:
             workflow.add(
                 CommandTask(
@@ -533,54 +454,45 @@ def build_validate_workflow(  # NOSONAR (S3776): assembly mirrors the execution 
         assets = request.retry_backoff_assets
         image = request.functions[0].image
         namespace = request.namespace
-        workflow.add(
-            CommandTask(
-                title="Replay retry backoff immediate ready and warm bursts",
-                semantic_key=f"retry-backoff-burst:{image}:{namespace}",
-                argv=endpoint_argv(
-                    platform.endpoint,
-                    lambda endpoint: (
-                        "python3",
-                        str(assets / "retry_backoff_burst.py"),
-                        "--validate-candidate",
-                        "--url",
-                        endpoint,
-                        "--namespace",
-                        namespace,
-                        "--image",
-                        image,
-                        "--out",
-                        str(Path(gettempdir()) / f"nanolab-retry-burst-{run_id}"),
-                    ),
-                ),
-                executor=executor,
-                role=request.role,
-                options=CommandOptions(cwd=cwd),
+        for title, key, script, output, arguments in (
+            (
+                "Replay retry backoff immediate ready and warm bursts",
+                f"retry-backoff-burst:{image}:{namespace}",
+                "retry_backoff_burst.py",
+                "burst",
+                ("--namespace", namespace, "--image", image),
             ),
-            requires=(*requires, *platform.resources, platform.functions[0]),
-        )
-        workflow.add(
-            CommandTask(
-                title="Record upstream retry hint attempts",
-                semantic_key="retry-hint-probe-v1",
-                argv=endpoint_argv(
-                    platform.endpoint,
-                    lambda endpoint: (
-                        "python3",
-                        str(assets / "retry_hint_probe.py"),
-                        "--validate-candidate",
-                        "--url",
-                        endpoint,
-                        "--out",
-                        str(Path(gettempdir()) / f"nanolab-retry-hint-{run_id}"),
-                    ),
-                ),
-                executor=executor,
-                role=request.role,
-                options=CommandOptions(cwd=cwd),
+            (
+                "Record upstream retry hint attempts",
+                "retry-hint-probe-v1",
+                "retry_hint_probe.py",
+                "hint",
+                (),
             ),
-            requires=(*requires, *platform.resources, platform.functions[0]),
-        )
+        ):
+            command = ("python3", str(assets / script), "--validate-candidate")
+            out = str(Path(gettempdir()) / f"nanolab-retry-{output}-{run_id}")
+            workflow.add(
+                CommandTask(
+                    title=title,
+                    semantic_key=key,
+                    argv=endpoint_argv(
+                        platform.endpoint,
+                        lambda endpoint, command=command, more=arguments, out=out: (
+                            *command,
+                            "--url",
+                            endpoint,
+                            *more,
+                            "--out",
+                            out,
+                        ),
+                    ),
+                    executor=executor,
+                    role=request.role,
+                    options=CommandOptions(cwd=cwd),
+                ),
+                requires=(*requires, *platform.resources, platform.functions[0]),
+            )
     if request.backend == "k8s" and request.recipe is not None:
         binding = request.recipe
         function = request.functions[0]

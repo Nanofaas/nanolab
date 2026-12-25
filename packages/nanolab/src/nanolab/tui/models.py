@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Literal
 
 from sonata_engine.workflow.models import WorkflowState
+
+type PhaseState = WorkflowState | Literal["skipped"]
 
 
 @dataclass(slots=True)
@@ -21,7 +24,7 @@ class TuiPhaseSnapshot:
     label: str
     task_id: str | None = None
     parent_task_id: str | None = None
-    status: WorkflowState = "pending"
+    status: PhaseState = "pending"
     detail: str = ""
     started_at: float | None = None
     finished_at: float | None = None

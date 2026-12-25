@@ -98,6 +98,7 @@ def test_compiled_platform_resources_outlive_measurement(tmp_path, monkeypatch):
         ownership=ownership,
         cwd=tmp_path,
         api_endpoint="http://127.0.0.1:18080",
+        role_endpoints=("http://127.0.0.1:18081/metrics",),
         release_timeout_s=75.0,
     )
     tasks = workflow.compile().tasks
@@ -110,8 +111,35 @@ def test_compiled_platform_resources_outlive_measurement(tmp_path, monkeypatch):
         index > consumer for index, task in enumerate(tasks) if task.kind == "release"
     )
     assert len(tasks[consumer].required_resources) >= 4
+    titles = [task.task.title for task in tasks]
+    ready = next(i for i, title in enumerate(titles) if "every role" in title)
+    assert ready < consumer
     assert not any("Build image" in task.task.title for task in tasks)
     assert cleanup["timeout_s"] == 75.0
+
+
+def test_measurement_waits_until_every_role_answers(monkeypatch):
+    """A Rust server is ready long before a JVM function beside it."""
+    import nanolab.tasks.soak.composition as module
+
+    answers = {"http://cp": ["up"], "http://fn": [ConnectionResetError(), "up"]}
+    asked = []
+
+    def collect(url, timeout):
+        asked.append(url)
+        answer = answers[url].pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    monkeypatch.setattr(module, "collect_http", collect)
+    monkeypatch.setattr(module.time, "sleep", lambda _: None)
+    module.wait_for_roles(tuple(answers), timeout_s=5)
+    assert asked == ["http://cp", "http://fn", "http://fn"]
+
+    answers["http://fn"] = [ConnectionRefusedError("refused")]
+    with pytest.raises(RuntimeError, match="http://fn"):
+        module.wait_for_roles(("http://fn",), timeout_s=0)
 
 
 class _CompileOnlyExecutor:
@@ -157,6 +185,7 @@ def test_function_registration_uses_api_not_management_readiness(tmp_path, monke
         ),
         measurement=SimpleNamespace(observer=object()),  # pyright: ignore[reportArgumentType]
         ownership=ownership,
+        role_endpoints=(),
         cwd=tmp_path,
         api_endpoint="http://127.0.0.1:18080",
     )
@@ -555,8 +584,6 @@ def test_recipe_owned_resources_cleanup_preserves_selection(
     import sonata_tasks.registry as registry_module
     from sonata_tasks.execution.models import TaskResult
 
-    from nanolab.application.inputs import load_scenario
-
     seen = []
 
     class Executor:
@@ -603,7 +630,7 @@ def test_recipe_owned_resources_cleanup_preserves_selection(
 
     original_registry = registry_module.docker_registry_resource
     monkeypatch.setattr(
-        "nanolab.plans.soak.docker_registry_resource",
+        "nanolab.tasks.compose.docker_registry_resource",
         lambda **kwargs: original_registry(**kwargs, ready=lambda: True),
     )
     monkeypatch.setattr("nanolab.plans.soak.RunSingleVersionSoak", FailRuntime)
@@ -612,11 +639,7 @@ def test_recipe_owned_resources_cleanup_preserves_selection(
         lambda config: None,
     )
     workflow = build_soak_plan(
-        recipe_scenario()
-        if purpose == "smoke"
-        else load_scenario(
-            discover_tool_root() / "scenarios/memory-soak-sync-container.yaml"
-        ),
+        recipe_scenario() if purpose == "smoke" else p24_recipe_scenario(),
         EnvironmentConfig(provider="local"),
         RoleBindings({"host": Executor()}),
         run_dir=tmp_path / "run",
@@ -642,14 +665,22 @@ def test_recipe_environment_accepts_container_smoke_soak():
     require_recipe_environment(recipe_scenario(), EnvironmentConfig(provider="local"))
 
 
-def test_p24_recipe_plan_is_deferred(tmp_path):
+def p24_recipe_scenario():
+    """Load the shipped P24 scenario with the recipe it no longer selects."""
     from nanolab.application.inputs import load_scenario
+
+    root = discover_tool_root()
+    config = load_scenario(root / "scenarios/memory-soak-sync-container.yaml")
+    return config.model_copy(
+        update={"recipe_profile": root / "recipes/soak-container-p24-jvm.yaml"}
+    )
+
+
+def test_p24_recipe_plan_is_deferred(tmp_path):
     from nanolab.plans.validate import require_recipe_environment
     from nanolab.tasks.soak.runtime import RunSingleVersionSoak
 
-    config = load_scenario(
-        discover_tool_root() / "scenarios/memory-soak-sync-container.yaml"
-    )
+    config = p24_recipe_scenario()
     require_recipe_environment(config, EnvironmentConfig(provider="local"))
     workflow = build_soak_plan(
         config,

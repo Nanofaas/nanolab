@@ -64,7 +64,8 @@ def write_report(platform, recipe, output, tag):
 
     control = data["controlPlane"]
     rows = []
-    items = [("control-plane", dict(control, name="control-plane", sdk="java"))]
+    owner = "rust" if control["build"]["mode"] == "rust" else "java"
+    items = [("control-plane", dict(control, name="control-plane", sdk=owner))]
     for kind in ("function", "service"):
         items.extend((kind, item) for item in data.get(kind + "s", []))
     for kind, item in items:
@@ -76,16 +77,18 @@ def write_report(platform, recipe, output, tag):
             "name": name,
             "sdk": sdk,
             "mode": mode,
-            "source": source("java" if server else "functions"),
+            "source": source(owner if server else "functions"),
             "image": None,
             "files": [],
             "artifact": None,
         }
-        if server:
+        if server and owner == "java":
             row.update(
                 variant=item["build"]["variant"],
                 optimization="3" if mode == "native" else "c2",
             )
+        elif server:
+            row["rust"] = {"profile": item["build"]["profile"]}
         elif sdk == "dockerfile":
             row["source"] = dict(source("sdks"), subdir="runtimes/watchdog")
         else:
@@ -108,10 +111,17 @@ def write_report(platform, recipe, output, tag):
                 "monitoring": [] if lite else ["jfr"],
                 "optimization": "3",
             }
-        if mode in {"jvm", "native"}:
+        if mode in {"jvm", "native", "rust"}:
             prefix = "control-plane/" if server else f"{kind}s/{sdk}/{name}/"
             row["artifact"] = prefix
-            path = prefix + ("application" if mode == "native" else "app.jar")
+            path = (
+                prefix
+                + {
+                    "native": "application",
+                    "jvm": "app.jar",
+                    "rust": "nanofaas-control-plane",
+                }[mode]
+            )
             write(output, path, "sample")
             row["files"] = [
                 {"path": path, "sha256": hashlib.sha256(b"sample").hexdigest()}
@@ -162,12 +172,15 @@ def platform(tmp_path, monkeypatch):
             "rev": digit * 40,
             "version": "1.2.3",
         }
-        for role, digit in zip(("java", "sdks", "functions"), "abc", strict=True)
+        for role, digit in zip(
+            ("java", "sdks", "functions", "rust"), "abcd", strict=True
+        )
     }
     write(root, "bom.yaml", {"schemaVersion": 1, "sources": pins})
-    for flavor in ("jvm", "native", "default"):
-        mode = "native" if flavor == "native" else "jvm"
-        server = {"modules": [], "build": {"mode": mode, "variant": "v"}}
+    for flavor in ("jvm", "native", "default", "rust"):
+        mode = "jvm" if flavor == "default" else flavor
+        detail = {"profile": "release"} if mode == "rust" else {"variant": "v"}
+        server = {"modules": [], "build": {"mode": mode, **detail}}
         if flavor != "default":
             server["container"] = {"image": "server"}
         recipe = {
@@ -220,7 +233,7 @@ def export(platform, flavor="jvm", arch="arm64"):
         platform, platform / f"recipes/release/{flavor}.yaml", output, "candidate"
     )
     # The plugin stages the clean, pinned Java source locally on release workers.
-    data["components"][0]["source"]["local"] = True
+    data["components"][0]["source"]["local"] = flavor != "rust"
     data["architecture"] = arch
     write(output, "distribution.json", data)
     write(folder, "platform-revision", data["source"]["revision"])
@@ -228,7 +241,7 @@ def export(platform, flavor="jvm", arch="arm64"):
 
 
 @pytest.mark.parametrize("arch", ["arm64", "amd64"])
-@pytest.mark.parametrize("flavor", ["jvm", "native", "default"])
+@pytest.mark.parametrize("flavor", ["jvm", "native", "default", "rust"])
 def test_profile_without_checkout(platform, monkeypatch, flavor, arch):
     root, report, data = export(platform, flavor, arch)
     monkeypatch.setenv("PATH", "")

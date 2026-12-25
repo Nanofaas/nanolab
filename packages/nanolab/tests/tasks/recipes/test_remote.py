@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import tarfile
@@ -18,9 +19,11 @@ from nanolab.tasks.recipes.remote import (
     remote_recipe_distribution_resource,
     remote_recipe_root,
     remote_recipe_run_resource,
+    with_network_plugins,
 )
 from nanolab.tasks.resource_tasks import acquire_now, resource_of
 from nanolab.tasks.vm.models import VmRequest
+from nanolab.workspace.paths import bundled_assets_root
 from nanolab.workspace.recipe import RecipeRun, prepare_recipe_run
 from tests.tasks.recipes.test_workflow import _report, _write_recipe
 
@@ -582,3 +585,70 @@ def test_recipe_helm_inputs(tmp_path, monkeypatch, mode, published, error):
         assert env["NANOFAAS_K8S_CALLBACK_URL"].startswith(
             "http://control-plane.verify."
         )
+
+
+def test_the_containerd_build_finds_the_network_plugins_of_the_machine() -> None:
+    """The server's own tests start it, and it refuses a missing directory."""
+    installed = re.search(
+        r"NANOFAAS_CONTAINERD_CNIPLUGINDIRECTORY=([^\\]+)",
+        (bundled_assets_root() / "containerd-rootless/session.sh").read_text(),
+    )
+    assert installed is not None
+
+    assert with_network_plugins(("./gradlew", "publishRecipe")) == (
+        "env",
+        f"NANOFAAS_CONTAINERD_CNIPLUGINDIRECTORY={installed[1]}",
+        "./gradlew",
+        "publishRecipe",
+    )
+
+
+@pytest.mark.parametrize("mode", ["jvm", "rust"])
+def test_a_fresh_machine_fetches_what_the_rust_checks_read_offline(
+    tmp_path: Path, mode: str
+) -> None:
+    """The platform README asks for both fetches before the first Rust build."""
+    recipe = tmp_path / "recipe.yaml"
+    recipe.write_text(f"controlPlane: {{build: {{mode: {mode}}}}}\n")
+    local = RecipeRun(tmp_path, recipe, tmp_path / "distribution", "recipe-123abc")
+    local.output_dir.mkdir()
+    remote = RemoteRecipeRun(local, PurePosixPath("/home/ubuntu/nanolab-recipe-123abc"))
+    resource = resource_of(
+        "remote run", lambda _inputs: remote, lambda _inputs, _value: None
+    )
+    scripts: list[str] = []
+
+    class Provider:
+        def exec_argv(self, _request, argv, **_kwargs):
+            if argv[0] == "sh":
+                scripts.append(argv[2])
+            return SimpleNamespace(
+                return_code=int(argv[0] == "sh"), stdout="", stderr=""
+            )
+
+        def transfer_from(self, _request, **_kwargs):
+            return SimpleNamespace(return_code=1, stderr="absent", stdout="")
+
+    distribution = remote_recipe_distribution_resource(
+        run=resource,
+        provider=cast(VmCommandProvider, Provider()),
+        request=VmRequest(lifecycle="multipass", name="test"),
+        functions=(),
+        required_modules=frozenset(),
+        platform_sources={"rust": {"git": "https://example.org/rust", "rev": "d" * 40}},
+    )
+    with pytest.raises(RuntimeError, match="VM command failed"):
+        acquire_now(
+            distribution, TaskInputs._for_resources({resource: remote}, {resource})
+        )
+
+    before = scripts[0].split("publishRecipe")[0]
+    checkout = f"{remote.root}/rust"
+    expected = [
+        f"git clone --quiet --no-checkout https://example.org/rust {checkout}",
+        f"git -C {checkout} checkout --quiet --detach {'d' * 40}",
+        f"cargo fetch --locked --manifest-path {checkout}/Cargo.toml",
+        "cargo fetch --locked --manifest-path "
+        f"{checkout}/tools/architecture/Cargo.toml",
+    ]
+    assert [line in before for line in expected] == [mode == "rust"] * 4

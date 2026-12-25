@@ -30,7 +30,7 @@ from nanolab.release.model import (
     digest_path,
     git_state,
 )
-from nanolab.release.remote_retry import retry_on_connection_death
+from nanolab.release.remote_retry import retry_on_connection_death, skopeo_digest
 
 _SHA256_PREFIX = "sha256:"
 
@@ -491,39 +491,21 @@ def _inspect_ghcr_digest(
     *,
     authfile: str,
 ) -> str:
-    result = provider_exec(
-        provider,
-        request,
-        (
-            "skopeo",
-            "inspect",
-            f"--authfile={authfile}",
-            "--format={{.Digest}}",
-            f"docker://{reference}",
-        ),
+    return skopeo_digest(
+        lambda argv: provider_exec(provider, request, argv),
+        reference,
+        f"--authfile={authfile}",
+        kind="registry",
     )
-    digest = str(getattr(result, "stdout", "")).strip()
-    if not digest.startswith(_SHA256_PREFIX) or len(digest) != 71:
-        raise RuntimeError(f"invalid registry digest for {reference}")
-    return digest
 
 
 def _inspect_registry_digest(provider: object, request: object, reference: str) -> str:
-    result = provider_exec(
-        provider,
-        request,
-        (
-            "skopeo",
-            "inspect",
-            "--tls-verify=false",
-            "--format={{.Digest}}",
-            f"docker://{reference}",
-        ),
+    return skopeo_digest(
+        lambda argv: provider_exec(provider, request, argv),
+        reference,
+        "--tls-verify=false",
+        kind="registry",
     )
-    digest = str(getattr(result, "stdout", "")).strip()
-    if not digest.startswith(_SHA256_PREFIX) or len(digest) != 71:
-        raise RuntimeError(f"invalid registry digest for {reference}")
-    return digest
 
 
 def registry_digest_map(

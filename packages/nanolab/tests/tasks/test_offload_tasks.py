@@ -51,18 +51,18 @@ class ScriptedExecutor:
 def test_the_manifest_carries_an_offload_policy_when_there_is_one() -> None:
     """Carry the offload policy in the manifest when there is one.
 
-    The edge registers the same function as LOCAL with a policy; without this
-    field the body could not say so.
+    The edge registers the same function with a policy; without this field the
+    body could not say so.
     """
     body = FunctionManifest(
         name="word-stats",
         image="img",
-        execution_mode="LOCAL",
+        execution_mode="EXTERNAL",
         offload={"mode": "always"},
     ).body()
 
     assert body["offload"] == {"mode": "always"}
-    assert body["executionMode"] == "LOCAL"
+    assert body["executionMode"] == "EXTERNAL"
 
 
 def test_a_manifest_without_a_policy_omits_the_field() -> None:
@@ -344,13 +344,14 @@ def test_the_no_fallback_check_runs_before_the_registrations_are_released() -> N
 
 
 def test_the_two_sides_register_the_same_function_differently() -> None:
-    """The cloud runs it; the edge holds no implementation and must proxy."""
+    """Both can run it; the edge must proxy every call all the same."""
     cloud = FUNCTION.manifest().body()
     edge = edge_copy(FUNCTION).manifest().body()
 
     assert cloud["executionMode"] == "DEPLOYMENT"
     assert "offload" not in cloud
-    assert edge["executionMode"] == "LOCAL"
+    # The public API dropped LOCAL: servers refuse it as an unreadable message.
+    assert edge["executionMode"] == "DEPLOYMENT"
     assert edge["offload"] == {"mode": "always"}
     assert cloud["name"] == edge["name"] == "word-stats-java"
 
@@ -449,5 +450,5 @@ def test_both_sides_are_the_shared_platform(monkeypatch: pytest.MonkeyPatch) -> 
 
     assert seen == [
         ("cloud", "container", ["DEPLOYMENT"], True),
-        ("edge", "container", ["LOCAL"], False),
+        ("edge", "container", ["DEPLOYMENT"], False),
     ]
