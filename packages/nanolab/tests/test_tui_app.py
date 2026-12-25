@@ -1866,13 +1866,6 @@ def test_a_tui_load_test_reaches_prometheus_through_the_cli_tunnel(
     assert calls[3][1]["control_plane_url"] == "http://10.0.0.2:30080"
 
 
-def test_a_tui_one_shot_run_provisions_no_legacy_stack(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    calls = _tui_live_run(monkeypatch, "one-shot-experiment.yaml")
-    assert [call[0] for call in calls] == ["build"]
-
-
 def test_a_tui_containerd_soak_provisions_and_seals_the_terminal_after_cleanup(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
@@ -2025,7 +2018,7 @@ def test_a_tui_run_is_the_cli_run_with_its_directory_and_metadata(
 
 
 def test_a_tui_run_is_refused_by_the_cli_rules(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Reproduced: the TUI ran a one-shot with --keep, which the CLI refuses."""
+    """Reproduced: the TUI ran with --keep where the CLI refuses it."""
     from nanolab.application.inputs import load_scenario
     from nanolab.config import EnvironmentConfig
     from nanolab.runner import RunInputError
@@ -2036,11 +2029,9 @@ def test_a_tui_run_is_refused_by_the_cli_rules(monkeypatch: pytest.MonkeyPatch) 
         "execute_workflow",
         lambda **_kwargs: pytest.fail("a refused run must not start"),
     )
-    environment = EnvironmentConfig.model_validate(
-        {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
-    )
-    scenario = Path("one-shot-experiment.yaml")
-    with pytest.raises(RunInputError, match="--keep is unsupported"):
+    environment = EnvironmentConfig.model_validate({"provider": "local"})
+    scenario = Path("cli-contract-container.yaml")
+    with pytest.raises(RunInputError, match="--keep is not supported"):
         NanofaasTUI(controller=RecordingController())._run_current_workflow(
             load_scenario(scenario), environment, scenario, True
         )

@@ -1,6 +1,6 @@
 {
   "nanolab.api": {
-    "EnvironmentConfig": "(*, provider: Literal['local', 'multipass', 'external', 'azure', 'proxmox'], provisioning: Literal['direct', 'opentofu'] = 'direct', opentofu: nanolab.config.environment.OpenTofuConfig = <object>, roles: dict[typing.Literal['host', 'stack', 'loadgen', 'cloud', 'arm-builder', 'faasd'], nanolab.config.environment.RoleTarget] = <object>, azure: nanolab.config.environment.AzureEnvironment | None = None, proxmox: nanolab.config.environment.ProxmoxEnvironment | None = None, sites: dict[str, nanolab.config.environment.MultipassSite] = <object>, placement: dict[str, str] = <object>, logging: nanolab.config.environment.OperatorLogging | None = None, containerdMavenRepository: pathlib.Path | None = None) -> None",
+    "EnvironmentConfig": "(*, provider: Literal['local', 'multipass', 'external', 'azure', 'proxmox'], roles: dict[typing.Literal['host', 'stack', 'loadgen', 'cloud', 'arm-builder', 'faasd'], nanolab.config.environment.RoleTarget] = <object>, azure: nanolab.config.environment.AzureEnvironment | None = None, proxmox: nanolab.config.environment.ProxmoxEnvironment | None = None, containerdMavenRepository: pathlib.Path | None = None) -> None",
     "Platform": "(endpoint: 'Endpoint', resources: 'tuple[Resource[Any], ...]', functions: 'tuple[Resource[Ownership], ...]') -> None",
     "PlatformFunction": "(name: 'str', image: 'str', payload: 'str', build_argv: 'tuple[str, ...]', image_build_argv: 'tuple[str, ...] | None' = None, resources: 'dict[str, Any] | None' = None, scaling_config: 'dict[str, Any] | None' = None, offload: 'dict[str, Any] | None' = None, timeout_ms: 'int' = 5000, concurrency: 'int' = 2, queue_size: 'int' = 20, max_retries: 'int' = 3, env: 'dict[str, str] | None' = None, runtime_mode: 'str | None' = None, execution_mode: 'str' = 'DEPLOYMENT', prebuilt: 'bool' = False) -> None",
     "PlatformRequest": "(backend: 'Backend', functions: 'tuple[PlatformFunction, ...]', build: 'Build' = 'docker', namespace: 'str' = 'nanofaas-e2e', registry: 'str' = '127.0.0.1:5000', additional_modules: 'tuple[str, ...]' = (), build_images: 'bool' = True, recipe: 'RecipeBinding | None' = None, build_control_plane: 'bool' = True, push_function_images: 'bool' = False, containerd_maven_repository: 'Path | None' = None, control_plane_image: 'str | None' = None, source_fingerprint: 'str | None' = None, helm_release: 'str' = 'nanofaas', helm_chart: 'str' = 'deploy/helm/nanofaas', helm_values: 'tuple[str, ...]' = (), execution_role: 'ExecutionRole | None' = None, label: 'str' = '', function_ledger: 'Path | None' = None) -> None",
@@ -17,6 +17,7 @@
     "bundled_ansible_root": "() -> 'Path'",
     "call": "(title: 'str', fn: 'Callable[[TaskInputs], T]', *, idempotent: 'bool' = False) -> 'Task[T]'",
     "default_tool_paths": "() -> 'ToolPaths'",
+    "git_provenance": "(repo_root: 'Path') -> 'dict[str, object]'",
     "inspect_managed_container": "(*, function: 'str', replica: 'int', executor: 'CommandTaskExecutor', role: 'ExecutionRole', inputs: 'TaskInputs', cwd: 'Path | None' = None) -> 'dict[str, Any]'",
     "observability_assets": "(root: 'Path', *files: 'str') -> 'Path'",
     "operator_workspace_root": "() -> 'Path'",
@@ -36,6 +37,7 @@
     "resource_of": "(title: 'str', acquire: 'Callable[[TaskInputs], T]', release: 'Callable[[TaskInputs, T], object]', *, requires: 'tuple[Resource[Any], ...]' = (), always_release: 'bool' = False, revive: 'Callable[[Any], T] | None' = None, idempotent: 'bool' = False) -> 'Resource[T]'",
     "retarget_bootstrap_operation": "(operation: 'RemoteCommandOperation', *, context: 'ScenarioExecutionContext', host: 'str', port: 'int | None' = None, private_key: 'Path | None' = None) -> 'RemoteCommandOperation'",
     "stage_checkout": "(source: 'Path', destination: 'Path') -> 'Path'",
+    "telegram_observer_from_environment": "(scenario: 'str', environ: 'Mapping[str, str] | None' = None, *, send: 'MessageSender | None' = None) -> 'TelegramWorkflowObserver | None'",
     "vm_remote_home": "(request: 'VmRequest') -> 'str'",
     "workload": [
       "INCREMENT",

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import shutil
-import sys
 from collections.abc import Callable, Sequence
 from contextlib import ExitStack, nullcontext, suppress
 from datetime import UTC, datetime
@@ -184,11 +183,6 @@ def _check_workflow(
         validate_paired_options(scenario, environment, options)
         if options.run_dir is not None:
             require_unused_run_dir(options.run_dir)
-    elif workflow.startswith("one-shot-") and options.keep:
-        # Sonata releases the run-owned topology; nothing could release it later.
-        raise ValueError(
-            "one-shot releases its run-owned topology; --keep is unsupported"
-        )
     elif workflow == "soak":
         _check_soak(scenario, environment, options)
     elif workflow == "heap-analysis":
@@ -235,8 +229,6 @@ def default_run_dir(
         return runs_dir / f"idle-reactivation-{uuid4().hex}"
     if run_dir is None and workflow == "contract":
         return runs_dir / f"contract-{uuid4().hex}"
-    if run_dir is None and workflow.startswith("one-shot-"):
-        return runs_dir / f"one-shot-{uuid4().hex}"
     if run_dir is None and workflow == "soak":
         from nanolab.plans.soak import unique_soak_run_dir
 
@@ -475,7 +467,6 @@ def execute_workflow(
                     or paths.runs_dir / f"{scenario_config.workflow}-{uuid4().hex}"
                 )
                 journal_path = directory / "workflow.jsonl"
-            one_shot_workflow_completed = False
             try:
                 if on_plan is not None:
                     on_plan(
@@ -511,24 +502,8 @@ def execute_workflow(
                     and effective_run_dir is not None
                 ):
                     _print_offload_summary(effective_run_dir, say)
-                one_shot_workflow_completed = True
             except SelectionError as error:
                 raise RunInputError(str(error)) from None
-            finally:
-                if (
-                    scenario_config.workflow == "one-shot-experiment"
-                    and effective_run_dir is not None
-                ):
-                    from nanolab.one_shot.report import render_campaign
-
-                    # Report failures must not mask the original workflow error.
-                    try:
-                        render_campaign(
-                            effective_run_dir,
-                            workflow_completed=one_shot_workflow_completed,
-                        )
-                    except Exception as error:
-                        print(f"one-shot report unavailable: {error}", file=sys.stderr)
 
 
 def _write_run_metadata(

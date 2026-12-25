@@ -12,10 +12,10 @@ import json
 from pathlib import Path
 
 import yaml
-from nanolab.config.one_shot import resolve_node_functions
-from nanolab.config.scenario import ScenarioConfig
-from nanolab.one_shot.capacity import comparison_replica_vectors
-from nanolab.tasks.one_shot.artifacts import package_fingerprint
+from edgelab.config.scenario import OneShotScenario
+from edgelab.config.settings import resolve_node_functions
+from edgelab.one_shot.capacity import comparison_replica_vectors
+from edgelab.tasks.artifacts import package_fingerprint
 
 MEMORY_MIB = {
     "one-shot-arithmetic-rust": 64,
@@ -28,7 +28,7 @@ MEMORY_MIB = {
 
 def configure(document):
     """Resize RAM pools to preserve the existing balanced initial allocation."""
-    scenario = ScenarioConfig.model_validate(document)
+    scenario = OneShotScenario.model_validate(document)
     settings = scenario.one_shot
     if settings is None or not settings.strict_memory:
         raise ValueError("strict-memory one-shot scenario required")
@@ -56,7 +56,7 @@ def configure(document):
     for name, fn in updated["oneShot"]["functions"].items():
         fn["memoryMiB"] = MEMORY_MIB[name]
         fn["maxReplicas"] = minimum_pool // MEMORY_MIB[name]
-    ScenarioConfig.model_validate(updated)
+    OneShotScenario.model_validate(updated)
     return updated, initial
 
 

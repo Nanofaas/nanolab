@@ -43,13 +43,8 @@ where = ["src"]
 [tool.setuptools.package-data]
 nanolab = [
     "images/Dockerfile.catalog",
-    "assets/one-shot/*.py",
-    "assets/one-shot/*.json",
-    "assets/one-shot/contracts/*.json",
-    "assets/one-shot/contracts/examples/*.json",
     "py.typed",
     "tasks/infra/ansible_assets/ansible.cfg",
-    "tasks/infra/ansible_assets/requirements.yml",
     "tasks/infra/ansible_assets/playbooks/*.yml",
     # Bundled runtime assets, inside the package on purpose: they are shipped,
     # alongside public presets, independently of caller inputs and outputs.
@@ -58,8 +53,6 @@ nanolab = [
     "assets/k6/*",
     "assets/compose/*.yaml",
     "assets/calibration/*",
-    "assets/terraform/multipass/*.tf",
-    "assets/terraform/multipass/.terraform.lock.hcl",
     "assets/diagnostics/*",
     "assets/containerd-rootless/*",
     "assets/experiment02/*",
@@ -92,7 +85,6 @@ tui-toolkit = { workspace = true }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["one_shot: requires the one-shot sample catalog or workflow"]
 # Named explicitly rather than a bare `--cov`: a bare one means "everything
 # importable", which pulled the sibling tui-toolkit package into this gate and
 # mixed two packages' coverage into one number.

@@ -33,19 +33,29 @@ def test_only_verified_main_merges_skip_the_existing_checks():
         "github.event.pull_request.head.repo.full_name == github.repository"
         in jobs["smoke"]["if"]
     )
-    assert jobs["checks"]["strategy"]["matrix"]["package"] == ["nanolab", "tui-toolkit"]
+    assert jobs["checks"]["strategy"]["matrix"]["package"] == [
+        "nanolab",
+        "edgelab",
+        "tui-toolkit",
+    ]
 
 
-@pytest.mark.parametrize("fail", ["", "one-shot", "rest", "missing"])
-def test_parallel_gate_requires_both_tests_and_coverage(tmp_path, fail):
+@pytest.mark.parametrize("fail", ["", "half", "rest", "missing"])
+@pytest.mark.parametrize(
+    ("package", "half"),
+    [("nanolab", "soak"), ("edgelab", "one_shot/test_observation_workflow.py")],
+)
+def test_parallel_gate_requires_both_tests_and_coverage(tmp_path, fail, package, half):
+    assert (ROOT / f"packages/{package}/tests" / half).exists()
     for name, script in {
         "pytest": """
-slow=packages/nanolab/tests/one_shot/test_observation_workflow.py
-if [[ "$*" == *--ignore="$slow"* ]]; then
+half="packages/$PACKAGE/tests/$HALF"
+[[ "$*" == *"-c packages/$PACKAGE/pyproject.toml"* ]] || exit 2
+if [[ "$*" == *--ignore="$half"* ]]; then
     suite=rest
 else
-    [[ "$*" == *"$slow"* ]] || exit 2
-    suite=one-shot
+    [[ "$*" == *"$half"* ]] || exit 2
+    suite=half
 fi
 echo "$suite" >> ran
 [[ "$FAIL" != "$suite" ]] || exit 1
@@ -57,12 +67,18 @@ echo "$suite" >> ran
         tool.write_text("#!/usr/bin/env bash\n" + script)
         tool.chmod(0o700)
     result = subprocess.run(
-        ["bash", ROOT / "scripts/test-pure.sh"],
+        ["bash", ROOT / "scripts/test-pure.sh", package],
         cwd=tmp_path,
-        env={**os.environ, "PATH": f"{tmp_path}:{os.environ['PATH']}", "FAIL": fail},
+        env={
+            **os.environ,
+            "PATH": f"{tmp_path}:{os.environ['PATH']}",
+            "FAIL": fail,
+            "PACKAGE": package,
+            "HALF": half,
+        },
         check=False,
     )
-    assert sorted((tmp_path / "ran").read_text().splitlines()) == ["one-shot", "rest"]
+    assert sorted((tmp_path / "ran").read_text().splitlines()) == ["half", "rest"]
     assert (result.returncode == 0) == (not fail)
     assert (tmp_path / "combined").exists() == (not fail)
 

@@ -33,7 +33,7 @@ def build_distribution(source, recipe, distribution, tag):
 
     The runtime source is the operator's checkout, which nanolab only reads.
     """
-    from nanolab.workspace.staging import stage_checkout
+    from nanolab.api import stage_checkout
 
     staged = stage_checkout(source, distribution.parent / "staged-source")
     subprocess.run(
@@ -258,7 +258,7 @@ def main(argv=None):
     observed_path.write_text(json.dumps(observations, indent=2) + "\n")
     recipe = (
         lab
-        / "packages/nanolab/src/nanolab/assets/presets/recipes/one-shot-multifunction-jvm.yaml"
+        / "packages/nanolab/src/edgelab/assets/presets/recipes/one-shot-multifunction-jvm.yaml"
     )
     distribution = output / "distribution"
     if prebuilt is None:

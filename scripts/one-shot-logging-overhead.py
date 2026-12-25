@@ -14,11 +14,11 @@ from pathlib import Path
 from uuid import uuid4
 
 import httpx
-from nanolab.config import EnvironmentConfig
-from nanolab.config.one_shot import OneShotConfig
-from nanolab.one_shot.infrastructure import build_one_shot_resources
-from nanolab.plans.one_shot_common import _bootstrap
-from nanolab.tasks.one_shot.logging import backend_resource, collector_resource
+from edgelab.config import OneShotEnvironment
+from edgelab.config.settings import OneShotConfig
+from edgelab.one_shot.infrastructure import build_one_shot_resources
+from edgelab.plans.common import _bootstrap
+from edgelab.tasks.logging import backend_resource, collector_resource
 from sonata_engine import Task, TaskOutcome, Workflow
 from sonata_tasks.compensation import compensated_resource
 
@@ -169,7 +169,7 @@ def main():
             },
         }
     )
-    environment = EnvironmentConfig.model_validate(
+    environment = OneShotEnvironment.model_validate(
         {"provider": "multipass", "roles": {"stack": {"name": "logging-overhead"}}}
     )
     topology = build_one_shot_resources(

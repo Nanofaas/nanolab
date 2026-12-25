@@ -84,29 +84,29 @@ if __name__ == "__main__":
         sys.path.insert(0, str(_bootstrap_args.freeze / "package"))
 
 import yaml
-from nanolab.config import EnvironmentConfig, ScenarioConfig
-from nanolab.config.one_shot import OperationalLimits
-from nanolab.one_shot import operator_memory
-from nanolab.one_shot.supervision import (
+from edgelab.config import OneShotEnvironment, OneShotScenario
+from edgelab.config.settings import OperationalLimits
+from edgelab.one_shot import operator_memory
+from edgelab.one_shot.supervision import (
     CampaignSupervision,
 )
-from nanolab.one_shot.views import select_presentation, show_launch_failure
-from nanolab.one_shot.vm_resources import (
+from edgelab.one_shot.views import select_presentation, show_launch_failure
+from edgelab.one_shot.vm_resources import (
     telemetry_policy,
 )
-from nanolab.plans.one_shot_observation import build_one_shot_observation_plan
-from nanolab.tasks.one_shot.arrivals import (
+from edgelab.plans.observation import build_one_shot_observation_plan
+from edgelab.tasks.arrivals import (
     read_frozen_arrival_profile,
     validate_arrival_profile,
 )
-from nanolab.tasks.one_shot.artifacts import (
+from edgelab.tasks.artifacts import (
     package_fingerprint,
     write_immutable_artifact,
 )
-from nanolab.tasks.one_shot.experiment import (
+from edgelab.tasks.experiment import (
     physical_attempts,
 )
-from nanolab.tasks.one_shot.observation import (
+from edgelab.tasks.observation import (
     event,
     observation_forecast,
     observation_purpose,
@@ -117,10 +117,10 @@ from nanolab.tasks.one_shot.observation import (
     source_file_names,
     verify_files,
 )
-from nanolab.tasks.one_shot.trace import (
+from edgelab.tasks.trace import (
     TraceArtifact,
 )
-from nanolab.tasks.recipes.workflow import read_distribution
+from nanolab.api import read_distribution
 
 NATIVE_MAX_TIMING_FRACTION = 1.0
 SCHEDULE_SETUP_SECONDS = 90
@@ -429,7 +429,7 @@ def prepare(args):
     shutil.copyfile(args.observations, args.output / "observations.json")
     shutil.copyfile(args.distribution, args.output / "distribution.json")
     shutil.copyfile(Path(__file__), args.output / "source-used.py")
-    package = Path(str(files("nanolab")))
+    package = Path(str(files("edgelab")))
     shutil.copytree(
         package,
         args.output / "package/nanolab",
@@ -503,7 +503,7 @@ def prepare(args):
     environment_file = getattr(args, "environment", None)
     if environment_file is not None:
         shutil.copyfile(environment_file, args.output / "environment.yaml")
-        environment = EnvironmentConfig.model_validate(
+        environment = OneShotEnvironment.model_validate(
             yaml.safe_load(environment_file.read_text())
         )
         if environment.multisite:
@@ -514,7 +514,7 @@ def prepare(args):
             )
     with (args.output / "scenario.yaml").open("x") as stream:
         yaml.safe_dump(scenario, stream, sort_keys=False)
-    settings = ScenarioConfig.model_validate(scenario).one_shot
+    settings = OneShotScenario.model_validate(scenario).one_shot
     assert (
         settings is not None
         and settings.timing is not None
@@ -680,7 +680,7 @@ def prepare(args):
 
 def site_inventory(environment):
     """List every site's Multipass VMs and the run-owned Azure VMs."""
-    from nanolab.one_shot.sites import SiteHost
+    from edgelab.one_shot.sites import SiteHost
 
     value = {}
     for name, site in environment.sites.items():
@@ -744,7 +744,7 @@ def verify_launch(freeze):
 def frozen_environment(freeze):
     """The frozen environment; a freeze without one ran on local Multipass."""
     path = freeze / "environment.yaml"
-    return EnvironmentConfig.model_validate(
+    return OneShotEnvironment.model_validate(
         yaml.safe_load(path.read_text())
         if path.exists()
         else {"provider": "multipass", "roles": {"stack": {"name": "one-shot"}}}
@@ -763,7 +763,7 @@ def run_smoke(args):
         ),
     )
     workflow = build_one_shot_observation_plan(
-        ScenarioConfig.model_validate(
+        OneShotScenario.model_validate(
             yaml.safe_load((args.freeze / "scenario.yaml").read_text())
         ),
         environment,
@@ -818,7 +818,7 @@ def run_observation(args):
                     (args.freeze / "arrival-profile.json").read_bytes(),
                 )
             inventory("vms-before.json")
-            config = ScenarioConfig.model_validate(
+            config = OneShotScenario.model_validate(
                 yaml.safe_load((args.freeze / "scenario.yaml").read_text())
             )
             workflow = build_one_shot_observation_plan(

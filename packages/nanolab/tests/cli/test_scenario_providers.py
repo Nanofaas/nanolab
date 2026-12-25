@@ -18,7 +18,6 @@ REMOTE = ALL[1:]
 @pytest.mark.parametrize(
     ("workflow", "backend", "recipe", "expected"),
     [
-        ("one-shot-experiment", "container", False, ("multipass",)),
         ("release", None, False, ("azure",)),
         ("module-cost", "k8s", False, ("azure",)),
         ("idle-reactivation", "k8s", False, REMOTE),

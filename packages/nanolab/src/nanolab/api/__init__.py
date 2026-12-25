@@ -42,6 +42,7 @@ from nanolab.tasks.resource_tasks import (
     release_now,
     resource_of,
 )
+from nanolab.tasks.telegram import telegram_observer_from_environment
 from nanolab.tasks.vm.models import VmInfo, VmRequest, vm_remote_home
 from nanolab.tasks.vm.orchestrator import VmOrchestrator
 from nanolab.workspace.paths import (
@@ -49,6 +50,7 @@ from nanolab.workspace.paths import (
     observability_assets,
     operator_workspace_root,
 )
+from nanolab.workspace.provenance import git_provenance
 from nanolab.workspace.staging import stage_checkout
 
 __all__ = [
@@ -69,6 +71,7 @@ __all__ = [
     "bundled_ansible_root",
     "call",
     "default_tool_paths",
+    "git_provenance",
     "inspect_managed_container",
     "observability_assets",
     "operator_workspace_root",
@@ -88,6 +91,7 @@ __all__ = [
     "resource_of",
     "retarget_bootstrap_operation",
     "stage_checkout",
+    "telegram_observer_from_environment",
     "vm_remote_home",
     "workload",
 ]

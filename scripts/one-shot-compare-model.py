@@ -19,7 +19,7 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from nanolab.one_shot.returned_errors import classify_response
+from edgelab.one_shot.returned_errors import classify_response
 
 KINDS = ("local", "peer", "cloud")
 

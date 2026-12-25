@@ -292,11 +292,11 @@ def rounded_rate(rate, quantum):
 
 def context_from_scenario(document, observations):
     """Bind original service observations to the prospective resource layout."""
-    from nanolab.config.one_shot import resolve_node_functions
-    from nanolab.config.scenario import ScenarioConfig
-    from nanolab.one_shot.capacity import comparison_replica_vectors
+    from edgelab.config.scenario import OneShotScenario
+    from edgelab.config.settings import resolve_node_functions
+    from edgelab.one_shot.capacity import comparison_replica_vectors
 
-    settings = ScenarioConfig.model_validate(document).one_shot
+    settings = OneShotScenario.model_validate(document).one_shot
     if settings is None:
         raise ValueError("one-shot scenario required")
     if settings.timing is None:
@@ -506,7 +506,7 @@ def write_selected_load(output, scenario, context, selected, period):
     Tuning and the multi-site design both publish their selection this way.
     """
     import yaml
-    from nanolab.tasks.one_shot.trace import TraceArtifact
+    from edgelab.tasks.trace import TraceArtifact
 
     trace = TraceArtifact(
         nodes=[*context["edges"], context["cloud"]],

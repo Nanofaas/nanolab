@@ -5,7 +5,7 @@ import argparse
 import json
 from pathlib import Path
 
-from nanolab.tasks.one_shot.forecast_replay import (
+from edgelab.tasks.forecast_replay import (
     parse_forecaster,
     record_forecast_replay,
 )
