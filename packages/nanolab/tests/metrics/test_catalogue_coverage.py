@@ -72,6 +72,7 @@ def exported_name(kind: str, name: str, base_unit: str | None) -> tuple[str, ...
 
 def _exported_metrics(source_dir: Path) -> dict[str, tuple[str, ...]]:
     """Map each registered name to the names Prometheus will actually serve."""
+    assert source_dir.is_dir(), f"nothing to scan in {source_dir}"
     exported: dict[str, tuple[str, ...]] = {}
     for path in source_dir.rglob("*.java"):
         if "/build/" in str(path) or "/test/" in str(path):
@@ -156,6 +157,15 @@ _NOT_COLLECTED: dict[str, str] = {
     # switch. That is the empty-is-not-zero hazard inside a single run, and it
     # is why the switch step reads the count rather than assuming a series.
     "scheduler_switch_total": "queue-module gated, and created by the first switch",
+    # Found when this scan was pointed at the sources again: it had been reading
+    # a directory that no longer existed. No report uses them yet.
+    "scheduler_claimed": "queue-module gated; no report reads it yet",
+    "scheduler_delayed": "queue-module gated; no report reads it yet",
+    "scheduler_pending": "queue-module gated; no report reads it yet",
+    "scheduler_submitting": "queue-module gated; no report reads it yet",
+    "deployment_wakeup_protected_functions": "no report reads it yet",
+    "deployment_wakeup_tracked_generations": "no report reads it yet",
+    "deployment_wakeups_in_flight": "no report reads it yet",
 }
 
 
@@ -166,7 +176,17 @@ def _nanofaas_root() -> Path:
     return Path(root)
 
 
+def _module_sources(module: str) -> Path:
+    """Locate a module; the providers share `deployment-provider/<backend>`."""
+    modules = _nanofaas_root() / "platform" / "modules"
+    backend = module.removesuffix("-deployment-provider")
+    if backend != module:
+        return modules / "deployment-provider" / backend / "src" / "main"
+    return modules / module / "src" / "main"
+
+
 def _published_metrics(source_dir: Path) -> set[str]:
+    assert source_dir.is_dir(), f"nothing to scan in {source_dir}"
     names: set[str] = set()
     for path in source_dir.rglob("*.java"):
         if "/build/" in str(path) or "/test/" in str(path):
@@ -214,9 +234,7 @@ def test_p2p_node_gauges_are_queried_without_function_label():
 @pytest.mark.nanofaas
 @pytest.mark.parametrize("module", sorted(MODULE_QUERIES))
 def test_a_queried_module_has_every_metric_it_publishes_collected(module: str) -> None:
-    published = _published_metrics(
-        _nanofaas_root() / "platform" / "modules" / module / "src" / "main"
-    )
+    published = _published_metrics(_module_sources(module))
     queried = _queried_names("word-stats-java", (module,))
     missing = {
         name
@@ -231,13 +249,13 @@ def test_a_queried_module_has_every_metric_it_publishes_collected(module: str) -
 
 @pytest.mark.nanofaas
 def test_the_core_metrics_are_collected() -> None:
-    published = _published_metrics(
-        _nanofaas_root() / "platform" / "control-plane" / "src" / "main"
-    )
+    published = _published_metrics(_nanofaas_root() / "platform" / "control-plane")
     catalogue = (
         core_queries("word-stats-java")
         + runtime_queries("word-stats-java")
         + completion_latency_queries("word-stats-java")
+        # The core publishes the usage of functions; a provider has to read it.
+        + MODULE_QUERIES["container-deployment-provider"]("word-stats-java")
     )
     queried = {n for q in catalogue for n in re.findall(r"[a-z_0-9]+", q.expr)}
     # Core timers are exported by Micrometer with _seconds_count/_sum suffixes,
@@ -294,11 +312,9 @@ def test_queries_use_the_name_prometheus_serves_not_the_one_the_code_registers()
     not exist returns an empty series, exactly like a metric that never moved.
     """
     root = _nanofaas_root()
-    exported = _exported_metrics(root / "platform" / "control-plane" / "src" / "main")
+    exported = _exported_metrics(root / "platform" / "control-plane")
     for module in MODULE_QUERIES:
-        exported |= _exported_metrics(
-            root / "platform" / "modules" / module / "src" / "main"
-        )
+        exported |= _exported_metrics(_module_sources(module))
 
     catalogue = queries_for("word-stats-java", modules=tuple(MODULE_QUERIES), hpa=True)
     expressions = " ".join(query.expr for query in catalogue)
