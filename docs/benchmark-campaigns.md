@@ -39,6 +39,11 @@ For this profile the traffic lasts 40 seconds, excluding builds and cleanup.
 | `stress` | 20s:10, 60s:20, 60s:35, 60s:35, 20s:0 |
 | `custom` with `loadSeconds: 120` | 12s:5, 36s:10, 48s:20, 18s:20, 6s:0 |
 
+Users pause for the same time and arrive together, more of them than a function
+runs at once. So the control plane is built with `async-queue` on every backend,
+unless the scenario chooses its own modules or a prebuilt image: without a queue
+most of `quick` would be refused with 429.
+
 Set `loadVus` to rescale a profile's peak. Positive stages keep at least
 one VU and the final stage drains to zero. Custom runs require at least
 30 seconds. Phase minima of 5, 10, 10, 5 and 5 seconds can extend short

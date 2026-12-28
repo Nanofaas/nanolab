@@ -778,6 +778,9 @@ _BENCHMARK_STAGES = {
 }
 
 
+_BENCHMARK_PROFILES = (*_BENCHMARK_STAGES, "custom")
+
+
 def _benchmark_stages(config: ScenarioConfig) -> tuple[tuple[str, int], ...]:
     seconds = config.load_seconds
     if seconds is None:
@@ -803,7 +806,7 @@ def _default_stages(
 ) -> tuple[
     tuple[str, int], ...
 ]:  # NOSONAR (S8495): stage count depends on the selected profile
-    if config.load_profile in _BENCHMARK_STAGES or config.load_profile == "custom":
+    if config.load_profile in _BENCHMARK_PROFILES:
         return _benchmark_stages(config)
     if config.load_profile == "function-runtime":
         return ()
@@ -1504,6 +1507,15 @@ def build_loadtest_plan(
         if function_runtime
         else _additional_modules(config.autoscaling, hpa, config.concurrency_control)
     )
+    if (
+        config.load_profile in _BENCHMARK_PROFILES
+        and not additional_modules
+        and backend != "container"  # has a default of its own, with a queue
+        and prebuilt_control_plane_image is None
+    ):
+        # The users of a staged benchmark pause for the same time and arrive
+        # together: without a queue a function with two slots refuses the others.
+        additional_modules = ("async-queue",)
     request = _build_platform_request(
         backend=backend,
         build=config.build,

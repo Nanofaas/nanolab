@@ -627,3 +627,47 @@ def test_the_platform_reads_the_settings_of_a_container_run() -> None:
     named = settings["environment"].keys()
     sent = compose_settings(BURST_SCENARIO).keys()
     assert sent and sent <= named
+
+
+@pytest.mark.parametrize("backend", ["k8s", "containerd"])
+@pytest.mark.parametrize("image", [None, "registry/control-plane:test"])
+def test_a_staged_benchmark_gets_the_queue_it_needs(
+    backend: Backend,
+    image: str | None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without one, users who arrive together are refused by a function that is idle."""
+    requests = []
+
+    class StopError(Exception):
+        pass
+
+    def stop(**kwargs: object) -> None:
+        requests.append(kwargs["additional_modules"])
+        raise StopError
+
+    monkeypatch.setattr("nanolab.plans.loadtest._build_platform_request", stop)
+    make_function(tmp_path, "word-stats", "java")
+    executor = RecordingExecutor()
+    for profile in ("quick", "cycle"):
+        with pytest.raises(StopError):
+            build_loadtest_plan(
+                ScenarioConfig(
+                    workflow="loadtest",
+                    backend=backend,
+                    functions=["word-stats-java"],
+                    loadProfile=profile,
+                ),
+                EnvironmentConfig.model_validate(
+                    {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
+                ),
+                RoleBindings({"host": executor, "stack": executor}),
+                control_plane_url="http://stack:30080",
+                prometheus_client=NoopPrometheus(),
+                run_dir=tmp_path / "run",
+                repo_root=tmp_path,
+                prebuilt_control_plane_image=image,
+            )
+    # What an image contains was decided when it was built.
+    assert requests == [("async-queue",) if image is None else (), ()]
