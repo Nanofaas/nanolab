@@ -1631,7 +1631,7 @@ def build_loadtest_plan(
         management_url=management_url_for(backend, control_plane_url),
         concurrency_report=_build_concurrency_report(config, run_dir),
         container_functions=tuple(config.functions) if container_metrics else None,
-        observed_modules=observed_modules or additional_modules,
+        observed_modules=observed_modules or request.control_plane_modules(),
         hpa_metrics=hpa,
         snapshot_lead_seconds=snapshot_lead_seconds,
         heap_metrics_required=heap_metrics_required,
