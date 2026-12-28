@@ -1,0 +1,25 @@
+# The platform's Compose project, with the control plane built from a Java checkout.
+services:
+  control-plane:
+    extends:
+      file: "${NANOFAAS_PLATFORM_COMPOSE:?Compose file of the platform required}"
+      service: control-plane
+    image: nanofaas/nanolab-control-plane:local
+    build:
+      context: "${NANOFAAS_JAVA_ROOT:?Java control plane checkout required}"
+      dockerfile: platform/control-plane/app/Dockerfile.from-source
+      args:
+        NANOFAAS_CONTROL_PLANE_MODULES: "${NANOFAAS_CONTROL_PLANE_MODULES:-container-deployment-provider}"
+
+  prometheus:
+    extends:
+      file: "${NANOFAAS_PLATFORM_COMPOSE:?Compose file of the platform required}"
+      service: prometheus
+
+networks:
+  nanofaas:
+    name: nanofaas
+
+volumes:
+  prometheus-data:
+  control-plane-data:

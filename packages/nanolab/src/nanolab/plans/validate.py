@@ -45,6 +45,7 @@ from nanolab.tasks.compose import (
     DockerComposeProject,
     docker_compose_resource,
     local_registry,
+    platform_compose_project,
 )
 from nanolab.tasks.containerd_maven import (
     platform_coordinates,
@@ -1090,16 +1091,21 @@ def _container_graph(selection: _Selection, request: ValidateWorkflowRequest) ->
     config, root = selection.config, selection.root
     executor = selection.executor
     endpoints, registry = local_registry(executor)
-    project = DockerComposeProject(
-        name="nanofaas-recovery" if config.persistent_recovery else "nanofaas-validate",
-        file=Path("deploy/compose/compose.yaml"),
-        ready_url="http://127.0.0.1:8081/actuator/health/readiness",
-        env=(
-            {"NANOFAAS_CONTROL_PLANE_MODULES": _ASYNC_CONTROL_PLANE_MODULES}
-            if config.async_load
-            else {}
-        ),
+    name = "nanofaas-recovery" if config.persistent_recovery else "nanofaas-validate"
+    env = (
+        {"NANOFAAS_CONTROL_PLANE_MODULES": _ASYNC_CONTROL_PLANE_MODULES}
+        if config.async_load
+        else {}
     )
+    if config.recipe_profile is None:
+        project = platform_compose_project(name, root, env=env)
+    else:
+        project = DockerComposeProject(
+            name=name,
+            file=Path("deploy/compose/compose.yaml"),
+            ready_url="http://127.0.0.1:8081/actuator/health/readiness",
+            env=env,
+        )
     cleanup = watchdog = distribution = None
     if config.persistent_recovery:
         cleanup = managed_container_cleanup_resource(
