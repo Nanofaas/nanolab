@@ -44,6 +44,16 @@ def _extra_env(values: dict[str, str], name: str) -> str:
     return values[name_key.replace(".name", ".value")]
 
 
+def test_the_advanced_profile_comes_with_the_permission_its_metrics_need() -> None:
+    def values(profile: str | None) -> dict[str, str]:
+        return helm_mod.control_plane_helm_values(
+            namespace="nanofaas", control_plane_image=None, metrics_profile=profile
+        )
+
+    assert values("advanced")["rbac.nodeMetrics"] == "true"
+    assert "rbac.nodeMetrics" not in values(None)
+
+
 def test_loadtest_helm_values_allow_cold_start_queueing() -> None:
     regular = helm_mod.control_plane_helm_values(
         namespace="ns", control_plane_image="control:latest"

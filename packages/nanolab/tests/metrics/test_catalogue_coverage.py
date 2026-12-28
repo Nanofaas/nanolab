@@ -223,6 +223,17 @@ def test_every_module_is_classified() -> None:
     )
 
 
+@pytest.mark.parametrize("backend", ["container", "containerd", "k8s"])
+def test_the_usage_of_functions_is_collected_whatever_runs_them(backend: str) -> None:
+    queries = queries_for("work", modules=(f"{backend}-deployment-provider",))
+    required = {query.name for query in queries if query.required}
+    assert {
+        "function_cpu_seconds_total",
+        "function_memory_working_set_bytes",
+        "function_replicas_measured",
+    } <= required
+
+
 def test_p2p_node_gauges_are_queried_without_function_label():
     queries = queries_for("work", modules=("p2p-discovery",), hpa=False)
     expected = {"p2p_peers", "p2p_peers_active", "p2p_peer_rtt_ms"}

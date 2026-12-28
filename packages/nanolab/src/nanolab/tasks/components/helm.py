@@ -81,6 +81,9 @@ def control_plane_helm_values(  # NOSONAR (S3776): the flat key map needs condit
     ]
     if metrics_profile is not None:
         extra_env.append(("NANOFAAS_METRICS_PROFILE", metrics_profile))
+    if metrics_profile == "advanced":
+        # It shows the CPU and memory of functions, read from the kubelets.
+        values["rbac.nodeMetrics"] = "true"
     if admin_runtime_config:
         # Relaxed binding for `nanofaas.admin.runtime-config.enabled`: the hyphen
         # disappears in the environment-variable form, so RUNTIMECONFIG is one word.

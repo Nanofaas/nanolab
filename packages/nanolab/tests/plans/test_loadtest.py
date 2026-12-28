@@ -994,6 +994,8 @@ def test_loadtest_plan_enables_advanced_metrics(tmp_path: Path) -> None:
     )
     assert "NANOFAAS_METRICS_PROFILE" in install
     assert "advanced" in install
+    # The profile shows the usage of functions, which the snapshot requires.
+    assert "rbac.nodeMetrics=true" in install
     # NodePort too: the load generator reaches the control plane from outside.
     assert "controlPlane.service.type=NodePort" in install
 
