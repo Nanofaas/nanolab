@@ -561,10 +561,10 @@ def _p2p_queries(_function_name: str) -> Queries:
 
 
 def _function_usage_queries(function_name: str) -> Queries:
-    """Collect the CPU and memory the control plane reads from the runtime.
+    """Collect the CPU and memory of a function, as its provider measures them.
 
-    Every provider publishes these names, but the others do not measure yet:
-    asking there would record "0 replicas measured" about a healthy function.
+    They belong to the `advanced` profile. On Kubernetes the control plane also
+    needs `rbac.nodeMetrics` in the chart, or the series never appear.
     """
     function = _fn(function_name)
     return tuple(
@@ -586,6 +586,8 @@ MODULE_QUERIES: Mapping[str, QueryBuilder] = {
     "autoscaler": _autoscaler_queries,
     "p2p-discovery": _p2p_queries,
     "container-deployment-provider": _function_usage_queries,
+    "containerd-deployment-provider": _function_usage_queries,
+    "k8s-deployment-provider": _function_usage_queries,
 }
 
 # Modules that publish nothing a snapshot should collect, listed so the coverage
@@ -601,8 +603,6 @@ MODULES_WITHOUT_QUERIES: frozenset[str] = frozenset(
         "offload",
         "forecasting",  # No independent Micrometer meters; one-shot owns its timers.
         "forecasting-wasm",  # Optional predictor; no independent meters.
-        "k8s-deployment-provider",
-        "containerd-deployment-provider",
     }
 )
 

@@ -974,6 +974,50 @@ def test_loadtest_plan_owns_stack_registration_and_cleanup(tmp_path: Path) -> No
 
 
 @pytest.mark.nanofaas
+@pytest.mark.parametrize("backend", ["containerd", "k8s"])
+def test_loadtest_asks_what_the_function_used(
+    backend: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The provider was not among the modules a load test asks about, so the
+    # first real k3s run collected neither CPU nor memory, and said nothing.
+    asked: list[str] = []
+
+    def record(self: NoopPrometheus, expr: str, *_: object, **__: object):
+        asked.append(expr)
+        return [{"timestamp": 0.0, "value": 1.0}]
+
+    monkeypatch.setattr(NoopPrometheus, "query_range", record)
+    executor = RecordingExecutor()
+    environment = {
+        "provider": "multipass",
+        "roles": {"stack": {"name": "stack"}},
+        "containerdMavenRepository": "/tmp/test-containerd-maven",
+    }
+
+    _run(
+        build_loadtest_plan(
+            ScenarioConfig.model_validate(
+                {
+                    "workflow": "loadtest",
+                    "backend": backend,
+                    "functions": ["word-stats-java"],
+                }
+            ),
+            EnvironmentConfig.model_validate(environment),
+            RoleBindings({"host": executor, "stack": executor, "loadgen": executor}),
+            control_plane_url="http://127.0.0.1:8080",
+            prometheus_client=NoopPrometheus(),
+            run_dir=tmp_path,
+            fetcher=FakeFetcher(),
+        ),
+        executor,
+    )
+
+    assert 'function_cpu_seconds_total{function="word-stats-java"}' in asked
+    assert 'function_memory_working_set_bytes{function="word-stats-java"}' in asked
+
+
+@pytest.mark.nanofaas
 def test_loadtest_plan_enables_advanced_metrics(tmp_path: Path) -> None:
     executor = RecordingExecutor()
 
@@ -994,6 +1038,8 @@ def test_loadtest_plan_enables_advanced_metrics(tmp_path: Path) -> None:
     )
     assert "NANOFAAS_METRICS_PROFILE" in install
     assert "advanced" in install
+    # The control plane reads the usage of functions from the kubelets.
+    assert "rbac.nodeMetrics=true" in install
     # NodePort too: the load generator reaches the control plane from outside.
     assert "controlPlane.service.type=NodePort" in install
 
