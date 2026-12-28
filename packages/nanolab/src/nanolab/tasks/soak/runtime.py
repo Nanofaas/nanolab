@@ -1483,10 +1483,10 @@ def capture_owned_diagnostic(
             )
 
 
-# The six retained populations only the soak metrics profile publishes, in the
-# unit a criterion reads them in — all six `Gauge.builder(...)` beans of
-# nanoFaaS's `SoakMetricsConfiguration`, which is `@ConditionalOnProperty(
-# havingValue = "soak")` and this scenario's profile. The soak's sampler records
+# The six retained populations this scenario's metrics profile publishes and
+# `basic` leaves out, in the unit a criterion reads them in — the
+# `Gauge.builder(...)` beans of nanoFaaS's `CapacityMetricsConfiguration`, which
+# are `advanced`, a profile `soak` is another name for. The soak's sampler records
 # a metric's unit from the criterion that names it — and a `Criterion` may only
 # name a metric its role has declared required — so a population nothing judges
 # arrives in `samples.jsonl` with unit "unknown" and no criterion can hold the

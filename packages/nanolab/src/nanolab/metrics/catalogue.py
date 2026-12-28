@@ -560,11 +560,32 @@ def _p2p_queries(_function_name: str) -> Queries:
     )
 
 
+def _function_usage_queries(function_name: str) -> Queries:
+    """Collect the CPU and memory the control plane reads from the runtime.
+
+    Every provider publishes these names, but the others do not measure yet:
+    asking there would record "0 replicas measured" about a healthy function.
+    """
+    function = _fn(function_name)
+    return tuple(
+        PrometheusQuery(name, name + function)
+        for name in (
+            "function_cpu_seconds_total",
+            "function_memory_working_set_bytes",
+            "function_memory_working_set_max_bytes",
+            "function_replicas_measured",
+            "function_cpu_limit_cores",
+            "function_memory_limit_bytes",
+        )
+    )
+
+
 MODULE_QUERIES: Mapping[str, QueryBuilder] = {
     "async-queue": _async_queue_queries,
     "sync-queue": _sync_queue_queries,
     "autoscaler": _autoscaler_queries,
     "p2p-discovery": _p2p_queries,
+    "container-deployment-provider": _function_usage_queries,
 }
 
 # Modules that publish nothing a snapshot should collect, listed so the coverage
@@ -581,7 +602,6 @@ MODULES_WITHOUT_QUERIES: frozenset[str] = frozenset(
         "forecasting",  # No independent Micrometer meters; one-shot owns its timers.
         "forecasting-wasm",  # Optional predictor; no independent meters.
         "k8s-deployment-provider",
-        "container-deployment-provider",
         "containerd-deployment-provider",
     }
 )
@@ -669,6 +689,8 @@ _MAY_BE_ABSENT: Mapping[str, str] = {
     "http_server_rejected_sum": (
         "no 429 was served, so Spring never created the series"
     ),
+    "function_cpu_limit_cores": "the function declares no CPU limit",
+    "function_memory_limit_bytes": "the function declares no memory limit",
     "gc_metrics_source_mxbean": (
         "absent IS the reading: the build has no usable collector MXBean"
     ),
