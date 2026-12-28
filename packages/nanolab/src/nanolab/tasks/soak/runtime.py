@@ -1483,7 +1483,7 @@ def capture_owned_diagnostic(
             )
 
 
-# The six retained populations this scenario's metrics profile publishes and
+# The five retained populations this scenario's metrics profile publishes and
 # `basic` leaves out, in the unit a criterion reads them in — the
 # `Gauge.builder(...)` beans of nanoFaaS's `CapacityMetricsConfiguration`, which
 # are `advanced`, a profile `soak` is another name for. The soak's sampler records
@@ -1491,12 +1491,11 @@ def capture_owned_diagnostic(
 # name a metric its role has declared required — so a population nothing judges
 # arrives in `samples.jsonl` with unit "unknown" and no criterion can hold the
 # run to it. Declared here rather than left to the `_bytes` suffix, which is
-# right for two of the six and a guess for the other four; inferred units are how
+# right for one of the five and a guess for the other four; inferred units are how
 # an unreadable series turns into a confident one.
 POPULATION_UNITS: Mapping[str, str] = {
     "invocation_execution_reservations": "count",
     "invocation_canonical_input_bytes": "bytes",
-    "invocation_physical_input_copy_bytes": "bytes",
     "execution_waiters_retained": "count",
     "execution_expiry_queue_depth": "count",
     "function_capacity_retired_generations": "count",

@@ -26,6 +26,8 @@ from nanolab.metrics.catalogue import (
     queries_for,
     runtime_queries,
 )
+from nanolab.tasks.soak.prerequisite_runtime import _DEFAULT_METRICS
+from nanolab.tasks.soak.runtime import POPULATION_UNITS
 
 _METRIC_BUILDER = re.compile(
     r'(?:Counter|Gauge|Timer|DistributionSummary)\.builder\(\s*"([a-z_0-9]+)"'
@@ -112,9 +114,6 @@ _NOT_COLLECTED: dict[str, str] = {
     ),
     "invocation_canonical_input_bytes": ("sampled by the soak population collector"),
     "invocation_execution_reservations": ("sampled by the soak population collector"),
-    "invocation_physical_input_copy_bytes": (
-        "sampled by the soak population collector"
-    ),
     # Registered on a private SimpleMeterRegistry that Prometheus never scrapes:
     # a sink for the meters of deregistered functions, so their samples stop
     # accumulating without the timers becoming null at every call site.
@@ -270,6 +269,19 @@ def test_the_core_metrics_are_collected() -> None:
     assert not missing, (
         f"the core publishes metrics nothing collects: {sorted(missing)}"
     )
+
+
+@pytest.mark.nanofaas
+def test_every_population_the_soak_samples_is_still_published() -> None:
+    """A dropped name costs a whole soak: its series never comes, hours in."""
+    sources = "".join(
+        path.read_text(encoding="utf-8", errors="ignore")
+        for path in (_nanofaas_root() / "platform").rglob("src/main/**/*.java")
+    )
+    sampled = set(POPULATION_UNITS).union(*_DEFAULT_METRICS["control-plane"].values())
+    missing = {name for name in sampled if f'"{name}"' not in sources}
+
+    assert not missing, f"the soak samples what nothing publishes: {sorted(missing)}"
 
 
 def test_async_queue_snapshot_collects_dispatch_capacity() -> None:

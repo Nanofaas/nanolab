@@ -17,7 +17,6 @@ SOAK_POPULATIONS = {
         "idempotency_entries",
         "logical_executions",
         "canonical_input_bytes",
-        "physical_input_copy_bytes",
         "waiters",
         "expiry_queue_depth",
         "pending_acquisitions",
