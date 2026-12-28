@@ -408,11 +408,11 @@ def test_the_switch_soak_declares_both_modules_and_the_step():
 def test_the_switch_soak_declares_the_populations_the_soak_profile_publishes():
     """A population nothing declares is one no criterion can be held to.
 
-    The six are registered by `SoakMetricsConfiguration` and the run's profile
-    publishes them, but the sampler takes a metric's unit from the declaration
-    and a `Criterion` may only name a metric its role declared required. Left
-    out, they are readable in `samples.jsonl` with unit "unknown" and unusable by
-    the contract this run is judged against.
+    The control plane registers them (`CapacityMetricsConfiguration`) and the
+    run's profile publishes them, but the sampler takes a metric's unit from the
+    declaration and a `Criterion` may only name a metric its role declared
+    required. Left out, they are readable in `samples.jsonl` with unit "unknown"
+    and unusable by the contract this run is judged against.
 
     Both sides are held to the names nanolab already knows — the load-test
     catalogue declines each of them for exactly one reason, this run's collector

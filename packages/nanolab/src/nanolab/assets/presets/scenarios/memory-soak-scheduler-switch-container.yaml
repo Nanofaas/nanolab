@@ -36,14 +36,10 @@ soak:
   purpose: p24
   # `soak` rather than `advanced`, because this run's contract includes the
   # retained populations (records, physical input, leases, waiters, timers,
-  # retired generations) and every meter that answers them is registered only
-  # under this profile — `SoakMetricsConfiguration` holds all six and is
-  # `@ConditionalOnProperty(..., havingValue = "soak")`. On `advanced` they are
-  # not published at all, and by this catalogue's own doctrine an absent series
-  # is indistinguishable from a probe that never fired. Nothing is lost by
-  # moving: the profile filter denies only under `basic`, and percentile
-  # histograms are enabled for every non-basic profile, so SOAK and ADVANCED
-  # filter and bucket identically.
+  # retired generations). On the pinned platform the two profiles publish the
+  # same metrics; control planes before the metrics core publish the populations
+  # only under `soak`, and by this catalogue's own doctrine an absent series is
+  # indistinguishable from a probe that never fired. So `soak` works on both.
   metrics_profile: soak
   phases:
     warmup_s: 120

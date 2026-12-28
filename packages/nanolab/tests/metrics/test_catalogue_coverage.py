@@ -103,7 +103,7 @@ _NOT_COLLECTED: dict[str, str] = {
     # An info gauge that is always 1; it labels the profile rather than measuring it.
     "nanofaas_metrics_profile_info": "an info gauge, not a measurement",
     # The soak prerequisite runtime samples these as physical retained
-    # populations. They are exposed only by the soak metrics profile and do not
+    # populations. The basic metrics profile leaves them out and they do not
     # belong to the general load-test snapshot catalogue.
     "execution_expiry_queue_depth": "sampled by the soak population collector",
     "execution_waiters_retained": "sampled by the soak population collector",
