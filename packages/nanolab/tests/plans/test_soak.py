@@ -432,7 +432,7 @@ def test_the_switch_soak_declares_the_populations_the_soak_profile_publishes():
     )
     required = scenario["soak"]["roles"]["control-plane"]["required_metrics"]
 
-    assert len(known) == 6  # the catalogue's own declination, not this test's
+    assert len(known) == 5  # the catalogue's own declination, not this test's
     assert set(POPULATION_UNITS) == known
     assert known <= set(required)
 

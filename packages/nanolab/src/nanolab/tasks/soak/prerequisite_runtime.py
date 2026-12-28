@@ -87,7 +87,6 @@ _DEFAULT_METRICS = {
         "idempotency_entries": ("idempotency_keys_held",),
         "logical_executions": ("invocation_execution_reservations",),
         "canonical_input_bytes": ("invocation_canonical_input_bytes",),
-        "physical_input_copy_bytes": ("invocation_physical_input_copy_bytes",),
         "waiters": ("execution_waiters_retained",),
         "expiry_queue_depth": ("execution_expiry_queue_depth",),
         "pending_acquisitions": ("nanofaas_http_pool_pending_acquisitions",),

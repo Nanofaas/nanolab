@@ -71,7 +71,6 @@ _SOAK_POPULATIONS = MappingProxyType(
                 "outcomes",
                 "logical_executions",
                 "canonical_input_bytes",
-                "physical_input_copy_bytes",
                 "expiry_queue_depth",
                 "pending_acquisitions",
                 "replica_snapshots",
