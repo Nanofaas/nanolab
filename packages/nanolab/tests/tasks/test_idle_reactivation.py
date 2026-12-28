@@ -142,7 +142,8 @@ def test_measurement_failure_keeps_summary_and_attempts_metric_collection(
     assert summary["complete"] is False
     assert summary["not_attempted"] == 3
     assert "loadgen unavailable" in " ".join(summary["errors"])
-    assert (output / "metrics/prometheus-snapshot.json").is_file()
+    snapshot = (output / "metrics/prometheus-snapshot.json").read_text()
+    assert "function_cpu_seconds_total" in snapshot
     assert outcome.value == summary
 
 

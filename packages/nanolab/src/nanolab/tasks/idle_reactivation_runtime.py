@@ -368,7 +368,7 @@ class RunIdleReactivation(Task[dict[str, Any]]):
                     )
             queries = queries_for(
                 self.function,
-                modules=("autoscaler", "async-queue"),
+                modules=("k8s-deployment-provider", "autoscaler", "async-queue"),
                 container_functions=(self.function,),
                 function_runtime=True,
             )

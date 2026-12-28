@@ -8,10 +8,14 @@ attribute, and a green result means nothing.
 
 from __future__ import annotations
 
+import contextlib
+import os
 from pathlib import Path
 
 import pytest
+import yaml
 from sonata_tasks.execution.bindings import RoleBindings
+from sonata_tasks.registry import docker_registry_resource
 
 from nanolab.application.loadtest_policy import (
     BURST_TOTAL_BUDGET,
@@ -32,11 +36,13 @@ from nanolab.plans.loadtest import (
     _default_stages,
     build_loadtest_plan,
     compose_control_plane_modules,
+    compose_settings,
     concurrency_budget,
     shared_cpuset,
     waits_for_parking,
 )
 from nanolab.tasks.platform import Backend
+from tests.catalog_fixture import make_function
 
 from .test_loadtest import NoopPrometheus, RecordingExecutor
 
@@ -559,3 +565,109 @@ def test_the_server_accepts_the_modules_it_is_built_with(
         one_of = {m for m in declared.get("requires.oneOf", "").split(",") if m}
         assert strong <= selected, f"{name} requires {strong - selected}"
         assert not one_of or one_of & selected, f"{name} requires one of {one_of}"
+
+
+@pytest.mark.parametrize("scenario", [PLAIN_SCENARIO, BURST_SCENARIO])
+@pytest.mark.parametrize("image", [None, "registry/control-plane:test"])
+def test_container_runs_start_the_compose_file_of_the_platform(
+    scenario: ScenarioConfig,
+    image: str | None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """They looked for it in the Java checkout, where it no longer is."""
+    source, platform = tmp_path / "java", tmp_path / "platform"
+    for function in scenario.functions:
+        make_function(source, "word-stats", function.removeprefix("word-stats-"))
+    compose = platform / "deploy/compose/compose.yaml"
+    compose.parent.mkdir(parents=True)
+    compose.touch()
+    monkeypatch.setenv("NANOFAAS_PLATFORM_ROOT", str(platform))
+    monkeypatch.setattr(
+        "nanolab.tasks.compose.docker_registry_resource",
+        lambda **kwargs: docker_registry_resource(**kwargs, ready=lambda: True),
+    )
+    executor = RecordingExecutor()
+    workflow = build_loadtest_plan(
+        scenario,
+        EnvironmentConfig(provider="local"),
+        RoleBindings({"host": executor, "stack": executor}),
+        control_plane_url="http://127.0.0.1:8080",
+        prometheus_client=NoopPrometheus(),
+        run_dir=tmp_path / "run",
+        repo_root=source,
+        prebuilt_control_plane_image=image,
+    )
+
+    with contextlib.suppress(Exception):
+        workflow.run()
+
+    start = next(spec for spec in executor.seen if "up" in spec.argv)
+    used, env = Path(start.argv[start.argv.index("-f") + 1]), start.options.env
+    assert used.is_file()
+    assert ("--build" in start.argv) == (image is None)
+    if image is None:
+        assert env["NANOFAAS_JAVA_ROOT"] == str(source)
+        assert env["NANOFAAS_PLATFORM_COMPOSE"] == str(compose)
+    else:
+        assert used == compose
+        assert env["NANOFAAS_CONTROL_PLANE_IMAGE"] == image
+    # An empty budget would configure the module too.
+    budget = concurrency_budget(scenario)
+    assert env.get("NANOFAAS_CONCURRENCYCONTROL_TOTALBUDGET", "") == budget
+    assert ("NANOFAAS_CONCURRENCYCONTROL_TOTALBUDGET" in env) == bool(budget)
+    assert env.get("NANOFAAS_CONTAINERLOCAL_CPUSET", "") == shared_cpuset(scenario)
+
+
+@pytest.mark.nanofaas
+def test_the_platform_reads_the_settings_of_a_container_run() -> None:
+    """Compose drops a variable its file does not name, and says nothing."""
+    compose = Path(os.environ["NANOFAAS_PLATFORM_ROOT"], "deploy/compose/compose.yaml")
+    settings = yaml.safe_load(compose.read_text())["services"]["control-plane"]
+    named = settings["environment"].keys()
+    sent = compose_settings(BURST_SCENARIO).keys()
+    assert sent and sent <= named
+
+
+@pytest.mark.parametrize("backend", ["k8s", "containerd"])
+@pytest.mark.parametrize("image", [None, "registry/control-plane:test"])
+def test_a_staged_benchmark_gets_the_queue_it_needs(
+    backend: Backend,
+    image: str | None,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without one, users who arrive together are refused by a function that is idle."""
+    requests = []
+
+    class StopError(Exception):
+        pass
+
+    def stop(**kwargs: object) -> None:
+        requests.append(kwargs["additional_modules"])
+        raise StopError
+
+    monkeypatch.setattr("nanolab.plans.loadtest._build_platform_request", stop)
+    make_function(tmp_path, "word-stats", "java")
+    executor = RecordingExecutor()
+    for profile in ("quick", "cycle"):
+        with pytest.raises(StopError):
+            build_loadtest_plan(
+                ScenarioConfig(
+                    workflow="loadtest",
+                    backend=backend,
+                    functions=["word-stats-java"],
+                    loadProfile=profile,
+                ),
+                EnvironmentConfig.model_validate(
+                    {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
+                ),
+                RoleBindings({"host": executor, "stack": executor}),
+                control_plane_url="http://stack:30080",
+                prometheus_client=NoopPrometheus(),
+                run_dir=tmp_path / "run",
+                repo_root=tmp_path,
+                prebuilt_control_plane_image=image,
+            )
+    # What an image contains was decided when it was built.
+    assert requests == [("async-queue",) if image is None else (), ()]

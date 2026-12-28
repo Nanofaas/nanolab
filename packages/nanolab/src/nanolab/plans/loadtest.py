@@ -59,6 +59,7 @@ from nanolab.tasks.compose import (
     DockerComposeProject,
     docker_compose_resource,
     local_registry,
+    platform_compose_project,
 )
 from nanolab.tasks.containerd_maven import repository_for_build
 from nanolab.tasks.containerd_rootless import (
@@ -570,6 +571,18 @@ def concurrency_budget(config: ScenarioConfig) -> str:
     return str(BURST_TOTAL_BUDGET)
 
 
+def compose_settings(config: ScenarioConfig) -> dict[str, str]:
+    """Return what the platform's Compose file passes on to the control plane.
+
+    Only what the scenario sets: an empty budget would configure the module too.
+    """
+    settings = {
+        "NANOFAAS_CONTAINERLOCAL_CPUSET": shared_cpuset(config),
+        "NANOFAAS_CONCURRENCYCONTROL_TOTALBUDGET": concurrency_budget(config),
+    }
+    return {name: value for name, value in settings.items() if value}
+
+
 NATIVE_CONTROL_PLANE_IMAGE = "nanofaas/control-plane:native"
 
 
@@ -578,8 +591,7 @@ def _build_platform_requires(
     executor: RoleBoundCommandTaskExecutor,
     root: Path,
     additional_modules: tuple[str, ...] = (),
-    cpuset: str = "",
-    budget: str = "",
+    settings: Mapping[str, str] = {},
     native_control_plane: bool = False,
     control_plane_image: str | None = None,
     rootless_run: RootlessRun | None = None,
@@ -591,30 +603,18 @@ def _build_platform_requires(
             "NANOFAAS_CONTROL_PLANE_MODULES": compose_control_plane_modules(
                 additional_modules
             ),
-            "NANOFAAS_CONTAINER_LOCAL_CPUSET": cpuset,
-            "NANOFAAS_CONCURRENCY_CONTROL_TOTAL_BUDGET": budget,
+            **settings,
         }
-        # An image named by the caller is used as it is, exactly as a native one is.
-        # Compose declares both `image:` and `build:`, so leaving the build on would
-        # recompile from the Dockerfile and tag the result with the given name — and in
-        # prebuilt mode the jar that Dockerfile copies was deliberately never built, so
-        # the container starts and dies instead of merely measuring the wrong artefact.
-        prebuilt_image = (
-            NATIVE_CONTROL_PLANE_IMAGE if native_control_plane else control_plane_image
-        )
-        if prebuilt_image is not None:
-            env["NANOFAAS_CONTROL_PLANE_IMAGE"] = prebuilt_image
         compose = docker_compose_resource(
-            DockerComposeProject(
-                name="nanofaas-loadtest",
-                file=Path("deploy/compose/compose.yaml"),
-                ready_url="http://127.0.0.1:8081/actuator/health/readiness",
+            platform_compose_project(
+                "nanofaas-loadtest",
+                root,
                 env=env,
-                # A native image is compiled beforehand and must be used as it
-                # is: the compose service declares both `image:` and `build:`,
-                # so `--build` would rebuild from the Dockerfile and tag the JVM
-                # result with the native image's name.
-                build=prebuilt_image is None,
+                # A native image is compiled beforehand. Like one named by the
+                # caller, it is used as it is.
+                image=NATIVE_CONTROL_PLANE_IMAGE
+                if native_control_plane
+                else control_plane_image,
             ),
             executor=executor,
             cwd=root,
@@ -682,8 +682,7 @@ def _recipe_container_platform(
             "NANOFAAS_CONTROL_PLANE_MODULES": compose_control_plane_modules(
                 additional_modules
             ),
-            "NANOFAAS_CONTAINER_LOCAL_CPUSET": shared_cpuset(config),
-            "NANOFAAS_CONCURRENCY_CONTROL_TOTAL_BUDGET": concurrency_budget(config),
+            **compose_settings(config),
         },
         build=False,
     )
@@ -779,6 +778,9 @@ _BENCHMARK_STAGES = {
 }
 
 
+_BENCHMARK_PROFILES = (*_BENCHMARK_STAGES, "custom")
+
+
 def _benchmark_stages(config: ScenarioConfig) -> tuple[tuple[str, int], ...]:
     seconds = config.load_seconds
     if seconds is None:
@@ -804,7 +806,7 @@ def _default_stages(
 ) -> tuple[
     tuple[str, int], ...
 ]:  # NOSONAR (S8495): stage count depends on the selected profile
-    if config.load_profile in _BENCHMARK_STAGES or config.load_profile == "custom":
+    if config.load_profile in _BENCHMARK_PROFILES:
         return _benchmark_stages(config)
     if config.load_profile == "function-runtime":
         return ()
@@ -1505,6 +1507,15 @@ def build_loadtest_plan(
         if function_runtime
         else _additional_modules(config.autoscaling, hpa, config.concurrency_control)
     )
+    if (
+        config.load_profile in _BENCHMARK_PROFILES
+        and not additional_modules
+        and backend != "container"  # has a default of its own, with a queue
+        and prebuilt_control_plane_image is None
+    ):
+        # The users of a staged benchmark pause for the same time and arrive
+        # together: without a queue a function with two slots refuses the others.
+        additional_modules = ("async-queue",)
     request = _build_platform_request(
         backend=backend,
         build=config.build,
@@ -1555,8 +1566,7 @@ def build_loadtest_plan(
             executor,
             root,
             additional_modules,
-            shared_cpuset(config),
-            concurrency_budget(config),
+            compose_settings(config),
             config.control_plane_runtime == "native",
             control_plane_image=prebuilt_control_plane_image,
             rootless_run=rootless_run,

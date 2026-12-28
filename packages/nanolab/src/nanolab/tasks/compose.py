@@ -28,6 +28,7 @@ from sonata_tasks.registry import docker_registry_resource
 from nanolab.core.deployment import REGISTRY_CONTAINER_NAME
 from nanolab.core.locks import lock_path, try_lock, unlock
 from nanolab.tasks.resource_tasks import resource_of
+from nanolab.workspace.paths import bundled_assets_root, platform_root
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +37,33 @@ class DockerComposeProject(SharedDockerComposeProject):
 
     role: str = "host"
     env: Mapping[str, str] = field(default_factory=dict)
+
+
+def platform_compose_project(
+    name: str, root: Path, *, env: Mapping[str, str], image: str | None = None
+) -> DockerComposeProject:
+    """Return the platform's stack around the control plane of a Java checkout.
+
+    The platform only runs published images, so without one to use as it is the
+    bundled file adds the build of the checkout to what the platform declares.
+    """
+    root = root.resolve()
+    platform = (platform_root(root) or root) / "deploy/compose/compose.yaml"
+    if image is None:
+        file = bundled_assets_root() / "compose/control-plane-from-source.yaml"
+        source = {
+            "NANOFAAS_JAVA_ROOT": str(root),
+            "NANOFAAS_PLATFORM_COMPOSE": str(platform),
+        }
+    else:
+        file, source = platform, {"NANOFAAS_CONTROL_PLANE_IMAGE": image}
+    return DockerComposeProject(
+        name=name,
+        file=file,
+        ready_url="http://127.0.0.1:8081/actuator/health/readiness",
+        env={**env, **source},
+        build=image is None,
+    )
 
 
 class ComposeEndpointsBusyError(RuntimeError):

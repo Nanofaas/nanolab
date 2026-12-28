@@ -576,14 +576,10 @@ def test_container_validation_owns_an_isolated_compose_project(
 
     plan.run()
 
-    assert host.argv_for("docker compose")[:6] == (
-        "docker",
-        "compose",
-        "-f",
-        "deploy/compose/compose.yaml",
-        "-p",
-        "nanofaas-validate",
-    )
+    command = host.argv_for("docker compose")
+    assert command[:3] == ("docker", "compose", "-f")
+    assert Path(command[3]).is_file()
+    assert command[4:6] == ("-p", "nanofaas-validate")
 
 
 def test_async_load_enables_async_modules_on_the_compose_control_plane(

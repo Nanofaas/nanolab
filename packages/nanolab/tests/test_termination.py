@@ -124,9 +124,10 @@ class Deploy(Task[None]):
     def run(self, inputs):
         show = lambda _stream, line: print(line, flush=True)
         stop = f"trap 'sleep 1; touch {ended}; exit' INT TERM"
+        wait = "for _ in $(seq 300); do sleep 0.1; done"
         try:
             SubprocessShell(output_listener=show).run(
-                ["sh", "-c", f"{stop}; echo running; while :; do sleep 0.1; done"]
+                ["sh", "-c", f"{stop}; echo running; {wait}"]
             )
         finally:
             print("cleanup after" if ended.exists() else "cleanup during", flush=True)
