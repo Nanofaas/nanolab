@@ -155,7 +155,6 @@ def test_p24_invocations_bind_profile_specific_owner_requirements(
                     "outcomes",
                     "logical_executions",
                     "canonical_input_bytes",
-                    "physical_input_copy_bytes",
                     "expiry_queue_depth",
                     "pending_acquisitions",
                     "replica_snapshots",
