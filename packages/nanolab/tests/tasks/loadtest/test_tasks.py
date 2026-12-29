@@ -8,6 +8,7 @@ import pytest
 from sonata_engine import Resource, TaskInputs, Workflow
 from sonata_tasks.tasks.models import CommandTaskSpec, TaskResult
 
+from nanolab.metrics.catalogue import queries_for
 from nanolab.tasks.k6 import K6Task
 from nanolab.tasks.loadtest.models import K6Config, K6Stage, PrometheusQuery, TimeWindow
 from nanolab.tasks.loadtest.tasks import (
@@ -512,6 +513,78 @@ def test_snapshot_is_written_even_when_a_required_query_is_empty(tmp_path) -> No
     )
     assert snapshot["queries"]["function_dispatch_total"]["points"] == [[0, "1"]]
     assert snapshot["queries"]["internal_scaling_ratio_milli"]["points"] == []
+
+
+class _FunctionUsagePrometheus:
+    """Answers everything but `absent`, and `NaN` once for a gauge in `unknown`.
+
+    Like Prometheus, it leaves `NaN` out of the answer to `metric >= 0`.
+    """
+
+    def __init__(
+        self, *, absent: tuple[str, ...] = (), unknown: tuple[str, ...] = ()
+    ) -> None:
+        self.absent = absent
+        self.unknown = unknown
+
+    def query_range(
+        self, expr: str, window: TimeWindow, step_seconds: int = 5
+    ) -> list[dict]:
+        if expr.startswith(self.absent):
+            return []
+        values = [1.0, 3.0]
+        if expr.startswith(self.unknown) and not expr.endswith(" >= 0"):
+            values.insert(1, float("nan"))
+        return [
+            {"timestamp": index, "value": value} for index, value in enumerate(values)
+        ]
+
+
+@pytest.mark.parametrize(
+    "absent",
+    [
+        # Neither function declares a limit.
+        ("function_cpu_limit_cores", "function_memory_limit_bytes"),
+        # The control plane is older than these metrics.
+        ("function_cpu_", "function_memory_", "function_replicas_measured"),
+    ],
+    ids=["no-limits", "no-usage"],
+)
+def test_snapshot_of_two_functions_survives_without_their_usage(
+    absent: tuple[str, ...], tmp_path: Path
+) -> None:
+    """The run is over by now: the load test would be thrown away."""
+    _ = CapturePrometheusSnapshot(
+        "",
+        "Capture Prometheus snapshot",
+        _FunctionUsagePrometheus(absent=absent),
+        queries_for("work", modules=("k8s-deployment-provider",), neighbour="other"),
+        _make_window(),
+        tmp_path,
+    ).run()
+
+
+def test_summary_keeps_the_memory_around_an_unknown_reading(tmp_path: Path) -> None:
+    """The control plane says `NaN` while a new replica cannot be measured."""
+    memory = (
+        "function_memory_working_set_bytes",
+        "function_memory_working_set_max_bytes",
+    )
+    _ = CapturePrometheusSnapshot(
+        "",
+        "Capture Prometheus snapshot",
+        _FunctionUsagePrometheus(unknown=memory),
+        queries_for("work", modules=("k8s-deployment-provider",)),
+        _make_window(),
+        tmp_path,
+    ).run()
+    (tmp_path / "k6-summary.json").write_text("{}", encoding="utf-8")
+
+    summary = json.loads(
+        WriteLoadtestSummary("", "Write summary", tmp_path, tmp_path).run().read_text()
+    )
+
+    assert [summary["prometheus"][name].get("max") for name in memory] == [3.0, 3.0]
 
 
 class _ClockOffsetPrometheusClient:

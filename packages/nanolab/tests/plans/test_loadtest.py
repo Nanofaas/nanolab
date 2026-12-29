@@ -1014,7 +1014,7 @@ def test_loadtest_asks_what_the_function_used(
     )
 
     assert 'function_cpu_seconds_total{function="word-stats-java"}' in asked
-    assert 'function_memory_working_set_bytes{function="word-stats-java"}' in asked
+    assert 'function_memory_working_set_bytes{function="word-stats-java"} >= 0' in asked
 
 
 @pytest.mark.nanofaas

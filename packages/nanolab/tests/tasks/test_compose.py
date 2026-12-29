@@ -15,6 +15,7 @@ from nanolab.tasks.compose import (
     compose_endpoints_lock,
     isolated_compose_resource,
     local_registry,
+    platform_compose_project,
 )
 from nanolab.tasks.resource_tasks import acquire_now, release_now, resource_of
 
@@ -96,6 +97,51 @@ def test_isolated_compose_keeps_consumer_policy_value_and_dependency_lifecycle(
         and task.options.env == project.env
         for task in executor.seen
     )
+
+
+@pytest.fixture
+def platform(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Return a platform checkout, which has no control plane to build."""
+    for name in ("JAVA_ROOT", "PLATFORM_ROOT", "CONTROL_PLANE_IMAGE"):
+        monkeypatch.delenv(f"NANOFAAS_{name}", raising=False)
+    root = tmp_path.resolve() / "platform"
+    root.mkdir()
+    (root / "bom.yaml").touch()
+    return root
+
+
+def test_a_platform_checkout_builds_the_control_plane_of_the_java_one(
+    platform: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    java = tmp_path.resolve() / "java"
+    monkeypatch.setenv("NANOFAAS_JAVA_ROOT", str(java))
+
+    project = platform_compose_project("run", platform, env={})
+
+    assert project.build
+    assert project.env["NANOFAAS_JAVA_ROOT"] == str(java)
+    assert project.env["NANOFAAS_PLATFORM_COMPOSE"] == str(
+        platform / "deploy/compose/compose.yaml"
+    )
+
+
+def test_a_platform_checkout_runs_the_image_the_operator_names(
+    platform: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("NANOFAAS_CONTROL_PLANE_IMAGE", "registry/control-plane:mine")
+
+    project = platform_compose_project("run", platform, env={})
+
+    assert not project.build
+    assert project.file == platform / "deploy/compose/compose.yaml"
+    assert project.env["NANOFAAS_CONTROL_PLANE_IMAGE"] == "registry/control-plane:mine"
+
+
+def test_a_platform_checkout_alone_is_refused_before_anything_runs(
+    platform: Path,
+) -> None:
+    with pytest.raises(ValueError, match="NANOFAAS_JAVA_ROOT"):
+        _ = platform_compose_project("run", platform, env={})
 
 
 def _project(
