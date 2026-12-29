@@ -152,7 +152,9 @@ def test_inventory_allows_guarded_included_build_cache(staged):
     "plugin",
     ["it.unimib.datai.nanofaas.control-plane-modules", "io.github.nanofaas.build"],
 )
-@pytest.mark.parametrize("module_path", ["async-queue", "deployment-provider/k8s"])
+@pytest.mark.parametrize(
+    "module_path", ["async-queue", "k8s-deployment-provider", "deployment-provider/k8s"]
+)
 def test_inventory_allows_control_plane_module_build_outputs(
     staged, plugin, module_path
 ):
