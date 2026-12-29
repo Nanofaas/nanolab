@@ -567,15 +567,17 @@ def _function_usage_queries(function_name: str) -> Queries:
     needs `rbac.nodeMetrics` in the chart, or the series never appear.
     """
     function = _fn(function_name)
+    # The memory is NaN while a replica cannot be measured, as when it starts. The
+    # comparison drops those samples: one of them voids the statistics of the run.
     return tuple(
-        PrometheusQuery(name, name + function)
-        for name in (
-            "function_cpu_seconds_total",
-            "function_memory_working_set_bytes",
-            "function_memory_working_set_max_bytes",
-            "function_replicas_measured",
-            "function_cpu_limit_cores",
-            "function_memory_limit_bytes",
+        PrometheusQuery(name, name + function + known)
+        for name, known in (
+            ("function_cpu_seconds_total", ""),
+            ("function_memory_working_set_bytes", " >= 0"),
+            ("function_memory_working_set_max_bytes", " >= 0"),
+            ("function_replicas_measured", ""),
+            ("function_cpu_limit_cores", ""),
+            ("function_memory_limit_bytes", ""),
         )
     )
 
@@ -648,6 +650,10 @@ def hpa_queries(function_name: str) -> Queries:
 # Keyed by query name, valued by why that name may legitimately answer nothing.
 _SUBSTRATE_G1_NO_GC_MXBEAN = "SubstrateVM under G1 registers no GarbageCollectorMXBean"
 
+_NO_FUNCTION_USAGE = (
+    "the control plane predates the metric, or cannot measure the replicas"
+)
+
 _MAY_BE_ABSENT: Mapping[str, str] = {
     "jvm_gc_collection_count": _SUBSTRATE_G1_NO_GC_MXBEAN,
     "jvm_gc_collection_time": _SUBSTRATE_G1_NO_GC_MXBEAN,
@@ -689,6 +695,10 @@ _MAY_BE_ABSENT: Mapping[str, str] = {
     "http_server_rejected_sum": (
         "no 429 was served, so Spring never created the series"
     ),
+    "function_cpu_seconds_total": _NO_FUNCTION_USAGE,
+    "function_memory_working_set_bytes": _NO_FUNCTION_USAGE,
+    "function_memory_working_set_max_bytes": _NO_FUNCTION_USAGE,
+    "function_replicas_measured": _NO_FUNCTION_USAGE,
     "function_cpu_limit_cores": "the function declares no CPU limit",
     "function_memory_limit_bytes": "the function declares no memory limit",
     "gc_metrics_source_mxbean": (
@@ -725,10 +735,16 @@ def _require_everything_that_can_answer(queries: Queries) -> Queries:
     The flag was opt-in, and five of seventy-five queries had opted in. Every
     other one could return nothing and the run would still pass, which is how a
     matrix reported a healthy system while the platform shed 13% of its load.
+
+    What may be absent for a function may be for its neighbour, whose queries are
+    named `<query>@<neighbour>`.
     """
     return tuple(
         query
-        if query.name in _MAY_BE_ABSENT or query.required
+        if query.required
+        or not _MAY_BE_ABSENT.keys().isdisjoint(
+            (query.name, query.name.partition("@")[0])
+        )
         else PrometheusQuery(query.name, query.expr, True)
         for query in queries
     )
