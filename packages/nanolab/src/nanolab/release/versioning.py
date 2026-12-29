@@ -23,18 +23,6 @@ _CORE_PROPERTY = re.compile(r"(?m)^([ \t]*nanofaasCoreVersion[ \t]*=[ \t]*)([^\r
 _PROPERTIES = Path("gradle.properties")
 _VALUES = Path("deploy/helm/nanofaas/values.yaml")
 _MANIFEST = Path("deploy/k8s/control-plane-deployment.yaml")
-_COMMON_COUNTS = {
-    _MANIFEST: 1,
-    Path(
-        "clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java"
-    ): 1,
-    Path(
-        "clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands"
-        "/controlplane/ControlPlaneCommandTest.java"
-    ): 1,
-    Path("openapi/core.yaml"): 1,
-    Path("platform/modules/build-metadata/README.md"): 1,
-}
 _SNAPSHOT_EXCLUDED_DIRS = frozenset(
     {
         ".git",
@@ -85,7 +73,20 @@ def read_project_version(repo_root: Path) -> str:
 def _release_counts(repo_root: Path, version: str) -> dict[Path, int]:
     script = (repo_root / "build.gradle").read_text(encoding="utf-8")
     source = _PROPERTIES if _PROVIDER.search(script) else Path("build.gradle")
-    common = _COMMON_COUNTS.copy()
+    launcher = Path("clients/cli")
+    commands = Path("src/test/java/it/unimib/datai/nanofaas/cli/commands")
+    http = Path("platform/control-plane/core/http")
+    if (repo_root / http).is_dir():
+        cli, api = http / "cli", http / "api"
+    else:
+        cli, api = launcher, Path()
+    common = {
+        _MANIFEST: 1,
+        launcher / commands / "RootCommandTest.java": 1,
+        cli / commands / "controlplane/ControlPlaneCommandTest.java": 1,
+        api / "openapi/core.yaml": 1,
+        Path("platform/modules/build-metadata/README.md"): 1,
+    }
     if (repo_root / "packaging/Dockerfile.jvm").is_file() and not (
         repo_root / _MANIFEST.parent
     ).exists():

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -72,14 +73,19 @@ def exported_name(kind: str, name: str, base_unit: str | None) -> tuple[str, ...
     return (name,)
 
 
+def _java_sources(source_dir: Path) -> Iterator[str]:
+    assert source_dir.is_dir(), f"nothing to scan in {source_dir}"
+    for path in source_dir.rglob("*.java"):
+        if not {"build", "test", "tests"}.intersection(
+            path.relative_to(source_dir).parts
+        ):
+            yield path.read_text(encoding="utf-8", errors="ignore")
+
+
 def _exported_metrics(source_dir: Path) -> dict[str, tuple[str, ...]]:
     """Map each registered name to the names Prometheus will actually serve."""
-    assert source_dir.is_dir(), f"nothing to scan in {source_dir}"
     exported: dict[str, tuple[str, ...]] = {}
-    for path in source_dir.rglob("*.java"):
-        if "/build/" in str(path) or "/test/" in str(path):
-            continue
-        text = path.read_text(encoding="utf-8", errors="ignore")
+    for text in _java_sources(source_dir):
         for match in _TYPED_BUILDER.finditer(text):
             kind, name, tail = match.group(1), match.group(2), match.group("tail")
             unit = _BASE_UNIT.search(tail)
@@ -176,24 +182,28 @@ def _nanofaas_root() -> Path:
 
 
 def _module_sources(module: str) -> Path:
-    """Locate a module; the providers share `deployment-provider/<backend>`."""
-    modules = _nanofaas_root() / "platform" / "modules"
-    backend = module.removesuffix("-deployment-provider")
-    if backend != module:
-        return modules / "deployment-provider" / backend / "src" / "main"
-    return modules / module / "src" / "main"
+    return _nanofaas_root() / "platform" / "modules" / module / "src" / "main"
 
 
 def _published_metrics(source_dir: Path) -> set[str]:
-    assert source_dir.is_dir(), f"nothing to scan in {source_dir}"
     names: set[str] = set()
-    for path in source_dir.rglob("*.java"):
-        if "/build/" in str(path) or "/test/" in str(path):
-            continue
-        text = path.read_text(encoding="utf-8", errors="ignore")
+    for text in _java_sources(source_dir):
         names.update(_METRIC_BUILDER.findall(text))
         names.update(_COUNTER_HELPER.findall(text))
     return names
+
+
+def test_metric_scans_only_include_production_sources(tmp_path: Path) -> None:
+    root = tmp_path / "tests" / "control-plane"
+    for folder in ("src/main", "src/test", "tests", "build"):
+        directory = root / folder
+        directory.mkdir(parents=True)
+        name = directory.name
+        (directory / "Meters.java").write_text(
+            f'Counter.builder("{name}").register(registry);'
+        )
+    assert _published_metrics(root) == {"main"}
+    assert _exported_metrics(root) == {"main": ("main_total",)}
 
 
 def _queried_names(function: str, modules: tuple[str, ...]) -> set[str]:

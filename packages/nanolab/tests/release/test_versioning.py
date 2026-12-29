@@ -34,10 +34,10 @@ CURATED_FILES = (
         "clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands/RootCommandTest.java"
     ),
     Path(
-        "clients/cli/src/test/java/it/unimib/datai/nanofaas/cli/commands"
-        "/controlplane/ControlPlaneCommandTest.java"
+        "platform/control-plane/core/http/cli/src/test/java/it/unimib/datai/nanofaas"
+        "/cli/commands/controlplane/ControlPlaneCommandTest.java"
     ),
-    Path("openapi/core.yaml"),
+    Path("platform/control-plane/core/http/api/openapi/core.yaml"),
     Path("platform/modules/build-metadata/README.md"),
 )
 
@@ -94,6 +94,15 @@ def test_read_project_version_reads_root_gradle_version(source_tree: Path) -> No
 
 def test_verify_version_consistency_returns_current_version(source_tree: Path) -> None:
     assert verify_version_consistency(source_tree) == CURRENT_VERSION
+
+
+def test_prepare_version_before_http_module(source_tree: Path) -> None:
+    http = source_tree / "platform/control-plane/core/http"
+    shutil.copytree(http / "cli", source_tree / "clients/cli", dirs_exist_ok=True)
+    shutil.copytree(http / "api/openapi", source_tree / "openapi")
+    http.rename(source_tree / "archived-http")
+    prepare_version(source_tree, NEXT_VERSION)
+    assert verify_version_consistency(source_tree) == NEXT_VERSION
 
 
 def test_prepare_version_without_helm(source_tree: Path) -> None:
