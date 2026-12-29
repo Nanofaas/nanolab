@@ -198,13 +198,16 @@ file. Use a clean checkout at the BOM revision for remote and recipe builds.
 | Platform release and CLI with `--distribution` | Verified distribution and matching profile inputs. No source catalog required. |
 
 These are offline previews. The CLI builds the server from the Java checkout
-when run. The load test uses the Compose project from the platform checkout.
+when run. The load test uses the Compose project from the platform checkout and
+builds the control plane from `NANOFAAS_JAVA_ROOT`. To run an existing image
+instead, set `NANOFAAS_CONTROL_PLANE_IMAGE`, which takes precedence.
 
 ```bash
 NANOFAAS_ROOT=/path/to/nanofaas-control-plane-java \
   NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions \
   nanolab plan cli-contract-container.yaml
 NANOFAAS_ROOT=/path/to/nanofaas \
+  NANOFAAS_JAVA_ROOT=/path/to/nanofaas-control-plane-java \
   NANOFAAS_FUNCTIONS_ROOT=/path/to/nanofaas-functions \
   nanolab plan concurrency-cycle-container.yaml
 ```

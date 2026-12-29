@@ -46,9 +46,23 @@ def platform_compose_project(
 
     The platform only runs published images, so without one to use as it is the
     bundled file adds the build of the checkout to what the platform declares.
+
+    A platform checkout has no control plane to build. With one as `root` the
+    operator names the image or the Java checkout; ValueError if neither.
     """
     root = root.resolve()
     platform = (platform_root(root) or root) / "deploy/compose/compose.yaml"
+    if image is None and (root / "bom.yaml").is_file():
+        image = os.getenv("NANOFAAS_CONTROL_PLANE_IMAGE", "").strip() or None
+        if image is None:
+            java = os.getenv("NANOFAAS_JAVA_ROOT", "").strip()
+            if not java:
+                raise ValueError(
+                    "NANOFAAS_ROOT is the platform checkout: set NANOFAAS_JAVA_ROOT "
+                    "to the Java checkout to build, or NANOFAAS_CONTROL_PLANE_IMAGE "
+                    "to an image to run"
+                )
+            root = Path(java).expanduser().resolve()
     if image is None:
         file = bundled_assets_root() / "compose/control-plane-from-source.yaml"
         source = {
