@@ -132,3 +132,13 @@ def test_containerd_matrix_compiles_without_docker_lifecycle(
     assert not callable(build)
     assert "-PcontainerdMavenLocal=true" in build
     assert any(arg.startswith("-Dmaven.repo.local=/home/ubuntu/") for arg in build)
+
+
+@pytest.mark.parametrize("backend", ["container", "containerd"])
+def test_budgeted_cycle_changes_only_the_controller(backend: str) -> None:
+    base = SCENARIOS / f"concurrency-cycle-{backend}.yaml"
+    budgeted = base.with_stem(f"{base.stem}-budgeted")
+    assert yaml.safe_load(budgeted.read_text()) == {
+        **yaml.safe_load(base.read_text()),
+        "concurrencyMode": "BUDGETED",
+    }

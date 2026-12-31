@@ -46,6 +46,9 @@ def workflow_catalog(
             backend if isinstance(backend, str) else None,
             recipe="recipeProfile" in data,
         )
+        if data.get("rustComparison"):
+            catalog.setdefault("compare", []).append((path.name, ("azure",)))
+            continue
         entry = "compare" if "experiment01" in data else data["workflow"]
         catalog.setdefault(entry, []).append((path.name, providers))
     return {entry: tuple(rows) for entry, rows in sorted(catalog.items())}

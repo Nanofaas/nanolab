@@ -19,6 +19,7 @@ from nanolab.plans.loadtest import (
 )
 from nanolab.plans.validate import recipe_run_tag
 from nanolab.tasks.loadtest.models import TimeWindow
+from nanolab.tasks.recipes.validation import RecipeImageCheckTask
 from nanolab.workspace.paths import bundled_assets_root, discover_tool_root
 from tests.catalog_fixture import make_function
 from tests.cli_responses import registration_stdout
@@ -540,6 +541,12 @@ def test_container_recipe_loadtest_publishes_once_and_checks_images(
     assert any("from recipe" in title and "Compose" in title for title in titles)
     assert "Verify recipe build metadata" in titles
     assert "Verify recipe control-plane image" in titles
+    check = next(
+        unit.task
+        for unit in workflow.compile().tasks
+        if isinstance(unit.task, RecipeImageCheckTask)
+    )
+    assert (check.cwd / check.project.file).is_file()
     assert "Verify recipe image of word-stats-java" not in titles
     assert "Run the load test" in titles
     load = next(

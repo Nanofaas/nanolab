@@ -161,8 +161,29 @@ def helm_set_args(values: Mapping[str, str]) -> tuple[str, ...]:
     return tuple(args)
 
 
+def rust_comparison_helm_values(
+    args: tuple[str, ...], modules: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Keep the prepared image and use the selected Rust composition in Helm."""
+    image: list[str] = []
+    settings: list[str] = []
+    for flag, assignment in zip(args[::2], args[1::2], strict=True):
+        target = image if assignment.startswith("controlPlane.image.") else settings
+        target.extend((flag, assignment))
+    values = {"controlPlane.runtime": "rust"}
+    for index, module in enumerate(modules):
+        values[f"controlPlane.modules[{index}]"] = module
+    return (
+        *image,
+        *recipe_helm_overrides(
+            tuple(settings), mode="rust", sync_queue="sync-queue" in modules
+        ),
+        *helm_set_args(values),
+    )
+
+
 def recipe_helm_overrides(
-    args: tuple[str, ...], *, mode: str | None
+    args: tuple[str, ...], *, mode: str | None, sync_queue: bool = True
 ) -> tuple[str, ...]:
     """Keep scenario settings separate from the verified control-plane selection."""
     protected = (
@@ -203,6 +224,8 @@ def recipe_helm_overrides(
             }:
                 continue
             if name.startswith("SYNC_QUEUE_"):
+                if not sync_queue:
+                    continue
                 name = "SYNCQUEUE_" + name.removeprefix("SYNC_QUEUE_").replace("_", "")
             env[name] = value
         _set_extra_env(values, env.items())

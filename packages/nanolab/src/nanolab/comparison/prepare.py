@@ -35,11 +35,16 @@ from nanolab.comparison.profiles import PreparedComparison
 from nanolab.core.deployment import CONTROL_PLANE_NODE_PORT
 from nanolab.tasks.components.operations import RemoteCommandOperation
 from nanolab.tasks.recipes.native_host import GRAALVM_HOME, native_host_command
-from nanolab.tasks.recipes.remote import bundle_recipe_source, remote_recipe_root
+from nanolab.tasks.recipes.remote import (
+    bundle_recipe_source,
+    remote_recipe_root,
+    rust_dependencies,
+)
 from nanolab.tasks.recipes.workflow import (
     RecipeDistribution,
     read_distribution,
     recipe_command,
+    require_object,
 )
 from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.vm.models import VmRequest
@@ -265,6 +270,39 @@ def stage_comparison(
     return stage
 
 
+def rust_build_command(
+    command: tuple[str, ...], cargo_env: Mapping[str, str]
+) -> tuple[str, ...]:
+    """Isolate Cargo profile overrides between Gradle publications."""
+    return (
+        "env",
+        "-u",
+        "CARGO_PROFILE_RELEASE_LTO",
+        "-u",
+        "CARGO_PROFILE_RELEASE_CODEGEN_UNITS",
+        "-u",
+        "RUSTFLAGS",
+        "-u",
+        "CARGO_ENCODED_RUSTFLAGS",
+        *(f"{name}={value}" for name, value in sorted(cargo_env.items())),
+        *command,
+    )
+
+
+def _rust_binary(distribution: RecipeDistribution) -> str:
+    report = json.loads(distribution.report.read_text())
+    hashes = [
+        item["sha256"]
+        for component in report["components"]
+        if component["kind"] == "control-plane"
+        for item in component.get("files", [])
+        if item["path"] == "control-plane/nanofaas-control-plane"
+    ]
+    if len(hashes) != 1 or len(bytes.fromhex(hashes[0])) != 32:
+        raise ValueError("missing Rust control-plane executable checksum")
+    return hashes[0]
+
+
 def prepare_comparison(
     *,
     stage: ComparisonStage,
@@ -284,12 +322,14 @@ def prepare_comparison(
     )
     identity = cast(dict[str, Any], manifest.identity)
     distributions: dict[str, RecipeDistribution] = {}
+    rust_ready = False
     resources: list[Resource[RecipeDistribution]] = []
     for variant, run in stage.runs.items():
 
         def acquire(
             _inputs: TaskInputs, key: str = variant, local: RecipeRun = run
         ) -> RecipeDistribution:
+            nonlocal rust_ready
             if key in manifest.publications:
                 receipt = cast(dict[str, Any], manifest.publications[key])
                 result = read_distribution(
@@ -332,7 +372,8 @@ def prepare_comparison(
             )
             report = local.output_dir / "distribution.json"
             report.unlink(missing_ok=True)
-            native = identity["profiles"][key]["options"]["mode"] == "native"
+            options = identity["profiles"][key]["options"]
+            native = options["mode"] == "native"
             properties = identity["nativeProperties"]
             command = recipe_command(
                 "publishRecipe",
@@ -342,10 +383,17 @@ def prepare_comparison(
                 native_build_memory=properties["buildMemory"] if native else None,
                 native_parallelism=properties["parallelism"] if native else None,
             )
-            if (
-                native
-                and (identity.get("experiment") or {}).get("profile") == "experiment-02"
-            ):
+            dependencies: tuple[tuple[str, ...], ...] = ()
+            if options["mode"] == "rust":
+                if not rust_ready:
+                    bom = yaml.safe_load((stage.source / "bom.yaml").read_text())
+                    dependencies = rust_dependencies(
+                        local.recipe,
+                        stage.remote_root,
+                        require_object(bom.get("sources"), "bom.yaml sources"),
+                    )
+                command = rust_build_command(command, options["cargoEnv"])
+            if native and (options.get("native") or {}).get("builder") == "host":
                 run_remote_logged(
                     provider,
                     request,
@@ -365,7 +413,7 @@ def prepare_comparison(
                 run_remote_logged(
                     provider,
                     request,
-                    (command,),
+                    (*dependencies, command),
                     remote_dir=stage.remote_root / "source",
                     remote_log=stage.remote_root / f"{key}.gradle.log",
                     local_log=evidence_dir / "gradle.log",
@@ -378,6 +426,10 @@ def prepare_comparison(
             result = read_distribution(
                 report, recipe=local.recipe, tag=local.tag, published=True
             )
+            if options["mode"] == "rust":
+                rust_ready = True
+                digest = _rust_binary(result)
+                (evidence_dir / "rust-binary.sha256").write_text(digest + "\n")
             receipt = verify_comparison_publication(
                 distribution=result,
                 stage=stage,
@@ -416,4 +468,14 @@ def prepare_comparison(
     _ = workflow.run()
     if set(distributions) != set(stage.runs):
         raise RuntimeError("Comparison preparation did not verify every distribution")
+    binaries: dict[tuple[str, ...], str] = {}
+    for distribution in distributions.values():
+        if distribution.control_plane().sdk == "rust":
+            modules = tuple(sorted(distribution.modules))
+            digest = _rust_binary(distribution)
+            if binaries.get(modules) == digest:
+                raise ValueError(
+                    "Rust builds produced identical binaries for this module set"
+                )
+            binaries[modules] = digest
     return PreparedComparison(stage.remote_root / "source", distributions)

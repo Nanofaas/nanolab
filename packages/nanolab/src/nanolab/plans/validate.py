@@ -1062,6 +1062,7 @@ def _container_recipe(
             tag=tag,
             executor=executor,
             functions=(("word-stats", "java"),),
+            platform_sources=selection.platform_sources,
             builder=recipe_builder_resource(
                 executor=executor, run_dir=run_dir, tag=tag, requires=(registry,)
             ),

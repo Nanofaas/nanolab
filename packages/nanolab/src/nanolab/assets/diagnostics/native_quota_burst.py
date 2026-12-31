@@ -88,7 +88,7 @@ def run_burst(
             ):
                 raise RuntimeError("native quota accepted invocation did not succeed")
             accepted += 1
-        elif row["status"] == 429 and body.get("error") == "invocation_quota_exceeded":
+        elif row["status"] == 429 and body.get("error") == "INVOCATION_QUOTA_EXCEEDED":
             rejected += 1
         else:
             raise RuntimeError(

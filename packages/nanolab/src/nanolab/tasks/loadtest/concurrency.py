@@ -109,6 +109,8 @@ class ConcurrencyDip:
 
 def governed_samples(
     samples: Sequence[ConcurrencySample],
+    *,
+    initial_concurrency: int | None = None,
 ) -> tuple[ConcurrencySample, ...]:
     """Drop the readings taken before the governor's first decision.
 
@@ -125,7 +127,11 @@ def governed_samples(
     """
     if not samples:
         return ()
-    opening = samples[0].effective
+    # A slow first scrape can miss the queue's initial value entirely.
+    # Only infer it from the first reading when registration data is absent.
+    opening = (
+        initial_concurrency if initial_concurrency is not None else samples[0].effective
+    )
     first_decision = next(
         (index for index, sample in enumerate(samples) if sample.effective != opening),
         None,
@@ -497,9 +503,12 @@ class ConcurrencyWatcher:
         self,
         probe: EffectiveConcurrencyReader,
         poll_interval_seconds: float = 2.0,
+        *,
+        initial_concurrency: int | None = None,
     ) -> None:
         """Record the probe and the poll interval used between readings."""
         self._probe = probe
+        self._initial_concurrency = initial_concurrency
         self._poll_interval = poll_interval_seconds
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -517,6 +526,9 @@ class ConcurrencyWatcher:
     def summary(self, function_name: str) -> ConcurrencySummary:
         """Summarise the series for `function_name`, with its dip and response."""
         samples = self.samples
+        governed = governed_samples(
+            samples, initial_concurrency=self._initial_concurrency
+        )
         return ConcurrencySummary(
             function_name=function_name,
             # The full series is kept for the log: the warm-up is worth seeing.
@@ -525,8 +537,8 @@ class ConcurrencyWatcher:
             # here, at the one boundary where raw readings become governor
             # decisions, rather than inside `find_dip`, which stays a plain
             # search for a shape in whatever it is handed.
-            dip=find_dip(governed_samples(samples)),
-            response=measure_response(governed_samples(samples)),
+            dip=find_dip(governed),
+            response=measure_response(governed),
             errors=tuple(self.errors),
         )
 

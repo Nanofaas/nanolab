@@ -435,6 +435,9 @@ Control-plane heap analysis: see the [operator guide](docs/heap-analysis.md) for
 
 ## Runtime comparison with recipes
 
+[Rust QR comparisons](docs/rust-qr-comparisons.md) use the Experiment 01 and
+Experiment 02 protocols with standard and optimized Rust control planes.
+
 See [benchmark campaigns](docs/benchmark-campaigns.md) for k6 load profiles,
 paired baseline statistics and the JSON comparison report.
 See [local Rust measurements](scripts/rust/README.md) for footprint, queue,

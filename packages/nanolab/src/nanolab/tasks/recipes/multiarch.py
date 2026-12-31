@@ -122,6 +122,8 @@ class MultiarchComponent:
     variant: str | None
     optimization: str | None
     native: dict[str, object] | None = None
+    source: dict[str, object] | None = None
+    sdk_source: dict[str, object] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -253,6 +255,12 @@ def read_buildx_distribution(
                     },
                     provenance,
                 ),
+                source=require_object(item["source"], "component source")
+                if "source" in item
+                else None,
+                sdk_source=require_object(item["sdkSource"], "SDK source")
+                if "sdkSource" in item
+                else None,
                 variant=item.get("variant"),
                 optimization=item.get("optimization"),
                 native=require_object(item["native"], "native")
@@ -299,6 +307,8 @@ def project_host_distribution(
                 component.variant,
                 component.optimization,
                 component.native,
+                source=component.source,
+                sdk_source=component.sdk_source,
             )
         )
     return RecipeDistribution(
@@ -320,6 +330,7 @@ def multiarch_recipe_distribution_resource(
     executor: CommandTaskExecutor,
     functions: tuple[tuple[str, str], ...],
     builder: Resource[RecipeBuilder],
+    platform_sources: dict[str, object] | None = None,
 ) -> Resource[RecipeDistribution]:
     """Publish once, prove registry identity, then expose only verified host images."""
 
@@ -367,7 +378,10 @@ def multiarch_recipe_distribution_resource(
             publication, platform=selected_builder.platform, configs=configs
         )
         require_validation_distribution(
-            runtime, functions=functions, exact_modules=True
+            runtime,
+            functions=functions,
+            exact_modules=True,
+            platform_sources=platform_sources,
         )
         images = []
         for component, published in zip(

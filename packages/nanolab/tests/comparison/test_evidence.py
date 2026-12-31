@@ -534,8 +534,9 @@ def test_single_platform_index_with_attestation_has_verified_config(
 
 @pytest.mark.parametrize("variant", ["jvm", "native-o3"])
 @pytest.mark.parametrize("experiment", ["experiment-01", "experiment-02"])
-def test_only_missing_experiment02_native_publications_prepare_toolchain(
-    resume_case, monkeypatch, variant, experiment
+@pytest.mark.parametrize("builder", ["host", "container"])
+def test_native_toolchain_is_prepared_only_for_host_builds(
+    resume_case, monkeypatch, variant, experiment, builder
 ):
     from nanolab.comparison import prepare
 
@@ -547,6 +548,10 @@ def test_only_missing_experiment02_native_publications_prepare_toolchain(
     manifest = kwargs["manifest"]
     manifest.publications = {}
     manifest.identity["experiment"] = {"profile": experiment}
+    if variant == "native-o3":
+        manifest.identity["profiles"][variant]["options"]["native"] = {
+            "builder": builder
+        }
     commands = []
 
     def logged(_provider, _request, steps, **_kwargs):
@@ -560,7 +565,7 @@ def test_only_missing_experiment02_native_publications_prepare_toolchain(
     )
     with pytest.raises(RuntimeError, match="publication reached"):
         prepare.prepare_comparison(**kwargs)
-    if variant == "native-o3" and experiment == "experiment-02":
+    if variant == "native-o3" and builder == "host":
         assert commands[0] == ("setup-native",)
         assert commands[1][:3] == (
             "env",

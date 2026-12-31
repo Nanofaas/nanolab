@@ -10,7 +10,7 @@ controlPlane:
   - build-metadata
   build:
     mode: native
-    builder: host
+    builder: container
     native:
       optimization: '2'
       gc: serial

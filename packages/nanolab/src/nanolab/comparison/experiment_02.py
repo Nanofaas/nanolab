@@ -79,7 +79,7 @@ class Configuration:
     label: str
     platform: Platform
     profile: Literal["P0", "P1"] | None = None
-    runtime: Literal["jvm", "native"] | None = None
+    runtime: Literal["jvm", "native", "rust"] | None = None
     # The recipe that builds it, for configurations prepare must publish.
     recipe: str | None = None
 
@@ -115,6 +115,29 @@ CONFIGURATIONS_BY_KEY = {
     configuration.key: configuration for configuration in EXPERIMENT_02_CONFIGURATIONS
 }
 EXPERIMENT_02_PUBLISHER = EXPERIMENT_02_CONFIGURATIONS[0].key
+
+_RUST_PROFILES: tuple[Literal["P1", "P0"], ...] = ("P1", "P0")
+EXPERIMENT_02_RUST = {
+    f"nanofaas-{profile.lower()}-{build}": Configuration(
+        f"nanofaas-{profile.lower()}-{build}",
+        f"nanoFaaS {profile}, {build}",
+        "nanofaas",
+        profile,
+        "rust",
+        f"experiment-02-{profile.lower()}-{build}",
+    )
+    for profile in _RUST_PROFILES
+    for build in ("rust", "rust-optimized")
+}
+
+
+def configuration_catalog(keys: Sequence[str]) -> dict[str, Configuration]:
+    """Keep the original platform matrix and the Rust-only matrix separate."""
+    if keys and set(keys) <= EXPERIMENT_02_RUST.keys():
+        return EXPERIMENT_02_RUST
+    if set(keys) & EXPERIMENT_02_RUST.keys():
+        raise ValueError("cannot mix Rust and other experiment-02 configurations")
+    return CONFIGURATIONS_BY_KEY
 
 
 def required_evidence(configuration: Configuration) -> tuple[str, ...]:
@@ -197,6 +220,7 @@ def experiment_02_identity(
     baseline is selected.
     """
     values = protocol.model_dump(mode="json", by_alias=True)
+    catalog = configuration_catalog(selected)
     return {
         "profile": "experiment-02",
         "orderPolicy": EXPERIMENT_02_ORDER_POLICY,
@@ -215,16 +239,16 @@ def experiment_02_identity(
         },
         "configurations": {
             key: {
-                "label": CONFIGURATIONS_BY_KEY[key].label,
-                "platform": CONFIGURATIONS_BY_KEY[key].platform,
-                "profile": CONFIGURATIONS_BY_KEY[key].profile,
-                "runtime": CONFIGURATIONS_BY_KEY[key].runtime,
-                "recipe": CONFIGURATIONS_BY_KEY[key].recipe,
+                "label": catalog[key].label,
+                "platform": catalog[key].platform,
+                "profile": catalog[key].profile,
+                "runtime": catalog[key].runtime,
+                "recipe": catalog[key].recipe,
             }
             for key in selected
         },
         "budgets": [budget.label for budget in protocol.budgets],
-        "subset": set(selected) != set(CONFIGURATIONS_BY_KEY),
+        "subset": set(selected) != set(catalog),
         "workloads": None if workloads is None else dict(workloads),
     }
 

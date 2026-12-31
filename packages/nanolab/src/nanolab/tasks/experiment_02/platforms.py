@@ -312,9 +312,10 @@ class NanofaasPlatform:
     concurrency: int
     queue_capacity: int
     timeout_ms: int
-    runtime: Literal["jvm", "native"] | None = None
+    runtime: Literal["jvm", "native", "rust"] | None = None
     metrics_url: str | None = f"http://127.0.0.1:{MANAGEMENT_PORT}/actuator/prometheus"
     host_commands: tuple[str, ...] = ()
+    expected_image_id: str | None = None
 
     def registration(self) -> dict[str, object]:
         """Return the function registration this composition receives."""
@@ -349,16 +350,26 @@ class NanofaasPlatform:
                     "--network", NETWORK, *ports, *metrics, self.control_plane_image,
                 ),
             ]  # fmt: skip
+        # Rust uses the synchronous response and rejects the retired callback.
+        provider_env = (
+            (
+                "-e", "NANOFAAS_CONTAINERLOCAL_RUNTIMEADAPTER=docker-java",
+                "-e", f"NANOFAAS_CONTAINERLOCAL_NETWORKNAME={NETWORK}",
+            )
+            if self.runtime == "rust"
+            else (
+                "-e", "NANOFAAS_DEPLOYMENT_DEFAULT_BACKEND=container-local",
+                "-e", "NANOFAAS_CONTAINER_LOCAL_RUNTIME_ADAPTER=docker-java",
+                "-e", f"NANOFAAS_CONTAINER_LOCAL_NETWORK_NAME={NETWORK}",
+                "-e", f"NANOFAAS_CONTAINER_LOCAL_CALLBACK_URL={_CALLBACK}",
+            )
+        )  # fmt: skip
         return [
             (
                 "docker", "run", "-d", "--name", CONTROL_PLANE, "--user", "0:0",
                 "--network", NETWORK, *ports,
                 "-v", "/var/run/docker.sock:/var/run/docker.sock",
-                "-e", "NANOFAAS_DEPLOYMENT_DEFAULT_BACKEND=container-local",
-                "-e", "NANOFAAS_CONTAINER_LOCAL_RUNTIME_ADAPTER=docker-java",
-                "-e", f"NANOFAAS_CONTAINER_LOCAL_NETWORK_NAME={NETWORK}",
-                "-e", f"NANOFAAS_CONTAINER_LOCAL_CALLBACK_URL={_CALLBACK}",
-                *metrics, self.control_plane_image,
+                *provider_env, *metrics, self.control_plane_image,
             )
         ]  # fmt: skip
 
@@ -407,6 +418,17 @@ class NanofaasPlatform:
     def record(self, vm: Vm, evidence: Path) -> None:
         """Record the containers and refuse a control plane with other modules."""
         record_containers(vm, evidence)
+        if self.expected_image_id is not None:
+            containers = json.loads((evidence / "containers.json").read_text())
+            running_ids = [
+                item["Image"]
+                for item in containers
+                if item["Name"] == f"/{CONTROL_PLANE}"
+            ]
+            if running_ids != [self.expected_image_id]:
+                raise CellRefusedError(
+                    "Rust control-plane image differs from the build"
+                )
         metadata = comparison_remote_command(
             vm.provider, vm.request, ("curl", "-fsS", f"{_API}/modules/build-metadata")
         )
@@ -419,6 +441,11 @@ class NanofaasPlatform:
                 f"expected {sorted(self.modules)}"
             )
         kind = data.get("build", {}).get("type")
+        if self.runtime == "rust" and (
+            data["build"].get("variant") != "release"
+            or data["build"].get("optimization") != "3"
+        ):
+            raise CellRefusedError("expected a Rust release build at opt-level 3")
         if self.runtime is not None and kind != self.runtime:
             raise CellRefusedError(
                 f"running control plane is {kind}, expected {self.runtime}"

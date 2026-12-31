@@ -25,7 +25,14 @@ from typing import Literal
 # historical tuning only ever distinguished C1 from C2, and calling every JVM
 # that does not stop at level 1 "c2" would describe -Xint as a C2 build.
 RuntimeClass = Literal[
-    "interpreted", "c1", "tiered", "native-o2", "native-o3", "native-os"
+    "interpreted",
+    "c1",
+    "tiered",
+    "native-o2",
+    "native-o3",
+    "native-os",
+    "rust",
+    "rust-optimized",
 ]
 
 
@@ -314,9 +321,37 @@ EXPERIMENT_01_VARIANTS: tuple[ControlPlaneVariant, ...] = (
 EXPERIMENT_01_VARIANTS_BY_KEY: Mapping[str, ControlPlaneVariant] = MappingProxyType(
     {variant.key: variant for variant in EXPERIMENT_01_VARIANTS}
 )
+RUST_BUILDS: Mapping[str, Mapping[str, str]] = MappingProxyType(
+    {
+        "rust": _env(),
+        "rust-optimized": _env(
+            CARGO_PROFILE_RELEASE_LTO="fat",
+            CARGO_PROFILE_RELEASE_CODEGEN_UNITS="1",
+        ),
+    }
+)
+_RUST_RUNTIMES: tuple[Literal["rust", "rust-optimized"], ...] = (
+    "rust",
+    "rust-optimized",
+)
+EXPERIMENT_01_RUST = {
+    variant.key: variant
+    for variant in (
+        ControlPlaneVariant(
+            key=f"experiment-01-core-k8s{suffix}-{runtime}",
+            label=f"Core + k8s{label}, {runtime}",
+            rationale="Compare Cargo release with fat LTO and one codegen unit.",
+            build_env=RUST_BUILDS[runtime],
+            runtime=runtime,
+            modules=modules,
+        )
+        for suffix, label, modules in (("", "", _BASE), ("-queue", " + queue", _QUEUE))
+        for runtime in _RUST_RUNTIMES
+    )
+}
 # Every build a cell can name. The historical default matrix stays VARIANTS.
 _ALL_VARIANTS_BY_KEY: Mapping[str, ControlPlaneVariant] = MappingProxyType(
-    {**VARIANTS_BY_KEY, **EXPERIMENT_01_VARIANTS_BY_KEY}
+    {**VARIANTS_BY_KEY, **EXPERIMENT_01_VARIANTS_BY_KEY, **EXPERIMENT_01_RUST}
 )
 
 
@@ -354,4 +389,6 @@ def experiment_01_catalog(keys: Sequence[str]) -> Mapping[str, ControlPlaneVaria
         return {key: VARIANTS_BY_KEY[key] for key in RUNTIME_GC_KEYS}
     if keys and set(keys) <= EXPERIMENT_01_VARIANTS_BY_KEY.keys():
         return EXPERIMENT_01_VARIANTS_BY_KEY
+    if keys and set(keys) <= EXPERIMENT_01_RUST.keys():
+        return EXPERIMENT_01_RUST
     raise ValueError("unknown or mixed experiment-01 variants")

@@ -42,13 +42,17 @@ class FakeSink:
 
 @pytest.fixture(autouse=True)
 def isolated_operator_workspace(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
 ) -> None:
     """Keep default run outputs away from the checkout and operator credentials.
 
     Host locks go there too: a kept or failed test run must not leave a record
     that refuses the operator's next real run.
     """
+    # Pure tests supply their own catalog and chart, even in a combined contract run.
+    if request.node.get_closest_marker("nanofaas") is None:
+        monkeypatch.delenv("NANOFAAS_FUNCTIONS_ROOT", raising=False)
+        monkeypatch.delenv("NANOFAAS_PLATFORM_ROOT", raising=False)
     monkeypatch.setenv("NANOLAB_WORKSPACE", str(tmp_path / "operator"))
     monkeypatch.setattr(
         "nanolab.core.locks.gettempdir", lambda: str(tmp_path / "locks")

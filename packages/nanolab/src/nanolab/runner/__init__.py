@@ -155,9 +155,11 @@ def _check_scenario(
     """Refuse a scenario that another command runs, or a recipe left behind."""
     if scenario.workflow == "release" and not options.teardown:
         raise ValueError(ARCHIVED_RELEASE_MESSAGE)
-    if scenario.experiment_01 is not None:
+    if scenario.experiment_01 is not None or scenario.rust_comparison:
+        number = "01" if scenario.experiment_01 is not None else "02"
         raise ValueError(
-            f"{scenario_path.name} is an Experiment 01 comparison scenario; run it "
+            f"{scenario_path.name} is an Experiment {number} comparison scenario; "
+            "run it "
             f"with `nanolab compare {scenario_path.name} --environment ENV`"
         )
     if (

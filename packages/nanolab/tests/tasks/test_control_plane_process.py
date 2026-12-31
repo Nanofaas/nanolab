@@ -76,6 +76,8 @@ def test_checkout_path_stays_in_nanolab(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("NANOFAAS_ROOT", str(tmp_path))
+    for role in ("JAVA", "RUST", "FUNCTIONS", "SDKS", "PLATFORM"):
+        monkeypatch.setenv(f"NANOFAAS_{role}_ROOT", str(tmp_path))
     monkeypatch.setenv("DOCKER_CONTEXT", "local-test")
     monkeypatch.setenv("NANOFAAS_REGISTRY_PATH", "catalog.json")
     script = """
@@ -83,6 +85,8 @@ import os
 import time
 from pathlib import Path
 assert "NANOFAAS_ROOT" not in os.environ
+for role in ("JAVA", "RUST", "FUNCTIONS", "SDKS", "PLATFORM"):
+    assert f"NANOFAAS_{role}_ROOT" not in os.environ
 assert os.environ["DOCKER_CONTEXT"] == "local-test"
 assert os.environ["NANOFAAS_REGISTRY_PATH"] == "catalog.json"
 Path("ready").touch()

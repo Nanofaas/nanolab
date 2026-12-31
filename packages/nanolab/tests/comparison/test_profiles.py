@@ -197,3 +197,11 @@ def test_all_gradle_presets_use_recipe_v3():
         assert type(recipe["schemaVersion"]) is int and recipe["schemaVersion"] == 3, (
             path
         )
+
+
+def test_native_experiments_build_on_workers_with_only_openjdk():
+    recipes = discover_tool_root() / "recipes"
+    for profile in recipes.glob("experiment-*.yaml"):
+        build = yaml.safe_load(profile.read_text())["controlPlane"]["build"]
+        if build["mode"] == "native":
+            assert build["builder"] == "container", profile.name

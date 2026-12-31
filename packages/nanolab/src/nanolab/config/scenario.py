@@ -279,6 +279,9 @@ class ScenarioConfig(BaseModel):
     # one set of function images — which a revision comparison depends on, since the
     # function SDKs are compiled into them.
     control_plane_image: str | None = Field(default=None, alias="controlPlaneImage")
+    rust_comparison: bool = Field(
+        default=False, alias="rustComparison", exclude_if=lambda value: not value
+    )
     control_plane_variant: str | None = Field(default=None, alias="controlPlaneVariant")
     # The CPU budget of the control plane under test. Unset means the chart's
     # own default, which is 1 CPU: every comparison so far ran against that
@@ -741,6 +744,11 @@ class ScenarioConfig(BaseModel):
             raise ValueError("asyncShare and idemShare belong to loadProfile: mixed")
         if (self.async_share or 0.0) + (self.idem_share or 0.0) > 1.0:
             raise ValueError("asyncShare + idemShare cannot exceed 1.0")
+        if self.rust_comparison and self.load_profile not in (
+            "experiment-01",
+            "experiment-02",
+        ):
+            raise ValueError("rustComparison requires experiment-01 or experiment-02")
         if (self.load_profile == "experiment-02") != (self.experiment_02 is not None):
             raise ValueError(
                 "the experiment02 block belongs to loadProfile: experiment-02, "

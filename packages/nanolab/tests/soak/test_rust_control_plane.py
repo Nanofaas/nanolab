@@ -179,7 +179,8 @@ def test_compose_gives_the_process_its_retention_and_profile(tmp_path):
     value.writer.close()
 
 
-def test_source_is_the_rust_checkout(tmp_path, monkeypatch):
+@pytest.mark.parametrize("xtask", ["tools/xtask", "xtask"])
+def test_source_is_the_rust_checkout(tmp_path, monkeypatch, xtask):
     from nanolab.tasks.soak.preparation import soak_source_root
 
     config, java = rust_config(), tmp_path / "java"
@@ -190,7 +191,7 @@ def test_source_is_the_rust_checkout(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="NANOFAAS_RUST_ROOT"):
         soak_source_root(config, java)
     (tmp_path / "Cargo.lock").write_text("")
-    (tmp_path / "xtask").mkdir()
+    (tmp_path / xtask).mkdir(parents=True)
     assert soak_source_root(config, java) == Path(tmp_path).resolve()
     config.images["control-plane"].variant = "jvm"
     assert soak_source_root(config, java) == java

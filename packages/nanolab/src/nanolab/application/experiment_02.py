@@ -29,10 +29,9 @@ from nanolab.comparison.cells import (
 )
 from nanolab.comparison.evidence import require_recorded_publications
 from nanolab.comparison.experiment_02 import (
-    CONFIGURATIONS_BY_KEY,
-    EXPERIMENT_02_PUBLISHER,
     Experiment02Cell,
     build_experiment_02_matrix,
+    configuration_catalog,
     experiment_02_identity,
     required_evidence,
     write_experiment_02_report,
@@ -56,10 +55,10 @@ from nanolab.comparison.manifest import (
 from nanolab.comparison.matrix import pending
 from nanolab.comparison.prepare import comparison_remote_command
 from nanolab.comparison.profiles import (
-    EXPERIMENT_02_CONTRACT,
     EXPERIMENT_02_FUNCTIONS,
     EXPERIMENT_02_MODULES,
     PreparedComparison,
+    contract_for,
     experiment_02_profiles,
 )
 from nanolab.comparison.target import (
@@ -290,6 +289,11 @@ def experiment_02_platform(
         queue_capacity=protocol.queue_capacity,
         timeout_ms=protocol.http_timeout_seconds * 1000,
         runtime=configuration.runtime,
+        expected_image_id=(
+            distribution.control_plane().image.id
+            if configuration.runtime == "rust"
+            else None
+        ),
     )
 
 
@@ -360,7 +364,8 @@ def compare_experiment_02(  # NOSONAR (S3776): one sequential matrix run
     script = bundled_assets_root() / "k6" / EXPERIMENT_02_SCRIPT_NAME
     try:
         profiles = experiment_02_profiles(paths.tool_root, selected)
-        configurations = tuple(CONFIGURATIONS_BY_KEY[key] for key in selected)
+        catalog = configuration_catalog(selected)
+        configurations = tuple(catalog[key] for key in selected)
         payload = experiment_01_payload(
             protocol, paths.tool_root / "scenarios" / "payloads"
         )
@@ -371,7 +376,7 @@ def compare_experiment_02(  # NOSONAR (S3776): one sequential matrix run
             seed=protocol.order_seed,
         )
         baselines = tuple(
-            key for key in selected if CONFIGURATIONS_BY_KEY[key].platform == "baseline"
+            key for key in selected if catalog[key].platform == "baseline"
         )
         workloads_root = None
         if baselines:
@@ -394,6 +399,7 @@ def compare_experiment_02(  # NOSONAR (S3776): one sequential matrix run
             seed=protocol.order_seed,
             workloads=workloads,
         )
+        contract = contract_for({"experiment": experiment})
         root = (run_dir or paths.runs_dir / "experiment-02").resolve()
         manifest = read_comparison_manifest(root)
         new_run = manifest is None
@@ -416,7 +422,7 @@ def compare_experiment_02(  # NOSONAR (S3776): one sequential matrix run
                 build_memory=native_build_memory,
                 parallelism=native_parallelism,
                 experiment=experiment,
-                profile_options=EXPERIMENT_02_CONTRACT.options,
+                profile_options=contract.options,
             )
 
         inputs = capture()
@@ -487,7 +493,7 @@ def compare_experiment_02(  # NOSONAR (S3776): one sequential matrix run
                 "already have results"
             )
         function_image = (
-            prepared.distributions[EXPERIMENT_02_PUBLISHER]
+            prepared.distributions[contract.shared]
             .function(*EXPERIMENT_02_FUNCTIONS["qr-code-rust"])
             .image.reference
         )

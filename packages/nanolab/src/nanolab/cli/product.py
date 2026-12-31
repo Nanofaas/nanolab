@@ -208,9 +208,10 @@ def _bad_parameter() -> Iterator[None]:
 
 def _require_direct_entry(scenario_config: ScenarioConfig, scenario: Path) -> None:
     """Refuse a scenario whose only entry point is `compare`, and name it."""
-    if scenario_config.experiment_01 is not None:
+    if scenario_config.experiment_01 is not None or scenario_config.rust_comparison:
+        number = "01" if scenario_config.experiment_01 is not None else "02"
         raise typer.BadParameter(
-            f"{scenario.name} is an Experiment 01 comparison scenario; run it "
+            f"{scenario.name} is an Experiment {number} comparison scenario; run it "
             f"with `nanolab compare {scenario.name} --environment ENV`"
         )
 

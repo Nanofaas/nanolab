@@ -188,6 +188,9 @@ def _stack_operations(
         tools, catalog = sdk_tools(scenario), configured_functions_root()
         if tools and catalog is not None:
             operations += plan_sdk_tools_install(context, tools, catalog)
+        elif scenario.rust_comparison:
+            # The platform BOM can supply the function without a local catalog.
+            operations += plan_sdk_tools_install(context, ("rust",), None)
     return remote_operations(operations)
 
 

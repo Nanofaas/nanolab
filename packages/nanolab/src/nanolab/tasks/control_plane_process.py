@@ -48,10 +48,12 @@ class _StartupOutput:
                 os.close(read_fd)
                 raise
             self._reader = reader
-            # The checkout path belongs to NanoLab. Rust validates every
+            # Checkout paths belong to NanoLab. Rust validates every
             # NANOFAAS_* variable as a server configuration key.
             env = os.environ.copy()
             env.pop("NANOFAAS_ROOT", None)
+            for role in ("JAVA", "RUST", "FUNCTIONS", "SDKS", "PLATFORM"):
+                env.pop(f"NANOFAAS_{role}_ROOT", None)
             return subprocess.Popen(
                 argv, cwd=cwd, env=env, stdout=writer, stderr=subprocess.STDOUT
             )

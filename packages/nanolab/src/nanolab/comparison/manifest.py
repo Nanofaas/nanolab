@@ -18,7 +18,6 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from nanolab.application.functions import ResolvedFunction, resolve_function
 from nanolab.application.vm_provider import vm_request_for_role
-from nanolab.comparison.experiment_02 import EXPERIMENT_02_PUBLISHER
 from nanolab.comparison.matrix import ComparisonCell, MatrixCell
 from nanolab.comparison.profiles import (
     COMPARISON_SCHEDULER_STRATEGY,
@@ -168,7 +167,8 @@ def _profiled_keys(
         for key, configuration in configurations.items()
         if isinstance(configuration, dict) and configuration.get("recipe")
     ]
-    return tuple(dict.fromkeys((EXPERIMENT_02_PUBLISHER, *recipes)))
+    shared = contract_for({"experiment": experiment}).shared
+    return tuple(dict.fromkeys((shared, *recipes)))
 
 
 def _complete_experiment_02(

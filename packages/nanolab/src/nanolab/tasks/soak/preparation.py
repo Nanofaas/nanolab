@@ -177,7 +177,9 @@ def soak_source_root(config: SoakConfig, repo_root: Path) -> Path:
     if config.images["control-plane"].variant != "rust":
         return repo_root
     root = Path(os.getenv("NANOFAAS_RUST_ROOT", "")).expanduser().resolve()
-    if not (root / "Cargo.lock").is_file() or not (root / "xtask").is_dir():
+    if not (root / "Cargo.lock").is_file() or not any(
+        (root / path).is_dir() for path in ("tools/xtask", "xtask")
+    ):
         raise ValueError(
             "NANOFAAS_RUST_ROOT must point to the Rust control-plane checkout"
         )

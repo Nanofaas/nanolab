@@ -471,6 +471,7 @@ def test_prepared_cells_use_distribution_images_and_fixed_scheduler(
     [
         ("experiment-01-core-k8s-jvm-jit", None),
         ("experiment-01-core-k8s-queue-jvm-c1", 200),
+        ("experiment-01-core-k8s-queue-rust-optimized", 200),
     ],
 )
 def test_experiment_01_cell_uses_the_shared_function_digest_and_its_protocol(
@@ -494,7 +495,9 @@ def test_experiment_01_cell_uses_the_shared_function_digest_and_its_protocol(
             kind,
             name,
             sdk,
-            "jvm" if kind == "control-plane" else "container",
+            ("rust" if sdk == "rust" else "jvm")
+            if kind == "control-plane"
+            else "container",
             RecipeImage(
                 f"127.0.0.1:5000/nanofaas/{image}:recipe-unique",
                 "sha256:" + "a" * 64,
@@ -505,6 +508,10 @@ def test_experiment_01_cell_uses_the_shared_function_digest_and_its_protocol(
             None,
         )
 
+    rust = "rust" in variant
+    sdk = "rust" if rust else "java"
+    baseline = "experiment-01-core-k8s-" + ("rust" if rust else "jvm-jit")
+    scenario = "experiment-01-rust.yaml" if rust else "experiment-01-pilot.yaml"
     shared = RecipeDistribution(
         tmp_path / "shared.json",
         "hash",
@@ -512,7 +519,7 @@ def test_experiment_01_cell_uses_the_shared_function_digest_and_its_protocol(
         None,
         ("k8s-deployment-provider",),
         (
-            component("control-plane", "control-plane", "java", "cp-jit"),
+            component("control-plane", "control-plane", sdk, "cp-jit"),
             component("function", "qr-code", "rust", "rust-qr-code"),
         ),
     )
@@ -522,20 +529,18 @@ def test_experiment_01_cell_uses_the_shared_function_digest_and_its_protocol(
         "recipe-unique",
         None,
         ("k8s-deployment-provider", "async-queue"),
-        (component("control-plane", "control-plane", "java", "cp-c1"),),
+        (component("control-plane", "control-plane", sdk, "cp-c1"),),
     )
     prepared = PreparedComparison(
         PurePosixPath("/captured/source"),
-        {"experiment-01-core-k8s-jvm-jit": shared, variant: selected}
-        if variant != "experiment-01-core-k8s-jvm-jit"
+        {baseline: shared, variant: selected}
+        if variant != baseline
         else {variant: shared},
     )
     root = discover_tool_root()
     config = ScenarioConfig.model_validate(
         {
-            **yaml.safe_load(
-                (root / "scenarios" / "experiment-01-pilot.yaml").read_text()
-            ),
+            **yaml.safe_load((root / "scenarios" / scenario).read_text()),
             "controlPlaneVariant": variant,
         }
     )
@@ -556,6 +561,7 @@ def test_experiment_01_cell_uses_the_shared_function_digest_and_its_protocol(
         prepared=prepared,
     )
     expected_cp = "cp-jit" if queue is None else "cp-c1"
+    assert captured["control_plane_sdk"] == sdk
     assert (
         captured["prebuilt_control_plane_image"].split("/")[-1].startswith(expected_cp)
     )

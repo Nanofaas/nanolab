@@ -531,3 +531,11 @@ def test_the_interval_carries_throughput_as_well_as_latency() -> None:
     second = watcher.samples[1]
     assert second.mean_latency_ms == 4.0  # 160ms over 40 completions
     assert second.throughput_rps is not None and second.throughput_rps > 0
+
+
+def test_first_scrape_can_already_reflect_a_governor_decision() -> None:
+    samples = loaded_series((1, 0), (1, 1), (2, 1), (2, 2))
+    governed = governed_samples(samples, initial_concurrency=8)
+    assert governed == samples
+    assert governed_samples(samples, initial_concurrency=1) == samples[2:]
+    verify_concurrency_cycle(summarise(governed))

@@ -54,6 +54,7 @@ from nanolab.comparison.experiment_01 import (
 )
 from nanolab.comparison.experiment_02 import (
     CONFIGURATIONS_BY_KEY,
+    EXPERIMENT_02_RUST,
 )
 from nanolab.comparison.experiment_02_campaign import (
     write_experiment_02_campaign_report,
@@ -101,6 +102,7 @@ from nanolab.config.experiment_01 import experiment_01_payload
 from nanolab.config.scenario import ScenarioConfig
 from nanolab.core.deployment import DEFAULT_NAMESPACE
 from nanolab.images.control_plane_variants import (
+    EXPERIMENT_01_RUST,
     EXPERIMENT_01_VARIANTS_BY_KEY,
     VARIANTS_BY_KEY,
     resolve_variants,
@@ -378,6 +380,25 @@ def cell_scenario(config: ScenarioConfig, cell: ComparisonCell) -> ScenarioConfi
     return config.model_copy(update={"control_plane_variant": cell.variant.key})
 
 
+def campaign_variants(
+    config: ScenarioConfig, requested: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Keep the Rust presets independent of the historical Java defaults."""
+    catalog = (
+        EXPERIMENT_01_RUST
+        if config.load_profile == "experiment-01"
+        else EXPERIMENT_02_RUST
+    )
+    if config.rust_comparison:
+        if requested == DEFAULT_VARIANTS:
+            return tuple(catalog)
+        if not requested or set(requested) - catalog.keys():
+            raise ValueError("expected Rust variants from " + ", ".join(catalog))
+    elif set(requested) & catalog.keys():
+        raise ValueError("Rust variants require the matching Rust experiment preset")
+    return requested
+
+
 def register(app: typer.Typer) -> None:
     """Register the `compare` command on `app`."""
 
@@ -459,10 +480,25 @@ def register(app: typer.Typer) -> None:
         """Compare control-plane builds under one varying load."""
         scenario_config = load_scenario(scenario)
         environment_config = load_environment(environment)
+        try:
+            selected = campaign_variants(
+                scenario_config,
+                tuple(part.strip() for part in variants.split(",") if part.strip()),
+            )
+        except ValueError as error:
+            raise typer.BadParameter(str(error)) from error
+        if scenario_config.rust_comparison:
+            azure = environment_config.azure
+            if not azure or azure.priority != "Spot":
+                raise typer.BadParameter("Rust comparisons require Azure Spot")
+            if native_build_memory is not None or native_parallelism is not None:
+                raise typer.BadParameter("native-image flags do not apply to Rust")
+            if run_dir is None:
+                name = f"{scenario_config.load_profile}-rust"
+                run_dir = default_tool_paths().runs_dir / name
         if scenario_config.load_profile == "experiment-02":
             if native_parallelism is not None and native_parallelism < 1:
                 raise typer.BadParameter("native parallelism must be positive")
-            chosen = tuple(part.strip() for part in variants.split(",") if part.strip())
             try:
                 compare_experiment_02(
                     scenario=scenario,
@@ -471,8 +507,8 @@ def register(app: typer.Typer) -> None:
                     environment_config=environment_config,
                     selected=(
                         EXPERIMENT_02_DEFAULT_CONFIGURATIONS
-                        if chosen == DEFAULT_VARIANTS
-                        else chosen
+                        if selected == DEFAULT_VARIANTS
+                        else selected
                     ),
                     repetitions=repetitions,
                     run_dir=run_dir,
@@ -524,7 +560,6 @@ def register(app: typer.Typer) -> None:
             raise typer.BadParameter(
                 "repetitions and native parallelism must be positive"
             )
-        selected = tuple(part.strip() for part in variants.split(",") if part.strip())
         if experiment and selected == DEFAULT_VARIANTS:
             selected = EXPERIMENT_01_DEFAULT_VARIANTS
         paths = default_tool_paths()

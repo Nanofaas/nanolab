@@ -1,0 +1,13 @@
+schemaVersion: 3
+name: experiment-01-core-k8s-queue-rust-optimized
+registry:
+  repository: 127.0.0.1:5000/nanofaas
+  tag: experiment-01
+controlPlane:
+  modules: [k8s-deployment-provider, async-queue, build-metadata]
+  build: {mode: rust, profile: release}
+  container:
+    image: control-plane-e01-core-k8s-queue-rust-optimized
+  args:
+    - --listen=0.0.0.0:8080
+    - --management-listen=0.0.0.0:8081

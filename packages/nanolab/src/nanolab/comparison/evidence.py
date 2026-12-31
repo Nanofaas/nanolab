@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit, urlunsplit
 
+import yaml
 from sonata_engine import TaskInputs
 from sonata_tasks.execution.ports import CommandTaskExecutor
 from sonata_tasks.http import endpoint_argv
@@ -227,6 +228,11 @@ def verify_comparison_publication(
         else (),
         required_modules=contract.modules(variant),
         exact_modules=True,
+        platform_sources=(
+            yaml.safe_load((stage.source / "bom.yaml").read_text())["sources"]
+            if options["mode"] == "rust"
+            else None
+        ),
     )
     evidence_dir.mkdir(parents=True, exist_ok=True)
     state = verify_comparison_source(stage, provider, request)

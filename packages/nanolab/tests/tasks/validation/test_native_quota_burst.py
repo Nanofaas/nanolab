@@ -31,11 +31,11 @@ def quota_server():
                 }
                 if overlap and state["mode"] != "none":
                     status = 429
-                    body = {"error": "invocation_quota_exceeded"}
+                    body = {"error": "INVOCATION_QUOTA_EXCEEDED"}
                     if state["mode"] == "queue":
                         body = {"error": "queue_full"}
                     elif state["mode"] == "malformed":
-                        body = ["invocation_quota_exceeded"]
+                        body = ["INVOCATION_QUOTA_EXCEEDED"]
                 if state["mode"] == "error":
                     status, body = 200, {"status": "timeout", "statusCode": 504}
                 time.sleep(0.08 if overlap else 0.2)
@@ -83,7 +83,7 @@ def test_quota_gate_requires_a_real_quota_response(quota_server, tmp_path, mode)
         assert any(row["status"] == 200 for row in receipt["responses"])
         assert any(
             row["status"] == 429
-            and json.loads(row["body"])["error"] == "invocation_quota_exceeded"
+            and json.loads(row["body"])["error"] == "INVOCATION_QUOTA_EXCEEDED"
             for row in receipt["responses"]
         )
     else:
@@ -176,7 +176,7 @@ def test_remote_quota_retry_retains_the_current_burst(quota_server, tmp_path):
     current = json.loads((host / "native/quota.json").read_text())
     assert len(current["responses"]) == 30
     assert any(
-        "invocation_quota_exceeded" in row["body"] for row in current["responses"]
+        "INVOCATION_QUOTA_EXCEEDED" in row["body"] for row in current["responses"]
     )
     assert not any("queue_full" in row["body"] for row in current["responses"])
     archived = list((host / "native-attempts").glob("*/quota.json"))

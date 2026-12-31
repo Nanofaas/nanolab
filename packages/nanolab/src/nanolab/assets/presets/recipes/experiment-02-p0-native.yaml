@@ -8,7 +8,7 @@ controlPlane:
   - build-metadata
   build:
     mode: native
-    builder: host
+    builder: container
     native:
       gc: serial
       maxHeap: 64m

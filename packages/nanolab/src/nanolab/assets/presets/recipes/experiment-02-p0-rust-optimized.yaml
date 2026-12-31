@@ -1,0 +1,13 @@
+schemaVersion: 3
+name: experiment-02-p0-rust-optimized
+registry:
+  repository: 127.0.0.1:5000/nanofaas
+  tag: experiment-02
+controlPlane:
+  modules: [build-metadata]
+  build: {mode: rust, profile: release}
+  container:
+    image: control-plane-e02-p0-rust-optimized
+  args:
+    - --listen=0.0.0.0:8080
+    - --management-listen=0.0.0.0:8081

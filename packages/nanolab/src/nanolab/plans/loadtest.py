@@ -54,7 +54,11 @@ from nanolab.plans.validate import (
     require_recipe_environment,
 )
 from nanolab.tasks.components.bootstrap import platform_chart
-from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
+from nanolab.tasks.components.helm import (
+    control_plane_helm_values,
+    helm_set_args,
+    rust_comparison_helm_values,
+)
 from nanolab.tasks.compose import (
     DockerComposeProject,
     docker_compose_resource,
@@ -647,7 +651,6 @@ def _recipe_container_platform(
 ) -> tuple[RecipeBinding, tuple[Any, ...]]:
     """Publish one staged distribution before starting the load-test stack."""
     catalog = configured_functions_root()
-    root = (platform_root(root) or root) if catalog else root
     pins = _require_pinned_catalog(root, catalog) if catalog else None
     if config.recipe_profile is None:
         raise ValueError("recipe loadtest requires a recipe profile")
@@ -893,7 +896,10 @@ def _build_concurrency_watcher(
         return None
     management_url = management_base_url(control_plane_url)
     return ConcurrencyWatcher(
-        ScrapeConcurrencyProbe(management_url=management_url, function_name=target.name)
+        ScrapeConcurrencyProbe(
+            management_url=management_url, function_name=target.name
+        ),
+        initial_concurrency=target.concurrency,
     )
 
 
@@ -911,7 +917,8 @@ def _build_concurrency_watchers(
             function.name: ConcurrencyWatcher(
                 ScrapeConcurrencyProbe(
                     management_url=management_url, function_name=function.name
-                )
+                ),
+                initial_concurrency=function.concurrency,
             )
             for function in functions
         }
@@ -946,6 +953,7 @@ def _build_steps_after(  # NOSONAR (S107): all values describe one post-run task
     hpa_metrics: bool = False,
     snapshot_lead_seconds: float | None = None,
     heap_metrics_required: bool = True,
+    control_plane_sdk: str | None = None,
     neighbour: str | None = None,
     concurrency_report: WriteConcurrencyReport | None = None,
     drain_minutes: int | None = None,
@@ -1048,6 +1056,7 @@ def _build_steps_after(  # NOSONAR (S107): all values describe one post-run task
                     window=window,
                     output_dir=run_dir,
                     lead_seconds=snapshot_lead_seconds,
+                    control_plane_sdk=control_plane_sdk,
                 ),
             ),
             WriteReportTask(
@@ -1416,6 +1425,7 @@ def build_loadtest_plan(
     observed_modules: tuple[str, ...] = (),
     snapshot_lead_seconds: float | None = None,
     heap_metrics_required: bool = True,
+    control_plane_sdk: str | None = None,
     function_concurrency: int | None = None,
     function_queue_size: int | None = None,
     before_load: Callable[[Platform], Resource[None]] | None = None,
@@ -1456,6 +1466,9 @@ def build_loadtest_plan(
         snapshot_lead_seconds = 0.0
     # Recipe builds use the catalog for workload definitions and payloads only.
     catalog = configured_functions_root() if backend == "container" else None
+    if config.recipe_profile and catalog:
+        # Deployment and image verification must share the same Compose directory.
+        root = platform_root(root) or root
     if config.recipe_profile and (root / "bom.yaml").is_file() and not catalog:
         raise ValueError(
             "Set NANOFAAS_FUNCTIONS_ROOT to the functions checkout in bom.yaml"
@@ -1530,6 +1543,13 @@ def build_loadtest_plan(
         control_plane_resources=_control_plane_resources(config),
         concurrency_total_budget=concurrency_budget(config),
     )
+    if config.rust_comparison and backend == "k8s":
+        request = replace(
+            request,
+            helm_values=rust_comparison_helm_values(
+                request.helm_values, observed_modules
+            ),
+        )
     if chart is not None:
         request = replace(request, helm_chart=chart)
     if helm_values_overrides:
@@ -1645,6 +1665,7 @@ def build_loadtest_plan(
         hpa_metrics=hpa,
         snapshot_lead_seconds=snapshot_lead_seconds,
         heap_metrics_required=heap_metrics_required,
+        control_plane_sdk=control_plane_sdk,
         rootless_run=rootless_run,
     )
     if request.recipe is not None:

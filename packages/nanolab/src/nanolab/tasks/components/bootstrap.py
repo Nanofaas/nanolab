@@ -147,10 +147,10 @@ def plan_vm_provision_base(
 
 
 def plan_sdk_tools_install(
-    context: ScenarioExecutionContext, tools: tuple[str, ...], catalog: Path
+    context: ScenarioExecutionContext, tools: tuple[str, ...], catalog: Path | None
 ) -> tuple[RemoteCommandOperation, ...]:
     """Install what the catalog's prepare.py calls for these SDKs."""
-    node = catalog / ".node-version"
+    node = catalog / ".node-version" if catalog else None
     return (
         ansible_operation(
             context=context,
@@ -159,7 +159,9 @@ def plan_sdk_tools_install(
             playbook=bundled_ansible_root() / "playbooks" / "install-sdk-tools.yml",
             extra_vars={
                 "sdk_tools": ",".join(tools),
-                "node_version": node.read_text().strip() if node.is_file() else "",
+                "node_version": (
+                    node.read_text().strip() if node and node.is_file() else ""
+                ),
                 "vm_user": context.vm_request.user,
             },
         ),

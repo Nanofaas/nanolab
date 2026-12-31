@@ -360,7 +360,9 @@ def test_concurrency_watchers_use_management_port(api_port, metrics_port):
             "functions": ["word-stats-java", "word-stats-java-lite"],
         }
     )
-    functions = tuple(SimpleNamespace(name=name) for name in config.functions)
+    functions = tuple(
+        SimpleNamespace(name=name, concurrency=8) for name in config.functions
+    )
     url = f"http://20.224.195.10:{api_port}"
     watcher = _build_concurrency_watcher(
         config=config,
@@ -377,4 +379,5 @@ def test_concurrency_watchers_use_management_port(api_port, metrics_port):
     assert watcher is not None and group is not None
     for item in (watcher, *group._watchers.values()):
         assert isinstance(item._probe, ScrapeConcurrencyProbe)
+        assert item._initial_concurrency == 8
         assert item._probe.management_url == f"http://20.224.195.10:{metrics_port}"

@@ -9,13 +9,15 @@ from typing import Any, Literal
 import yaml
 
 from nanolab.comparison.experiment_02 import (
-    CONFIGURATIONS_BY_KEY,
     EXPERIMENT_02_PUBLISHER,
+    EXPERIMENT_02_RUST,
     Configuration,
+    configuration_catalog,
 )
 from nanolab.config.experiment_01 import CONTROL_PLANE_MAX_HEAP_MIB
 from nanolab.images.control_plane_variants import (
     EXPERIMENT_01_VARIANTS_BY_KEY,
+    RUST_BUILDS,
     VARIANTS_BY_KEY,
     ControlPlaneVariant,
     experiment_01_catalog,
@@ -35,7 +37,7 @@ COMPARISON_SCHEDULER_STRATEGY = "per-function"
 # Experiment 01 drives one function, built once and published by the first
 # recipe; every later recipe reuses that function's digest.
 EXPERIMENT_01_FUNCTIONS = {"qr-code-rust": ("qr-code", "rust")}
-# Experiment 02 drives the same function; its P1 JVM recipe publishes it.
+# Each experiment 02 matrix publishes its QR function through the first P1 recipe.
 EXPERIMENT_02_FUNCTIONS = {"qr-code-rust": ("qr-code", "rust")}
 EXPERIMENT_02_MODULES: dict[Literal["P0", "P1"], tuple[str, ...]] = {
     # The core and nothing a deployment needs: an external endpoint, no queue.
@@ -173,17 +175,24 @@ def _require_modules(cp: Mapping[str, Any], modules: tuple[str, ...], key: str) 
 
 
 def _require_build(cp: Mapping[str, Any], runtime: str, key: str) -> None:
-    """Require the serial collector, the 64 MiB heap and the runtime's tier.
-
-    Shared by experiments 01 and 02, which hold every runtime to the same heap
-    and collector so that only the composition differs between their builds.
-    """
+    """Verify Java heap and collector settings or the Rust release profile."""
     build = cp["build"]
     if "variant" in build or cp.get("config"):
         raise ValueError(
             "experiment recipes carry no variant label or extra configuration"
         )
-    if runtime.startswith("native-"):
+    if runtime in RUST_BUILDS:
+        if (
+            build != {"mode": "rust", "profile": "release"}
+            or "jvm" in cp
+            or cp.get("args")
+            != [
+                "--listen=0.0.0.0:8080",
+                "--management-listen=0.0.0.0:8081",
+            ]
+        ):
+            raise ValueError(f"{key} requires the Rust release server")
+    elif runtime.startswith("native-"):
         native = build.get("native", {})
         if (
             build["mode"] != "native"
@@ -218,21 +227,21 @@ def experiment_02_profiles(tool_root: Path, keys: tuple[str, ...]) -> dict[str, 
     """
     if not keys or len(set(keys)) != len(keys):
         raise ValueError("experiment-02 configurations must be nonempty and unique")
-    unknown = set(keys) - CONFIGURATIONS_BY_KEY.keys()
+    catalog = configuration_catalog(keys)
+    unknown = set(keys) - catalog.keys()
     if unknown:
         raise ValueError(
             "unknown experiment-02 configurations: " + ", ".join(sorted(unknown))
         )
-    ordered = dict.fromkeys((EXPERIMENT_02_PUBLISHER, *keys))
+    shared = next(iter(catalog))
+    ordered = dict.fromkeys((shared, *keys))
     profiles: dict[str, Path] = {}
     for key in ordered:
-        configuration = CONFIGURATIONS_BY_KEY[key]
+        configuration = catalog[key]
         if configuration.recipe is None:
             continue
         profiles[key] = tool_root / "recipes" / f"{configuration.recipe}.yaml"
-        _ = experiment_02_options(
-            profiles[key], configuration, shares=key == EXPERIMENT_02_PUBLISHER
-        )
+        _ = experiment_02_options(profiles[key], configuration, shares=key == shared)
     return profiles
 
 
@@ -246,7 +255,12 @@ def experiment_02_options(
     cp = recipe["controlPlane"]
     modules = EXPERIMENT_02_MODULES[configuration.profile]
     _require_modules(cp, modules, configuration.key)
-    runtime = _EXPERIMENT_02_RUNTIME[configuration.runtime]
+    if configuration.runtime == "rust":
+        runtime = configuration.key.removeprefix(
+            f"nanofaas-{configuration.profile.lower()}-"
+        )
+    else:
+        runtime = _EXPERIMENT_02_RUNTIME[configuration.runtime]
     _require_build(cp, runtime, configuration.key)
     functions = [
         (function["name"], function["sdk"]) for function in recipe.get("functions", [])
@@ -254,7 +268,7 @@ def experiment_02_options(
     expected = list(EXPERIMENT_02_FUNCTIONS.values()) if shares else []
     if functions != expected or recipe.get("services"):
         raise ValueError(
-            f"only {EXPERIMENT_02_PUBLISHER} publishes the shared function"
+            "only the experiment-02 publisher declares the shared function"
         )
     return {
         **declared_options(profile, modules=frozenset(modules)),
@@ -350,11 +364,11 @@ class ProfileContract:
         if self.kind in {"historical", "runtime-gc"}:
             return COMPARISON_RECIPE_MODULES
         if self.kind == "experiment-02":
-            profile = CONFIGURATIONS_BY_KEY[key].profile
+            profile = configuration_catalog((key,))[key].profile
             if profile is None:
                 raise ValueError(f"{key} is not built from a recipe")
             return frozenset(EXPERIMENT_02_MODULES[profile])
-        return frozenset(EXPERIMENT_01_VARIANTS_BY_KEY[key].modules)
+        return frozenset(experiment_01_catalog((key,))[key].modules)
 
     def options(self, key: str, profile: Path) -> dict[str, object]:
         """Return the declared options recorded for the profile `key`."""
@@ -363,12 +377,16 @@ class ProfileContract:
         if self.kind == "historical":
             return declared_options(profile)
         if self.kind == "experiment-02":
-            return experiment_02_options(
-                profile, CONFIGURATIONS_BY_KEY[key], shares=key == self.shared
+            options = experiment_02_options(
+                profile, configuration_catalog((key,))[key], shares=key == self.shared
             )
-        return experiment_01_options(
-            profile, EXPERIMENT_01_VARIANTS_BY_KEY[key], shares=key == self.shared
-        )
+        else:
+            options = experiment_01_options(
+                profile, experiment_01_catalog((key,))[key], shares=key == self.shared
+            )
+        if options["mode"] == "rust":
+            options["cargoEnv"] = dict(RUST_BUILDS[str(options["runtime"])])
+        return options
 
 
 HISTORICAL_CONTRACT = ProfileContract("historical", "jvm", COMPARISON_FUNCTIONS)
@@ -386,9 +404,17 @@ def contract_for(identity: Mapping[str, object]) -> ProfileContract:
     if experiment is None:
         return HISTORICAL_CONTRACT
     if isinstance(experiment, Mapping) and experiment.get("profile") == "experiment-02":
+        keys = tuple(experiment.get("configurations", {}))
+        if configuration_catalog(keys) is EXPERIMENT_02_RUST:
+            return ProfileContract(
+                "experiment-02", next(iter(EXPERIMENT_02_RUST)), EXPERIMENT_02_FUNCTIONS
+            )
         return EXPERIMENT_02_CONTRACT
     if isinstance(experiment, Mapping) and experiment.get("builds"):
         catalog = experiment_01_catalog(tuple(experiment.get("builds", {})))
         if next(iter(catalog)) == "jvm":
             return ProfileContract("runtime-gc", "jvm", EXPERIMENT_01_FUNCTIONS)
+        return ProfileContract(
+            "experiment-01", next(iter(catalog)), EXPERIMENT_01_FUNCTIONS
+        )
     return EXPERIMENT_01_CONTRACT

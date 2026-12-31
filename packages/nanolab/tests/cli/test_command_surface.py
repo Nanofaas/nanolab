@@ -899,7 +899,15 @@ def test_recipe_soak_reaches_own_preflight(monkeypatch, extra):
 
 
 @pytest.mark.parametrize("command", ["plan", "run"])
-@pytest.mark.parametrize("preset", ["experiment-01.yaml", "experiment-01-pilot.yaml"])
+@pytest.mark.parametrize(
+    "preset",
+    [
+        "experiment-01.yaml",
+        "experiment-01-pilot.yaml",
+        "experiment-01-rust.yaml",
+        "experiment-02-rust.yaml",
+    ],
+)
 def test_compare_only_presets_name_their_entry_point(
     command: str, preset: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

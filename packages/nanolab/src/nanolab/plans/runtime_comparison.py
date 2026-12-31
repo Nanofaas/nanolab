@@ -353,7 +353,7 @@ def _verify_prepared_cell(
         (
             selected_resource,
             "nanofaas-control-plane",
-            ("control-plane", "control-plane", "java"),
+            ("control-plane", "control-plane", selected.control_plane().sdk),
             run_dir / "images/control-plane",
         )
     ]
@@ -571,6 +571,7 @@ def _experiment_01_plan(
         before_load=before_load,
         snapshot_lead_seconds=0.0,
         heap_metrics_required=False,
+        control_plane_sdk=selected.control_plane().sdk,
         function_concurrency=protocol.fixed_concurrency,
         # The queue capacity belongs to the composition that has a queue; the
         # baseline keeps the core's own admission, recorded as it is.

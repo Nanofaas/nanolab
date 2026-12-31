@@ -68,6 +68,8 @@ def registry_fixture(
     blobs["manifests", index_digest] = index
     blobs["manifests", "run-1"] = index
     for component in data["components"]:
+        component["source"] = {"revision": "b" * 40, "dirty": False}
+        component["sdkSource"] = {"revision": "c" * 40, "dirty": False}
         component["image"]["digest"] = index_digest
         component["image"]["manifests"] = manifests.copy()
     report.write_text(json.dumps(data))
@@ -224,6 +226,8 @@ def test_host_projection_uses_child_digest_and_config_id(
         assert component.image.id == manifest["config"]["digest"]
         assert component.image.digest == child
         assert component.variant == published.variant
+        assert component.source == {"revision": "b" * 40, "dirty": False}
+        assert component.sdk_source == {"revision": "c" * 40, "dirty": False}
     assert distribution.report.read_bytes() == original
 
 

@@ -10,3 +10,12 @@ concurrencyControl: true
 concurrencyMode: BUDGETED
 functions:
   - word-stats-java
+payloadProfile: medium
+resources:
+  word-stats-java:
+    requests:
+      cpu: 1
+      memoryMiB: 256
+    limits:
+      cpu: 2
+      memoryMiB: 512
