@@ -245,7 +245,7 @@ locally with
 `uv run --locked --all-packages --all-groups bash scripts/test-pure.sh nanolab`.
 
 The source checks, plans, CLI smoke test and recipe validation use
-`Nanofaas/nanofaas` at `8c7ed5d0b631f4bc7813058741bdc19866238fd7`.
+`Nanofaas/nanofaas` at `9a4f4374aba6ca486bfa3713232b247fd14923dc`.
 The setup action reads the Java and functions revisions from its BOM and
 checks the initialized SDK against the same BOM. The inventory test compares
 42 implementations and nine benchmark corpora to frozen migration digests.
@@ -346,7 +346,7 @@ Use the architecture and tag from the build request.
 
 ```sh
 set -- --profile-root /work/release-inputs --profile recipes/release/jvm.yaml \
-  --architecture amd64 --tag v0.24.0-amd64-jvm \
+  --architecture amd64 --tag v0.25.0-amd64-jvm \
   --distribution /work/release-jvm/distribution.json
 nanolab release plan "$@"
 nanolab release run "$@"
@@ -371,7 +371,7 @@ verifies its output through the same distribution checks.
 
 ```sh
 set -- --profile-root /work/nanofaas-platform --profile recipes/release/jvm.yaml \
-  --architecture amd64 --tag v0.24.0-amd64-jvm
+  --architecture amd64 --tag v0.25.0-amd64-jvm
 nanolab release plan "$@"
 nanolab release run "$@" --build --output /work/new-jvm
 ```
