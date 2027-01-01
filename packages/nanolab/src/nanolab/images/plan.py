@@ -1,4 +1,4 @@
-"""Expand the live repository into the image build cells a release ships.
+"""Expand a checkout into image targets for experiment and contract builds.
 
 The plan is derived from the checkout rather than a static manifest: the
 targets are the control plane, the watchdog, and every function that has an
@@ -16,9 +16,9 @@ from typing import Literal
 
 from nanolab.core.control_plane import control_plane_project
 from nanolab.core.deployment import LOCAL_REGISTRY
+from nanolab.core.version import normalize_version
 from nanolab.functions.catalog import FunctionDefinition, catalog_root, list_functions
 from nanolab.images.control_plane_variants import VARIANTS_BY_KEY, jvm_optimization
-from nanolab.release.versioning import normalize_version
 
 ImageArchitecture = Literal["amd64", "arm64"]
 ImageFlavor = Literal["jvm", "native", "default"]
@@ -37,8 +37,8 @@ class NativeBuild:
 
     These are the three build args `scripts/native-java-image.sh` feeds to the
     shared Dockerfile. nanolab bakes them rather than shelling out to the
-    script, so native cells stay inside the single buildx graph the release
-    already digest-pins and verifies.
+    script, so native cells stay inside the same Buildx graph as the
+    other builds.
     """
 
     task: str
@@ -49,7 +49,7 @@ class NativeBuild:
 
 @dataclass(frozen=True)
 class ImageTarget:
-    """One image a release builds, and the sources it builds from.
+    """One image and the source files used to build it.
 
     A target is architecture- and flavor-agnostic; the cells crossed from it
     carry the resolved tag and image reference for a single build.
@@ -189,7 +189,7 @@ class ImageCell:
 
 @dataclass(frozen=True)
 class ImagePlan:
-    """Every target a release builds, and the cells expanded from them."""
+    """The targets and architecture-specific builds for this run."""
 
     version: str
     registry: str

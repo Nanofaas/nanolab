@@ -12,8 +12,7 @@ from sonata_tasks.execution.bindings import RoleBindings, RoleBoundCommandTaskEx
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
-from nanolab.release.profile import _read as _read_profile
-from nanolab.release.versioning import read_project_version
+from nanolab.core.version import read_project_version
 from nanolab.tasks.cli_artifacts import (
     CliArtifactCheckTask,
     cli_artifact_resource,
@@ -31,6 +30,7 @@ from nanolab.tasks.recipes.kubernetes import (
     minikube_target_resource,
     recipe_namespace_resource,
 )
+from nanolab.tasks.recipes.profile import read_profile as _read_profile
 from nanolab.tasks.recipes.workflow import (
     RecipeBinding,
     assembled_recipe_distribution_resource,

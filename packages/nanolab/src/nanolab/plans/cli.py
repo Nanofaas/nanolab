@@ -20,6 +20,7 @@ from sonata_tasks.execution.models import CommandOptions
 from sonata_tasks.helm import HelmReleaseSpec, helm_release_resource
 from sonata_tasks.vm.ssh import find_ssh_private_key_path, ssh_command
 
+from nanolab.application.azure import secure_stack_endpoints
 from nanolab.application.functions import resolve_function
 from nanolab.application.vm_provider import (
     provider_for_environment,
@@ -32,11 +33,10 @@ from nanolab.core.deployment import (
     DEFAULT_NAMESPACE,
     LOCAL_REGISTRY,
 )
+from nanolab.core.version import normalize_version, read_project_version
 from nanolab.functions.catalog import configured_functions_root, remote_catalog_command
+from nanolab.images import GHCR_REPOSITORY
 from nanolab.plans import _local_control_plane
-from nanolab.release.environment import secure_release_endpoints
-from nanolab.release.publish import GHCR_REPOSITORY
-from nanolab.release.versioning import normalize_version, read_project_version
 from nanolab.tasks.cli import (
     RUNTIME_CONFIG_NAMESPACE,
     CliFunction,
@@ -343,7 +343,7 @@ def _build_k8s_plan(
             and environment.azure is not None
             and environment.azure.operator_source_cidr
         ):
-            secure_release_endpoints(environment, orchestrator, vm_request, None)
+            secure_stack_endpoints(environment, orchestrator, vm_request, None)
 
     vm = provisioned_vm(
         title="Acquire stack VM",

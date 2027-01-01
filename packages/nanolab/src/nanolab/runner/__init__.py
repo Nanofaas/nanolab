@@ -64,10 +64,6 @@ from nanolab.workspace.staging import stages_held
 SEALED_WORKFLOWS = ("soak", "heap-analysis")
 JOURNALED_WORKFLOWS = {"validate", "loadtest", "cli", "offload", "offload-loadtest"}
 
-ARCHIVED_RELEASE_MESSAGE = (
-    "Azure scenario archived.\nUse nanolab release plan or nanolab release run."
-)
-
 
 class RunInputError(ValueError):
     """A run the inputs cannot have; presentation reports it as a usage error."""
@@ -126,9 +122,9 @@ def check_run(
     try:
         _check_scenario(scenario, environment, options, scenario_path)
         _check_workflow(scenario, environment, options)
-        if scenario.workflow == "release" and environment_path is None:
-            raise ValueError("release workflow requires --environment")
         if options.teardown:
+            if scenario.workflow != "soak":
+                raise ValueError("--teardown requires a soak scenario")
             return
         _check_journal(scenario.workflow, options)
         validate_scenario_environment(scenario, environment, keep=options.keep)
@@ -153,8 +149,6 @@ def _check_scenario(
     scenario_path: Path,
 ) -> None:
     """Refuse a scenario that another command runs, or a recipe left behind."""
-    if scenario.workflow == "release" and not options.teardown:
-        raise ValueError(ARCHIVED_RELEASE_MESSAGE)
     if scenario.experiment_01 is not None or scenario.rust_comparison:
         number = "01" if scenario.experiment_01 is not None else "02"
         raise ValueError(

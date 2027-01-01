@@ -22,9 +22,9 @@ from nanolab.comparison.cells import write_json_atomically
 from nanolab.comparison.module_cost import module_cost_cells
 from nanolab.config.module_cost import ModuleCostConfig
 from nanolab.functions.catalog import family_input
-from nanolab.release.recipe_execution import (
+from nanolab.tasks.recipes.inventory import (
     _INVENTORY_SCRIPT,
-    capture_release_inventory,
+    capture_source_inventory,
     verify_source_inventory,
 )
 from nanolab.tasks.recipes.workflow import (
@@ -185,7 +185,7 @@ class BuildModuleCost(Task[dict[str, Any]]):
                 check=True,
                 timeout=600,
             )
-            capture_release_inventory(
+            capture_source_inventory(
                 Path(temporary), evidence / "source-inventory.json"
             )
         expected_source = json.loads((evidence / "source-inventory.json").read_text())

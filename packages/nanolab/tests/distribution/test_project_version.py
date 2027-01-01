@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from nanolab.release.versioning import read_project_version
+from nanolab.core.version import read_project_version
 
 PROVIDER = "version = providers.gradleProperty('nanofaasCoreVersion').get()\n"
 

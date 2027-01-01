@@ -17,7 +17,6 @@ them, and a build made on an arm64 laptop is not the artefact under measurement.
 from __future__ import annotations
 
 import contextlib
-import hashlib
 import json
 import subprocess
 from collections.abc import Mapping, Sequence
@@ -49,6 +48,15 @@ from nanolab.tasks.recipes.workflow import (
 from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.vm.models import VmRequest
 from nanolab.tasks.vm.runners import VmFileFetcher
+from nanolab.tasks.vm.transfer import (
+    remote_command as comparison_remote_command,
+)
+from nanolab.tasks.vm.transfer import (
+    transfer_from as comparison_transfer_from,  # noqa: F401
+)
+from nanolab.tasks.vm.transfer import (
+    transfer_to as comparison_transfer_to,
+)
 from nanolab.workspace.recipe import RecipeRun, prepare_recipe_run, require_recipe_v3
 
 
@@ -131,55 +139,6 @@ def captured_source_state(source: Path) -> dict[str, object]:
             ("python3", "-c", SOURCE_PROBE), cwd=source, timeout=600
         )
     )
-
-
-def comparison_remote_command(
-    provider: VmCommandProvider,
-    request: VmRequest,
-    argv: tuple[str, ...],
-    *,
-    remote_dir: str | None = None,
-) -> str:
-    """Execute one VM command and fail closed on unsuccessful execution."""
-    result = provider.exec_argv(
-        request, argv, env=None, remote_dir=remote_dir, dry_run=False
-    )
-    if result.return_code:
-        raise RuntimeError(f"Comparison VM command failed: {argv[0]}: {result.stderr}")
-    return result.stdout
-
-
-def comparison_transfer_to(
-    provider: VmCommandProvider,
-    request: VmRequest,
-    local: Path,
-    remote: PurePosixPath,
-) -> None:
-    """Upload `local` to `remote` and require the copy to hash the same."""
-    result = provider.transfer_to(request, source=local, destination=str(remote))
-    if result.return_code:
-        raise RuntimeError(f"Comparison VM transfer failed: {remote}")
-    expected = hashlib.sha256(local.read_bytes()).hexdigest()
-    actual = comparison_remote_command(
-        provider, request, ("sha256sum", str(remote))
-    ).split()
-    if not actual or actual[0] != expected:
-        raise ValueError(
-            f"Comparison transferred file differs from its source: {remote}"
-        )
-
-
-def comparison_transfer_from(
-    provider: VmCommandProvider,
-    request: VmRequest,
-    remote: PurePosixPath,
-    local: Path,
-) -> None:
-    """Download `remote` to `local`, failing closed."""
-    local.parent.mkdir(parents=True, exist_ok=True)
-    result = provider.transfer_from(request, source=str(remote), destination=local)
-    if result.return_code:
-        raise RuntimeError(f"Comparison VM transfer failed: {remote}")
 
 
 def verify_comparison_source(

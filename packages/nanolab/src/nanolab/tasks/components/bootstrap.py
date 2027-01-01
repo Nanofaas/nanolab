@@ -130,6 +130,7 @@ def plan_vm_provision_base(
     *,
     discover_private_key: bool = True,
     install_uv: bool = False,
+    runtime_only: bool = False,
 ) -> tuple[RemoteCommandOperation, ...]:
     """Install the base dependencies every VM needs, Helm and optionally uv."""
     return (
@@ -139,7 +140,9 @@ def plan_vm_provision_base(
             summary="Provision base VM dependencies",
             playbook=bundled_ansible_root() / "playbooks" / "provision-base.yml",
             extra_vars=base_provision_vars(
-                context.vm_request.user, install_uv=install_uv
+                context.vm_request.user,
+                install_uv=install_uv,
+                runtime_only=runtime_only,
             ),
             discover_private_key=discover_private_key,
         ),

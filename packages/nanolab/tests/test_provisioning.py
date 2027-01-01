@@ -828,7 +828,7 @@ def test_azure_offload_limits_cloud_ingress_to_operator_edge_and_loadgen(
 
 @pytest.mark.parametrize("source", ["0.0.0.0/0", "::/0", "*", "Internet"])
 def test_secure_endpoints_never_open_unrestricted_sources(source: str) -> None:
-    from nanolab.release.environment import secure_release_endpoints
+    from nanolab.application.azure import secure_stack_endpoints
     from nanolab.tasks.vm.models import VmRequest
 
     environment = EnvironmentConfig.model_validate(
@@ -844,7 +844,7 @@ def test_secure_endpoints_never_open_unrestricted_sources(source: str) -> None:
     )
     provider = RecordingOrchestrator()
     with pytest.raises(ValueError, match=r"restricted network|does not appear"):
-        secure_release_endpoints(
+        secure_stack_endpoints(
             environment, provider, VmRequest(lifecycle="azure", name="edge"), None
         )
     assert provider.restrictions == []

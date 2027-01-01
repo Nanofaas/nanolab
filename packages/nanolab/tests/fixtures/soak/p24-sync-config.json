@@ -27,7 +27,6 @@
   "payload_profile": null,
   "persistent_recovery": false,
   "recipe_profile": null,
-  "release": null,
   "resources": {
     "control-plane": {
       "limits": {

@@ -534,7 +534,7 @@ def compare_experiment_02(  # NOSONAR (S3776): one sequential matrix run
                     record=root / "prepare" / "faasd.json",
                 )
         # The address the loadgen reaches the stack at, through the ports
-        # `secure_release_endpoints` opened to it.
+        # `secure_stack_endpoints` opened to it.
         host = str(provider.connection_host(request))  # type: ignore[attr-defined]
         owned = remote_recipe_root(request, tag)
 

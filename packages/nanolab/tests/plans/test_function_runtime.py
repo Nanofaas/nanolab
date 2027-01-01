@@ -114,7 +114,6 @@ def test_b5_compiles_the_real_workflow_without_external_actions(
         prometheus_client=NoopPrometheus(),
         repo_root=nanofaas_checkout,
         remote_repo_root=Path("/data/source"),
-        remote_run_dir=Path("/home/ubuntu/nanofaas-release/b5/benchmarks/run-1"),
         run_dir=tmp_path,
     )
     assert workflow.compile().tasks
@@ -139,7 +138,7 @@ def test_b5_compiles_the_real_workflow_without_external_actions(
     )
     assert task.env["NANOFAAS_FUNCTION"] == f"word-stats-{runtime}"
     assert task.process_env["K6_CONSOLE_OUTPUT"].startswith(
-        "/home/ubuntu/nanofaas-release/b5/benchmarks/run-1/"
+        "/home/ubuntu/nanofaas-loadtest/"
     )
     queries = {
         q.name: q

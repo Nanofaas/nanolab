@@ -1,9 +1,4 @@
-"""The comparison environment must provision two VMs, not three.
-
-`provisioning.py` creates the arm-builder VM whenever that role is declared —
-it does not ask what the workflow is — so reusing the release environment would
-launch a Standard_D8ps_v5 the comparison has no use for and wait for it.
-"""
+"""The comparison provisions only its stack and load generator."""
 
 from __future__ import annotations
 

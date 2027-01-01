@@ -2,6 +2,7 @@
 
 import base64
 import hashlib
+import io
 import json
 import struct
 import subprocess
@@ -10,11 +11,13 @@ import threading
 import time
 import zlib
 from collections.abc import Iterator
+from contextlib import redirect_stdout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 
+from nanolab.assets.diagnostics import experiment02_readiness
 from nanolab.workspace.paths import bundled_assets_root
 
 SCRIPT = bundled_assets_root() / "diagnostics" / "experiment02_readiness.py"
@@ -48,7 +51,8 @@ Routes = dict[tuple[str, str], list[tuple[int, object]]]
 class _Platform:
     """A fake platform answering each route from a queue; the last answer repeats."""
 
-    def __init__(self, routes: Routes) -> None:
+    def __init__(self, routes: Routes, *, imported: bool) -> None:
+        self.imported = imported
         self.routes = routes
         self.seen: list[tuple[str, str, dict[str, str]]] = []
         platform = self
@@ -77,9 +81,9 @@ class _Platform:
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
 
 
-@pytest.fixture
-def platform() -> Iterator[_Platform]:
-    fake = _Platform({})
+@pytest.fixture(params=["standalone", "imported"])
+def platform(request) -> Iterator[_Platform]:
+    fake = _Platform({}, imported=request.param == "imported")
     yield fake
     fake.server.shutdown()
 
@@ -113,6 +117,10 @@ def _run(tmp_path: Path, platform: _Platform, **overrides: object) -> dict:
     }
     path = tmp_path / "spec.json"
     path.write_text(json.dumps(spec))
+    if platform.imported:
+        with redirect_stdout(io.StringIO()) as output:
+            assert experiment02_readiness.main([str(path)]) == 0
+        return json.loads(output.getvalue())
     done = subprocess.run(
         (sys.executable, "-I", str(SCRIPT), str(path)),
         capture_output=True,
@@ -120,6 +128,42 @@ def _run(tmp_path: Path, platform: _Platform, **overrides: object) -> dict:
         check=True,
     )
     return json.loads(done.stdout)
+
+
+@pytest.mark.parametrize(
+    ("extractor", "body", "headers", "valid"),
+    [
+        ("raw-png", PNG, {"Content-Type": "image/png"}, True),
+        ("raw-png", PNG, {"Content-Type": "text/plain"}, False),
+        ("raw-png", _png(64), {"Content-Type": "image/png"}, False),
+        ("json-base64", b'{"value": "!"}', {}, False),
+        ("json-base64", b'{"error": "failed"}', {}, False),
+        ("json-base64", b'{"value": 2}', {}, False),
+        ("nanofaas-envelope", b"no JSON", {}, False),
+        (
+            "nanofaas-envelope",
+            json.dumps({**ENVELOPE, "headers": None}).encode(),
+            {},
+            False,
+        ),
+        (
+            "nanofaas-envelope",
+            json.dumps({**ENVELOPE, "headers": {}}).encode(),
+            {},
+            False,
+        ),
+        (
+            "nanofaas-envelope",
+            json.dumps({**ENVELOPE, "output": "YWJj"}).encode(),
+            {},
+            False,
+        ),
+    ],
+)
+def test_png_validation(extractor, body, headers, valid):
+    spec = {"extractor": extractor, "field": "value", "size": 128}
+    actual = experiment02_readiness.png_of(spec, 200, body, headers)
+    assert actual == (PNG if valid else None)
 
 
 def test_waits_for_a_correct_png_and_times_every_step_from_the_start(

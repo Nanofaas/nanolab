@@ -54,9 +54,7 @@ class RoleTarget(BaseModel):
 class AzureEnvironment(BaseModel):
     """The Azure resources an azure-provider run provisions its machines from.
 
-    The image URNs and VM sizes are per-role, because the release phases build
-    one arm64 image on a native Ampere VM while the run itself happens on the
-    amd64 pair.
+    Each role can use a separate VM size and a pinned OS image.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -72,7 +70,7 @@ class AzureEnvironment(BaseModel):
     vm_size: str = "Standard_D4s_v5"
     loadgen_vm_size: str = "Standard_B1s"
     loadgen_image_urn: str | None = None
-    # Native ARM64 builder (Ampere): used by the release arm64 phases.
+    # ARM64 worker for native builds and distribution checks.
     arm_vm_size: str = "Standard_D8ps_v5"
     arm_image_urn: str | None = None
     # Where the OpenTofu workspace (the state a VM is deleted from) lives;

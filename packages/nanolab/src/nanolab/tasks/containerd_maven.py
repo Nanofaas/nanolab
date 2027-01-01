@@ -13,7 +13,7 @@ from typing import Any
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
-from nanolab.release.profile import _read as _read_profile
+from nanolab.tasks.recipes.profile import read_profile as _read_profile
 from nanolab.tasks.recipes.workflow import require_object
 
 type Coordinates = tuple[tuple[str, str, str], ...]

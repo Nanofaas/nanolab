@@ -217,7 +217,6 @@ def test_openloop_workflow_collects_and_reconciles_response_ledger(
         prometheus_client=NoopPrometheus(),
         repo_root=nanofaas_checkout,
         remote_repo_root=Path("/data/source"),
-        remote_run_dir=Path("/home/ubuntu/nanofaas-release/b11/benchmarks/run-1"),
         run_dir=tmp_path,
     )
     assert workflow.compile().tasks and not executor.seen

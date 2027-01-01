@@ -34,7 +34,6 @@ def test_forbidden_options_rejected_before_acquisition(
 
     monkeypatch.setattr(runner_module, "provisioning_context", unexpected)
     monkeypatch.setattr(runner_module, "build_scenario_workflow", unexpected)
-    monkeypatch.setattr(product, "_run_teardown", unexpected)
     result = CliRunner().invoke(app, [command, str(scenario), *options])
     assert result.exit_code == 2, result.output
     assert "contract" in result.output.lower()

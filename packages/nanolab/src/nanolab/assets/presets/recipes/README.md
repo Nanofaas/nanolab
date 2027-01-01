@@ -361,13 +361,11 @@ and exit code zero, platform invocation and cleanup. CI validates the profile.
 Evidence is in `/tmp/nanolab-recipe-watchdog-e2e-20260930/`, with log
 `/tmp/nanolab-recipe-watchdog-e2e-20260930.log`.
 
-## AMD64 and ARM64 release profiles
+## Platform distributions
 
-The platform repository owns the JVM, native and default release profiles.
-Use the [platform release commands](../../../../../../../README.md#amd64-and-arm64-release-recipes)
-with the desired target architecture. For the historical Azure workflow
-[recover the v2 inputs](../../../../../../../README.md#historical-azure-release)
-in a separate scenario directory.
+The platform repository owns the default, JVM, native and Rust profiles.
+Use the [distribution commands](../../../../../../../README.md#verify-a-platform-distribution)
+to check a worker report or run QR qualification.
 
 
 ## P24 container preparation

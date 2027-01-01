@@ -84,7 +84,7 @@ def vm_request_for_role(
             azure_eviction_policy=azure.eviction_policy,
             azure_max_bid_price=azure.max_bid_price,
             # An environment that declares an operator CIDR gets its NodePort
-            # ingress from secure_release_endpoints, bounded to that CIDR plus the
+            # ingress from secure_stack_endpoints, bounded to that CIDR plus the
             # load generator. Opening the ports at VM creation would publish them
             # to 0.0.0.0/0 first, so it must not happen here.
             azure_open_ports=(

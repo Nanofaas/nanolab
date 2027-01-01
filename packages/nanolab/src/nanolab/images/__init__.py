@@ -3,3 +3,5 @@
 from nanolab.images.plan import ImageCell, ImagePlan, ImageTarget, build_image_plan
 
 __all__ = ["ImageCell", "ImagePlan", "ImageTarget", "build_image_plan"]
+
+GHCR_REPOSITORY = "ghcr.io/miciav/nanofaas"

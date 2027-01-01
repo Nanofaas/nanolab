@@ -1,4 +1,4 @@
-"""Consume Gradle reports through the public release CLI without source catalogs."""
+"""Check Gradle reports through the public distribution CLI."""
 
 import hashlib
 import json
@@ -11,7 +11,7 @@ import yaml
 from typer.testing import CliRunner
 
 from nanolab.app.main import app
-from nanolab.release import catalog_assembly as worker
+from nanolab.distribution import catalog_assembly as worker
 
 
 def write(root, name, data):
@@ -46,6 +46,13 @@ def snapshot(root):
 
 def image_id(ref):
     return "sha256:" + hashlib.sha256(ref.encode()).hexdigest()
+
+
+def inspected_images(arch, args):
+    assert args[:2] == ("image", "inspect")
+    return "\n".join(
+        f"linux|{arch}|{image_id(ref)}" for ref in args[args.index("--") + 1 :]
+    )
 
 
 def write_report(platform, recipe, output, tag):
@@ -88,7 +95,11 @@ def write_report(platform, recipe, output, tag):
                 optimization="3" if mode == "native" else "c2",
             )
         elif server:
-            row["rust"] = {"profile": item["build"]["profile"]}
+            row["rust"] = {
+                "profile": item["build"]["profile"],
+                "sourceCommit": pins["rust"]["rev"],
+                "binarySha256": hashlib.sha256(b"sample").hexdigest(),
+            }
         elif sdk == "dockerfile":
             row["source"] = dict(source("sdks"), subdir="runtimes/watchdog")
         else:
@@ -146,7 +157,7 @@ def write_report(platform, recipe, output, tag):
 
 
 def test_reject_wrong_daemon_and_occupied_tags(monkeypatch):
-    from nanolab.release import catalog_assembly as build
+    from nanolab.distribution import catalog_assembly as build
 
     monkeypatch.setattr(build.platform, "machine", lambda: "x86_64")
     monkeypatch.setattr(build, "_docker", lambda *_args: "linux|arm64")
@@ -209,7 +220,7 @@ def request(root, command, *args, flavor="jvm", arch="arm64"):
     return CliRunner().invoke(
         app,
         [
-            "release",
+            "distribution",
             command,
             "--profile-root",
             str(root),
@@ -235,6 +246,9 @@ def export(platform, flavor="jvm", arch="arm64"):
     # The plugin stages the clean, pinned Java source locally on release workers.
     data["components"][0]["source"]["local"] = flavor != "rust"
     data["architecture"] = arch
+    if flavor == "rust":
+        machine = "aarch64" if arch == "arm64" else "x86_64"
+        data["components"][0]["rust"]["target"] = f"{machine}-unknown-linux-gnu"
     write(output, "distribution.json", data)
     write(folder, "platform-revision", data["source"]["revision"])
     return folder, output / "distribution.json", data
@@ -252,8 +266,8 @@ def test_profile_without_checkout(platform, monkeypatch, flavor, arch):
 
     def inspect(*args):
         assert args[:2] == ("image", "inspect")
-        inspected.append(args[-1])
-        return f"linux|{arch}|{image_id(args[-1])}"
+        inspected.append(args)
+        return inspected_images(arch, args)
 
     monkeypatch.setattr(worker, "_docker", inspect)
     result = request(root, "run", "--distribution", report, flavor=flavor, arch=arch)
@@ -264,7 +278,8 @@ def test_profile_without_checkout(platform, monkeypatch, flavor, arch):
         receipt["distributionSha256"]
         == "sha256:" + hashlib.sha256(report.read_bytes()).hexdigest()
     )
-    assert len(inspected) == (1 if flavor == "default" else 2)
+    assert len(inspected) == 1
+    assert len(receipt["images"]) == (1 if flavor == "default" else 2)
     assert receipt["images"]["localhost:5000/test/new:candidate"] == image_id(
         "localhost:5000/test/new:candidate"
     )
@@ -321,7 +336,7 @@ def test_never_rebuild_rejected_input(platform, monkeypatch, error):
         write(root, "bom.yaml", {"sources": {}})
     elif error == "daemon":
         monkeypatch.setattr(
-            worker, "_docker", lambda *args: f"linux|amd64|{image_id(args[-1])}"
+            worker, "_docker", lambda *args: inspected_images("amd64", args)
         )
     else:
 
@@ -338,6 +353,8 @@ def test_never_rebuild_rejected_input(platform, monkeypatch, error):
 def test_explicit_build_keeps_original_profile_and_uses_one_task(platform, monkeypatch):
     output = platform.parent / "new"
     monkeypatch.setenv("NANOFAAS_PLUGIN_DIR", "/overridden")
+    monkeypatch.setenv("ORG_GRADLE_PROJECT_nanofaasPluginDir", "/overridden")
+    monkeypatch.setenv("ORG_GRADLE_PROJECT_nanofaasPluginVersion", "snapshot")
     monkeypatch.setenv("ORG_GRADLE_PROJECT_recipeBuilder", "host")
     calls = []
     original = (platform / "recipes/release/jvm.yaml").read_bytes()
@@ -345,6 +362,9 @@ def test_explicit_build_keeps_original_profile_and_uses_one_task(platform, monke
     def gradle(root, args, env):
         assert root != platform
         assert "NANOFAAS_PLUGIN_DIR" not in env
+        assert not any(
+            key.startswith("ORG_GRADLE_PROJECT_nanofaasPlugin") for key in env
+        )
         assert "ORG_GRADLE_PROJECT_recipeBuilder" not in env
         calls.append(args[1])
         opts = dict(a[2:].split("=", 1) for a in args if a.startswith("-P"))
@@ -361,7 +381,7 @@ def test_explicit_build_keeps_original_profile_and_uses_one_task(platform, monke
         if args[1] == "ls":
             return ""
         assert args[1] == "inspect"
-        return f"linux|arm64|{image_id(args[-1])}"
+        return inspected_images("arm64", args)
 
     monkeypatch.setattr(worker, "_gradle", gradle)
     monkeypatch.setattr(worker, "_docker", docker)
@@ -441,3 +461,142 @@ def test_profile_component_integrity(platform, error):
     write(report.parent, report.name, data)
     rejected = request(root, "plan", "--distribution", report, flavor=flavor)
     assert rejected.exit_code == 2, (rejected.output, rejected.exception)
+
+
+def test_stale_artifact_rejected_before_docker(platform):
+    root, report, _ = export(platform)
+    write(report.parent, "control-plane/stale.jar", "old")
+    result = request(root, "run", "--distribution", report)
+    assert result.exit_code == 2 and "inventory" in result.output
+
+
+@pytest.mark.parametrize("field", ["target", "sourceCommit", "binarySha256"])
+def test_rust_metadata_must_match_artifacts(platform, field):
+    root, report, data = export(platform, "rust")
+    data["components"][0]["rust"][field] = "wrong"
+    write(report.parent, report.name, data)
+    result = request(root, "plan", "--distribution", report, flavor="rust")
+    assert result.exit_code == 2 and "Rust" in result.output
+
+
+def test_failed_build_leaves_output_available(platform, monkeypatch):
+    output = platform.parent / "new"
+    monkeypatch.setattr(worker, "_preflight", lambda *_: None)
+
+    def fail(_root, args, _env):
+        path = Path(
+            next(a.split("=", 1)[1] for a in args if a.startswith("-PrecipeOutput="))
+        )
+        write(path, "partial", "data")
+        raise subprocess.CalledProcessError(1, args)
+
+    monkeypatch.setattr(worker, "_gradle", fail)
+    for _ in range(2):
+        result = request(platform, "run", "--build", "--output", output)
+        assert result.exit_code == 2 and "gradlew" in result.output
+        assert not output.exists()
+
+
+def test_qualification_requires_opt_in_and_matching_recipe(platform):
+    for options in (
+        ("--benchmark-requests", "1"),
+        ("--environment", "local.yaml"),
+        ("--qualify",),
+    ):
+        result = request(
+            platform, "run", "--build", "--output", platform.parent / "new", *options
+        )
+        assert result.exit_code == 2 and "--qualify" in result.output
+
+
+def test_qualify_uses_verified_image_ids_and_keeps_distribution(platform, monkeypatch):
+    from nanolab.distribution import qualification
+
+    path = platform / "recipes/release/jvm.yaml"
+    spec = yaml.safe_load(path.read_text())
+    spec["functions"][0].update(name="qr-code", sdk="java")
+    path.write_text(yaml.safe_dump(spec))
+    snapshot(platform)
+    root, report, data = export(platform)
+    original = report.read_bytes()
+    monkeypatch.setattr(
+        worker, "_docker", lambda *args: inspected_images("arm64", args)
+    )
+
+    def probe(arch, server, function, payload, expected, requests):
+        assert [server, function] == [r["image"]["id"] for r in data["components"]]
+        assert json.loads(payload)["size"] == 1024 and expected is None
+        return {
+            "architecture": arch,
+            "controlPlaneId": server,
+            "functionId": function,
+            "smoke": "passed",
+            "benchmark": {"requests": requests},
+            "pngSha256": "a" * 64,
+        }
+
+    monkeypatch.setattr(qualification, "qualify", probe)
+    result = request(
+        root, "run", "--distribution", report, "--qualify", "--benchmark-requests", 3
+    )
+    assert result.exit_code == 0, (result.exception, result.output)
+    summary = json.loads(result.output)["qualification"]
+    assert summary["benchmark"]["requests"] == 3 and summary["provider"] == "local"
+    assert report.read_bytes() == original
+
+
+def test_inspect_rejects_reordered_and_incomplete_batches(monkeypatch):
+    ids = {"server": image_id("server"), "function": image_id("function")}
+    for refs in (["server"], ["function", "server"]):
+
+        def inspect(*args, refs=refs):
+            assert list(args[-2:]) == list(ids)
+            return "\n".join(f"linux|arm64|{ids[ref]}" for ref in refs)
+
+        monkeypatch.setattr(worker, "_docker", inspect)
+        with pytest.raises(ValueError, match=r"inventory|identity"):
+            worker._verify_images(ids, "arm64")
+
+
+def test_changed_manifest_rejected_before_probe(platform, monkeypatch):
+    recipe = platform / "recipes/release/jvm.yaml"
+    spec = yaml.safe_load(recipe.read_text())
+    spec["functions"][0].update(name="qr-code", sdk="java")
+    recipe.write_text(yaml.safe_dump(spec))
+    snapshot(platform)
+    root, report, _ = export(platform)
+
+    def inspect(*args):
+        report.write_bytes(b"{}")
+        return inspected_images("arm64", args)
+
+    monkeypatch.setattr(worker, "_docker", inspect)
+    result = request(root, "run", "--distribution", report, "--qualify")
+    assert result.exit_code == 2 and "changed during verification" in result.output
+
+
+def test_report_rejects_duplicate_keys_before_verification(platform):
+    root, report, _ = export(platform)
+    report.write_bytes(b'{"schemaVersion": 2,' + report.read_bytes()[1:])
+    result = request(root, "run", "--distribution", report)
+    assert result.exit_code == 2 and "Duplicate JSON key" in result.output
+
+
+def test_distribution_rejects_uncommitted_inputs_and_invalid_requests(platform):
+    assert request(platform, "plan", arch="other").exit_code == 2
+    assert request(platform, "run", "--build").exit_code == 2
+    root, report, _ = export(platform)
+    assert request(root, "plan", "--validate").exit_code == 2
+    report.unlink()
+    assert request(root, "run", "--distribution", report).exit_code == 2
+    (platform / "bom.yaml").write_text("{}")
+    result = request(platform, "plan")
+    assert result.exit_code == 2 and "clean platform checkout" in result.output
+
+
+def test_distribution_rejects_symlinked_recipe(platform):
+    recipe = platform / "recipes/release/jvm.yaml"
+    recipe.rename(platform.parent / "outside.yaml")
+    recipe.symlink_to(platform.parent / "outside.yaml")
+    result = request(platform, "plan")
+    assert result.exit_code == 2 and "inside --profile-root" in result.output

@@ -85,7 +85,7 @@ Paired measurements (module cost and idle reactivation), contract,
 heap, soak and multiarch scenarios require a complete lifetime. Their journals
 are for diagnosis only. `--resume` is rejected even after a recorded task
 failure. Reconcile any remaining resources and explicitly start a new run
-in a fresh directory. The archived release command and the separate comparison
+in a fresh directory. The comparison
 commands retain their own lifecycle rules.
 
 The previous checkout directories (`scenarios-v2`, `recipes`, `environments`)
@@ -195,7 +195,7 @@ file. Use a clean checkout at the BOM revision for remote and recipe builds.
 | Kubernetes load tests, offload load tests and idle reactivation without a recipe, on virtual machines | Standalone catalog. Keep `NANOFAAS_ROOT` on Java, which the machine builds, and set `NANOFAAS_PLATFORM_ROOT` to the platform checkout: NanoLab copies its Helm chart beside the sources. |
 | Container validation and load tests, Kubernetes and containerd validation with platform recipes | Clean catalog matching the platform BOM. Containerd also needs the pinned Java source. |
 | [Azure Rust calibration](docs/azure-rust-calibration.md) | Explicit `--functions-root` and its SDK submodule. |
-| Platform release and CLI with `--distribution` | Verified distribution and matching profile inputs. No source catalog required. |
+| Platform distribution and CLI with `--distribution` | Verified distribution and matching profile inputs. No source catalog required. |
 
 These are offline previews. The CLI builds the server from the Java checkout
 when run. The load test uses the Compose project from the platform checkout and
@@ -217,7 +217,7 @@ context. Artifact contracts freeze the catalog and its SDK before building.
 Managed VMs fetch the selected public catalog commit into `~/nanolab-catalog`.
 An external load generator needs the same tree there. Payloads live under
 `functions/<family>/payloads` and oracles under `functions/<family>/tests`.
-Check each release and soak preset's platform and provenance requirements
+Check each soak preset's platform and provenance requirements
 before using it. Planning does not establish that an image is publishable.
 
 ### Rootless containerd validation
@@ -321,7 +321,9 @@ uv run --package nanolab nanolab run deployment-lifecycle-k8s.yaml --environment
 Nothing in this gate should modify `uv.lock`; if it does, run `uv lock` and
 commit the updated lockfile separately.
 
-## AMD64 and ARM64 release recipes
+## Verify a platform distribution
+
+[NanoFaaS](https://github.com/Nanofaas/nanofaas/blob/main/docs/release.md) owns versioning, image publication, signing, SBOMs and Helm packaging. NanoLab checks a worker distribution and can produce a QR qualification report.
 
 ### Use an existing platform distribution
 
@@ -348,8 +350,8 @@ Use the architecture and tag from the build request.
 set -- --profile-root /work/release-inputs --profile recipes/release/jvm.yaml \
   --architecture amd64 --tag v0.25.0-amd64-jvm \
   --distribution /work/release-jvm/distribution.json
-nanolab release plan "$@"
-nanolab release run "$@"
+nanolab distribution plan "$@"
+nanolab distribution run "$@"
 ```
 
 `plan` checks the report, revision, recipe, component sources against the
@@ -372,20 +374,69 @@ verifies its output through the same distribution checks.
 ```sh
 set -- --profile-root /work/nanofaas-platform --profile recipes/release/jvm.yaml \
   --architecture amd64 --tag v0.25.0-amd64-jvm
-nanolab release plan "$@"
-nanolab release run "$@" --build --output /work/new-jvm
+nanolab distribution plan "$@"
+nanolab distribution run "$@" --build --output /work/new-jvm
 ```
 
 Choose a new directory outside the checkout and unoccupied image tags on
 the native worker. Use `--distribution` to reuse an earlier build.
+After Gradle starts it has a four-hour timeout. NanoLab stages files in
+the destination's parent and moves the directory into place after verification.
+A failed build may still leave local Docker tags. Inspect them before retrying,
+or use an unused tag. NanoLab never deletes a pre-existing image.
 
-### Historical Azure release
+### Qualify a distribution with QR
 
-Use `nanolab release plan` and `nanolab release run` with a v3 platform profile.
-The former Azure release scenario required monorepo sources and six v2
-recipes. For historical reproduction, use the [archived instructions](https://github.com/Nanofaas/nanolab/blob/cc2c1e598761f4734af30f6fab9ce5ebd7dadaec/README.md#historical-azure-release)
-with that NanoLab revision and the original source and plugin versions.
-Existing retained environments can still be cleaned up with `--teardown`.
+Use `distribution run --qualify` on a trusted distribution. Both the local and Spot
+paths first check all files and Docker tags on the build worker. Each invocation
+tests a single architecture and profile. The JVM, native and Rust release
+profiles include a server image and one QR function. The default profile
+ships a file-only server and supports ordinary verification only.
+
+```sh
+set -- --profile-root /work/release-inputs --profile recipes/release/jvm.yaml \
+  --architecture amd64 --tag v0.25.0-amd64-jvm \
+  --distribution /work/release-jvm/distribution.json --qualify
+nanolab distribution run "$@" > qualification.json
+```
+
+The probe takes both image IDs from the verified distribution in memory.
+It starts them on a private Docker network with loopback ports, waits for
+readiness, registers QR in EXTERNAL mode and checks the invocation envelope
+and PNG. It uses the same pinned QR payload as experiments 01 and 02
+without loading either experiment's scenario.
+The Rust function must also match its frozen PNG hash. The probe removes its
+containers and network on exit. It never mounts the worker's Docker socket.
+The JSON summary records the image IDs, payload and PNG hashes and provider.
+Require a successful exit before using it. Publishing is a separate operation.
+
+Add `--benchmark-requests 50` for 50 serial invocations after the smoke test.
+The benchmark reports correct responses per second and p50/p95 in milliseconds.
+It fails if any answer differs from the first PNG. Use the experiment workflows
+for capacity measurements under offered load.
+
+For Azure, copy [the Spot example](packages/nanolab/src/nanolab/assets/presets/environments/azure-qualification-spot.yaml.example)
+and set your resource group, SDK credentials, SSH key and available OS image.
+
+```sh
+nanolab distribution run "$@" --environment /work/spot.yaml > qualification-spot.json
+```
+
+Only the probe moves to Azure. NanoLab transfers the two local images and
+checks their IDs on a fresh native VM (`stack` for AMD64, `arm-builder` for
+ARM64). The VM runs the same probe and is torn down on success or failure.
+This incurs Azure costs. An occupied VM name, a supplied host or a non-Spot
+Azure configuration is refused. A local lock prevents overlapping runs
+and teardown for the same resource group and VM name under the same user
+on this host. Use distinct VM names across hosts. Reuse `--distribution`
+after eviction or a failed smoke test to avoid another build.
+
+For Rust, use a platform commit that includes `recipes/release/rust.yaml`.
+Export that recipe and use the exact worker tag, such as `vX.Y.Z-arm64-rust`.
+Before building, run `cargo fetch --locked` and
+`cargo fetch --locked --manifest-path tools/architecture/Cargo.toml` in the
+Rust checkout pinned by the platform BOM. Keep Cargo on the Gradle PATH.
+
 
 ## Roadmap
 

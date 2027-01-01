@@ -18,10 +18,10 @@ from nanolab.comparison.cells import write_json_atomically
 from nanolab.comparison.experiment_01 import read_events
 from nanolab.comparison.module_cost import module_cost_cells
 from nanolab.config.module_cost import ARMS, BUDGETS
-from nanolab.release.recipe_execution import verify_source_inventory
 from nanolab.tasks.idle_reactivation import parse_observation, qualifies_idle
 from nanolab.tasks.idle_reactivation_report import memory_window
 from nanolab.tasks.module_cost import FUNCTION, fixed_function
+from nanolab.tasks.recipes.inventory import verify_source_inventory
 from nanolab.tasks.recipes.workflow import read_distribution
 
 

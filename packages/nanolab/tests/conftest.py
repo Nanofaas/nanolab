@@ -8,10 +8,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-import yaml
 from sonata_engine.workflow.events import WorkflowEvent
-
-from nanolab.release.versioning import read_project_version
 
 # Typer force-enables Rich terminal rendering (ANSI highlighting of option-like
 # tokens such as "--provision") whenever GITHUB_ACTIONS/FORCE_COLOR/PY_COLORS is
@@ -64,75 +61,6 @@ def fake_sink() -> FakeSink:
     return FakeSink()
 
 
-@pytest.fixture
-def canonical_release_configs(tmp_path: Path, nanofaas_root: Path) -> tuple[Path, Path]:
-    """Return the (scenario, environment) pair the release preflight accepts.
-
-    Both files are written into tmp_path. Every value here is pinned by
-    `validate_release_environment` and by the canonical policy check in
-    `build_release_request`, so it lives in one place.
-    """
-    # The bundled preset itself, with only the version it must name changed:
-    # its example version is whatever was current when it was written.
-    from nanolab.workspace.paths import discover_tool_root
-
-    preset = yaml.safe_load(
-        (discover_tool_root() / "scenarios/release.yaml").read_text(encoding="utf-8")
-    )
-    preset["release"]["version"] = f"v{read_project_version(nanofaas_root)}"
-    scenario = tmp_path / "release.yaml"
-    scenario.write_text(yaml.safe_dump(preset), encoding="utf-8")
-    (tmp_path / "autoscaling-cycle-k8s.yaml").write_text(
-        "workflow: loadtest\nfunctions: [word-stats-java]\n", encoding="utf-8"
-    )
-    environment = tmp_path / "environment.yaml"
-    environment.write_text(
-        yaml.safe_dump(
-            {
-                "provider": "azure",
-                "roles": {
-                    "stack": {"name": "nanofaas-azure-release", "disk": "128G"},
-                    "loadgen": {
-                        "name": "nanofaas-azure-release-loadgen",
-                        "disk": "30G",
-                    },
-                    "arm-builder": {
-                        "name": "nanofaas-azure-release-arm",
-                        "disk": "64G",
-                    },
-                },
-                "azure": {
-                    "resource_group": "nanofaas-rg",
-                    "location": "westeurope",
-                    "vm_size": "Standard_D8s_v5",
-                    "loadgen_vm_size": "Standard_D2s_v5",
-                    "arm_vm_size": "Standard_D8ps_v5",
-                    "image_urn": "Canonical:ubuntu-24_04-lts:server:24.04.202607140",
-                    "arm_image_urn": "Canonical:ubuntu-24_04-lts:server-arm64:"
-                    "24.04.202607140",
-                    "operator_source_cidr": "8.8.8.8/32",
-                },
-            }
-        ),
-        encoding="utf-8",
-    )
-    return scenario, environment
-
-
-class RejectingProvider:
-    """A VM provider whose every method fails: proves a path stayed offline."""
-
-    def __init__(self) -> None:
-        self.calls: list[str] = []
-
-    def __getattr__(self, name: str):
-        def reject(*_args, **_kwargs):
-            self.calls.append(name)
-            raise AssertionError(f"cloud provider called: {name}")
-
-        return reject
-
-
 def _require_checkout(value: str) -> Path:
     if not value.strip():
         raise RuntimeError("NANOFAAS_ROOT must point to a nanoFaaS checkout")
@@ -157,13 +85,9 @@ _SOURCE: Path | None = None
 def pytest_configure(config: pytest.Config) -> None:
     """Repoint NANOFAAS_ROOT at `git archive` output before any test module loads.
 
-    Release planning derives from the guarded commit, so the suite must exercise
-    the same bytes. Reading the checkout instead made results depend on the
-    developer's working tree: ignored build output left behind by a branch switch
-    invented phantom image targets and failed 134 tests, which is exactly the
-    defect the release preflight now prevents. Test modules capture NANOFAAS_ROOT
-    into constants at import, and pytest_configure runs before collection, so
-    swapping it here fixes every one of them at once.
+    Image and catalog tests must use committed sources. Ignored build output
+    can introduce phantom image targets. Point test modules at the archive
+    before collection so they all use the same files.
 
     `nanofaas_checkout` still hands out the real repository for the few tests that
     need git itself.
@@ -173,7 +97,7 @@ def pytest_configure(config: pytest.Config) -> None:
     )
     if not os.environ.get("NANOFAAS_ROOT", "").strip():
         return
-    from nanolab.release.build import extract_commit_tree
+    import tarfile
 
     global _CHECKOUT, _SOURCE
     _CHECKOUT = _require_checkout(os.environ.get("NANOFAAS_ROOT", ""))
@@ -187,11 +111,16 @@ def pytest_configure(config: pytest.Config) -> None:
     # .resolve(): mkdtemp hands back /var/... which is a symlink to /private/var,
     # and the catalog resolves the paths it discovers -- an unresolved root makes
     # every example_dir comparison fail on macOS.
-    _SOURCE = extract_commit_tree(
-        _CHECKOUT,
-        head,
-        Path(tempfile.mkdtemp(prefix="nanofaas-source-")).resolve() / "tree",
+    _SOURCE = Path(tempfile.mkdtemp(prefix="nanofaas-source-")).resolve() / "tree"
+    archive = _SOURCE.parent / "source.tar"
+    subprocess.run(
+        ["git", "archive", "--format=tar", f"--output={archive}", head],
+        cwd=_CHECKOUT,
+        check=True,
+        timeout=600,
     )
+    with tarfile.open(archive) as source:
+        source.extractall(_SOURCE, filter="data")
     os.environ["NANOFAAS_ROOT"] = str(_SOURCE)
 
 
@@ -245,26 +174,3 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
             item.add_marker(
                 pytest.mark.skip(reason="NanoFaaS contract requires NANOFAAS_ROOT")
             )
-
-
-def captured_release_tree(
-    repo_root: Path, _commit: str, destination: Path, *, archive_destination: Path
-) -> Path:
-    """Export the fixture's real HEAD when its guarded identity is a stub."""
-    from nanolab.release.build import extract_commit_tree
-
-    if (repo_root / ".git").exists():
-        commit = subprocess.run(
-            ("git", "rev-parse", "HEAD"),
-            cwd=repo_root,
-            check=True,
-            capture_output=True,
-            text=True,
-        ).stdout.strip()
-        return extract_commit_tree(
-            repo_root, commit, destination, archive_destination=archive_destination
-        )
-    archive_destination.parent.mkdir(parents=True, exist_ok=True)
-    archive_destination.write_bytes(b"fixture archive")
-    shutil.copytree(repo_root, destination, dirs_exist_ok=True, symlinks=True)
-    return destination

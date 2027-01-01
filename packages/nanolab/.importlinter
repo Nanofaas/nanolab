@@ -29,7 +29,7 @@ source_modules =
     nanolab.functions
     nanolab.plans
     nanolab.tasks
-    nanolab.release
+    nanolab.distribution
     nanolab.comparison
     nanolab.runner
     nanolab.workspace
@@ -41,7 +41,7 @@ type = forbidden
 source_modules =
     nanolab.application
     nanolab.tasks
-    nanolab.release
+    nanolab.distribution
     nanolab.comparison
     nanolab.plans
     nanolab.runner
@@ -55,7 +55,7 @@ name = runtime must not import plan builders
 type = forbidden
 source_modules =
     nanolab.tasks
-    nanolab.release
+    nanolab.distribution
     nanolab.comparison
     nanolab.application
 forbidden_modules = nanolab.plans
@@ -67,7 +67,7 @@ source_modules =
     nanolab.application
     nanolab.comparison
     nanolab.plans
-    nanolab.release
+    nanolab.distribution
     nanolab.tasks
 forbidden_modules = nanolab.runner
 
@@ -90,7 +90,7 @@ source_modules =
     nanolab.core
     nanolab.functions
     nanolab.plans
-    nanolab.release
+    nanolab.distribution
     nanolab.runner
     nanolab.tasks
     nanolab.tui

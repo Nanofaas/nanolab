@@ -1,4 +1,4 @@
-"""Metric boundaries shared by reports and release qualification."""
+"""Metric boundaries shared by experiment reports."""
 
 import json
 from pathlib import Path
@@ -111,8 +111,8 @@ def test_gauge_statistics_follow_timestamp_order_and_can_decrease():
     ],
 )
 @pytest.mark.parametrize("filename", ["summary-export.json", "handle-summary.json"])
-def test_real_k6_exports_agree_across_reports_and_release(tmp_path, filename, failed):
-    from nanolab.release.metrics import _k6_value
+def test_real_k6_exports_agree_across_reports(tmp_path, filename, failed):
+    from nanolab.metrics.interpretation import k6_value, k6_values
     from nanolab.tasks.loadtest.comparison_report import read_cell
 
     summary = json.loads(
@@ -132,7 +132,15 @@ def test_real_k6_exports_agree_across_reports_and_release(tmp_path, filename, fa
     assert actual is not None
     assert actual.requests == 4
     assert actual.failed_rate == 0.25
-    assert _k6_value(summary["metrics"], "http_req_failed", "rate", "value") == 0.25
+    assert (
+        k6_value(
+            k6_values(summary["metrics"], "http_req_failed"),
+            "http_req_failed",
+            "rate",
+            "value",
+        )
+        == 0.25
+    )
     frame = pd.DataFrame(
         {"rejected": [1], "queue_depth": [0], "mean_queue_wait_ms": [0]}
     )
@@ -180,8 +188,10 @@ def test_malformed_publisher_labels_do_not_conflate_singleton_evidence():
     ],
 )
 def test_bad_k6_samples_never_qualify_as_zero_errors(failed, total):
-    from nanolab.release.metrics import _k6_value
+    from nanolab.metrics.interpretation import k6_value, k6_values
 
     metrics = {"http_req_failed": failed, "http_reqs": {"count": total}}
     with pytest.raises(ValueError, match="k6"):
-        _k6_value(metrics, "http_req_failed", "rate", "value")
+        k6_value(
+            k6_values(metrics, "http_req_failed"), "http_req_failed", "rate", "value"
+        )
