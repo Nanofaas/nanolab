@@ -12,6 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, cast
 
+import yaml
 from multipass_vm_sdk import find_ssh_public_key
 from sonata_engine import Resource, TaskInputs, Workflow
 from sonata_tasks.command import CommandTask
@@ -272,6 +273,27 @@ def _bootstrap_tasks(
     return tuple(tasks)
 
 
+def _published_tags(repo_root: Path) -> tuple[str, str]:
+    """Resolve the control plane and catalog independently for provisioned CLI runs."""
+    deployment = platform_root(repo_root) or repo_root
+    manifest = deployment / "release/images.yaml"
+    if manifest.is_file():
+        versions = yaml.safe_load(manifest.read_bytes())
+        return (
+            normalize_version(versions["java"])[1],
+            normalize_version(versions["functions"])[1],
+        )
+    bom = deployment / "bom.yaml"
+    if bom.is_file():
+        version = yaml.safe_load(bom.read_bytes())["version"]
+        if version != "0.25.0":
+            raise ValueError(f"Missing {manifest} for platform {version}")
+    else:
+        version = read_project_version(repo_root)
+    _, tag = normalize_version(version)
+    return tag, tag
+
+
 def _published_image(image: str, version_tag: str) -> str:
     target = image.rsplit("/", 1)[-1].split(":", 1)[0]
     return f"{GHCR_REPOSITORY}/{target}:{version_tag}"
@@ -357,7 +379,7 @@ def _build_k8s_plan(
     bootstrap = _bootstrap_tasks(
         repo_root=repo_root, vm_request=vm_request, vm=vm, executor=executor
     )
-    _, version_tag = normalize_version(read_project_version(repo_root))
+    control_tag, function_tag = _published_tags(repo_root)
     functions_root = configured_functions_root() or repo_root
     helm = _control_plane_helm_resource(
         namespace=namespace,
@@ -365,7 +387,7 @@ def _build_k8s_plan(
             # The plain tag is the native build, which has no runtime-config admin
             # API: Spring decides which components exist while it is compiled.
             control_image(_LOCAL_REGISTRY),
-            f"{version_tag}-jvm",
+            f"{control_tag}-jvm",
         ),
         executor=executor,
         vm=vm,
@@ -374,13 +396,12 @@ def _build_k8s_plan(
     functions = tuple(
         CliFunction(
             name=resolved.name,
-            image=_published_image(resolved.image, version_tag),
+            image=_published_image(resolved.image, function_tag),
             payload=json.dumps(
                 json.loads(resolved.payload)["input"], separators=(",", ":")
             ),
             resources=resolved.resources,
-            # Function images use the same published release as the control
-            # plane; this workflow deliberately has no image build/push phase.
+            # Use the existing catalog images without building them on the VM.
             build_argv=None,
         )
         for key in config.functions
