@@ -37,8 +37,6 @@ from nanolab.functions.catalog import (
     configured_functions_root,
     resolve_function_definition,
 )
-from nanolab.release.model import git_state
-from nanolab.release.profile import _read as _read_profile
 from nanolab.tasks.components.bootstrap import platform_chart
 from nanolab.tasks.components.helm import control_plane_helm_values, helm_set_args
 from nanolab.tasks.compose import (
@@ -70,6 +68,7 @@ from nanolab.tasks.recipes.multiarch import (
     multiarch_recipe_distribution_resource,
     require_multiarch_validation_profile,
 )
+from nanolab.tasks.recipes.profile import read_profile as _read_profile
 from nanolab.tasks.recipes.remote import (
     remote_recipe_distribution_resource,
     remote_recipe_root,
@@ -101,6 +100,7 @@ from nanolab.workspace.paths import (
 )
 from nanolab.workspace.provenance import source_fingerprint
 from nanolab.workspace.recipe import require_recipe_v3
+from nanolab.workspace.source import git_state
 
 _QUEUE_NAME = "k8s-sync-queue"
 _QUEUE_SERVICE = ("warm-echo", "java")

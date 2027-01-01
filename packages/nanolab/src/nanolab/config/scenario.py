@@ -32,7 +32,6 @@ WorkflowName = Literal[
     "loadtest",
     "offload",
     "offload-loadtest",
-    "release",
     "soak",
     "heap-analysis",
 ]
@@ -88,21 +87,6 @@ class ResourceSpec(BaseModel):
             if request is not None and limit is not None and request > limit:
                 raise ValueError("resource request must not exceed limit")
         return self
-
-
-class ReleaseConfig(BaseModel):
-    """Release-specific settings embedded in the scenario file."""
-
-    model_config = ConfigDict(extra="forbid")
-
-    version: str
-    profile: str = "azure-d8s-v5+d2s-v5-amd64-native-loadtest-v1"
-    max_parallelism: int = Field(default=4, gt=0)
-    benchmark_runs: int = Field(default=3, ge=1)
-    benchmark_scenario: str = "autoscaling-cycle-k8s.yaml"
-    throughput_max_loss_percent: float = Field(default=10.0, ge=0)
-    p95_max_increase_percent: float = Field(default=15.0, ge=0)
-    error_rate_max: float = Field(default=0.30, ge=0, le=1)
 
 
 # SOJOURN decides from what the caller experiences — queue wait plus service —
@@ -301,7 +285,6 @@ class ScenarioConfig(BaseModel):
     load_seconds: int | None = Field(
         default=None, alias="loadSeconds", ge=30, strict=True
     )
-    release: ReleaseConfig | None = None
     soak: SoakConfig | None = None
     heap_analysis: HeapAnalysisConfig | None = Field(default=None, alias="heapAnalysis")
     experiment_01: Experiment01Protocol | None = Field(
@@ -849,5 +832,3 @@ class ScenarioConfig(BaseModel):
             raise ValueError(
                 "persistentRecovery is only supported by the validate workflow"
             )
-        if self.workflow == "release" and self.release is None:
-            raise ValueError("release workflow requires a 'release' config block")

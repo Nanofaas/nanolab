@@ -69,7 +69,6 @@ def test_multiarch_rejects_incomplete_cleanup_or_resume_before_provisioning(
         pytest.fail("Must reject unsupported selection before provisioning")
 
     monkeypatch.setattr(runner_module, "provisioning_context", unexpected)
-    monkeypatch.setattr(product_module, "_run_teardown", unexpected)
     result = CliRunner().invoke(app, ["run", str(scenario), option])
     assert result.exit_code == 2
     assert "unsupported" in result.output or "supported" in result.output
@@ -210,7 +209,7 @@ def test_workflows_lists_supported_environment_providers() -> None:
     assert result.exit_code == 0, result.output
     assert "validate" in result.output
     assert "local, multipass, external, azure, proxmox" in result.output
-    assert "release" in result.output
+    assert "release.yaml" not in result.output
     assert "azure" in result.output
 
 
@@ -319,19 +318,6 @@ def test_run_container_loadtest_requires_k6_before_building_the_workflow(
     assert result.exit_code != 0
     assert "requires k6 on the host" in result.output
     build.assert_not_called()
-
-
-@pytest.mark.parametrize("command", ["plan", "run"])
-def test_archived_release_guides_users_before_provisioning(command, monkeypatch):
-    provision = MagicMock(side_effect=AssertionError("must not provision"))
-    monkeypatch.setattr(
-        "nanolab.application.provisioning.provision_environment", provision
-    )
-    result = CliRunner().invoke(app, [command, "release.yaml"])
-    assert result.exit_code == 2, result.exception
-    assert "nanolab release plan" in result.output
-    assert "nanolab release run" in result.output
-    provision.assert_not_called()
 
 
 def test_generic_run_help_omits_retired_options() -> None:

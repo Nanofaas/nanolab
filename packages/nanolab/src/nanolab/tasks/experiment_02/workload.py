@@ -20,6 +20,7 @@ import subprocess
 import tempfile
 from pathlib import Path, PurePosixPath
 
+from nanolab.assets.diagnostics.qr_probe import MEASURED_PNG_SHA256
 from nanolab.comparison.prepare import comparison_remote_command, comparison_transfer_to
 from nanolab.tasks.experiment_02.vm import Vm, exec_status
 from nanolab.workspace.git import git_output
@@ -28,8 +29,6 @@ WORKLOADS_ENV = "NANOLAB_WORKLOADS_ROOT"
 WORKLOAD = "qr-code"
 # rust:1.99-alpine: musl is the host target, so native builds are static.
 BUILDER = "rust@sha256:b1d5dd5a22a09404d3e798c0cf051b689077360374eb505fa5bb93c479693d87"
-# The PNG the measured nanoFaaS image rendered for the experiments' payload.
-MEASURED_PNG_SHA256 = "aa04cabc94ed3cecf89cabd027588b5c6ca19b1d3bdd2efa6d74c3af9b3086c1"
 ARTIFACTS: dict[str, str] = {
     "qr-stdio": "target/release/qr-stdio",
     "qr-fn": "target/release/qr-fn",

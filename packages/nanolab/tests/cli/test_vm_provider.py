@@ -71,13 +71,13 @@ def test_azure_loadgen_request_uses_separate_size_and_no_node_ports() -> None:
     assert loadgen.azure_open_ports is None
 
 
-def test_azure_release_stack_does_not_render_wildcard_nodeport_rules() -> None:
+def test_azure_stack_does_not_render_wildcard_nodeport_rules() -> None:
     environment = EnvironmentConfig.model_validate(
         {
             "provider": "azure",
             "roles": {
-                "stack": {"name": "nanofaas-azure-release"},
-                "loadgen": {"name": "nanofaas-azure-release-loadgen"},
+                "stack": {"name": "nanofaas-azure-test"},
+                "loadgen": {"name": "nanofaas-azure-test-loadgen"},
             },
             "azure": {
                 "resource_group": "nanofaas-rg",

@@ -44,7 +44,7 @@ CONTROL_PLANE = "e02-control-plane"
 FUNCTION_CONTAINER = "e02-qr-code"
 FUNCTION_NAME = "qr-code-rust"
 # The stack's only inbound ports the loadgen may reach: the NodePorts that
-# `secure_release_endpoints` opens to the operator and the loadgen alone. Every
+# `secure_stack_endpoints` opens to the operator and the loadgen alone. Every
 # platform publishes its entry point on them, so no new port is ever exposed.
 ENTRY_PORT = CONTROL_PLANE_NODE_PORT
 MANAGEMENT_PORT = 30081
@@ -255,6 +255,8 @@ def start_platform(
     )
     remote_script = WORKDIR / READINESS_SCRIPT.name
     remote_spec = WORKDIR / "spec.json"
+    shared = READINESS_SCRIPT.with_name("qr_probe.py")
+    comparison_transfer_to(vm.provider, vm.request, shared, WORKDIR / shared.name)
     comparison_transfer_to(vm.provider, vm.request, READINESS_SCRIPT, remote_script)
     comparison_transfer_to(vm.provider, vm.request, local_spec, remote_spec)
     probe = json.loads(

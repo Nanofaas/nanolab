@@ -65,7 +65,7 @@ def test_different_backends_give_different_tags() -> None:
 
 
 def test_an_explicit_image_still_wins() -> None:
-    """Release runs pass an already-published, digest-pinned reference."""
+    """A prebuilt deployment can use a digest-pinned reference."""
     reference = _request(
         source_fingerprint="abc123",
         build_images=False,

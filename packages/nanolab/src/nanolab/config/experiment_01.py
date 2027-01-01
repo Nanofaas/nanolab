@@ -19,13 +19,15 @@ recognisable as such against a threshold fixed before the run.
 
 from __future__ import annotations
 
-import hashlib
 import json
 from itertools import pairwise
 from pathlib import Path
 from typing import Annotated, Literal, Self, TypedDict
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from nanolab.assets.diagnostics.qr_probe import invocation_body as invocation_body
+from nanolab.assets.diagnostics.qr_probe import read_qr_payload
 
 PositiveInt = Annotated[int, Field(gt=0)]
 PositiveNumber = Annotated[float, Field(gt=0)]
@@ -189,32 +191,13 @@ class Experiment01Protocol(ExperimentCalendar):
         return self
 
 
-def invocation_body(payload: bytes) -> bytes:
-    """Wrap the protocol payload as a compact invocation request."""
-    return json.dumps({"input": json.loads(payload)}, separators=(",", ":")).encode()
-
-
 def experiment_01_payload(protocol: ExperimentCalendar, payload_dir: Path) -> bytes:
     """Return the validated payload file bytes, verified against the protocol hash.
 
     The generator wraps these bytes' JSON value with `invocation_body`; the
     sent body's hash is recorded separately in the experiment identity.
     """
-    raw = (payload_dir / protocol.payload_file).read_bytes()
-    if hashlib.sha256(raw).hexdigest() != protocol.payload_sha256:
-        raise ValueError("experiment01 payload differs from its declared sha256")
-    body = json.loads(raw)
-    if (
-        not isinstance(body, dict)
-        or set(body) != {"text", "size"}
-        or not isinstance(body["text"], str)
-        or not body["text"]
-        or len(body["text"].encode()) > 1024
-        or type(body["size"]) is not int
-        or not 128 <= body["size"] <= 1024
-    ):
-        raise ValueError("experiment01 payload is not a qr-code text/size request")
-    return raw
+    return read_qr_payload(payload_dir / protocol.payload_file, protocol.payload_sha256)
 
 
 def k6_protocol(protocol: ExperimentCalendar, *, size: int) -> str:

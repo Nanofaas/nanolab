@@ -22,11 +22,8 @@ from sonata_engine import (
     CompiledWorkflow,
     Selection,
     SelectionError,
-    UnknownRetainedResourceError,
-    release_retained,
 )
 from sonata_engine import Workflow as SonataWorkflow
-from sonata_engine.journal import JournalConfig
 
 from nanolab.application.execution import (
     build_role_bindings,
@@ -40,9 +37,6 @@ from nanolab.application.run_options import (
     validate_heap_options,
     validate_scenario_environment,
 )
-from nanolab.application.vm_provider import (
-    vm_request_for_role,
-)
 from nanolab.cli import diagnostics
 from nanolab.cli.catalogue import environment_input, scenario_input
 from nanolab.cli.catalogue import (
@@ -55,16 +49,7 @@ from nanolab.plans.dispatch import (
     LOCAL_PROMETHEUS_URL,
     build_scenario_workflow,
 )
-from nanolab.release.environment import (
-    ReleaseRunInProgressError,
-    release_lock_path,
-    release_run_lock,
-)
-from nanolab.release.resources import build_release_resources
-from nanolab.release.tasks import versioned_release_run_dir
-from nanolab.release.versioning import normalize_version
 from nanolab.runner import (
-    ARCHIVED_RELEASE_MESSAGE,
     SEALED_WORKFLOWS,
     RunInputError,
     check_run,
@@ -73,10 +58,8 @@ from nanolab.runner import (
     validate_paired_options,
 )
 from nanolab.runner.soak import check_soak_options, terminal_status
-from nanolab.tasks.provisioning.providers import provider_for
 from nanolab.workspace.paths import ToolPaths, default_tool_paths, discover_tool_root
 
-_JOURNAL_FILENAME = "sonata.jsonl"
 _ENVIRONMENT_PROVIDERS = ("local", "multipass", "external", "azure", "proxmox")
 
 
@@ -136,67 +119,6 @@ class _WorkflowArguments(TypedDict, total=False):
     scenario_path: Path | None
 
 
-def _teardown_release(
-    scenario_config: ScenarioConfig,
-    environment_config: EnvironmentConfig,
-    run_dir: Path | None,
-) -> None:
-    """Give back what a `--keep` run held on to, without re-running anything.
-
-    The scenario version identifies the journal of the archived Azure run.
-    """
-    if scenario_config.release is None:
-        raise typer.BadParameter("--teardown requires a release scenario")
-    paths = default_tool_paths()
-    version = normalize_version(scenario_config.release.version)[0]
-    release_dir = versioned_release_run_dir(
-        run_dir or paths.runs_dir / "release", version
-    )
-    journal_paths = [release_dir / _JOURNAL_FILENAME]
-    journal_paths.extend(
-        path / _JOURNAL_FILENAME
-        for path in sorted(release_dir.parent.glob(f"{release_dir.name}.superseded-*"))
-        if (path / _JOURNAL_FILENAME).is_file()
-    )
-    journals = tuple(JournalConfig(path) for path in journal_paths if path.is_file())
-    if not journals:
-        typer.echo(f"nothing to tear down: no release journal at {journal_paths[0]}")
-        return
-
-    provider = provider_for(
-        vm_request_for_role(environment_config, "stack"), paths.tool_root
-    )
-    resources = build_release_resources(
-        environment_config,
-        paths.nanofaas_root,
-        provider,
-        ledger=release_dir / "owned-vms",
-    )
-    by_title = {
-        resource.title: resource for resource in (*resources.vms, resources.endpoints)
-    }
-    unknown: list[UnknownRetainedResourceError] = []
-    released: list[str] = []
-    with release_run_lock(release_lock_path(environment_config)):
-        for journal in journals:
-            try:
-                released.extend(release_retained(by_title, journal))
-            except UnknownRetainedResourceError as error:
-                # Sonata releases everything it was given before reporting the rest,
-                # and the rest is always in-VM state: buildx builders, the registry
-                # tunnel, the staged source. Destroying the VMs above took them with
-                # it, so this is a note, not a failure -- a teardown that exits
-                # non-zero every time is a teardown nobody reads.
-                unknown.append(error)
-    for title in released:
-        typer.echo(f"released: {title}")
-    for error in unknown:
-        typer.echo(f"note: {error}")
-        typer.echo("those live inside the released VMs and went with them")
-    if not released and not unknown:
-        typer.echo("nothing to tear down: the journal records nothing still held")
-
-
 @contextmanager
 def _bad_parameter() -> Iterator[None]:
     """Report a failed option check as a usage error."""
@@ -219,28 +141,6 @@ def _require_direct_entry(scenario_config: ScenarioConfig, scenario: Path) -> No
 def _render_compiled(compiled: CompiledWorkflow) -> None:
     for compiled_task in compiled.tasks:
         typer.echo(f"{compiled_task.task_id}  {compiled_task.task.title}")
-
-
-def _run_teardown(
-    scenario_config: ScenarioConfig,
-    environment_config: EnvironmentConfig,
-    run_dir: Path | None,
-    *,
-    resume: bool,
-    keep: bool,
-    only: str | None,
-    start: str | None,
-    until: str | None,
-) -> None:
-    if resume or keep or only or start or until:
-        raise typer.BadParameter(
-            "--teardown releases what a kept run held and runs nothing else; it "
-            "cannot be combined with --resume, --keep, --only, --from or --until"
-        )
-    try:
-        _teardown_release(scenario_config, environment_config, run_dir)
-    except ReleaseRunInProgressError as error:
-        raise typer.BadParameter(str(error)) from None
 
 
 def _supports_distribution(
@@ -330,9 +230,7 @@ def install_product_commands(
             bool,
             typer.Option(
                 "--teardown",
-                help=(
-                    "Release what a --keep run held on to, then exit. Runs no workflow."
-                ),
+                help=("Tear down a retained soak deployment and exit."),
             ),
         ] = False,
         resume: Annotated[
@@ -393,18 +291,6 @@ def install_product_commands(
                 repo_root=default_tool_paths().nanofaas_root,
                 tool_root=default_tool_paths().tool_root,
             ).run()
-            return
-        if teardown:
-            _run_teardown(
-                scenario_config,
-                environment_config,
-                run_dir,
-                resume=resume,
-                keep=keep,
-                only=only,
-                start=start,
-                until=until,
-            )
             return
         paths = _scenario_paths(
             scenario_config,
@@ -468,8 +354,6 @@ def install_product_commands(
         cli_distribution: CliDistributionOption = None,
     ) -> None:
         scenario_config = load_scenario(scenario)
-        if scenario_config.workflow == "release":
-            raise typer.BadParameter(ARCHIVED_RELEASE_MESSAGE)
         _require_direct_entry(scenario_config, scenario)
         environment_config = load_environment(environment)
         validate_distribution_options(

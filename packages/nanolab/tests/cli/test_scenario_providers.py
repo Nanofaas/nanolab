@@ -18,7 +18,6 @@ REMOTE = ALL[1:]
 @pytest.mark.parametrize(
     ("workflow", "backend", "recipe", "expected"),
     [
-        ("release", None, False, ("azure",)),
         ("module-cost", "k8s", False, ("azure",)),
         ("idle-reactivation", "k8s", False, REMOTE),
         ("contract", "container", False, ("local",)),
@@ -125,7 +124,6 @@ def test_the_catalogue_lists_providers_per_scenario_not_per_workflow(tmp_path):
 # until it is classified here.
 _INPUT_REASONS = (
     "containerdMavenRepository is required",
-    "Supply historical release recipes in a recipes directory beside the scenario",
     "input artifact not found",
     "requires remote stack and dedicated loadgen roles",
     "comparison scenario; run it with `nanolab compare",
@@ -166,10 +164,6 @@ def test_no_builder_refuses_a_provider_the_shared_rule_accepts(tmp_path, monkeyp
             shapes.setdefault(key, path)
     refused = []
     for (workflow, backend, recipe), scenario in shapes.items():
-        # The archived release scenario only supports retained-run teardown.
-        # test_archived_release_guides_users_before_provisioning covers plan/run.
-        if workflow == "release":
-            continue
         for name in _ONE_PER_PROVIDER:
             environment = presets / "environments" / name
             if load_environment(environment).provider not in supported_providers(

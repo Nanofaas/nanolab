@@ -109,7 +109,7 @@ def supported_providers(
     provider still needs (roles, a Maven repository, a feature gate); a shape
     this table accepts is never refused by them for its provider alone.
     """
-    if workflow in ("release", "module-cost"):
+    if workflow == "module-cost":
         return ("azure",)
     if workflow == "idle-reactivation":
         return PROVIDERS[1:]

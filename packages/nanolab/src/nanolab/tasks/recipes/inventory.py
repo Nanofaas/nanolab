@@ -2,20 +2,10 @@
 
 from __future__ import annotations
 
-import json
 import os
 import subprocess
 import sys
 from pathlib import Path
-from typing import cast
-
-from sonata_tasks.vm.logged import VmFileFetcher
-from sonata_tasks.vm.ports import VmCommandProvider
-
-from nanolab.release.build import provider_exec
-from nanolab.release.model import digest_path
-from nanolab.tasks.recipes.multiarch import unique_json_object
-from nanolab.tasks.vm.models import VmRequest
 
 # Collect archive and VM entries without following links.
 _INVENTORY_SCRIPT = r"""
@@ -95,66 +85,8 @@ Path(sys.argv[2]).write_text(
     json.dumps(payload, sort_keys=True, separators=(",", ":")) + "\n")
 """
 
-_FILE_FACTS = r"""
-import hashlib, json, sys
-from pathlib import Path
-p = Path(sys.argv[1])
-if p.is_symlink() or not p.is_file():
-    raise ValueError("Not a regular evidence file")
-h = hashlib.sha256()
-with p.open("rb") as f:
-    for chunk in iter(lambda: f.read(1024*1024), b""):
-        h.update(chunk)
-print(json.dumps({"size": p.stat().st_size, "digest": "sha256:"+h.hexdigest()}))
-"""
 
-
-def _fetch_verified(
-    provider: object, request: object, remote: str, local: Path, *, limit: int
-) -> None:
-    facts = json.loads(
-        str(
-            getattr(
-                provider_exec(
-                    provider, request, ("python3", "-c", _FILE_FACTS, remote)
-                ),
-                "stdout",
-                "",
-            )
-        )
-    )
-    if type(facts.get("size")) is not int or not 0 < facts["size"] <= limit:
-        raise ValueError(f"Evidence transfer size out of bounds: {remote}")
-    local.parent.mkdir(parents=True, exist_ok=True)
-    partial = local.with_suffix(local.suffix + ".partial")
-    partial.unlink(missing_ok=True)
-    try:
-        VmFileFetcher(
-            cast(VmCommandProvider, provider), cast(VmRequest, request)
-        ).fetch_from(remote, partial)
-        after = json.loads(
-            str(
-                getattr(
-                    provider_exec(
-                        provider, request, ("python3", "-c", _FILE_FACTS, remote)
-                    ),
-                    "stdout",
-                    "",
-                )
-            )
-        )
-        if (
-            facts != after
-            or partial.stat().st_size != facts["size"]
-            or digest_path(partial) != facts["digest"]
-        ):
-            raise ValueError(f"Evidence transfer digest/size differs: {remote}")
-        partial.replace(local)
-    finally:
-        partial.unlink(missing_ok=True)
-
-
-def capture_release_inventory(source_tree: Path, destination: Path) -> Path:
+def capture_source_inventory(source_tree: Path, destination: Path) -> Path:
     """Freeze every archive entry, including tracked files inside build directories."""
     destination.parent.mkdir(parents=True, exist_ok=True)
     partial = destination.with_suffix(destination.suffix + ".partial")
@@ -170,28 +102,6 @@ def capture_release_inventory(source_tree: Path, destination: Path) -> Path:
     return destination
 
 
-def verify_release_source(
-    *, inventory_file: Path, provider: object, request: object, source_dir: str
-) -> None:
-    """Reject source changes and additions except source-derived build outputs."""
-    source = Path(source_dir)
-    remote_inventory = str(source.parent / "source-current.json")
-    current_file = inventory_file.with_name("source-current.json")
-    provider_exec(
-        provider,
-        request,
-        ("python3", "-c", _INVENTORY_SCRIPT, source_dir, remote_inventory),
-    )
-    _fetch_verified(
-        provider, request, remote_inventory, current_file, limit=20 * 1024 * 1024
-    )
-    inventory = json.loads(
-        inventory_file.read_text(), object_pairs_hook=unique_json_object
-    )
-    current = json.loads(current_file.read_text(), object_pairs_hook=unique_json_object)
-    verify_source_inventory(inventory, current, source)
-
-
 def verify_source_inventory(
     inventory: dict, current_inventory: dict, source: Path
 ) -> None:
@@ -204,7 +114,7 @@ def verify_source_inventory(
     )
     for name, entry in expected.items():
         if current.get(name) != entry:
-            raise ValueError(f"Release source inventory changed: {name}")
+            raise ValueError(f"Build source inventory changed: {name}")
     for name, entry in current.items():
         if entry["type"] == "symlink":
             target = Path(entry["target"])
@@ -212,14 +122,14 @@ def verify_source_inventory(
             resolved = (source / name).parent / target
             normalized = Path(os.path.normpath(resolved))
             if target.is_absolute() or not normalized.is_relative_to(source):
-                raise ValueError(f"Release source symlink escapes: {name}")
+                raise ValueError(f"Build source symlink escapes: {name}")
             if name not in expected and not any(
                 normalized.is_relative_to(source / root)
                 for root in writable
                 if name == root or name.startswith(root + "/")
             ):
-                raise ValueError(f"Release source output symlink escapes: {name}")
+                raise ValueError(f"Build source output symlink escapes: {name}")
         if name not in expected and not any(
             name == root or name.startswith(root + "/") for root in writable
         ):
-            raise ValueError(f"Unexpected release source entry: {name}")
+            raise ValueError(f"Unexpected build source entry: {name}")

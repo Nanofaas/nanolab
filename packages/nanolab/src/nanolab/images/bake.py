@@ -1,7 +1,7 @@
 """Render an image plan as the JSON input Buildx Bake consumes.
 
 Every cell becomes one Bake target, and the targets are grouped by
-architecture plus one group holding all of them, so a release can build a
+architecture plus one group holding all of them, so an experiment can build a
 single architecture or the whole matrix without restating the plan on the
 command line.
 """

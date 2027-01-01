@@ -218,15 +218,12 @@ uv run pydeps nanolab
 
 - [Standalone repository overview](../../README.md)
 
-## Image releases
+## Verify a platform distribution
 
-For a platform v3 profile, use `nanolab release plan` to check a distribution
-offline and `nanolab release run --distribution` to verify local images.
-See [platform release commands](../../README.md#amd64-and-arm64-release-recipes)
+Use `nanolab distribution plan` to check worker reports offline. Run
+`nanolab distribution run --distribution` to verify local images and add
+`--qualify` for a QR smoke test. See the [distribution commands](../../README.md#verify-a-platform-distribution)
 for required inputs and explicit builds.
-
-For the retired Azure workflow see the [archive](../../README.md#historical-azure-release).
-GitHub Actions never publishes images.
 
 ## Recipe runtime comparison
 

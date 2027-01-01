@@ -100,7 +100,6 @@ def test_persistent_recovery_defaults_to_false() -> None:
         ("loadtest", {"backend": "k8s"}),
         ("offload", {}),
         ("offload-loadtest", {}),
-        ("release", {"release": {"version": "v0.0.0"}}),
     ],
 )
 def test_persistent_recovery_requires_validate_workflow(

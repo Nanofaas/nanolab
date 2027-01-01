@@ -17,7 +17,6 @@ from nanolab.plans.loadtest import (
     build_loadtest_plan,
     prepare_run_directory_argv,
 )
-from nanolab.plans.validate import recipe_run_tag
 from nanolab.tasks.loadtest.models import TimeWindow
 from nanolab.tasks.recipes.validation import RecipeImageCheckTask
 from nanolab.workspace.paths import bundled_assets_root, discover_tool_root
@@ -98,19 +97,11 @@ CONTAINER_SCENARIO = ScenarioConfig(
 )
 
 
-@pytest.mark.parametrize("explicit_directory", [False, True])
-def test_event_ledgers_survive_preparation_of_the_next_attempt(
-    tmp_path, explicit_directory
-):
+def test_event_ledgers_survive_preparation_of_the_next_attempt(tmp_path):
     environment = EnvironmentConfig.model_validate(
         {"provider": "external", "roles": {"stack": {"host": "stack.example"}}}
     )
     home = Path(environment.target("stack").remote_home)
-    remote_run_dir = (
-        home / "nanofaas-release/v1.2.3/benchmarks/run-1"
-        if explicit_directory
-        else None
-    )
     summaries = []
     for attempt in ("1", "2"):
         _, summary = _resolve_script_and_summary(
@@ -118,7 +109,6 @@ def test_event_ledgers_survive_preparation_of_the_next_attempt(
             environment,
             remote=True,
             dedicated=False,
-            remote_run_dir=remote_run_dir,
             run_dir=tmp_path / "attempts" / attempt,
         )
         # Run the remote command on a local stand-in for the VM filesystem.
@@ -672,113 +662,6 @@ def test_dedicated_loadgen_uses_the_staged_nanolab_k6_asset(tmp_path: Path) -> N
     assert "/home/ubuntu/nanolab-assets/k6/two-vm-function-invoke.js" in k6
 
 
-@pytest.mark.nanofaas
-def test_explicit_remote_run_directory_is_cleaned_before_k6(tmp_path: Path) -> None:
-    executor = RecordingExecutor()
-    fetcher = FakeFetcher()
-    remote_run_dir = Path("/home/ubuntu/nanofaas-release/v1.2.3/benchmarks/run-1")
-    workflow = build_loadtest_plan(
-        SCENARIO,
-        EnvironmentConfig.model_validate(
-            {
-                "provider": "external",
-                "roles": {
-                    "stack": {"host": "stack.example"},
-                    "loadgen": {"host": "load.example"},
-                },
-            }
-        ),
-        RoleBindings({"host": executor, "stack": executor, "loadgen": executor}),
-        control_plane_url="http://stack:30080",
-        prometheus_client=NoopPrometheus(),
-        run_dir=tmp_path,
-        remote_run_dir=remote_run_dir,
-        fetcher=fetcher,
-    )
-
-    commands = _run(workflow, executor)
-    cleanup = next(
-        index for index, command in enumerate(commands) if "rm -rf --" in command
-    )
-    k6 = next(
-        index for index, command in enumerate(commands) if command.startswith("k6 run")
-    )
-
-    assert cleanup < k6
-    output = remote_run_dir / recipe_run_tag(tmp_path)
-    assert str(output) in commands[cleanup]
-    assert str(output / "k6-summary.json") in commands[k6]
-    # Only k6's summary is fetched. The control-plane log used to be scp'd as
-    # well, from the loadgen, while kubectl had written it on the stack VM under
-    # a path only the loadgen has - so it was never there to fetch.
-    assert fetcher.fetched == [(str(output / "k6-summary.json"), tmp_path)]
-
-    # It is the only place four different reasons for an autoscaler that never ran
-    # are distinguishable, so it still has to arrive - captured, not transferred.
-    logs = next(
-        command
-        for command in commands
-        if "logs deploy/nanofaas-control-plane" in command
-    )
-    assert ">" not in logs, "a redirect writes the log on whichever host kubectl ran on"
-    assert (tmp_path / "control-plane.log").read_text() == CONTROL_PLANE_LOG
-
-
-@pytest.mark.nanofaas
-@pytest.mark.parametrize(
-    "remote_run_dir",
-    [
-        Path("/run-1"),
-        Path("/home/ubuntu/nanofaas-release/v1.2.3/benchmarks/../run-1"),
-        Path("/tmp/nanofaas-release/v1.2.3/benchmarks/run-1"),
-        Path("/home/ubuntu/nanofaas-release/v1.2.3"),
-        Path("/home/ubuntu/nanofaas-release/benchmarks/run-1"),
-    ],
-)
-def test_remote_cleanup_rejects_paths_outside_release_benchmark_run(
-    tmp_path: Path, remote_run_dir: Path
-) -> None:
-    with pytest.raises(ValueError, match="run-N child"):
-        build_loadtest_plan(
-            SCENARIO,
-            EnvironmentConfig.model_validate(
-                {"provider": "multipass", "roles": {"stack": {"name": "stack"}}}
-            ),
-            RoleBindings({"host": RecordingExecutor(), "stack": RecordingExecutor()}),
-            control_plane_url="http://stack:30080",
-            prometheus_client=NoopPrometheus(),
-            run_dir=tmp_path,
-            remote_run_dir=remote_run_dir,
-            fetcher=FakeFetcher(),
-        )
-
-
-@pytest.mark.nanofaas
-def test_a_remote_run_dir_must_be_an_absolute_run_child(tmp_path: Path) -> None:
-    """Validate the remote run directory by shape.
-
-    A relative one is refused with a message about the directory, not a type
-    error about a boolean.
-    """
-    executor = RecordingExecutor()
-
-    with pytest.raises(ValueError, match="absolute run-N child"):
-        build_loadtest_plan(
-            SCENARIO,
-            EnvironmentConfig.model_validate(
-                {
-                    "provider": "multipass",
-                    "roles": {"stack": {"name": "nanofaas-stack"}},
-                }
-            ),
-            RoleBindings({"host": executor, "stack": executor}),
-            control_plane_url="http://stack:30080",
-            prometheus_client=NoopPrometheus(),
-            run_dir=tmp_path,
-            remote_run_dir=Path("nanofaas-release/v1/benchmarks/run-1"),
-        )
-
-
 @pytest.mark.parametrize(
     ("profile", "expected"),
     [
@@ -848,7 +731,7 @@ def test_loadtest_plan_deploys_exact_prebuilt_images(tmp_path: Path) -> None:
 def test_a_loadtest_marks_its_function_in_the_ledger_before_registering(
     tmp_path: Path,
 ) -> None:
-    """The release resumes a crashed benchmark; the marker is what owns it then."""
+    """The marker records ownership before a benchmark can fail."""
     ledger = tmp_path / "owned-functions"
     marked_at_register: list[bool] = []
 
@@ -879,7 +762,7 @@ def test_a_loadtest_marks_its_function_in_the_ledger_before_registering(
 @pytest.mark.nanofaas
 def test_remote_prebuilt_loadtest_uses_the_staged_chart_path(tmp_path: Path) -> None:
     executor = RecordingExecutor()
-    staged_source = Path("/home/azureuser/nanofaas-release/v0.18.3/source")
+    staged_source = Path("/home/azureuser/staged/source")
 
     workflow = build_loadtest_plan(
         SCENARIO,
@@ -1328,7 +1211,6 @@ def test_two_runs_never_share_a_remote_output_directory(tmp_path):
             environment,
             remote=True,
             dedicated=False,
-            remote_run_dir=None,
             run_dir=tmp_path / run,
         )[1].parent
         for run in ("loadtest-a", "loadtest-b")

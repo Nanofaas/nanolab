@@ -247,6 +247,16 @@ def require_source(source: object, expected: Mapping[str, object]) -> None:
         raise ValueError("Recipe source differs from captured inputs")
 
 
+def unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Refuse JSON keys that would otherwise silently overwrite evidence."""
+    result: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate JSON key {key}")
+        result[key] = value
+    return result
+
+
 @overload
 def read_distribution(
     report: Path,
@@ -285,9 +295,32 @@ def read_distribution(
     With `expected_source`, the report must also name the source its run
     staged, as `staged_source_identity` reads it from the receipt.
     """
+    distribution, _ = read_distribution_report(
+        report,
+        recipe=recipe,
+        tag=tag,
+        published=published,
+        expected_source=expected_source,
+        allow_files=allow_files,
+    )
+    return distribution
+
+
+def read_distribution_report(
+    report: Path,
+    *,
+    recipe: Path,
+    tag: str,
+    published: bool,
+    expected_source: Mapping[str, object] | None = None,
+    allow_files: bool = False,
+) -> tuple[RecipeDistribution[RecipeImage | None], dict[str, Any]]:
+    """Validate one snapshot and expose its metadata for additional release checks."""
     try:
         raw_report = report.read_bytes()
-        data = require_object(json.loads(raw_report), "report")
+        data = require_object(
+            json.loads(raw_report, object_pairs_hook=unique_json_object), "report"
+        )
     except (OSError, json.JSONDecodeError) as error:
         raise ValueError(f"Cannot read recipe distribution {report}") from error
     if type(data.get("schemaVersion")) is not int or data["schemaVersion"] != 2:
@@ -384,7 +417,7 @@ def read_distribution(
         source=source,
         modules=tuple(modules),
         components=tuple(components),
-    )
+    ), data
 
 
 def _read_image(

@@ -1,0 +1,16 @@
+# One disposable worker per call. Select the role with --architecture.
+provider: azure
+roles:
+  stack: {name: nanolab-qr-amd64, user: azureuser, disk: 30G}
+  arm-builder: {name: nanolab-qr-arm64, user: azureuser, disk: 30G}
+azure:
+  resource_group: your-resource-group
+  location: westeurope
+  priority: Spot
+  eviction_policy: Delete
+  max_bid_price: -1
+  ssh_key_path: /home/you/.ssh/id_rsa.pub
+  vm_size: Standard_D8s_v5
+  arm_vm_size: Standard_D8ps_v5
+  image_urn: Canonical:ubuntu-24_04-lts:server:24.04.202607140
+  arm_image_urn: Canonical:ubuntu-24_04-lts:server-arm64:24.04.202607140

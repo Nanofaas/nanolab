@@ -1,10 +1,7 @@
 # The control-plane build comparison on Azure: two VMs, nothing else.
 #
-# Why not azure.yaml: that file also declares an `arm-builder` role, and
-# `provisioning.py` creates that VM whenever the role is present — it does not
-# ask what the workflow is. A comparison has no use for an arm64 builder, so
-# using the release environment would provision a third Standard_D8ps_v5 and
-# wait for it, for nothing.
+# Use only the stack and loadgen roles. Declaring an arm-builder would also
+# provision an unused ARM64 machine.
 #
 # The load generator is a role rather than a flag: `dedicated = "loadgen" in
 # environment.roles` is the whole selection. Declaring it here is what moves k6

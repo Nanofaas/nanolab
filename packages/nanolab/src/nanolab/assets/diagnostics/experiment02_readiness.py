@@ -32,100 +32,23 @@ out with the last answer seen. The first correct answer is written to `out`.
 
 from __future__ import annotations
 
-import base64
-import binascii
 import hashlib
 import json
-import struct
 import subprocess
 import sys
 import time
-import urllib.error
-import urllib.request
 from pathlib import Path
 from typing import Any
 
-PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+if __package__:
+    from nanolab.assets.diagnostics.qr_probe import call, png_of
+else:
+    # Under python -I the verified sibling module is outside sys.path.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from qr_probe import call, png_of
+
+
 EXCERPT_BYTES = 512
-
-
-def call(
-    url: str,
-    *,
-    timeout: float,
-    method: str = "GET",
-    body: bytes | None = None,
-    headers: dict[str, str] | None = None,
-) -> tuple[int | None, bytes, dict[str, str], str | None]:
-    """Return status, body, headers and error; an HTTP error status is an answer."""
-    request = urllib.request.Request(
-        url, data=body, method=method, headers=headers or {}
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as answer:
-            return answer.status, answer.read(), dict(answer.headers), None
-    except urllib.error.HTTPError as error:
-        return error.code, error.read(), dict(error.headers or {}), None
-    except (OSError, ValueError) as error:
-        return None, b"", {}, f"{type(error).__name__}: {error}"
-
-
-def media_type(headers: object) -> str | None:
-    """Return the media type of a Content-Type header, if there is one."""
-    if not isinstance(headers, dict):
-        return None
-    for key, value in headers.items():
-        if str(key).lower() == "content-type":
-            return str(value).split(";")[0].strip().lower()
-    return None
-
-
-def png_of(
-    invoke: dict[str, Any], status: int | None, body: bytes, headers: dict[str, str]
-) -> bytes | None:
-    """Return the PNG a correct answer carries, or None: the generator's rule."""
-    if status != 200:
-        return None
-    try:
-        if invoke["extractor"] == "raw-png":
-            if media_type(headers) != "image/png":
-                return None
-            png = body
-        else:
-            value = json.loads(body)
-            if invoke["extractor"] == "nanofaas-envelope":
-                if (
-                    not isinstance(value, dict)
-                    or value.get("status") != "success"
-                    or value.get("statusCode") != 200
-                    or value.get("encoding") != "base64"
-                    or media_type(value.get("headers")) != "image/png"
-                ):
-                    return None
-                text = value.get("output")
-            elif invoke.get("field") is None:
-                text = value
-            elif invoke["extractor"] == "json-string-base64":
-                inner = value.get(invoke["field"]) if isinstance(value, dict) else None
-                text = json.loads(inner) if isinstance(inner, str) else None
-            else:
-                if not isinstance(value, dict) or value.get("error") is not None:
-                    return None
-                text = value.get(invoke["field"])
-            if not isinstance(text, str):
-                return None
-            png = base64.b64decode(text, validate=True)
-    except (ValueError, binascii.Error):
-        return None
-    if len(png) < 24 or not png.startswith(PNG_SIGNATURE):
-        return None
-    width, height = struct.unpack(">II", png[16:24])
-    if width != height or width < int(invoke["size"]):
-        return None
-    expected = invoke.get("pngSha256")
-    if expected and hashlib.sha256(png).hexdigest() != expected:
-        return None
-    return png
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -15,7 +15,7 @@ from sonata_engine import Resource, TaskInputs
 from sonata_tasks.vm.logged import run_remote_logged
 from sonata_tasks.vm.ports import VmCommandProvider
 
-from nanolab.release.profile import _read as _read_profile
+from nanolab.tasks.recipes.profile import read_profile as _read_profile
 from nanolab.tasks.recipes.workflow import (
     RecipeDistribution,
     read_distribution,

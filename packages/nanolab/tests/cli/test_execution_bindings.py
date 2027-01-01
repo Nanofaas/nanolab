@@ -172,13 +172,7 @@ def test_external_stack_maps_local_project_cwd_to_remote_subdirectory(tmp_path) 
     assert runner.calls[0][0][-1].endswith(" pwd'")
 
 
-def test_a_staged_release_maps_the_checkout_to_where_it_was_staged(tmp_path) -> None:
-    """A release stages its tree per version instead of syncing the project dir.
-
-    The benchmark's platform commands run with the local checkout as their cwd,
-    and without this they are translated into a project directory no release VM
-    ever populates, so the load test dies on its first `cd`.
-    """
+def test_a_staged_checkout_maps_to_its_remote_directory(tmp_path) -> None:
     runner = RecordingRunner()
     root = tmp_path / "project"
     root.mkdir()
@@ -195,7 +189,7 @@ def test_a_staged_release_maps_the_checkout_to_where_it_was_staged(tmp_path) -> 
         environment,
         runner=runner,
         repo_root=root,
-        remote_project_root="/home/azureuser/nanofaas-release/0.22.0/source",
+        remote_project_root="/home/azureuser/staged/source",
     )
     bindings.executor_for("stack").run(
         CommandTaskSpec(
@@ -208,9 +202,7 @@ def test_a_staged_release_maps_the_checkout_to_where_it_was_staged(tmp_path) -> 
     )
 
     command = runner.calls[0][0][-1]
-    assert "cd /home/azureuser/nanofaas-release/0.22.0/source && env " in command
-    # The project directory is where every other workflow syncs the checkout, and
-    # it is exactly what a release VM does not have.
+    assert "cd /home/azureuser/staged/source && env " in command
     assert "/srv/alice/nanofaas " not in command
 
 

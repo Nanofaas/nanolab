@@ -186,7 +186,7 @@ def test_verification_does_not_hide_a_failed_image_inventory(tmp_path):
         )
         return Result(result.returncode, result.stdout, result.stderr)
 
-    with pytest.raises(RuntimeError, match="Comparison VM command failed"):
+    with pytest.raises(RuntimeError, match="VM command failed"):
         _verification(
             vm(RecordingProvider(handler=execute)), "127.0.0.1:5000/qr-faasd:id"
         )

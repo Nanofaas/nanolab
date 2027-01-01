@@ -16,6 +16,7 @@ from typing import cast
 
 from sonata_engine import Workflow
 
+from nanolab.application.azure import resolve_operator_source
 from nanolab.application.vm_provider import (
     provider_for_environment,
     vm_request_for_role,
@@ -25,7 +26,6 @@ from nanolab.calibration.rust import RustCalibrationConfig
 from nanolab.calibration.rust_workload import prepare_rust_workload
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.core.control_plane import find_control_plane_project
-from nanolab.release.environment import resolve_operator_source
 from nanolab.tasks.provisioning.resources import provisioned_vm
 from nanolab.tasks.resource_tasks import call, release_call
 from nanolab.tasks.vm.models import vm_remote_home

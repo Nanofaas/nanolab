@@ -7,7 +7,6 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 import yaml
 from sonata_engine import Resource, TaskInputs
@@ -26,6 +25,9 @@ from nanolab.tasks.recipes.workflow import (
     require_string,
     require_validation_distribution,
     verify_recipe_identity,
+)
+from nanolab.tasks.recipes.workflow import (
+    unique_json_object as unique_json_object,
 )
 from nanolab.tasks.resource_tasks import resource_of
 from nanolab.workspace.recipe import (
@@ -86,16 +88,6 @@ def sha256_digest(value: object) -> str:
     if not isinstance(value, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", value):
         raise ValueError("Malformed sha256 digest")
     return value
-
-
-def unique_json_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    """Refuse JSON keys that would otherwise silently overwrite evidence."""
-    result: dict[str, Any] = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"Duplicate JSON key {key}")
-        result[key] = value
-    return result
 
 
 @dataclass(frozen=True, slots=True)

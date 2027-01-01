@@ -15,15 +15,12 @@ from sonata_tasks.vm import multipass
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
+from nanolab.core.version import normalize_version, read_project_version
 from nanolab.functions.catalog import list_functions
+from nanolab.images import GHCR_REPOSITORY
 from nanolab.plans import cli
 from nanolab.plans.cli import PROVISIONED_ENDPOINT, build_cli_plan
 from nanolab.plans.validate import platform_root
-from nanolab.release.publish import (
-    GHCR_REPOSITORY,
-    build_publish_plan,
-)
-from nanolab.release.versioning import normalize_version, read_project_version
 from nanolab.tasks.components import bootstrap
 from nanolab.tasks.resource_tasks import resource_of
 from nanolab.tasks.vm.models import VmInfo, VmRequest
@@ -437,13 +434,13 @@ def test_published_image_maps_every_catalog_function_to_a_published_reference() 
     product_root = default_tool_paths().nanofaas_root
     chart_root = platform_root(product_root) or product_root
     _, version_tag = normalize_version(read_project_version(product_root))
-    publish_plan = build_publish_plan(
-        product_root,
-        version_tag,
-        local_registry="localhost:5000/nanofaas",
-    )
     published_references = {
-        item.reference for item in (*publish_plan.manifests, *publish_plan.aliases)
+        f"{GHCR_REPOSITORY}/{function['container']['image']}:{version_tag}"
+        for profile in ("default", "native")
+        for function in yaml.safe_load(
+            (chart_root / f"recipes/release/{profile}.yaml").read_text()
+        )["functions"]
+        if "container" in function
     }
     helm_values = yaml.safe_load(
         (chart_root / "deploy/helm/nanofaas/values.yaml").read_text(encoding="utf-8")

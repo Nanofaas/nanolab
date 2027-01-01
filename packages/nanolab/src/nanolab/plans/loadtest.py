@@ -8,7 +8,7 @@ watchers that turn a run into a trajectory rather than a single number.
 
 from collections.abc import Callable, Mapping
 from dataclasses import replace
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any, cast
 
 from sonata_engine import Resource, Steps, Task, Workflow
@@ -373,37 +373,12 @@ def _additional_modules(
     return tuple(modules)
 
 
-def _validate_remote_run_dir(remote_run_dir: Path | None, home: str) -> None:
-    if remote_run_dir is None:
-        return
-    requested = PurePosixPath(str(remote_run_dir))
-    selected_home = PurePosixPath(home)
-    try:
-        relative = requested.relative_to(selected_home)
-    except ValueError:
-        relative = PurePosixPath()
-    parts = relative.parts
-    run_number = requested.name.removeprefix("run-")
-    if (
-        not requested.is_absolute()
-        or ".." in requested.parts
-        or len(parts) != 4
-        or parts[0] != "nanofaas-release"
-        or not parts[1]
-        or parts[2] != "benchmarks"
-        or not run_number.isdigit()
-        or int(run_number) < 1
-    ):
-        raise ValueError("remote run directory must be an absolute run-N child")
-
-
 def _resolve_script_and_summary(
     config: ScenarioConfig,
     environment: EnvironmentConfig,
     *,
     remote: bool,
     dedicated: bool,
-    remote_run_dir: Path | None,
     run_dir: Path,
     script_name: str | None = None,
 ) -> tuple[Path, Path]:
@@ -412,12 +387,9 @@ def _resolve_script_and_summary(
         role_target = environment.target("loadgen" if dedicated else "stack")
         home = role_target.remote_home
         script_path = Path(home) / f"nanolab-assets/k6/{script_name}"
-        _validate_remote_run_dir(remote_run_dir, home)
         # One directory per run: two runs never write into each other's, and a
         # failed transfer survives the next attempt's cleanup.
-        output_dir = (remote_run_dir or Path(home) / "nanofaas-loadtest") / (
-            recipe_run_tag(run_dir)
-        )
+        output_dir = (Path(home) / "nanofaas-loadtest") / (recipe_run_tag(run_dir))
         summary_path = output_dir / "k6-summary.json"
     else:
         script_path = bundled_assets_root() / "k6" / script_name
@@ -1408,7 +1380,6 @@ def build_loadtest_plan(
     control_plane_url: str,
     prometheus_client: PrometheusClient,
     run_dir: Path,
-    remote_run_dir: Path | None = None,
     remote_repo_root: Path | None = None,
     fetcher: RemoteFileFetcher | None = None,
     repo_root: Path | None = None,
@@ -1510,7 +1481,6 @@ def build_loadtest_plan(
         environment,
         remote=remote,
         dedicated=dedicated,
-        remote_run_dir=remote_run_dir,
         run_dir=run_dir,
         script_name=script_name,
     )

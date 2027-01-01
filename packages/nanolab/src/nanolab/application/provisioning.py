@@ -12,6 +12,7 @@ import yaml
 from sonata_tasks.vm.azure import AzureVmProvider
 from sonata_tasks.vm.proxmox import ProxmoxVmProvider
 
+from nanolab.application.azure import secure_stack_endpoints
 from nanolab.application.vm_provider import (
     provider_for_environment,
     vm_request_for_role,
@@ -23,7 +24,6 @@ from nanolab.config.environment import (
     require_offload_environment,
 )
 from nanolab.functions.catalog import configured_functions_root
-from nanolab.release.environment import secure_release_endpoints
 from nanolab.tasks.components.bootstrap import (
     plan_assets_sync_to_vm,
     plan_chart_sync_to_vm,
@@ -152,8 +152,7 @@ def _stack_operations(
         # host. Its cgroup slices are set up by `compare`, on the VM, afterwards.
         planners.append(plan_registry_ensure_container)
     elif scenario.backend == "k8s" or (
-        scenario.workflow in ("loadtest", "release")
-        and scenario.backend != "containerd"
+        scenario.workflow == "loadtest" and scenario.backend != "containerd"
     ):
         planners.extend(
             [
@@ -207,7 +206,6 @@ def _role_requests_and_operations(
     loadtest_workflow = scenario.workflow in (
         "loadtest",
         "offload-loadtest",
-        "release",
         "idle-reactivation",
         "module-cost",
     )
@@ -277,7 +275,7 @@ def _role_requests_and_operations(
                     scenario,
                     stack_context,
                     dedicated_loadgen=dedicated_loadgen,
-                    include_repo_sync=scenario.workflow != "release",
+                    include_repo_sync=True,
                     maven_source=maven_source,
                     maven_destination=(
                         remote_repository_path(environment)
@@ -303,11 +301,7 @@ def _role_requests_and_operations(
                             *plan_loadtest_install_k6(loadgen_context),
                             *plan_assets_sync_to_vm(loadgen_context),
                             *_catalog_operations(scenario, loadgen=True),
-                            *(
-                                plan_repo_sync_to_vm(loadgen_context)
-                                if scenario.workflow != "release"
-                                else ()
-                            ),
+                            *plan_repo_sync_to_vm(loadgen_context),
                         )
                     ),
                 ),
@@ -464,7 +458,7 @@ def provision_environment(
                 and environment.azure is not None
                 and environment.azure.operator_source_cidr
             ):
-                secure_release_endpoints(
+                secure_stack_endpoints(
                     environment,
                     role_providers.get(role, provider),
                     request,
@@ -495,13 +489,11 @@ def provisioning_context(
 ) -> AbstractContextManager[object]:
     """Return the provisioning a run of this scenario needs, or none.
 
-    Releases and k8s cli workflows provision their own machines, and
+    Kubernetes CLI workflows provision their own machines, and
     a local environment has none to provision.
     """
-    if (
-        scenario_config.workflow != "release"
-        and environment_config.provider != "local"
-        and not (scenario_config.workflow == "cli" and scenario_config.backend == "k8s")
+    if environment_config.provider != "local" and not (
+        scenario_config.workflow == "cli" and scenario_config.backend == "k8s"
     ):
         return provision_environment(
             scenario_config,
