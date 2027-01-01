@@ -15,7 +15,6 @@ from sonata_tasks.vm import multipass
 
 from nanolab.config.environment import EnvironmentConfig
 from nanolab.config.scenario import ScenarioConfig
-from nanolab.core.version import normalize_version, read_project_version
 from nanolab.functions.catalog import list_functions
 from nanolab.images import GHCR_REPOSITORY
 from nanolab.plans import cli
@@ -429,11 +428,22 @@ def test_provisioned_k8s_uses_the_published_release_images() -> None:
     assert "localhost:5000/nanofaas" not in " ".join((*helm.argv, *apply.argv))
 
 
+def test_published_tags_follow_each_repository(tmp_path: Path) -> None:
+    (tmp_path / "bom.yaml").write_text("version: 0.26.0\n")
+    with pytest.raises(ValueError, match=r"images\.yaml"):
+        cli._published_tags(tmp_path)
+    (tmp_path / "release").mkdir()
+    (tmp_path / "release/images.yaml").write_text(
+        "java: 0.26.0\nfunctions: 0.25.0\nwatchdog: 0.25.0\n"
+    )
+    assert cli._published_tags(tmp_path) == ("v0.26.0", "v0.25.0")
+
+
 @pytest.mark.nanofaas
 def test_published_image_maps_every_catalog_function_to_a_published_reference() -> None:
     product_root = default_tool_paths().nanofaas_root
     chart_root = platform_root(product_root) or product_root
-    _, version_tag = normalize_version(read_project_version(product_root))
+    _, version_tag = cli._published_tags(product_root)
     published_references = {
         f"{GHCR_REPOSITORY}/{function['container']['image']}:{version_tag}"
         for profile in ("default", "native")
